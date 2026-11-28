@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLicense, type UseLicenseResult } from './useLicense';
 import { useCheckoutReturn, type UseCheckoutReturnResult } from './useCheckoutReturn';
+import { ENABLE_BILLING } from '../lib/featureFlags';
 
 /**
  * Phase 5.2 — `useAppBilling`
@@ -41,7 +42,7 @@ export interface UseAppBillingResult {
 const initialPricingFromQuery = (): boolean => {
   if (typeof window === 'undefined') return false;
   try {
-    return new URLSearchParams(window.location.search).get('pricing') === '1';
+    return ENABLE_BILLING && new URLSearchParams(window.location.search).get('pricing') === '1';
   } catch {
     return false;
   }
@@ -54,7 +55,7 @@ export const useAppBilling = (): UseAppBillingResult => {
   });
   const [showPricing, setShowPricing] = useState<boolean>(initialPricingFromQuery);
 
-  const openPricing = () => setShowPricing(true);
+  const openPricing = () => { if (ENABLE_BILLING) setShowPricing(true); };
   return {
     license,
     checkoutReturn,

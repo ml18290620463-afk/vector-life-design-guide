@@ -90,7 +90,9 @@ export function useAIVisibilityChoice(
             </button>
           </div>
         </PastActionDialog>,
-        document.body,
+        // A native editor dialog sits in the browser's top layer. Keep the
+        // consent modal inside that layer so its controls remain clickable.
+        document.querySelector('dialog[open]') ?? document.body,
       )
     : null;
   return { request, dialog };

@@ -70,10 +70,10 @@ function Flow({ persist, exit = vi.fn() }: { persist: Persist; exit?: () => void
   );
 }
 const input = () => screen.getByLabelText('此刻发生了什么？');
-function fillRecord() {
+async function fillRecord() {
   fireEvent.change(input(), { target: { value: '今天主动澄清会议目标，讨论更聚焦。' } });
   fireEvent.click(screen.getByLabelText('心情与事件'));
-  fireEvent.click(screen.getByRole('button', { name: '工作事业' }));
+  fireEvent.click(await screen.findByRole('button', { name: '工作事业' }));
   fireEvent.click(screen.getByRole('button', { name: '返回' }));
 }
 const saved: Persist = async (payload) => ({
@@ -88,7 +88,7 @@ describe('Now simulated input integration', () => {
     const persist = vi.fn(saved);
     render(<Flow persist={persist} />);
     await waitFor(() => expect(input()).toBeEnabled());
-    fillRecord();
+    await fillRecord();
     fireEvent.click(screen.getByLabelText('保存到过去'));
     fireEvent.click(await screen.findByRole('button', { name: '返回编辑' }));
     expect(persist).not.toHaveBeenCalled();
@@ -106,7 +106,7 @@ describe('Now simulated input integration', () => {
     await screen.findByLabelText('此刻发生了什么？');
     await waitFor(() => expect(screen.getByLabelText('此刻发生了什么？')).toBeEnabled());
     const timestamp = document.querySelector('time')!.textContent;
-    fillRecord();
+    await fillRecord();
     fireEvent.click(screen.getByLabelText('保存到过去'));
     fireEvent.click(await screen.findByRole('button', { name: /仅自己可见/ }));
     await waitFor(() => expect(input()).toHaveValue(''));
@@ -127,7 +127,7 @@ describe('Now simulated input integration', () => {
     render(<Flow persist={persist} />);
     await screen.findByLabelText('此刻发生了什么？');
     await waitFor(() => expect(screen.getByLabelText('此刻发生了什么？')).toBeEnabled());
-    fillRecord();
+    await fillRecord();
     fireEvent.click(screen.getByLabelText('保存到过去'));
     fireEvent.click(await screen.findByRole('button', { name: /仅自己可见/ }));
     await screen.findByText('模拟存储失败');
@@ -150,7 +150,7 @@ describe('Now simulated input integration', () => {
     render(<Flow persist={persist} />);
     await screen.findByLabelText('此刻发生了什么？');
     await waitFor(() => expect(screen.getByLabelText('此刻发生了什么？')).toBeEnabled());
-    fillRecord();
+    await fillRecord();
     const picker = document.querySelector('input[type=file][accept="image/*"]') as HTMLInputElement;
     fireEvent.change(picker, {
       target: { files: [new File(['tiny image'], 'recovery.png', { type: 'image/png' })] },
@@ -188,7 +188,7 @@ describe('Now simulated input integration', () => {
     render(<Flow persist={persist} />);
     await screen.findByLabelText('此刻发生了什么？');
     await waitFor(() => expect(screen.getByLabelText('此刻发生了什么？')).toBeEnabled());
-    fillRecord();
+    await fillRecord();
     const send = screen.getByLabelText('保存到过去');
     fireEvent.click(send);
     fireEvent.click(send);
@@ -203,7 +203,7 @@ describe('Now simulated input integration', () => {
     render(<Flow persist={persist} />);
     await screen.findByLabelText('此刻发生了什么？');
     await waitFor(() => expect(screen.getByLabelText('此刻发生了什么？')).toBeEnabled());
-    fillRecord();
+    await fillRecord();
     fireEvent.click(screen.getByLabelText('保存到过去'));
     fireEvent.click(await screen.findByRole('button', { name: /仅自己可见/ }));
     await waitFor(() => expect(input()).toHaveValue(''));
@@ -216,7 +216,7 @@ describe('Now simulated input integration', () => {
     const view = render(<Flow persist={vi.fn(saved)} exit={exit} />);
     await screen.findByLabelText('此刻发生了什么？');
     await waitFor(() => expect(screen.getByLabelText('此刻发生了什么？')).toBeEnabled());
-    fillRecord();
+    await fillRecord();
     fireEvent.click(screen.getByLabelText('返回过去'));
     await waitFor(() => expect(exit).toHaveBeenCalledOnce());
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -232,7 +232,7 @@ describe('Now simulated input integration', () => {
       const view = render(<Flow persist={vi.fn(saved)} exit={exit} />);
       await screen.findByLabelText('此刻发生了什么？');
       await waitFor(() => expect(screen.getByLabelText('此刻发生了什么？')).toBeEnabled());
-      fillRecord();
+      await fillRecord();
       fireEvent.click(screen.getByRole('button', { name: '清空草稿' }));
       fireEvent.click(screen.getByRole('button', { name: choice }));
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

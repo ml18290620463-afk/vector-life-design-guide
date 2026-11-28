@@ -7,10 +7,9 @@ async function enterFuture(page: Page) {
 async function reloadAndUnlock(page: Page) {
   await page.reload();
   const password = page.getByPlaceholder('输入通行密令');
-  if (await password.isVisible()) {
-    await password.fill('VectorVisual123!');
-    await page.getByRole('button', { name: /进入|解锁/ }).last().click();
-  }
+  await password.waitFor({ state: 'visible' });
+  await password.fill('VectorVisual123!');
+  await page.getByRole('button', { name: /进入|解锁/ }).last().click();
   await enterFuture(page);
 }
 async function createDirection(page: Page, title: string, step: string) {

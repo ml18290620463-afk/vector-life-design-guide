@@ -505,15 +505,15 @@ export const NowPage: React.FC<NowPageProps> = ({
       </div>
       <SilkModal open={exitOpen} title={t('清空草稿？', 'Clear draft?')} onClose={() => { if (!exiting) setExitOpen(false); }} className="now-exit-dialog">
           <div className="now-exit-dialog__actions">
-            <SilkButton variant="danger" disabled={exiting} onClick={() => void finishExit(true)}>
-              {t('确认清空', 'Confirm clear')}
-            </SilkButton>
             <SilkButton variant="secondary"
               disabled={exiting}
               type="button"
               onClick={() => setExitOpen(false)}
             >
               {t('继续编辑', 'Keep editing')}
+            </SilkButton>
+            <SilkButton variant="danger" disabled={exiting} onClick={() => void finishExit(true)}>
+              {t('确认清空', 'Confirm clear')}
             </SilkButton>
           </div>
       </SilkModal>

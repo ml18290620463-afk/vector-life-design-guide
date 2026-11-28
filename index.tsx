@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
 import { AccountBoundary } from './components/AccountBoundary';
 import { AppUpdateNotice } from './components/AppUpdateNotice';
@@ -8,6 +8,9 @@ import './styles/global-type.css';
 import * as Sentry from '@sentry/react';
 import { initWebVitalsReporter } from './lib/vitals';
 import { registerVectorServiceWorker } from './lib/pwaRegister';
+import { ENABLE_BILLING, ENABLE_CLOUD_SYNC } from './lib/featureFlags';
+
+const App = lazy(() => import('./App'));
 
 const SENTRY_REDACT_PATTERNS: readonly RegExp[] = [
   /\b(?:sk|pk|api|access|secret|bearer)[\s_:=-]+[A-Za-z0-9._\-+/=]{12,}/gi,
@@ -61,6 +64,12 @@ if (!rootElement) {
   throw new Error('Could not find root element to mount to');
 }
 
+if (!ENABLE_BILLING && new URLSearchParams(window.location.search).get('pricing') === '1') {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('pricing');
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+}
+
 // Phase 2 §2.m — start collecting Core Web Vitals after Sentry has had a
 // chance to init. The reporter is a no-op when Sentry is disabled, so
 // this is safe to call unconditionally.
@@ -73,7 +82,7 @@ registerVectorServiceWorker();
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    <AccountBoundary />
+    {ENABLE_CLOUD_SYNC ? <AccountBoundary /> : <Suspense fallback={null}><App /></Suspense>}
     <AppUpdateNotice />
   </React.StrictMode>,
 );
