@@ -145,18 +145,34 @@ export default defineConfig(({ mode }) => {
         manifest: false,
         workbox: {
           importScripts: ['/sw-cache-cleanup.js'],
-          globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff,woff2}'],
+          // First install only carries the shell. Lazy routes, fonts, media,
+          // PDF and the semantic engine enter the runtime cache on demand.
+          globPatterns: [
+            'index.html',
+            '*.webmanifest',
+            'assets/index-*.{js,css}',
+            'assets/react-*.js',
+            'assets/App-*.{js,css}',
+            'assets/NowFlow-*.{js,css}',
+            'assets/icons-*.js',
+            'assets/data-*.js',
+            'assets/motion-*.js',
+            'assets/virtual_pwa-register-*.js',
+          ],
           // Don't precache .map files (we already strip them post-build
           // for production but local dev shouldn't pre-cache them either).
           globIgnores: [
             '**/*.map',
+            '**/pdf-*.js',
+            '**/pdf.worker*.mjs',
+            '**/semanticEmbedding.worker*.js',
+            '**/*.wasm',
+            'models/**',
             '**/RibbonFabric-*.js',
             '**/RibbonCurrent-*.js',
             '**/SpaceTimeBackground-*.js',
           ],
-          // Default 2 MiB is too small for the pdf.js + react chunks.
-          // Bump to 4 MiB so warmstart actually works without warnings.
-          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 1 * 1024 * 1024,
           // SPA fallback: serve index.html for any in-app navigation
           // request the SW intercepts (so the app shell renders even
           // when offline + the user clicks a deep link).
@@ -189,7 +205,7 @@ export default defineConfig(({ mode }) => {
             // Same-origin static assets the dev server / SSR might
             // produce (the precache covers most production assets).
             {
-              urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp|ico|woff2?)$/i,
+              urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp|ico|woff2?|pdf)$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'vector-static-assets',

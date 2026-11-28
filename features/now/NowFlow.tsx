@@ -14,9 +14,7 @@ import type {
 } from '../../types';
 import { useNowDraft } from './hooks/useNowDraft';
 import { useToast } from './hooks/useToast';
-import { TagSelectPage } from './components/TagSelectPage';
 import { AvatarChatPage } from './avatarChatLazy';
-import { AvatarDataModelCenter } from './components/AvatarDataModelCenter';
 import { NowPage } from './components/NowPage';
 import {
   buildRecordFromDraft,
@@ -30,6 +28,9 @@ import type { NowRecord, NowRoute } from './types/now';
 import type { AvatarLaunchContext } from '../avatar/types';
 import { DEFAULT_AVATAR_CONTEXT } from '../avatar/types';
 import type { ActionDraftContext } from '../../types/future';
+
+const TagSelectPage = React.lazy(() => import('./components/TagSelectPage').then((module) => ({ default: module.TagSelectPage })));
+const AvatarDataModelCenter = React.lazy(() => import('./components/AvatarDataModelCenter').then((module) => ({ default: module.AvatarDataModelCenter })));
 
 interface NowFlowProps {
   onSetPassword?: (password: string) => Promise<void>;
@@ -274,12 +275,12 @@ export const NowFlow: React.FC<NowFlowProps> = ({
         </div>
       )}
       {route === 'tags' && (
-        <TagSelectPage
+        <Suspense fallback={<div className="now-shell" aria-busy="true" />}><TagSelectPage
           draft={draft}
           setDraft={setDraft}
           onBack={() => onRouteChange('now')}
           showToast={showToast}
-        />
+        /></Suspense>
       )}
       {route === 'avatar-chat' && (
         <AvatarUpgradeBoundary
@@ -321,12 +322,12 @@ export const NowFlow: React.FC<NowFlowProps> = ({
         </AvatarUpgradeBoundary>
       )}
       {route === 'avatar-settings' && (
-        <AvatarDataModelCenter
+        <Suspense fallback={<div className="now-shell" aria-busy="true" />}><AvatarDataModelCenter
           draft={draft}
           onBack={() => onRouteChange('avatar-chat')}
           onOpenDraft={() => onRouteChange('now')}
           showToast={showToast}
-        />
+        /></Suspense>
       )}
       {privacy.dialog}
       {toastMessage && <div className="now-toast">{toastMessage}</div>}
