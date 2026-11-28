@@ -30,7 +30,7 @@ for (const mode of ['web', 'mobile']) {
       await page.route('**/__layout*', (route) =>
         route.fulfill({
           contentType: 'text/html',
-          body: `<!doctype html><html class="light vector-force-${mode} ${mode === 'mobile' ? 'mobile-product-active' : ''}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/experiences.css"><link rel="stylesheet" href="/styles/theme-v1.css"><link rel="stylesheet" href="/styles/entrance-theme.css"><link rel="stylesheet" href="/styles/design-tokens.css"><link rel="stylesheet" href="/styles/global-type.css"><link rel="stylesheet" href="/styles/vector-silk-tokens.css"><link rel="stylesheet" href="/styles/vector-silk-shell.css"></head><body><div id="root"></div><script type="module">
+          body: `<!doctype html><html class="light vector-force-${mode} ${mode === 'mobile' ? 'mobile-product-active' : ''}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/app-global.css"><link rel="stylesheet" href="/styles/experiences.css"><link rel="stylesheet" href="/styles/theme-v1.css"><link rel="stylesheet" href="/styles/entrance-theme.css"><link rel="stylesheet" href="/styles/design-tokens.css"><link rel="stylesheet" href="/styles/global-type.css"><link rel="stylesheet" href="/styles/vector-silk-tokens.css"><link rel="stylesheet" href="/styles/vector-silk-shell.css"></head><body><div id="root"></div><script type="module">
         import RefreshRuntime from '/@react-refresh';
         RefreshRuntime.injectIntoGlobalHook(window);window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>(type)=>type;window.__vite_plugin_react_preamble_installed__=true;
         const {default:React}=await import('/node_modules/.vite/deps/react.js');
@@ -98,8 +98,8 @@ for (const mode of ['web', 'mobile']) {
       }
       if (module === 'now') await expect(page.locator('.now-card')).toBeVisible();
       if (module === 'future') {
-        await expect(page.locator('.future-design-summary-list')).toHaveCount(3);
-        await expect(page.getByRole('button', { name: /^(添加愿景|编辑愿景)$/ })).toBeVisible();
+        await expect(page.locator('.future-page')).toBeVisible();
+        await expect(page.getByRole('button', { name: '+ 新方向' })).toBeVisible();
       }
       if (module === 'avatar') await expect(page.locator('.now-chat-list')).toBeVisible();
       if (module === 'past') await expect(page.locator('.past-record')).toHaveCount(2);
@@ -192,63 +192,44 @@ for (const mode of ['web', 'mobile']) {
       }
       if (module === 'future') {
         if (mode === 'web') {
-          const content = page.locator('.future-design-content');
-          const lists = page.locator('.future-design-summary-list');
-          await expect(lists).toHaveCount(3);
+          const content = page.locator('.future-page');
+          const lists = page.locator('.future-list');
+          await expect(lists).toHaveCount(1);
           const baseline = (await content.boundingBox())!;
-          const baselineLists = await Promise.all(
-            [0, 1, 2].map(async (index) => (await lists.nth(index).boundingBox())!),
-          );
-          expect(baseline.width).toBeGreaterThanOrEqual(900);
+          const baselineList = (await lists.boundingBox())!;
+          expect(baseline.width).toBeGreaterThanOrEqual(800);
           expect(baseline.x).toBeGreaterThanOrEqual(200);
           expect(baseline.x + baseline.width).toBeLessThanOrEqual(1441);
-          // The new design shows three equal planning columns.
-          expect(Math.max(...baselineLists.map((item) => item.y)) - Math.min(...baselineLists.map((item) => item.y))).toBeLessThan(2);
-          for (const list of baselineLists) {
-            expect(list.width).toBeGreaterThanOrEqual(200);
-            expect(list.x).toBeGreaterThanOrEqual(baseline.x);
-            expect(list.x + list.width).toBeLessThanOrEqual(baseline.x + baseline.width + 1);
-          }
+          expect(baselineList.x).toBeGreaterThanOrEqual(baseline.x);
+          expect(baselineList.x + baselineList.width).toBeLessThanOrEqual(baseline.x + baseline.width + 1);
 
           await page.setViewportSize({ width: 2048, height: 900 });
           await expect(content).toBeVisible();
           const wide = (await content.boundingBox())!;
-          const wideLists = await Promise.all(
-            [0, 1, 2].map(async (index) => (await lists.nth(index).boundingBox())!),
-          );
+          const wideList = (await lists.boundingBox())!;
           expect(wide.width).toBeGreaterThanOrEqual(900);
-          expect(wide.width).toBeLessThanOrEqual(1200);
-          expect(Math.max(...wideLists.map((item) => item.y)) - Math.min(...wideLists.map((item) => item.y))).toBeLessThan(2);
-          for (const list of wideLists) {
-            expect(list.width).toBeGreaterThanOrEqual(200);
-            expect(list.x + list.width).toBeLessThanOrEqual(wide.x + wide.width + 1);
-          }
+          expect(wide.width).toBeLessThanOrEqual(980);
+          expect(wideList.x + wideList.width).toBeLessThanOrEqual(wide.x + wide.width + 1);
           expect(
             await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
           ).toBe(true);
           await page.setViewportSize({ width: 1440, height: 1000 });
         }
-        await page.getByRole('button', { name: /^(添加愿景|编辑愿景)$/ }).click();
-        await expect(page.getByRole('dialog')).toBeVisible();
-        if (module === 'future') {
-          const bounds = (await page.getByRole('dialog').boundingBox())!;
-          expect(bounds.x).toBe(0);
-          expect(bounds.y).toBe(0);
-          expect(bounds.width).toBe(page.viewportSize()!.width);
-          expect(bounds.height).toBe(page.viewportSize()!.height);
-        }
+        await page.getByRole('button', { name: '+ 新方向' }).click();
+        await expect(page.getByRole('dialog', { name: '新建方向' })).toBeVisible();
+        const bounds = (await page.getByRole('dialog').boundingBox())!;
+        expect(bounds.x).toBeGreaterThanOrEqual(0);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
         expect(
           await page.getByRole('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth),
         ).toBe(true);
         await page.screenshot({ path: info.outputPath(`${mode}-future-editor.png`) });
-        await page.getByRole('dialog').getByRole('tab', { name: '目标', exact: true }).click();
-        await page.screenshot({ path: info.outputPath(`${mode}-future-goal-editor.png`) });
-        await page.getByRole('dialog').getByRole('tab', { name: '行动规划', exact: true }).click();
-        await page.screenshot({ path: info.outputPath(`${mode}-future-action-editor.png`) });
-        await page.getByRole('dialog').getByRole('button', { name: '返回', exact: true }).click();
-        await page.getByRole('tab', { name: '反馈', exact: true }).click();
-        await expect(page.getByRole('tab', { name: '反馈', exact: true })).toHaveAttribute('aria-selected', 'true');
-        await captureStablePage(page, info.outputPath(`${mode}-future-practice.png`));
+        await page.getByRole('dialog').getByRole('button', { name: /补充衡量标准或背景/ }).click();
+        await page.screenshot({ path: info.outputPath(`${mode}-future-optional-fields.png`) });
+        await page.getByRole('dialog').getByRole('button', { name: '取消', exact: true }).click();
+        await page.getByRole('tab', { name: '酝酿中', exact: true }).click();
+        await expect(page.getByRole('tab', { name: '酝酿中', exact: true })).toHaveAttribute('aria-selected', 'true');
+        await captureStablePage(page, info.outputPath(`${mode}-future-incubating.png`));
       }
       if (module === 'now') {
         await page.getByRole('button', { name: '清空草稿' }).click();

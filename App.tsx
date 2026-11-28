@@ -27,6 +27,14 @@ import { getHomePrinciples } from './lib/homePrinciples';
 import { shouldShowGlobalBackground, shouldUseMobileShell } from './lib/appShellRules';
 import { DEFAULT_AVATAR_CONTEXT } from './features/avatar/types';
 import { DemoWorkspace } from './features/demo/DemoWorkspace';
+import './styles/theme-v1.css';
+import './styles/design-tokens.css';
+import './styles/refinement.css';
+import './styles/silk-palette.css';
+import './styles/vector-silk-tokens.css';
+import './styles/vector-silk-shell.css';
+import './styles/app-global.css';
+import './styles/experiences.css';
 
 const prepareSemanticEngine = () => {
   void import('./services/semanticEmbeddingClient')

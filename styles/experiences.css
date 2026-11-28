@@ -100,8 +100,7 @@
   box-shadow: none;
 }
 .desktop-workspace .future-page {
-  max-width: none;
-  padding: 0;
+  max-width: 980px;
 }
 .desktop-workspace :is(.future-primary-tabs, .mobile-past-page__segments) {
   width: fit-content;
@@ -2738,8 +2737,8 @@ html.vector-force-web
     .desktop-main-module-frame:has(.future-page)
     .desktop-workspace
     .future-page {
-    width: min(100%, 1160px);
-    max-width: 1160px;
+    width: min(100%, 980px);
+    max-width: 980px;
     margin-inline: auto;
   }
 
@@ -2908,8 +2907,8 @@ html.vector-force-web
     margin-inline: auto;
   }
   html.vector-force-web .desktop-main-module-frame:has(.future-page) .future-page {
-    width: min(100%, 1160px);
-    max-width: 1160px;
+    width: min(100%, 980px);
+    max-width: 980px;
     margin-inline: auto;
   }
   html.vector-force-web .desktop-main-module-frame:has(.future-page) .future-design-content {

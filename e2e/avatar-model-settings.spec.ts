@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 const harness = `<!doctype html><html lang="zh-CN" class="vector-force-mobile">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Avatar integration</title><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/experiences.css"></head>
+<title>Avatar integration</title><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/app-global.css"><link rel="stylesheet" href="/styles/experiences.css"></head>
 <body><div id="root"></div><script type="module">
 import RefreshRuntime from '/@react-refresh';
 RefreshRuntime.injectIntoGlobalHook(window);

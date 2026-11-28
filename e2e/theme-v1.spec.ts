@@ -20,7 +20,7 @@ for (const mode of ['web', 'mobile']) {
       await page.route('**/__layout*', (route) =>
         route.fulfill({
           contentType: 'text/html',
-          body: `<!doctype html><html class="vector-force-${mode} ${mode === 'mobile' ? 'mobile-product-active' : ''}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/experiences.css"><link rel="stylesheet" href="/styles/theme-v1.css"></head><body><div id="root"></div><script type="module">
+          body: `<!doctype html><html class="vector-force-${mode} ${mode === 'mobile' ? 'mobile-product-active' : ''}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/app-global.css"><link rel="stylesheet" href="/styles/experiences.css"><link rel="stylesheet" href="/styles/theme-v1.css"></head><body><div id="root"></div><script type="module">
         import RefreshRuntime from '/@react-refresh';
         RefreshRuntime.injectIntoGlobalHook(window);window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>(type)=>type;window.__vite_plugin_react_preamble_installed__=true;
         const {default:React}=await import('/node_modules/.vite/deps/react.js');
@@ -59,9 +59,9 @@ for (const mode of ['web', 'mobile']) {
         await expect(page.locator('.now-chat-input')).toBeVisible();
       }
       if (module === 'now') {
-        await expect(page.locator('#now-record-text')).toHaveCSS('font-size', '17px');
+        await expect(page.locator('#now-record-text')).toHaveCSS('font-size', mode === 'web' ? '17px' : '16px');
         await expect(page.locator('#now-record-text')).toHaveCSS('font-weight', '400');
-        await expect(page.locator('#now-record-text')).toHaveCSS('line-height', '30.6px');
+        await expect(page.locator('#now-record-text')).toHaveCSS('line-height', mode === 'web' ? '30.6px' : '25.92px');
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 // focused on the current information architecture: design results and
 // practice records, with one editor that selects its planning type inside it.
 const harness = `<!doctype html><html lang="zh-CN" class="vector-force-mobile mobile-product-active">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Future browser integration</title><link rel="stylesheet" href="/index.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Future browser integration</title><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/app-global.css"></head>
 <body><main id="future-test-root" style="width:100%"></main><script type="module">
 import RefreshRuntime from '/@react-refresh';
 RefreshRuntime.injectIntoGlobalHook(window);

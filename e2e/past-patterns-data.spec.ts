@@ -103,7 +103,7 @@ for (const mode of ['mobile', 'web'] as const) {
     await page.route('**/__past-patterns*', (route) =>
       route.fulfill({
         contentType: 'text/html',
-        body: `<!doctype html><html class="vector-force-${mode} ${mode === 'mobile' ? 'mobile-product-active' : ''}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/experiences.css"></head><body><div id="root"></div><script type="module">
+        body: `<!doctype html><html class="vector-force-${mode} ${mode === 'mobile' ? 'mobile-product-active' : ''}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/app-global.css"><link rel="stylesheet" href="/styles/experiences.css"></head><body><div id="root"></div><script type="module">
         import RefreshRuntime from '/@react-refresh'; RefreshRuntime.injectIntoGlobalHook(window); window.$RefreshReg$=()=>{}; window.$RefreshSig$=()=>(type)=>type; window.__vite_plugin_react_preamble_installed__=true;
         const {default:React}=await import('/node_modules/.vite/deps/react.js'); const {default:ReactDOM}=await import('/node_modules/.vite/deps/react-dom_client.js');
         const {PastRepository}=await import('/features/mobile/PastRepository.tsx'); const {MobileShell}=await import('/features/mobile/MobileShell.tsx'); const {AppPageFrame}=await import('/components/AppPageFrame.tsx');
