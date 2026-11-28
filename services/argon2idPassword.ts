@@ -1,15 +1,13 @@
 /**
- * SECURITY PROTOCOL — VECTOR_ENCRYPTION_LAYER_V2 (Argon2id PoC)
+ * SECURITY PROTOCOL — VECTOR_ENCRYPTION_LAYER_V2 (Argon2id password implementation)
  *
- * Phase 3 §3.e — proof-of-concept wrapper around `hash-wasm`'s
- * Argon2id implementation. NOT wired into the main authentication
- * path; consumed by:
- *   - `services/argon2idPoc.test.ts` — round-trip + parameter sanity
+ * Phase 3 §3.e — password hashing wrapper around `hash-wasm`'s
+ * Argon2id implementation. Used by the main authentication path; also covered by:
+ *   - `services/argon2idPassword.test.ts` — round-trip + parameter sanity
  *   - `scripts/argon2-bench.ts`      — performance benchmark
  *   - `docs/security/argon2-eval.md` — decision document
  *
- * Hash format string (drafted for the migration design discussed
- * in `docs/security/argon2-eval.md`):
+ * Hash format used by the production password verifier:
  *
  *   argon2id:v1:<m>:<t>:<p>:<saltB64>:<hashB64>
  *
@@ -21,12 +19,10 @@
  *   - `<hashB64>` base64 of the 32-byte derived key.
  *
  * The format mirrors `pbkdf2-sha256:v1:<iter>:<base64>` so the
- * existing `needsRehash` / opportunistic re-mint pipeline can be
- * extended to it without ceremony.
+ * existing `needsRehash` / opportunistic re-mint pipeline can
+ * recognize older hashes.
  *
- * Dependency: `hash-wasm` 4.x (devDep only — this file imports it
- * lazily so it does not appear in the production bundle until the
- * decision document approves a real rollout).
+ * Dependency: `hash-wasm` 4.x, imported when the password path needs it.
  */
 
 export interface Argon2idParams {
@@ -36,7 +32,7 @@ export interface Argon2idParams {
   memoryKib: number;
   /** Iteration count (≥ 2). */
   iterations: number;
-  /** Parallelism. Single-threaded WASM in our PoC: keep at 1. */
+  /** Parallelism. Single-threaded WASM: keep at 1. */
   parallelism: number;
   /** Output length in bytes. 32 matches our AES-GCM-256 derived
    *  key length and the 256-bit PBKDF2 hash bits. */
@@ -75,9 +71,7 @@ export const ARGON2_STRICT: Argon2idParams = {
 
 const ARGON2_HASH_PREFIX = 'argon2id:v1';
 
-/** Lazy `hash-wasm` import keeps the PoC out of the production
- *  bundle until the decision in `docs/security/argon2-eval.md`
- *  approves a real wiring. */
+/** Keep password hashing off the initial application path. */
 const loadArgon2id = async () => {
   const mod = await import('hash-wasm');
   return mod.argon2id;

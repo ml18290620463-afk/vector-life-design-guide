@@ -18,7 +18,7 @@ import { accountLocalStorage } from './accountScope';
  *     `useDiaryData.savePasswordHash`.
  *
  * Forwards compatibility — Argon2id verifier (Phase 3 §3.e-2):
- *   - Hashes minted by `services/argon2idPoc.ts` carry the
+ *   - Hashes minted by `services/argon2idPassword.ts` carry the
  *     `argon2id:v1:<m>:<t>:<p>:<saltB64>:<hashB64>` prefix and are
  *     recognised by `verifyPassword` ONLY when the per-installation
  *     feature flag at `localStorage["vector_argon2_verify"] === "1"`
@@ -376,7 +376,7 @@ export class SecurityService {
    */
   static async hashPassword(password: string, salt: string): Promise<string> {
     if (this.isArgon2idMinterEnabled()) {
-      const { hashArgon2idPassword } = await import('./argon2idPoc');
+      const { hashArgon2idPassword } = await import('./argon2idPassword');
       return hashArgon2idPassword(password);
     }
     const saltBytes = this.saltToBytes(salt);
@@ -398,7 +398,7 @@ export class SecurityService {
       // Argon2id self-describing hash format embeds its own salt.
       if (storedHash.startsWith(this.ARGON2_HASH_PREFIX)) {
         if (!this.isArgon2idVerifierEnabled()) return false;
-        const { verifyArgon2idPassword } = await import('./argon2idPoc');
+        const { verifyArgon2idPassword } = await import('./argon2idPassword');
         return verifyArgon2idPassword(password, storedHash);
       }
 

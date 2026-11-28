@@ -587,25 +587,6 @@ export async function deleteFutureAction(id: string, expectedRevision: number) {
   });
 }
 
-/** Delete several actions in one atomic transaction, including their dependent future records. */
-export async function deleteFutureActions(candidates: Array<Pick<ActionItem, 'id' | 'revision'>>) {
-  return command((state, values) => {
-    if (!candidates.length) throw new Error('请先选择行动');
-    const selected = new Map(
-      candidates.map((candidate) => [candidate.id, candidate.revision ?? 0]),
-    );
-    if (selected.size !== candidates.length) throw new Error('行动选择重复，请重试');
-
-    const actions = (values[K.actions] as ActionItem[] | undefined) ?? [];
-    for (const [id, revision] of selected) {
-      const action = actions.find((candidate) => candidate.id === id);
-      if (!action || (action.revision ?? 0) !== revision)
-        throw new Error('行动已更新，请刷新后重试');
-    }
-    deleteActionsInState(state, values, new Set(selected.keys()));
-  });
-}
-
 /** Add an optional note to an already recorded step, preserving a single progress event. */
 export async function annotateActionPractice(id: string, actionId: string, note: string) {
   return command((state) => {

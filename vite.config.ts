@@ -1,4 +1,5 @@
 import path from 'path';
+import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, searchForWorkspaceRoot } from 'vite';
@@ -9,12 +10,19 @@ import { VitePWA } from 'vite-plugin-pwa';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(({ mode }) => {
+  const git = (args: string[]): string | null => {
+    try {
+      return execFileSync('git', args, { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    } catch {
+      return null;
+    }
+  };
   const buildInfo = {
-    revision: '0b135be4f1fd21ad7fb472126ab30e8139254178',
-    branch: 'main + local final changes',
+    revision: git(['rev-parse', 'HEAD']) ?? 'unknown',
+    branch: git(['branch', '--show-current']) || 'detached-or-unknown',
     builtAt: new Date().toISOString(),
-    modified: true,
-    edition: 'p0-p2-20261123',
+    modified: Boolean(git(['status', '--porcelain'])),
+    edition: 'vector',
   };
   const env = loadEnv(mode, '.', '');
   const devPort = Number(env.VITE_DEV_PORT || env.PORT || 3000);

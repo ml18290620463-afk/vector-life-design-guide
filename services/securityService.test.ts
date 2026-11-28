@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { webcrypto } from 'node:crypto';
 import { CryptoEnvironmentError, SecurityService } from './securityService';
-import { ARGON2_OWASP_MIN, hashArgon2idPassword } from './argon2idPoc';
+import { ARGON2_OWASP_MIN, hashArgon2idPassword } from './argon2idPassword';
 
 if (!globalThis.crypto) {
   Object.defineProperty(globalThis, 'crypto', {

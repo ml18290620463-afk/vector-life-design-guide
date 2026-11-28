@@ -33,7 +33,7 @@ import {
   ARGON2_STRICT,
   type Argon2idParams,
   deriveArgon2idBits,
-} from '../services/argon2idPoc';
+} from '../services/argon2idPassword';
 
 if (!globalThis.crypto) {
   Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });

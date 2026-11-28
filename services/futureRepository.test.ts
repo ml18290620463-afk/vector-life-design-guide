@@ -5,7 +5,6 @@ import type { Goal, OutcomeInput } from '../types/future';
 import { DiaryStorageKeys as K } from './diaryStorage';
 import {
   deleteFutureAction,
-  deleteFutureActions,
   deleteActionPractice,
   deleteGoalFeedback,
   deleteProgress,
@@ -567,23 +566,6 @@ describe('future planning lifecycle guards', () => {
       resultIntent: 'preparation',
     });
     await expect(deleteFutureAction(action.id, action.revision!)).resolves.toBeUndefined();
-
-    const batchOne = await saveFutureAction({
-      title: '批量删除一',
-      status: 'pending',
-      resultIntent: 'preparation',
-    });
-    const batchTwo = await saveFutureAction({
-      title: '批量删除二',
-      status: 'pending',
-      resultIntent: 'preparation',
-    });
-    await expect(
-      deleteFutureActions([
-        { id: batchOne.id, revision: batchOne.revision },
-        { id: batchTwo.id, revision: batchTwo.revision },
-      ]),
-    ).resolves.toBeUndefined();
 
     const practiced = await saveFutureAction({
       title: '已践行的行动',

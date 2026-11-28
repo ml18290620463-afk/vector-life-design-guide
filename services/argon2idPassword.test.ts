@@ -6,7 +6,7 @@ import {
   deriveArgon2idBits,
   hashArgon2idPassword,
   verifyArgon2idPassword,
-} from './argon2idPoc';
+} from './argon2idPassword';
 
 if (!globalThis.crypto) {
   Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
