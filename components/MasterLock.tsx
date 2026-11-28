@@ -14,6 +14,7 @@ import { MasterLockBackdrop } from './MasterLockBackdrop';
 import { MasterLockHeader } from './MasterLockHeader';
 import { MasterLockRecoveryForm } from './MasterLockRecoveryForm';
 import { MasterLockUnlockForm } from './MasterLockUnlockForm';
+import { SilkButton } from './silk/SilkButton';
 
 interface MasterLockProps {
   language: Language;
@@ -24,6 +25,7 @@ interface MasterLockProps {
   onUnlock: (password: string) => void;
   onResetPassword?: (password: string) => void | Promise<void>;
   onCancel?: () => void;
+  onTryDemo?: () => void;
   /** Currently unused at this surface — kept on the API for consumers
    *  that wire MasterLock straight into a "wipe & reset" affordance. */
   onWipeData?: () => void;
@@ -58,6 +60,7 @@ export const MasterLock: React.FC<MasterLockProps> = ({
   onUnlock,
   onResetPassword,
   onCancel,
+  onTryDemo,
 }) => {
   const t = TRANSLATIONS[language];
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
@@ -189,6 +192,13 @@ export const MasterLock: React.FC<MasterLockProps> = ({
                   ? '使用 AI 时，相关内容将交由所选模型处理。'
                   : 'When using AI, relevant content is sent to your selected model.'}
               </span>
+            </div>
+          )}
+          {onTryDemo && (
+            <div className="mt-5 flex justify-center">
+              <SilkButton variant="secondary" onClick={onTryDemo}>
+                {language === 'en' ? 'Try Demo' : '体验演示数据'}
+              </SilkButton>
             </div>
           )}
         </motion.div>

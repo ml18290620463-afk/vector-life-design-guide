@@ -33,13 +33,8 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       manifest: true,
-      // Phase 4 §W1.5 — emit hidden sourcemaps so the CI Sentry upload
-      // step has them, but no `//# sourceMappingURL=...` comment is
-      // appended to the JS bundles. The map files themselves are
-      // deleted from `dist/` after upload (see
-      // `.github/workflows/ci.yml`) so the deployed static assets
-      // don't expose them publicly.
-      sourcemap: 'hidden',
+      // Production assets omit source maps to keep the downloadable bundle small.
+      sourcemap: false,
       rollupOptions: {
         output: {
           manualChunks(id) {

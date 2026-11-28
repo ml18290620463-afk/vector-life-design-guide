@@ -172,7 +172,7 @@ for (const mode of ['web', 'mobile']) {
           ).toBe(true);
         }
         await page.screenshot({ path: info.outputPath(mode + '-past-compact.png') });
-        await page.getByRole('tab', { name: '我的原则', exact: true }).click();
+        await page.getByRole('tab', { name: '沉淀', exact: true }).click();
         await expect(page.getByRole('button', { name: '写原则', exact: true })).toBeVisible();
         await captureStablePage(page, info.outputPath(`${mode}-principles.png`));
         await page.getByRole('button', { name: '写原则', exact: true }).click();
@@ -246,8 +246,8 @@ for (const mode of ['web', 'mobile']) {
         await page.getByRole('dialog').getByRole('tab', { name: '行动规划', exact: true }).click();
         await page.screenshot({ path: info.outputPath(`${mode}-future-action-editor.png`) });
         await page.getByRole('dialog').getByRole('button', { name: '返回', exact: true }).click();
-        await page.getByRole('tab', { name: '践行', exact: true }).click();
-        await expect(page.getByRole('tab', { name: '践行', exact: true })).toHaveAttribute('aria-selected', 'true');
+        await page.getByRole('tab', { name: '反馈', exact: true }).click();
+        await expect(page.getByRole('tab', { name: '反馈', exact: true })).toHaveAttribute('aria-selected', 'true');
         await captureStablePage(page, info.outputPath(`${mode}-future-practice.png`));
       }
       if (module === 'now') {

@@ -71,7 +71,7 @@ describe('PastRepository', () => {
     renderRepository();
 
     expect(screen.getByRole('tab', { name: '回看' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: '我的原则' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '沉淀' })).toBeTruthy();
     expect(screen.queryByRole('tab', { name: '模式' })).toBeNull();
     expect(screen.queryByText('提炼模式')).toBeNull();
     expect(screen.queryByText('萃取原则')).toBeNull();
@@ -179,7 +179,7 @@ describe('PastRepository', () => {
       ],
     });
 
-    expect(screen.getByRole('tab', { name: '我的原则' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '沉淀' })).toBeTruthy();
   });
 
   it('supports bulk deleting the current search result and explains retained understanding', async () => {
@@ -211,7 +211,7 @@ describe('PastRepository', () => {
     const onAddPrinciple = vi.fn();
     renderRepository({ onAddPrinciple });
 
-    fireEvent.click(screen.getByRole('tab', { name: '我的原则' }));
+    fireEvent.click(screen.getByRole('tab', { name: '沉淀' }));
     fireEvent.click(screen.getByRole('button', { name: '写原则' }));
     expect(screen.getByRole('dialog', { name: '书写原则' })).toBeTruthy();
     expect(screen.queryByText('关联模式（可选）')).toBeNull();
@@ -248,7 +248,7 @@ describe('PastRepository', () => {
     };
     renderRepository({ principles: [principle], onUpdatePrinciple });
 
-    fireEvent.click(screen.getByRole('tab', { name: '我的原则' }));
+    fireEvent.click(screen.getByRole('tab', { name: '沉淀' }));
     expect(screen.getByText('先确认事实，再作判断')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '编辑原则：先确认事实，再作判断' }));
     fireEvent.change(screen.getByLabelText('编辑原则：先确认事实，再作判断'), {

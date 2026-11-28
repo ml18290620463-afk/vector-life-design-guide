@@ -1,68 +1,32 @@
+import { useRef, useState } from 'react';
 import type { ActionItem } from '../../types';
+import { SilkButton } from '../../components/silk/SilkButton';
 
-export function FutureActionCard({
-  action,
-  goalTitle,
-  busy,
-  mode = 'design',
-  onEdit,
-  onComplete,
-  onReopen,
-  onCancel,
-  onGoal,
-  onEntry,
-}: {
+export function FutureActionCard({ action, busy, onProgress, onNote, onResistance, onEdit }: {
   action: ActionItem;
-  goalTitle?: string;
   busy: boolean;
-  mode?: 'design' | 'feedback';
+  onProgress: () => Promise<string | null>;
+  onNote: (id: string, note: string) => Promise<void>;
+  onResistance: (reason: string) => void;
   onEdit: () => void;
-  onComplete: () => void;
-  onReopen: () => void;
-  onCancel: () => void;
-  onGoal?: () => void;
-  onEntry?: () => void;
 }) {
-  const ended = action.status === 'completed' || action.status === 'abandoned';
-  return (
-    <article className="future-result-row future-action-card">
-      <button
-        className="future-result-main"
-        disabled={busy && mode === 'feedback'}
-        onClick={mode === 'feedback' ? onComplete : onEdit}
-      >
-        <span className="future-result-copy">
-          <strong>{action.title}</strong>
-          <small>
-            {action.scheduledOn || '待安排'}
-            {goalTitle ? ` · ${goalTitle}` : ''}
-            {ended ? ` · ${action.status === 'completed' ? '已完成' : '不再继续'}` : ''}
-          </small>
-        </span>
-        <span className="future-result-entry">{mode === 'feedback' ? '记录' : '编辑'}</span>
-      </button>
-      <details className="future-row-more">
-        <summary aria-label={`${action.title}的更多操作`}>•••</summary>
-        <div className="future-row-more-menu">
-          {mode === 'feedback' && <button onClick={onEdit}>编辑行动</button>}
-          {mode === 'design' && (
-            <button disabled={busy} onClick={ended ? onReopen : onComplete}>
-              {ended ? '重新安排' : '完成'}
-            </button>
-          )}
-          {!ended && (
-            <button disabled={busy} onClick={onCancel}>
-              取消行动
-            </button>
-          )}
-          {onGoal && (
-            <button data-goal-link={action.goalId} onClick={onGoal}>
-              查看进展
-            </button>
-          )}
-          {onEntry && <button onClick={onEntry}>查看记录</button>}
-        </div>
-      </details>
-    </article>
-  );
+  const [mode, setMode] = useState<'none' | 'note' | 'resistance'>('none');
+  const [note, setNote] = useState('');
+  const pendingRecordId = useRef<string | null>(null);
+  const commitNote = () => {
+    const id = pendingRecordId.current;
+    pendingRecordId.current = null;
+    if (note.trim() && id) void onNote(id, note.trim());
+    setNote('');
+    setMode('none');
+  };
+  return <div className="future-action-card">
+    <div className="future-action-card__line"><span>{action.title}</span><SilkButton variant="ghost" onClick={onEdit}>编辑这一步</SilkButton></div>
+    <div className="future-action-card__buttons">
+      <SilkButton variant="secondary" disabled={busy} onClick={() => { void onProgress().then((id) => { if (id) { pendingRecordId.current = id; setMode('note'); } }); }}>推进了一步</SilkButton>
+      <SilkButton variant="ghost" disabled={busy} onClick={() => setMode(mode === 'resistance' ? 'none' : 'resistance')}>遇到阻力</SilkButton>
+    </div>
+    {mode === 'note' && <input aria-label="体感" value={note} placeholder="顺手记一句体感？回车保存，不写也算完成" onChange={(event) => setNote(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') commitNote(); }} onBlur={commitNote} />}
+    {mode === 'resistance' && <div className="future-action-card__reasons">{['太累了', '步骤太大', '方向变了'].map((reason) => <SilkButton key={reason} variant="secondary" disabled={busy} onClick={() => { onResistance(reason); setMode('none'); }}>{reason}</SilkButton>)}<SilkButton variant="ghost" onClick={onEdit}>把这一步拆小</SilkButton></div>}
+  </div>;
 }

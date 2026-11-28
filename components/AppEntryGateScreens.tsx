@@ -23,6 +23,7 @@ type AppEntryGateScreensProps = {
   onReturningUserUnlock: (password: string) => void;
   onSetLanguage: (language: Language) => void;
   onStartFromCover: () => void;
+  onTryDemo?: () => void;
   passwordHash: string | null;
   passwordSalt: string | null;
   theme: Theme;
@@ -40,6 +41,7 @@ export const AppEntryGateScreens: FC<AppEntryGateScreensProps> = ({
   onReturningUserUnlock,
   onSetLanguage,
   onStartFromCover,
+  onTryDemo,
   passwordHash,
   passwordSalt,
   theme,
@@ -54,6 +56,7 @@ export const AppEntryGateScreens: FC<AppEntryGateScreensProps> = ({
           principles={homePrinciples}
           theme={theme}
           onMigrate={onMigrate}
+          onTryDemo={onTryDemo}
         />
       </Suspense>
     )}
@@ -81,6 +84,7 @@ export const AppEntryGateScreens: FC<AppEntryGateScreensProps> = ({
           onUnlock={onReturningUserUnlock}
           onResetPassword={onRecoveryPasswordReset}
           onCancel={onCancelToCover}
+          onTryDemo={onTryDemo}
         />
       </Suspense>
     )}

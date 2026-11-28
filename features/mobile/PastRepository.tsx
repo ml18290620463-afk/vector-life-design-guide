@@ -241,7 +241,7 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
     },
     {
       id: 'principle' as const,
-      label: language === 'zh' ? '我的原则' : 'My principles',
+      label: language === 'zh' ? '沉淀' : 'Insights',
     },
   ];
 

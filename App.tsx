@@ -1,5 +1,5 @@
 import { useMotionPreference } from './hooks/useMotionPreference';
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppState, type DiaryEntry } from './types';
 import { useReadableEntries } from './hooks/useReadableEntries';
@@ -26,8 +26,15 @@ import { useVaultAuthActions } from './hooks/useVaultAuthActions';
 import { getHomePrinciples } from './lib/homePrinciples';
 import { shouldShowGlobalBackground, shouldUseMobileShell } from './lib/appShellRules';
 import { DEFAULT_AVATAR_CONTEXT } from './features/avatar/types';
+import { DemoWorkspace } from './features/demo/DemoWorkspace';
 
-const App: React.FC = () => {
+const prepareSemanticEngine = () => {
+  void import('./services/semanticEmbeddingClient')
+    .then(({ embedTextsLocally }) => embedTextsLocally(['准备本地语义检索']))
+    .catch(() => undefined);
+};
+
+const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
   const reducedMotion = useMotionPreference();
   useEffect(removeObsoletePreviewQuery, []);
 
@@ -162,14 +169,31 @@ const App: React.FC = () => {
           void warm(index + 1);
         }, 500);
     };
+    if (![AppState.PAST, AppState.FUTURE, AppState.NOW_AVATAR_CHAT].includes(appState)) return;
     timer = window.setTimeout(() => {
       void warm(0);
-    }, 1500);
+    }, 4000);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [preloadMainModule]);
+  }, [appState, preloadMainModule]);
+
+  useEffect(() => {
+    if (![AppState.PAST, AppState.FUTURE, AppState.NOW_AVATAR_CHAT].includes(appState)) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? '')) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const prepare = () => {
+        if (cancelled) return;
+        prepareSemanticEngine();
+      };
+      if ('requestIdleCallback' in window) window.requestIdleCallback(prepare, { timeout: 5000 });
+      else prepare();
+    }, 4500);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [appState]);
 
   // Phase 5 (5.1 + 5.2) — license + Stripe Checkout composite hook.
   const billing = useAppBilling();
@@ -219,19 +243,20 @@ const App: React.FC = () => {
 
   const mobileMainTab = getMobileMainTab(appState);
   const navigateMainModule = (tab: Parameters<typeof handleMainModuleNavigate>[0]) => {
-    if (tab === 'avatar') setAvatarLaunchContext(DEFAULT_AVATAR_CONTEXT);
+    if (tab === 'avatar') { setAvatarLaunchContext(DEFAULT_AVATAR_CONTEXT); prepareSemanticEngine(); }
     handleMainModuleNavigate(tab);
   };
   const navigateMobileTabWithAvatarContext = (tab: Parameters<typeof handleMobileTabChange>[0]) => {
-    if (tab === 'avatar') setAvatarLaunchContext(DEFAULT_AVATAR_CONTEXT);
+    if (tab === 'avatar') { setAvatarLaunchContext(DEFAULT_AVATAR_CONTEXT); prepareSemanticEngine(); }
     handleMobileTabChange(tab);
   };
   const changeNowRoute = (route: Parameters<typeof handleNowRouteChange>[0]) => {
-    if (route === 'avatar-chat') setAvatarLaunchContext({ mode: 'capture', source: 'now' });
+    if (route === 'avatar-chat') { setAvatarLaunchContext({ mode: 'capture', source: 'now' }); prepareSemanticEngine(); }
     handleNowRouteChange(route);
   };
   const useMobileShell = shouldUseMobileShell(isMobileExperience(), mobileMainTab);
   const showGlobalBackground = shouldShowGlobalBackground(appState);
+
 
   if (loadError)
     return (
@@ -305,6 +330,7 @@ const App: React.FC = () => {
             onReturningUserUnlock={handleReturningUserUnlock}
             onSetLanguage={setLanguage}
             onStartFromCover={handleStartFromCover}
+            onTryDemo={onTryDemo}
             passwordHash={passwordHash}
             passwordSalt={passwordSalt}
             theme={theme}
@@ -376,6 +402,14 @@ const App: React.FC = () => {
       </AppMotionConfig>
     </ErrorBoundary>
   );
+};
+
+const App: React.FC = () => {
+  const [demoActive, setDemoActive] = useState(false);
+  const language = useAppStore((state) => state.language);
+  return demoActive
+    ? <DemoWorkspace language={language} onExit={() => setDemoActive(false)} />
+    : <RealApp onTryDemo={() => setDemoActive(true)} />;
 };
 
 export default App;

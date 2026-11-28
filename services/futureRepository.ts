@@ -606,6 +606,16 @@ export async function deleteFutureActions(candidates: Array<Pick<ActionItem, 'id
   });
 }
 
+/** Add an optional note to an already recorded step, preserving a single progress event. */
+export async function annotateActionPractice(id: string, actionId: string, note: string) {
+  return command((state) => {
+    const record = (state.practiceRecords ?? []).find((item) => item.id === id && item.actionId === actionId);
+    if (!record) throw new Error('进展已更新，请刷新后重试');
+    if (record.note) throw new Error('这条进展已有体感记录');
+    state.practiceRecords = (state.practiceRecords ?? []).map((item) => item.id === id ? { ...item, note: note.trim() } : item);
+  });
+}
+
 /** Delete one action feedback and its coupled goal review, without deleting the action. */
 export async function deleteActionPractice(id: string) {
   return command((state, values) => {

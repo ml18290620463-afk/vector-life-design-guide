@@ -1,0 +1,29 @@
+import '@testing-library/jest-dom/vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { DemoWorkspace } from './DemoWorkspace';
+
+afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); });
+
+describe('Demo workspace isolation', () => {
+  it('keeps local user storage intact and discards temporary changes on exit', () => {
+    localStorage.setItem('vector-user-vault', 'encrypted-user-payload');
+    sessionStorage.setItem('vector-user-session', 'user-session');
+    const onExit = vi.fn();
+    const view = render(<DemoWorkspace language="zh" onExit={onExit} />);
+    fireEvent.click(screen.getByRole('button', { name: '未来 · 设计与反馈' }));
+    fireEvent.click(screen.getByRole('button', { name: /做一个帮助人回看选择的产品/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: '记录推进' }), { target: { value: '临时演示推进' } });
+    fireEvent.click(screen.getByRole('button', { name: '记录' }));
+    expect(screen.getByText(/临时演示推进/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '退出演示' }));
+    expect(onExit).toHaveBeenCalledOnce();
+    view.unmount();
+    render(<DemoWorkspace language="zh" onExit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: '未来 · 设计与反馈' }));
+    fireEvent.click(screen.getByRole('button', { name: /做一个帮助人回看选择的产品/ }));
+    expect(screen.queryByText(/临时演示推进/)).toBeNull();
+    expect(localStorage.getItem('vector-user-vault')).toBe('encrypted-user-payload');
+    expect(sessionStorage.getItem('vector-user-session')).toBe('user-session');
+  });
+});

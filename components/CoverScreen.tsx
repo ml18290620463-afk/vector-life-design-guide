@@ -10,8 +10,9 @@ interface CoverScreenProps {
   principles: Principle[];
   theme?: Theme;
   onMigrate?: () => void;
+  onTryDemo?: () => void;
 }
-export const CoverScreen = ({ onStart, language, onSetLanguage }: CoverScreenProps) => {
+export const CoverScreen = ({ onStart, onTryDemo, language, onSetLanguage }: CoverScreenProps) => {
   const english = language === 'en';
   return (
     <main className="vector-light-home" data-testid="vector-home" lang={english ? 'en' : 'zh-CN'}>
@@ -66,6 +67,9 @@ export const CoverScreen = ({ onStart, language, onSetLanguage }: CoverScreenPro
               />
             </svg>
           </button>
+          {onTryDemo && <button className="vector-home-demo" type="button" onClick={onTryDemo}>
+            {english ? 'Try Demo' : '体验演示数据'}
+          </button>}
         </div>
         <div className="vector-home-art">
           <SilkVideo />

@@ -1,102 +1,47 @@
 import '@testing-library/jest-dom/vitest';
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { clear } from 'idb-keyval';
 import { FutureEditor } from './FutureEditor';
-import type { FutureState } from '../../types/future';
-const state = {
-  schemaVersion: 1,
-  revision: 0,
-  visions: [],
-  goals: [],
-  items: [],
-  events: [],
-  revisions: [],
-  closures: [],
-  receipts: [],
-} satisfies FutureState;
-beforeEach(() => {
-  vi.stubGlobal('confirm', vi.fn());
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-  };
+import type { FutureState, Goal } from '../../types/future';
+
+const state: FutureState = { schemaVersion: 1, revision: 0, visions: [], goals: [], items: [], events: [], revisions: [], closures: [], receipts: [] };
+const legacyGoal: Goal = { id: 'old', title: '旧方向', status: 'active', measurement: { kind: 'quantity', target: 10, unit: '次', precision: 0, distinctItems: true }, tags: ['旧标签'], revision: 1, createdAt: 1, updatedAt: 1 };
+beforeEach(async () => {
+  await clear();
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
 });
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
-const mount = (busy = false) => {
-  const close = vi.fn();
-  const change = vi.fn();
-  const submit = vi.fn(() => false);
-  render(
-    <FutureEditor
-      editor={{ kind: 'vision' }}
-      state={state}
-      opener={null}
-      close={close}
-      busy={busy}
-      notice=""
-      submit={submit}
-      onKindChange={change}
-    />,
-  );
-  return { close, change, submit };
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+const mount = (goal?: Goal) => {
+  const submit = vi.fn(async (_data: FormData) => true);
+  render(<FutureEditor editor={{ kind: 'goal', value: goal }} state={state} opener={null} close={vi.fn()} busy={false} notice="" submit={submit} />);
+  return { submit, dialog: screen.getByRole('dialog') };
 };
-describe('Future editor content protection', () => {
-  it('closes untouched content without asking', () => {
-    const confirm = vi.spyOn(window, 'confirm');
-    const { close } = mount();
-    fireEvent.click(screen.getByRole('button', { name: '返回' }));
-    expect(close).toHaveBeenCalledOnce();
-    expect(confirm).not.toHaveBeenCalled();
+describe('Future editor', () => {
+  it('starts with two fields and hides optional settings', async () => {
+    const { dialog } = mount();
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: '确定' })).toBeEnabled());
+    expect(within(dialog).getByLabelText('我想推进什么？')).toBeVisible();
+    expect(within(dialog).getByLabelText('最小的第一步是什么？')).toBeVisible();
+    expect(within(dialog).queryByLabelText('希望完成的日期')).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: /补充衡量标准或背景/ }));
+    expect(within(dialog).getByLabelText('希望完成的日期')).toBeVisible();
   });
-  it('preserves changed text on cancelled back, Escape and kind switch', () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const { close, change } = mount();
-    const field = screen.getByLabelText('愿景内容');
-    fireEvent.change(field, { target: { value: '想要留下的愿景' } });
-    fireEvent.click(screen.getByRole('button', { name: '返回' }));
-    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
-    fireEvent.click(screen.getByRole('tab', { name: '目标' }));
-    expect(close).not.toHaveBeenCalled();
-    expect(change).not.toHaveBeenCalled();
-    expect((field as HTMLTextAreaElement).value).toBe('想要留下的愿景');
-    const unload = new Event('beforeunload', { cancelable: true });
-    window.dispatchEvent(unload);
-    expect(unload.defaultPrevented).toBe(true);
+  it('preserves legacy quantity and tags in the optional drawer', async () => {
+    const { dialog } = mount(legacyGoal);
+    fireEvent.click(within(dialog).getByRole('button', { name: /补充衡量标准或背景/ }));
+    expect(within(dialog).getByText(/10 次/)).toBeVisible();
+    expect(within(dialog).getByText(/旧标签/)).toBeVisible();
+    expect(within(dialog).getByLabelText('方向状态')).toHaveValue('active');
+    expect(within(dialog).queryByRole('option', { name: '已完成' })).toBeNull();
   });
-  it('allows leaving with a draft and submits from the header without a discard prompt', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-    const { close, submit } = mount();
-    await waitFor(() => expect(screen.getByRole('button', { name: '保存' })).toBeEnabled());
-    fireEvent.change(screen.getByLabelText('愿景内容'), { target: { value: '新的愿景' } });
-    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+  it('submits the two-field creation without a blocking word limit', async () => {
+    const { dialog, submit } = mount();
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: '确定' })).toBeEnabled());
+    fireEvent.change(within(dialog).getByLabelText('我想推进什么？'), { target: { value: '开始写一本书' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '确定' }));
     await waitFor(() => expect(submit).toHaveBeenCalledOnce());
-    expect(confirm).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: '返回' }));
-    expect(close).toHaveBeenCalledOnce();
-  });
-  it('locks controls while saving', () => {
-    const confirm = vi.spyOn(window, 'confirm');
-    const { close } = mount(true);
-    expect((screen.getByRole('button', { name: '保存中…' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
-    fireEvent.click(screen.getByRole('button', { name: '返回' }));
-    expect(close).not.toHaveBeenCalled();
-    expect(confirm).not.toHaveBeenCalled();
-  });
-  it('recognizes reverted text as clean', () => {
-    const confirm = vi.spyOn(window, 'confirm');
-    const { close } = mount();
-    fireEvent.change(screen.getByLabelText('愿景内容'), { target: { value: '临时文字' } });
-    fireEvent.change(screen.getByLabelText('愿景内容'), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: '返回' }));
-    expect(close).toHaveBeenCalledOnce();
-    expect(confirm).not.toHaveBeenCalled();
+    expect((submit.mock.calls[0][0] as FormData).get('title')).toBe('开始写一本书');
   });
 });

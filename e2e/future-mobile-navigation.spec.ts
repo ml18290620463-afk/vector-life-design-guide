@@ -31,58 +31,21 @@ async function mount(page: Page) {
 }
 
 for (const width of [320, 393, 768, 1280]) {
-  test(`future design and practice stay usable at ${width}px`, async ({ page }, info) => {
+  test(`future directions stay usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await mount(page);
-
-    const sections = page.getByRole('tablist', { name: '未来分区' });
-    await expect(sections.getByRole('tab')).toHaveCount(2);
-    await expect(sections.getByRole('tab', { name: '设计', exact: true })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await expect(page.getByRole('button', { name: '添加规划', exact: true })).toBeVisible();
-    for (const name of ['愿景', '目标', '行动规划']) {
-      await expect(page.getByRole('region', { name })).toBeVisible();
-    }
-    await expect(page.getByText('暂未记录')).toHaveCount(3);
-
-    // Planning types are deliberately chosen in the one full-page editor;
-    // they are not separate top-level creation paths.
-    await page.getByRole('button', { name: '添加规划', exact: true }).click();
-    const editor = page.getByRole('dialog', { name: '行动规划' });
-    await expect(editor).toBeVisible();
-    const bounds = (await editor.boundingBox())!;
-    expect(bounds.x).toBe(0);
-    expect(bounds.y).toBe(0);
-    expect(bounds.width).toBe(width);
-    expect(bounds.height).toBe(844);
-    await expect(page.locator('.mobile-main-nav')).toBeHidden();
-    const types = editor.getByRole('group', { name: '规划类型' });
-    await expect(types.getByRole('button')).toHaveCount(3);
-    await types.getByRole('button', { name: '行动规划', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: '行动规划' })).toBeVisible();
-    await expect(page.getByRole('textbox', { name: '行动内容' })).toBeVisible();
-    const actionEditor = page.getByRole('dialog', { name: '行动规划' });
-    expect(await actionEditor.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await page.screenshot({ path: info.outputPath(`future-editor-${width}.png`) });
-    await page.getByRole('button', { name: '返回' }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
-
-    await sections.getByRole('tab', { name: '践行', exact: true }).click();
-    await expect(sections.getByRole('tab', { name: '践行', exact: true })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await expect(page.getByText('添加行动后，可在这里记录结果。')).toBeVisible();
-    await expect(page.getByRole('button', { name: '去添加规划', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '去添加规划', exact: true }).click();
-    await expect(sections.getByRole('tab', { name: '设计', exact: true })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-      true,
-    );
+    const tabs = page.getByRole('tablist', { name: '未来方向' });
+    await expect(tabs.getByRole('tab')).toHaveCount(3);
+    await expect(tabs.getByRole('tab', { name: '进行中' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('button', { name: '+ 新方向' })).toBeVisible();
+    await page.getByRole('button', { name: '+ 新方向' }).click();
+    const editor = page.getByRole('dialog', { name: '新建方向' });
+    await expect(editor.getByRole('textbox', { name: '我想推进什么？' })).toBeVisible();
+    await expect(editor.getByRole('textbox', { name: '最小的第一步是什么？' })).toBeVisible();
+    await expect(editor.getByRole('textbox')).toHaveCount(2);
+    await editor.getByRole('button', { name: '取消' }).click();
+    await tabs.getByRole('tab', { name: '酝酿中' }).click();
+    await expect(page.getByText('暂时没有酝酿中的方向')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
