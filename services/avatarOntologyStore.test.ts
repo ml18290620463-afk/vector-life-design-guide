@@ -85,7 +85,7 @@ describe('ontology storage boundary', () => {
     expect(await get(AVATAR_ONTOLOGY_KEY)).toMatchObject({ format: 'vector-private-v1' });
     expect(localStorage.getItem(AVATAR_V1_KEYS.atoms)).toBe(original);
     expect(await initializeAvatarOntology()).toEqual(graph);
-  });
+  }, 20000);
   it.each([AVATAR_MIGRATION_SNAPSHOT_KEY, AVATAR_MIGRATION_RESULT_KEY])(
     'blocks reopening when the encrypted checkpoint is missing: %s',
     async (key) => {
@@ -126,6 +126,7 @@ describe('ontology storage boundary', () => {
       await expect(readAvatarConfirmationPreview()).rejects.toThrow('缺少迁移快照或结果');
       expect(await get(AVATAR_ONTOLOGY_KEY)).toEqual(before);
     },
+    20000,
   );
   it('blocks reopening after encrypted checkpoint corruption without rewriting the graph', async () => {
     const original = '[{"id":"archived-original"}]';

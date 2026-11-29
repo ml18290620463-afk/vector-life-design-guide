@@ -187,7 +187,7 @@ export const MasterLock: React.FC<MasterLockProps> = ({
           </div>
           {!recovery.isRecoveryMode && (
             <div className="master-lock-security pointer-events-none mt-8 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-xs leading-5 text-[var(--ds-text-muted)]">
-              <span>{language === 'zh' ? '本地加密存储' : 'Encrypted on this device'}</span>
+              <span>{language === 'zh' ? '本地优先存储；仅选定数据受保护' : 'Local-first storage; only selected data is protected'}</span>
               <span>
                 {language === 'zh'
                   ? '使用 AI 时，相关内容将交由所选模型处理。'

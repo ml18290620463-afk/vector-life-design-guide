@@ -310,14 +310,14 @@ export const en = {
   showOnHome: 'SHOW ON HOME',
   masterLock: 'CONSCIOUSNESS BARRIER',
   enterMasterPassword: 'Enter your mind anchor to release these sealed memories...',
-  setupMasterPassword: 'Construct Zero-Knowledge Physical Barrier',
+  setupMasterPassword: 'Set a master password to protect selected data',
   confirmPassword: 'Confirm Consciousness Anchor',
   passwordMismatch: 'Consciousness frequency mismatch',
   securityCalibration: 'SECURITY CALIBRATION',
-  encryptionActive: 'Absolute Physical Isolation State',
+  encryptionActive: 'Selected data protection enabled',
   decryptionFailed: 'Decryption Failed: Invalid password or corrupted data',
   decryptionErrorDesc:
-    'If you reset your password, old records cannot be decrypted. This is the price of zero-knowledge privacy.',
+    'After a password reset, data protected by the old password may no longer be decryptable.',
   unlock: 'INFILTRATE',
   setPass: 'FORGE PACT',
   securityWarning:

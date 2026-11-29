@@ -6,6 +6,10 @@ VECTOR is local-first. New users can write immediately without a password or sam
 
 VECTOR 以本地存储为主。首次使用直接进入记录页，无强制密码、引导或示例记录。主锁及局部数据保护**不等于整库静态加密**。可访问浏览器配置或已解锁设备的人可能读取未加密数据。
 
+Password-protected backups use AES-256-GCM with a key derived using 600,000 PBKDF2 iterations. AI visibility controls whether eligible content may be sent to a model; it does not encrypt the database.
+
+使用密码保护的备份采用 AES-256-GCM，并通过 600,000 次 PBKDF2 迭代派生密钥。AI 可见权限控制符合条件的内容是否可发往模型，并不等于整库加密。
+
 ## Storage and access / 存储与访问矩阵
 
 | Data / 数据                                                                                                        | Local storage / 本地存储                                   | Encryption / 加密边界                                                                                                                               | AI use / AI 使用                                                            | Backup and sync / 备份与同步                                                |

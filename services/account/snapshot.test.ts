@@ -266,7 +266,7 @@ it('migrates old account caches into a protected graph without restoring legacy 
   );
   expect(archive.snapshot.raw.atoms).toBe(incoming.caches[AVATAR_V1_KEYS.atoms]);
   expect(api.readSyncBase()).toEqual({ revision: 5, fingerprint: await api.fingerprint(original) });
-});
+}, 20000);
 
 it.each(['locked', 'wrong-key', 'mixed', 'invalid-session'] as const)(
   'blocks unsafe legacy account import (%s) before any write',

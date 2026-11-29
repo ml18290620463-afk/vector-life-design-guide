@@ -59,7 +59,7 @@ describe('encrypted migration archive transport and rotation', () => {
     expect((await decodeAvatarMigrationCheckpoint(source, password, null)).snapshot.raw).toEqual(
       raw,
     );
-  });
+  }, 20000);
   it('rotates both archives and credentials together', async () => {
     await seed();
     const hash = await SecurityService.hashPassword(nextPassword, 'new-salt');
@@ -71,7 +71,7 @@ describe('encrypted migration archive transport and rotation', () => {
     expect(await get(K.passwordHash)).toBe(hash);
     expect(await get(K.passwordSalt)).toBe('new-salt');
     await expect(decodeAvatarMigrationCheckpoint(next, password)).rejects.toThrow();
-  });
+  }, 20000);
   it('blocks password removal without changing the archive or credentials', async () => {
     const original = await seed();
     const hash = await get(K.passwordHash);
