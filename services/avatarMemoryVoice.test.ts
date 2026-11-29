@@ -1,6 +1,27 @@
 import { expect, it } from 'vitest';
 import { selfMemoryVoice } from './avatarMemoryVoice';
-import { parseAvatarFacts } from '../server/avatarFactExtraction';
+import { parseAvatarFacts, parseAvatarFactsWithDiagnostics } from '../server/avatarFactExtraction';
+
+it('extracts JSON surrounded by prose and drops only a malformed sibling', () => {
+  const raw = 'Here are candidates:\n```json\n{"candidates":[' +
+    '{"action":"create_new","statement":"我喜欢安静","kind":"preference","sourceIndexes":[0],"evidences":["我喜欢安静"]},' +
+    '{"action":"propose_supersede","statement":"我偏好热闹","kind":"preference","sourceIndexes":[0],"evidences":["我喜欢安静"]},' +
+    '{"action":"create_new","statement":"我喜欢自然光","kind":"preference","sourceIndexes":[0],"evidences":["我喜欢安静"]}' +
+    ']}\n```\nI hope this helps.';
+  const result = parseAvatarFactsWithDiagnostics(raw, [{ role: 'user', content: '我喜欢安静' }]);
+  expect(result.candidates).toHaveLength(2);
+  expect(result.droppedReasons).toEqual([{ index: 1, reason: 'invalid_candidate' }]);
+});
+
+it.each([
+  '', 'not json', '```json', '{', '{"candidates":', 'null', '[]', 'undefined',
+  'Here is JSON: {broken}', '{"candidates":[}', '{"candidate":', '```{```',
+  'NaN', 'true', '"string"', '{"candidates":null', '{"candidates": [1,', 'text { text }',
+  '{"candidates":{"bad":1}}', '{"candidates":[{"statement":"unterminated}]',
+])('fails closed on malformed model output %j', (raw) => {
+  expect(() => parseAvatarFactsWithDiagnostics(raw, [])).not.toThrow();
+  expect(parseAvatarFactsWithDiagnostics(raw, []).candidates).toEqual([]);
+});
 
 it('uses the owner’s voice without rewriting product terms', () => {
   expect(selfMemoryVoice('用户偏好安静的环境')).toBe('我偏好安静的环境');

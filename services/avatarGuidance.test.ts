@@ -5,6 +5,7 @@ import {
   detectAvatarConversationIntent,
   extractAvatarName,
   GUIDANCE_STARTERS,
+  isHistoricalAvatarQuestion,
 } from './avatarGuidance';
 import { emptyFutureState } from './futureRepository';
 import type { CognitiveObject } from '../features/avatar/types';
@@ -44,6 +45,13 @@ const fixture = () => {
 };
 
 describe('read-only avatar guidance', () => {
+  it.each([
+    'last year', 'last month', 'last week', 'before', 'used to', 'previously', 'earlier',
+    'back then', 'compared to', 'changed', 'past', 'history', 'similar experience',
+    'LAST YEAR', 'What changed?', 'How was it before?', '相比去年', '回看以前', '过去发生什么', '去年和现在相比',
+  ])('recognizes historical intent in Chinese and English: %s', (question) => {
+    expect(isHistoricalAvatarQuestion(question)).toBe(true);
+  });
   it('uses only confirmed patterns with authorized extant evidence', () => {
     const input = fixture();
     input.graph = evidenceGraph(

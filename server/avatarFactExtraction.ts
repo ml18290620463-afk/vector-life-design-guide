@@ -128,14 +128,55 @@ export interface AvatarFactDrop {
   reason: 'invalid_role' | 'quote_mismatch' | 'forbidden_event_or_commitment' | 'invalid_candidate' | 'over_limit' | 'duplicate';
 }
 
+const firstJsonObject = (raw: string): string | undefined => {
+  const unfenced = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  try {
+    JSON.parse(unfenced);
+    return unfenced;
+  } catch {
+    // Weak models often add a short preamble or suffix around the object.
+  }
+  const start = unfenced.indexOf('{');
+  if (start < 0) return undefined;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = start; index < unfenced.length; index += 1) {
+    const char = unfenced[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === '{') depth += 1;
+    else if (char === '}' && --depth === 0) return unfenced.slice(start, index + 1);
+  }
+  return undefined;
+};
+
 export function parseAvatarFactsWithDiagnostics(
   raw: string,
   messages: { role: string; content: string }[],
   options: { allowedKinds?: readonly AvatarFactKind[] } = {},
 ) {
-  const parsed = JSON.parse(
-    raw.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, ''),
-  ) as { candidate?: unknown; candidates?: unknown };
+  const json = firstJsonObject(raw);
+  if (!json) {
+    console.warn(JSON.stringify({ event: 'avatar_fact_parse_failed', reason: 'json_not_found' }));
+    return { candidates: [], candidateIndexes: [], droppedReasons: [] as AvatarFactDrop[] };
+  }
+  let parsed: { candidate?: unknown; candidates?: unknown };
+  try {
+    parsed = JSON.parse(json) as { candidate?: unknown; candidates?: unknown };
+  } catch {
+    console.warn(JSON.stringify({ event: 'avatar_fact_parse_failed', reason: 'invalid_json' }));
+    return { candidates: [], candidateIndexes: [], droppedReasons: [] as AvatarFactDrop[] };
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    console.warn(JSON.stringify({ event: 'avatar_fact_parse_failed', reason: 'json_not_object' }));
+    return { candidates: [], candidateIndexes: [], droppedReasons: [] as AvatarFactDrop[] };
+  }
   const values = Array.isArray(parsed.candidates)
     ? parsed.candidates
     : parsed.candidate === null || parsed.candidate === undefined ? [] : [parsed.candidate];

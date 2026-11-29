@@ -51,7 +51,7 @@ export const GUIDANCE_STARTERS = ['回看我的惯性', '想清眼前的选择',
 
 /** Historical material is available when the user explicitly asks to look back. */
 export const isHistoricalAvatarQuestion = (question: string) =>
-  /(以前|过去|当时|曾经|之前|从前|去年|上月|上周|变化|相比|回看|类似经历|相似经历|那段时间|当年)/.test(
+  /(以前|过去|当时|曾经|之前|从前|去年|上月|上周|变化|相比|回看|类似经历|相似经历|那段时间|当年|last\s+(?:year|month|week)|before|used\s+to|previously|earlier|back\s+then|compared\s+to|changed|past|history|similar\s+experience)/i.test(
     question,
   );
 
