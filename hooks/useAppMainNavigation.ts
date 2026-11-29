@@ -11,7 +11,7 @@ import {
 import type { MobileMainTab } from '../features/mobile/types';
 import type { NowRoute } from '../features/now/types/now';
 import { preloadFuturePage, preloadPastRepository } from '../features/mobile/mobileLazyComponents';
-import { preloadNowFlow } from '../features/now/nowLazyComponents';
+import { preloadAvatarWorkspace, preloadNowFlow } from '../features/now/nowLazyComponents';
 import { preloadAvatarChatPage } from '../features/now/avatarChatLazy';
 
 type UseAppMainNavigationOptions = {
@@ -25,7 +25,7 @@ export const useAppMainNavigation = ({ setAppState, setNowRoute }: UseAppMainNav
     if (tab === 'future') return preloadFuturePage();
     if (tab === 'now') return preloadNowFlow();
     if (tab === 'avatar') {
-      return Promise.all([preloadNowFlow(), preloadAvatarChatPage()]);
+      return Promise.all([preloadAvatarWorkspace(), preloadAvatarChatPage()]);
     }
     return Promise.resolve();
   }, []);

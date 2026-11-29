@@ -13,7 +13,7 @@ async function openAvatar(page: import('@playwright/test').Page) {
 }
 
 async function openModelCenter(page: import('@playwright/test').Page) {
-  await page.getByRole('button', { name: '打开数据与模型设置' }).click();
+  await page.getByRole('tab', { name: '设置与备份' }).click();
   await expect(page.getByTestId('avatar-data-model-center')).toBeVisible();
   await page.getByRole('button', { name: '配置模型' }).click();
 }
@@ -163,7 +163,7 @@ test('分身只在确认后保存提炼信息，档案支持修改、撤销删�
     .click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('button', { name: '记忆库', exact: true }).click();
+  await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
   await page.getByRole('button', { name: /^偏好与边界/ }).click();
   const saved = page.getByRole('button', { name: /我在安静环境中更容易专注思考/ });
   await expect(saved).toBeVisible();
@@ -178,7 +178,7 @@ test('分身只在确认后保存提炼信息，档案支持修改、撤销删�
     .getByRole('button', { name: /^仅自己可见/ })
     .click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('button', { name: '记忆库', exact: true }).click();
+  await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
   await page.getByRole('button', { name: /^偏好与边界/ }).click();
   await expect(
     page.getByRole('button', { name: /我在安静环境中更容易进入深度思考/ }),
@@ -199,7 +199,7 @@ test('分身只在确认后保存提炼信息，档案支持修改、撤销删�
   await page.reload();
   await unlockAfterRefresh(page);
   await openAvatar(page);
-  await page.getByRole('button', { name: '记忆库', exact: true }).click();
+  await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
   await page.getByRole('button', { name: /^偏好与边界/ }).click();
   await expect(page.getByRole('button', { name: /我在安静环境中更容易进入深度思考/ })).toHaveCount(
     0,
@@ -245,7 +245,7 @@ test('分身取消提炼和各层返回不会写入记忆，窄屏仍可继续�
   await page.getByLabel('对话内容', { exact: true }).fill('取消后我仍然可以继续聊天。');
   await expect(page.getByRole('button', { name: '发送', exact: true })).toBeEnabled();
 
-  await page.getByRole('button', { name: '记忆库', exact: true }).click();
+  await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
   await page.getByRole('button', { name: /^偏好与边界/ }).click();
   await expect(page.getByText('暂无已确认记忆', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回', exact: true }).click();
@@ -281,7 +281,7 @@ test('记忆删除确认按 Escape 会返回详情而非关闭整个窗口', asy
     .getByRole('dialog', { name: '是否允许 AI 可见？' })
     .getByRole('button', { name: /^仅自己可见/ })
     .click();
-  await page.getByRole('button', { name: '记忆库', exact: true }).click();
+  await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
   await page.getByRole('button', { name: /^基础与处境/ }).click();
   await page.getByRole('button', { name: /我喜欢先写下想法再讨论/ }).click();
   await page.getByRole('button', { name: '暂不采用', exact: true }).click();

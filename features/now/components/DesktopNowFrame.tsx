@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import type { ActionItem, DiaryEntry, Language, Principle, Theme } from '../../../types';
 import type { NowRoute } from '../types/now';
-import { NowFlow } from '../nowLazyComponents';
+import { AvatarWorkspace, NowFlow } from '../nowLazyComponents';
 import type { AvatarLaunchContext } from '../../avatar/types';
 import { AppPageFrame } from '../../../components/AppPageFrame';
 import type { MobileMainTab } from '../../mobile/types';
@@ -55,7 +55,9 @@ export const DesktopNowFrame: FC<DesktopNowFrameProps> = ({
   onSelectEntry,
   onNavigate,
   onNavigateIntent,
-}) => (
+}) => {
+  const Workspace = nowRoute === 'avatar-chat' || nowRoute === 'avatar-settings' ? AvatarWorkspace : NowFlow;
+  return (
   <AppPageFrame
     variant={nowRoute === 'avatar-chat' ? 'avatar' : 'now'}
     activeTab={nowRoute === 'avatar-chat' ? 'avatar' : 'now'}
@@ -63,7 +65,7 @@ export const DesktopNowFrame: FC<DesktopNowFrameProps> = ({
     onNavigate={onNavigate}
     onNavigateIntent={onNavigateIntent}
   >
-    <NowFlow
+    <Workspace
       onSetPassword={onSetPassword}
       onUnlockAvatar={onUnlockAvatar}
       onNavigateModule={onNavigate}
@@ -86,4 +88,5 @@ export const DesktopNowFrame: FC<DesktopNowFrameProps> = ({
       onSelectEntry={onSelectEntry}
     />
   </AppPageFrame>
-);
+  );
+};

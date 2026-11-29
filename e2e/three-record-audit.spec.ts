@@ -29,6 +29,7 @@ async function addEntry(page: Page, entry: (typeof entries)[number], image = fal
   await page.getByRole('button', { name: entry.tag, exact: true }).click();
   await page.getByRole('button', { name: '返回', exact: true }).click();
   await page.getByLabel('保存到过去').click();
+  await page.getByRole('dialog', { name: '是否允许 AI 可见？' }).getByRole('button', { name: /^仅自己可见/ }).click();
   await expect(page.getByTestId('past-page')).toBeVisible();
   await expect(page.locator('.past-record').filter({ hasText: entry.text })).toBeVisible();
 }
@@ -55,7 +56,7 @@ for (const width of [1440, 390]) {
     await page.getByRole('dialog').getByRole('button', { name: '关闭' }).click();
     await page.screenshot({ path: info.outputPath('three-records.png'), fullPage: true });
 
-    const search = page.getByRole('searchbox', { name: '搜索记录' });
+    const search = page.getByRole('textbox', { name: '搜索记录' });
     await search.fill('工作事业');
     await expect(page.locator('.past-record')).toHaveCount(2);
     await search.fill('周日下午');
@@ -67,6 +68,7 @@ for (const width of [1440, 390]) {
     await first.getByRole('button', { name: '补充', exact: true }).click();
     await page.getByLabel('补充内容').fill('补充：会议纪要已发给三位负责人。');
     await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
+    await page.getByRole('dialog', { name: '是否允许 AI 可见？' }).getByRole('button', { name: /^仅自己可见/ }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(first).toContainText('会议纪要已发给三位负责人');
     await expect(first.locator('.past-record__date')).toHaveAttribute('datetime', timestamp!);

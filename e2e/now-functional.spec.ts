@@ -7,6 +7,10 @@ for (const viewport of [
 ]) {
   test(`现在实际记录闭环 ${viewport.width}`, async ({ page }, testInfo) => {
     test.setTimeout(120_000);
+    const avatarRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/api/v1/avatar/')) avatarRequests.push(request.url());
+    });
     await page.setViewportSize(viewport);
     await seedOnboardedApp(page);
     await expect(page.getByTestId('past-page')).toBeVisible();
@@ -100,6 +104,7 @@ for (const viewport of [
     await expect(
       page.getByText(message + ' 再补充一条带标签的记录。', { exact: true }),
     ).toBeVisible();
+    expect(avatarRequests).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath('past-saved.png'), fullPage: true });
   });
 }

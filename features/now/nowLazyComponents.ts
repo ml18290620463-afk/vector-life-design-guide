@@ -8,3 +8,8 @@ const loadNowFlow = () =>
 export const preloadNowFlow = () => loadNowFlow();
 
 export const NowFlow = lazy(loadNowFlow);
+
+let avatarWorkspaceModule: Promise<{ default: typeof import('./AvatarWorkspace').AvatarWorkspace }> | undefined;
+const loadAvatarWorkspace = () => (avatarWorkspaceModule ??= import('./AvatarWorkspace').then((module) => ({ default: module.AvatarWorkspace })));
+export const preloadAvatarWorkspace = () => loadAvatarWorkspace();
+export const AvatarWorkspace = lazy(loadAvatarWorkspace);

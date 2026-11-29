@@ -1,8 +1,6 @@
-import { AvatarUpgradeBoundary } from './components/AvatarUpgradeBoundary';
 import { useAvatarLanguage } from './components/avatarLanguage';
 import { useAIVisibilityChoice } from '../../components/AIVisibilityDialog';
 import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useFuture } from '../../hooks/useFuture';
 import { generateSecureId } from '../../services/idGenerator';
 import type {
   ActionItem,
@@ -14,7 +12,6 @@ import type {
 } from '../../types';
 import { useNowDraft } from './hooks/useNowDraft';
 import { useToast } from './hooks/useToast';
-import { AvatarChatPage } from './avatarChatLazy';
 import { NowPage } from './components/NowPage';
 import {
   buildRecordFromDraft,
@@ -26,13 +23,11 @@ import {
 import { readCustomAnchors } from './state/nowStorage';
 import type { NowRecord, NowRoute } from './types/now';
 import type { AvatarLaunchContext } from '../avatar/types';
-import { DEFAULT_AVATAR_CONTEXT } from '../avatar/types';
 import type { ActionDraftContext } from '../../types/future';
 
 const TagSelectPage = React.lazy(() => import('./components/TagSelectPage').then((module) => ({ default: module.TagSelectPage })));
-const AvatarDataModelCenter = React.lazy(() => import('./components/AvatarDataModelCenter').then((module) => ({ default: module.AvatarDataModelCenter })));
 
-interface NowFlowProps {
+export interface NowFlowProps {
   onSetPassword?: (password: string) => Promise<void>;
   onUnlockAvatar?: () => void;
   route: NowRoute;
@@ -61,8 +56,6 @@ interface NowFlowProps {
 
 export const NowFlow: React.FC<NowFlowProps> = ({
   route,
-  onSetPassword,
-  onUnlockAvatar,
   theme,
   language: _language,
   mobileShell = false,
@@ -72,11 +65,6 @@ export const NowFlow: React.FC<NowFlowProps> = ({
   onRecordComplete,
   onReviewSavedRecord,
   pastEntries = [],
-  principles = [],
-  actions = [],
-  avatarLaunchContext = DEFAULT_AVATAR_CONTEXT,
-  onSelectEntry,
-  onNavigateModule,
 }) => {
   const { t } = useAvatarLanguage();
   const {
@@ -134,7 +122,6 @@ export const NowFlow: React.FC<NowFlowProps> = ({
     id: string;
     updatedAt: number;
   } | null>(null);
-  const { state: future } = useFuture();
   const isLight = theme === 'light';
 
   const submitRecord = async (
@@ -248,7 +235,7 @@ export const NowFlow: React.FC<NowFlowProps> = ({
         mobileShell ? 'now-flow--mobile-shell' : ''
       }`}
     >
-      {route !== 'avatar-chat' && draftError && (
+      {draftError && (
         <div role="alert" className="now-draft-status">
           {draftError}
           {draftError && (
@@ -279,53 +266,6 @@ export const NowFlow: React.FC<NowFlowProps> = ({
           draft={draft}
           setDraft={setDraft}
           onBack={() => onRouteChange('now')}
-          showToast={showToast}
-        /></Suspense>
-      )}
-      {route === 'avatar-chat' && (
-        <AvatarUpgradeBoundary
-          language={_language}
-          onSetPassword={onSetPassword}
-          onUnlock={onUnlockAvatar}
-          onBack={() => onRouteChange('now')}
-        >
-          <Suspense
-            fallback={<div className="now-shell" aria-busy="true" aria-label="正在打开分身" />}
-          >
-            <AvatarChatPage
-              principles={principles}
-              actions={actions}
-              future={future}
-              onNavigateModule={onNavigateModule}
-              draft={draft}
-              setDraft={setDraft}
-              pastEntries={pastEntries}
-              sending={sending}
-              mobileShell={mobileShell}
-              onBack={() => onRouteChange('now')}
-              onRouteChange={onRouteChange}
-              onSend={(preview, sessionId) => {
-                const next = {
-                  ...draft,
-                  text: preview.text,
-                  mood_tags: preview.mood_tags,
-                  event_tags: preview.event_tags,
-                  updated_at: new Date().toISOString(),
-                };
-                return submitRecord('avatar_assisted', next, sessionId, preview.principle_outcome);
-              }}
-              showToast={showToast}
-              launchContext={avatarLaunchContext}
-              onSelectEntry={onSelectEntry}
-            />
-          </Suspense>
-        </AvatarUpgradeBoundary>
-      )}
-      {route === 'avatar-settings' && (
-        <Suspense fallback={<div className="now-shell" aria-busy="true" />}><AvatarDataModelCenter
-          draft={draft}
-          onBack={() => onRouteChange('avatar-chat')}
-          onOpenDraft={() => onRouteChange('now')}
           showToast={showToast}
         /></Suspense>
       )}

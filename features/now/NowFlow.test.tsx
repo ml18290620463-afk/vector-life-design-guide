@@ -50,26 +50,6 @@ vi.mock('./components/NowPage', () => ({
 }));
 
 vi.mock('./components/TagSelectPage', () => ({ TagSelectPage: () => null }));
-vi.mock('./components/AvatarChatPage', () => ({
-  AvatarChatPage: ({ onSend }: { onSend: (preview: object, sessionId: string) => void }) => (
-    <button
-      type="button"
-      onClick={() =>
-        onSend(
-          {
-            text: '实际执行后，会议先确认目标，讨论明显更聚焦。',
-            mood_tags: ['平静'],
-            event_tags: ['个人成长'],
-            principle_outcome: 'helpful',
-          },
-          'session-1',
-        )
-      }
-    >
-      save-reviewed-result
-    </button>
-  ),
-}));
 vi.mock('./api/records', () => ({ postRecord: vi.fn().mockResolvedValue({}) }));
 vi.mock('../../services/neuralSemanticRecall', () => ({
   findNeuralRelatedEntryIds: vi.fn().mockResolvedValue([]),

@@ -17,7 +17,7 @@ import type { MobileMainTab } from '../features/mobile/types';
 import type { NowRoute } from '../features/now/types/now';
 import { isNowSurfaceState, isPastSurfaceState } from '../lib/appShellRules';
 import { FuturePage, PastRepository } from '../features/mobile/mobileLazyComponents';
-import { NowFlow } from '../features/now/nowLazyComponents';
+import { AvatarWorkspace, NowFlow } from '../features/now/nowLazyComponents';
 import { DesktopNowFrame } from '../features/now/components/DesktopNowFrame';
 import { ScreenLoader } from './ScreenLoader';
 import { AppPageFrame } from './AppPageFrame';
@@ -165,6 +165,7 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
   const openAvatar = () => {
     (useMobileShell ? onMobileTabChange : onMainModuleNavigate)('avatar');
   };
+  const Workspace = nowRoute === 'avatar-chat' || nowRoute === 'avatar-settings' ? AvatarWorkspace : NowFlow;
   return (
     <>
       {useMobileShell && mobileMainTab && (
@@ -218,7 +219,7 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
               />
             )}
             {isNowSurfaceState(appState) && (
-              <NowFlow
+              <Workspace
                 onSetPassword={onSetPassword}
                 onUnlockAvatar={onUnlockAvatar}
                 onNavigateModule={onMobileTabChange}
