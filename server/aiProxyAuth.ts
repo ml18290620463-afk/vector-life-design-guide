@@ -5,6 +5,8 @@ export interface AiProxyAuthOptions {
   allowedOrigins: ReadonlySet<string>;
   /** Optional shared bearer token for non-browser / cross-origin clients. */
   accessToken: string;
+  /** Server-side provider credentials require a token even for same-origin callers. */
+  requireToken?: boolean;
 }
 
 const hasValidAccessToken = (req: Request, accessToken: string): boolean => {
@@ -17,7 +19,8 @@ const hasValidAccessToken = (req: Request, accessToken: string): boolean => {
 /**
  * Combined origin + token gate for the AI proxy endpoints.
  *
- *  - Browser request from an allowed Origin: pass (token optional).
+ *  - Browser request from an allowed Origin: pass (token optional), unless
+ *    requireToken is enabled for routes backed by server-side credentials.
  *  - Browser request from a foreign Origin: pass only with a valid bearer
  *    token; otherwise 403.
  *  - Non-browser request (no Origin header, e.g. curl, scripts):
@@ -32,6 +35,13 @@ export const createAiProxyAuth = (options: AiProxyAuthOptions) => {
   return (req: Request, res: Response, next: NextFunction): void => {
     const origin = req.get('origin');
     const tokenOk = hasValidAccessToken(req, options.accessToken);
+
+    if (options.requireToken && !tokenOk) {
+      res.status(options.accessToken ? 401 : 503).json({
+        error: options.accessToken ? 'Unauthorized' : 'AI proxy access token not configured',
+      });
+      return;
+    }
 
     if (!origin) {
       if (!options.accessToken || tokenOk) {

@@ -1,6 +1,9 @@
 import { TranslationDictionary } from '../translations';
 
 export const zh = {
+  semanticRecallLabel: '语义检索（实验性）',
+  semanticRecallDescription:
+    '开启后将按需下载本地向量模型来查找相关记录，可能占用较多内存；模型不可用时会退回关键词检索。',
   appTitle: '矢量空间启航日志',
   commander: '记录者',
   settings: '系统校准',

@@ -1,6 +1,8 @@
 import { TranslationDictionary } from '../translations';
 
 export const de = {
+  semanticRecallLabel: 'Semantische Suche (experimentell)',
+  semanticRecallDescription: 'Bei Aktivierung wird ein lokales Einbettungsmodell bei Bedarf heruntergeladen, um verwandte Einträge zu finden. Es kann viel Arbeitsspeicher benötigen; bei Ausfällen wird die Stichwortsuche verwendet.',
   appTitle: 'VEKTOR-TRACKER',
   commander: 'OPERATOR',
   settings: 'KALIBRIERUNG',
@@ -164,7 +166,7 @@ export const de = {
   customAnchorDesc: 'Momente festhalten, die sich nicht kategorisieren lassen',
   engraving: 'NEUER_DATENEINTRAG',
   abortProgram: 'PROGRAMM ABBRECHEN',
-  subjectTitle: '',
+  subjectTitle: 'Betreff',
   dataStream: 'DATENSTROM (INHALT)',
   morningStarAnalysis: 'MORGENSTERN-ANALYSE',
   noAnalysisYet: 'NOCH KEINE ANALYSE GENERIERT',

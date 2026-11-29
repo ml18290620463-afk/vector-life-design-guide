@@ -1,6 +1,9 @@
 import { TranslationDictionary } from '../translations';
 
 export const en = {
+  semanticRecallLabel: 'Semantic recall (experimental)',
+  semanticRecallDescription:
+    'When enabled, a local embedding model searches related records. The model is downloaded on demand and may use significant memory; failures fall back to keyword search.',
   starLimitWarning: 'Choose up to 3 perspectives to stay focused.',
   starLimitError: 'You can select up to 3 perspectives. Remove one before adding another.',
   letterGreeting: 'Dear you,',

@@ -321,16 +321,6 @@ const AvatarChatRuntime: React.FC<
     [validRecallMemories],
   );
   const [saveSession] = useState(createAvatarSessionWriter);
-  const persistConversation = () =>
-    saveSession({
-      id: sessionId,
-      mode: launchContext.mode,
-      context: restoredSession?.context ?? launchContext,
-      messages: storedMessages,
-      references,
-      createdAt: sessionCreatedAt,
-      updatedAt: Date.now(),
-    });
   // Vault refreshes recreate prop arrays. Save only semantic conversation changes,
   // otherwise each write triggers a refresh and queues another identical write.
   const conversationSnapshot = JSON.stringify({
@@ -984,16 +974,7 @@ const AvatarChatRuntime: React.FC<
           onRouteChange('tags');
         }}
         onGenerateMemory={() => {
-          void persistConversation()
-            .then(() => memoryCapture.generateCompanionSummary(storedMessages))
-            .catch(() =>
-              setChatError(
-                t(
-                  '请先成功保存会话，再提炼认知。',
-                  'Save the conversation before extracting cognition.',
-                ),
-              ),
-            );
+          void memoryCapture.generateCompanionSummary(storedMessages);
         }}
         onMemoryTextChange={(text) =>
           memoryCapture.companionSummary &&

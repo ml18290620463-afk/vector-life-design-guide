@@ -1,6 +1,8 @@
 import { TranslationDictionary } from '../translations';
 
 export const ja = {
+  semanticRecallLabel: '意味検索（実験的）',
+  semanticRecallDescription: '有効にすると、関連記録を探すためのローカル埋め込みモデルを必要時にダウンロードします。多くのメモリを使う場合があります。利用できない場合はキーワード検索に切り替わります。',
   appTitle: 'ベクトル軌跡儀',
   commander: 'オペレーター',
   settings: 'システム校正',
@@ -164,7 +166,7 @@ export const ja = {
   customAnchorDesc: '分類できない瞬間を記録する',
   engraving: '新規データ入力',
   abortProgram: 'プログラムを中止',
-  subjectTitle: '',
+  subjectTitle: '件名',
   dataStream: 'データストリーム (内容)',
   morningStarAnalysis: 'モーニングスター分析',
   rationality: '理性',

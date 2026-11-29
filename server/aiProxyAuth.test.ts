@@ -120,4 +120,34 @@ describe('createAiProxyAuth', () => {
     expect(resGoodToken.statusCode).toBeNull();
     expect(next).toHaveBeenCalledOnce();
   });
+
+  it('requires a token for same-origin requests to server-backed routes', () => {
+    const middleware = createAiProxyAuth({
+      allowedOrigins: allowed,
+      accessToken: 'secret',
+      requireToken: true,
+    });
+    const next = vi.fn();
+    const res = buildRes();
+
+    middleware(buildReq({ Origin: 'https://app.example' }), res as unknown as Response, next);
+    expect(next).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(401);
+
+    middleware(
+      buildReq({ Origin: 'https://app.example', Authorization: 'Bearer secret' }),
+      buildRes() as unknown as Response,
+      next,
+    );
+    expect(next).toHaveBeenCalledOnce();
+  });
+
+  it('fails closed when token enforcement is enabled without a configured token', () => {
+    const middleware = createAiProxyAuth({ allowedOrigins: allowed, accessToken: '', requireToken: true });
+    const next = vi.fn();
+    const res = buildRes();
+    middleware(buildReq({ Origin: 'https://app.example' }), res as unknown as Response, next);
+    expect(next).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(503);
+  });
 });

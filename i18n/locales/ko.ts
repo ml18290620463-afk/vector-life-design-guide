@@ -1,6 +1,8 @@
 import { TranslationDictionary } from '../translations';
 
 export const ko = {
+  semanticRecallLabel: '의미 검색 (실험)',
+  semanticRecallDescription: '활성화하면 관련 기록을 찾기 위해 로컬 임베딩 모델을 필요할 때 다운로드합니다. 메모리를 많이 사용할 수 있으며, 실패하면 키워드 검색으로 전환됩니다.',
   appTitle: '벡터 궤적기',
   commander: '오퍼레이터',
   settings: '시스템 교정',
@@ -163,7 +165,7 @@ export const ko = {
   customAnchorDesc: '분류할 수 없는 순간을 기록하십시오',
   engraving: '새 데이터 입력',
   abortProgram: '프로그램 중지',
-  subjectTitle: '',
+  subjectTitle: '제목',
   dataStream: '데이터 스트림 (내용)',
   morningStarAnalysis: '모닝 스타 분석',
   noAnalysisYet: '아직 분석이 생성되지 않았습니다',

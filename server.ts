@@ -313,6 +313,7 @@ const providerConfig: ProviderConfig = {
 const requireAiProxyAuth = createAiProxyAuth({
   allowedOrigins: allowedOriginSet,
   accessToken: env.aiAccessToken,
+  requireToken: Boolean(env.openrouterKey || env.geminiKey),
 });
 
 async function startServer() {

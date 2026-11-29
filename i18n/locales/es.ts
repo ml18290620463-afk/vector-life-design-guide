@@ -1,6 +1,8 @@
 import { TranslationDictionary } from '../translations';
 
 export const es = {
+  semanticRecallLabel: 'Búsqueda semántica (experimental)',
+  semanticRecallDescription: 'Al activarla, se descargará bajo demanda un modelo local de embeddings para buscar registros relacionados. Puede usar mucha memoria; si falla, se recurrirá a la búsqueda por palabras clave.',
   appTitle: 'TRAZADOR VECTORIAL',
   commander: 'OPERADOR',
   settings: 'CALIBRACIÓN',
@@ -165,7 +167,7 @@ export const es = {
   customAnchorDesc: 'Registrar momentos que desafíen la categorización',
   engraving: 'NUEVA_ENTRADA_DE_DATOS',
   abortProgram: 'ABORTAR PROGRAMA',
-  subjectTitle: '',
+  subjectTitle: 'Asunto',
   dataStream: 'FLUJO DE DATOS (CONTENIDO)',
   morningStarAnalysis: 'ANÁLISIS DE LA ESTRELLA DE LA MAÑANA',
   noAnalysisYet: 'AÚN NO SE HA GENERADO NINGÚN ANÁLISIS',

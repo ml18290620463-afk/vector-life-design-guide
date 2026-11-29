@@ -1,6 +1,8 @@
 import { TranslationDictionary } from '../translations';
 
 export const fr = {
+  semanticRecallLabel: 'Recherche sémantique (expérimentale)',
+  semanticRecallDescription: 'Lorsqu’elle est activée, un modèle local d’embeddings est téléchargé à la demande pour rechercher des entrées liées. Il peut utiliser beaucoup de mémoire ; en cas d’échec, la recherche par mots-clés prend le relais.',
   appTitle: 'TRACEUR VECTORIEL',
   commander: 'OPÉRATEUR',
   settings: 'CALIBRATION',
@@ -165,7 +167,7 @@ export const fr = {
   customAnchorDesc: 'Enregistrer des moments qui défient la catégorisation',
   engraving: 'NOUVELLE_SAISIE_DE_DONNÉES',
   abortProgram: 'ABANDONNER LE PROGRAMME',
-  subjectTitle: '',
+  subjectTitle: 'Sujet',
   dataStream: 'FLUX DE DONNÉES (CONTENU)',
   morningStarAnalysis: "ANALYSE DE L'ÉTOILE DU MATIN",
   noAnalysisYet: 'AUCUNE ANALYSE GÉNÉRÉE POUR LE MOMENT',
