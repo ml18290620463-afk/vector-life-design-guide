@@ -170,13 +170,17 @@ export const streamOpenRouter = async (
   cfg: ProviderConfig,
   onChunk: StreamChunkHandler,
   signal?: AbortSignal,
+  systemInstruction?: string,
 ): Promise<string> => {
   const body: Record<string, unknown> = {
     model: cfg.openrouterModel,
-    messages: [{ role: 'user', content: prompt }],
+    messages: [
+      ...(systemInstruction ? [{ role: 'system', content: systemInstruction }] : []),
+      { role: 'user', content: prompt },
+    ],
     stream: true,
   };
-  if (cfg.openrouterJsonMode) {
+  if (cfg.openrouterJsonMode && systemInstruction?.includes('只返回 JSON 对象')) {
     body.response_format = { type: 'json_object' };
   }
 
@@ -254,6 +258,7 @@ export const streamGemini = async (
   cfg: ProviderConfig,
   onChunk: StreamChunkHandler,
   signal?: AbortSignal,
+  systemInstruction?: string,
 ): Promise<string> => {
   if (signal?.aborted) {
     throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
@@ -263,7 +268,12 @@ export const streamGemini = async (
   const stream = await client.models.generateContentStream({
     model: cfg.geminiModel,
     contents: prompt,
-    config: { responseMimeType: 'application/json' },
+    config: {
+      ...(systemInstruction?.includes('只返回 JSON 对象')
+        ? { responseMimeType: 'application/json' }
+        : {}),
+      ...(systemInstruction ? { systemInstruction } : {}),
+    },
   });
 
   let fullText = '';

@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
-import { avatarRequest } from './avatarRequest';
+import { avatarRequest, avatarStreamRequest } from './avatarRequest';
 import { cognition, evidenceGraph } from '../../../tests/fixtures/avatarOntology';
 import { buildGuidanceSources } from '../../../services/avatarGuidance';
 import type { DiaryEntry } from '../../../types';
@@ -29,7 +29,7 @@ vi.mock('../../../services/vaultTransaction', () => ({
   },
 }));
 vi.mock('../../../services/aiPrivacy', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../../../services/aiPrivacy')>(),
+  ...(await importOriginal<typeof import('../../../services/aiPrivacy')>()),
   assertAIPrivacyUnchanged: async () => {
     if (!state.valid) throw new Error('revoked');
   },
@@ -103,18 +103,31 @@ it.each(['source revision', 'source lock', 'source revocation'] as const)(
   'FI-01 drops an in-flight %s response and blocks the next request',
   async (kind) => {
     const entries: DiaryEntry[] = [1, 2].map((n) => ({
-      id: `entry-${n}`, title: '记录', content: `独处之后更容易思考${n}`,
-      createdAt: n * 86400000, tags: ['工作'], aiVisibility: 'allowed', isLocked: false,
+      id: `entry-${n}`,
+      title: '记录',
+      content: `独处之后更容易思考${n}`,
+      createdAt: n * 86400000,
+      tags: ['工作'],
+      aiVisibility: 'allowed',
+      isLocked: false,
     }));
     const graph = evidenceGraph([cognition()], entries);
-    const sources = (live: DiaryEntry[]) => buildGuidanceSources({
-      entries: live, principles: [], actions: [], graph,
-    });
+    const sources = (live: DiaryEntry[]) =>
+      buildGuidanceSources({
+        entries: live,
+        principles: [],
+        actions: [],
+        graph,
+      });
     expect(sources(entries).some((source) => source.text.includes('行动前会准备'))).toBe(true);
     let release!: () => void;
     let started!: () => void;
-    const ready = new Promise<void>((resolve) => { started = resolve; });
-    const waitForChange = new Promise<void>((resolve) => { release = resolve; });
+    const ready = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const waitForChange = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     const fetch = vi.fn(async () => {
       started();
       await waitForChange;
@@ -123,11 +136,12 @@ it.each(['source revision', 'source lock', 'source revocation'] as const)(
     vi.stubGlobal('fetch', fetch);
     const inFlight = avatarRequest('token', '/extract', {});
     await ready;
-    const changed = kind === 'source revision'
-      ? [{ ...entries[0], content: '原文已经修订' }, entries[1]]
-      : kind === 'source lock'
-        ? [{ ...entries[0], isLocked: true }, entries[1]]
-        : [{ ...entries[0], aiVisibility: 'private' as const }, entries[1]];
+    const changed =
+      kind === 'source revision'
+        ? [{ ...entries[0], content: '原文已经修订' }, entries[1]]
+        : kind === 'source lock'
+          ? [{ ...entries[0], isLocked: true }, entries[1]]
+          : [{ ...entries[0], aiVisibility: 'private' as const }, entries[1]];
     state.valid = false;
     state.notify();
     release();
@@ -145,4 +159,53 @@ it('returns a permitted response and removes subscriptions', async () => {
   expect((await avatarRequest('token', '/chat', {})).result).toEqual({ reply: 'ok' });
   expect(state.cleanup).toHaveBeenCalledOnce();
   expect(state.cleanupSession).toHaveBeenCalledOnce();
+});
+
+it('parses streamed deltas and retains partial text reported with a stream error', async () => {
+  const events = [
+    'event: delta\r\ndata: {"text":"partial "}\r\n\r\n',
+    'event: error\r\ndata: {"error":"upstream_timeout","partialReply":"partial answer"}',
+  ].join('');
+  const chunks = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(events));
+      controller.close();
+    },
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(chunks, { status: 200 })),
+  );
+  const deltas: string[] = [];
+  await expect(
+    avatarStreamRequest('token', '/chat', {}, (text) => deltas.push(text)),
+  ).rejects.toThrow('upstream_timeout');
+  expect(deltas).toEqual(['partial ']);
+  expect(state.cleanup).toHaveBeenCalledOnce();
+  expect(state.cleanupSession).toHaveBeenCalledOnce();
+});
+
+it('aborts a streamed response when the caller cancels', async () => {
+  let started!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      (_url, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal!.addEventListener('abort', () =>
+            reject(new DOMException('aborted', 'AbortError')),
+          );
+          started();
+        }),
+    ),
+  );
+  const caller = new AbortController();
+  const pending = avatarStreamRequest('token', '/chat', { signal: caller.signal }, () => {});
+  const assertion = expect(pending).rejects.toThrow('aborted');
+  await ready;
+  caller.abort();
+  await assertion;
 });

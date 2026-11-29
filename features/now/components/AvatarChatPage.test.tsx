@@ -178,6 +178,7 @@ describe('AvatarChatPage', () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ reply: '连接成功，继续聊吧。' }) });
     vi.stubGlobal('fetch', fetchMock);
     await set(DiaryStorageKeys.entries, []);
+    await initializeAvatarOntology();
     await render(
       <AvatarChatPage
         draft={draft()}
@@ -202,6 +203,56 @@ describe('AvatarChatPage', () => {
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).messages.at(-1).content).toBe(
       '叶子为什么是绿色？',
     );
+  });
+
+  it('keeps streamed partial text after a failure and retries the same user turn', async () => {
+    const sse = (events: string[]) =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            for (const event of events) controller.enqueue(new TextEncoder().encode(event));
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+      );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        sse([
+          'event: delta\ndata: {"text":"先给你一部分"}\n\n',
+          'event: error\ndata: {"error":"model_timeout","partialReply":"先给你一部分"}\n\n',
+        ]),
+      )
+      .mockResolvedValueOnce(sse(['event: done\ndata: {"reply":"完整回复"}\n\n']));
+    vi.stubGlobal('fetch', fetchMock);
+    await set(DiaryStorageKeys.entries, []);
+    await render(
+      <AvatarChatPage
+        draft={draft()}
+        setDraft={vi.fn()}
+        pastEntries={[]}
+        sending={false}
+        onBack={vi.fn()}
+        onRouteChange={vi.fn()}
+        onSend={vi.fn()}
+        showToast={vi.fn()}
+        launchContext={{ mode: 'general', source: 'global' }}
+      />,
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: '对话内容' }), {
+      target: { value: '昨天会议让我很困扰，请解释一下' },
+    });
+    fireEvent.click(screen.getByText('发送'));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalled(),
+    );
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText('昨天会议让我很困扰，请解释一下')).toBeTruthy();
+    fireEvent.click(screen.getByText('重试回复'));
+    expect(await screen.findByText('完整回复')).toBeTruthy();
+    expect(screen.getAllByText('昨天会议让我很困扰，请解释一下')).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it.each([false, true])(

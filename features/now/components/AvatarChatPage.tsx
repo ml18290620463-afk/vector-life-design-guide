@@ -169,6 +169,8 @@ const AvatarChatRuntime: React.FC<
   const [sessionCreatedAt] = useState(() => restoredSession?.createdAt ?? Date.now());
   const [input, setInput] = useState('');
   const [chatPending, setChatPending] = useState(false);
+  const [streamDraft, setStreamDraft] = useState('');
+  const streamDraftRef = useRef('');
   const [expandedScope, setExpandedScope] = useState(false);
   const [smallWindow, setSmallWindow] = useState(false);
   const [excludedSources, setExcludedSources] = useState<string[]>([]);
@@ -482,6 +484,8 @@ const AvatarChatRuntime: React.FC<
     chatController.current = controller;
     setChatPending(true);
     setChatError('');
+    setStreamDraft('');
+    streamDraftRef.current = '';
     failedChat.current = conversation;
     try {
       // A local statistics reply may already follow the question in the transcript.
@@ -543,12 +547,21 @@ const AvatarChatRuntime: React.FC<
             },
           ]
         : conversation;
-      const reply = await chatWithAvatar(modelConversation, context, controller.signal, {
-        mode: launchContext.mode,
-        expanded: manifest.scopeTier === 'expanded',
-        smallWindow,
-        excludedIds: excludedSources,
-      });
+      const reply = await chatWithAvatar(
+        modelConversation,
+        context,
+        controller.signal,
+        {
+          mode: launchContext.mode,
+          expanded: manifest.scopeTier === 'expanded',
+          smallWindow,
+          excludedIds: excludedSources,
+        },
+        (delta) => {
+          streamDraftRef.current += delta;
+          setStreamDraft(streamDraftRef.current);
+        },
+      );
       if (controller.signal.aborted) return;
       const replyReferences = context
         .flatMap((source) =>
@@ -595,9 +608,21 @@ const AvatarChatRuntime: React.FC<
       failedChat.current = null;
     } catch (error) {
       if (controller.signal.aborted) return;
+      if (streamDraftRef.current.trim()) {
+        setMessages((current) => [
+          ...current,
+          buildAssistantTextMessage(streamDraftRef.current, {
+            id: generateSecureId('msg'),
+            createdAt: new Date().toISOString(),
+          }),
+        ]);
+        streamDraftRef.current = '';
+      }
       setChatError(modelError(error instanceof Error ? error.message : '', language));
     } finally {
-      if (!controller.signal.aborted) setChatPending(false);
+      setChatPending(false);
+      setStreamDraft('');
+      streamDraftRef.current = '';
       chatController.current = null;
     }
   };
@@ -983,6 +1008,8 @@ const AvatarChatRuntime: React.FC<
         onRetry={() => {
           if (failedChat.current) void requestReply(failedChat.current);
         }}
+        onStopGeneration={() => chatController.current?.abort()}
+        streamDraft={streamDraft}
         onSelectEntry={onSelectEntry}
         onSend={sendMessage}
         onSendPreview={(payload) => void onSend(payload, sessionId)}

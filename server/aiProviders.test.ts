@@ -342,6 +342,25 @@ describe('streamOpenRouter', () => {
     expect(headers['Accept']).toBe('text/event-stream');
   });
 
+  it('streams natural language without forcing the provider JSON response mode', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValueOnce(
+      sseResponse(['data: {"choices":[{"delta":{"content":"自然回复"}}]}\n\n', 'data: [DONE]\n\n']),
+    );
+    await streamOpenRouter(
+      'hi',
+      baseCfg({ openrouterJsonMode: true }),
+      () => {},
+      undefined,
+      '直接返回给用户的自然语言回复，不要返回 JSON。',
+    );
+    const body = JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[0]?.[1]?.body));
+    expect(body.response_format).toBeUndefined();
+    expect(body.messages[0]).toEqual({
+      role: 'system',
+      content: '直接返回给用户的自然语言回复，不要返回 JSON。',
+    });
+  });
+
   it('honours an aborted signal between reads', async () => {
     const controller = new AbortController();
     controller.abort();

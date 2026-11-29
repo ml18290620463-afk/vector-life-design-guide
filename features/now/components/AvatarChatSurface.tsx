@@ -69,6 +69,8 @@ interface AvatarChatSurfaceProps {
   onJumpToLatest: () => void;
   onRefreshKnowledge: () => void;
   onRetry: () => void;
+  onStopGeneration: () => void;
+  streamDraft: string;
   onSelectEntry?: (entryId: string) => void;
   onSend: () => void;
   onSendPreview: (payload: RecordPreviewPayload) => void;
@@ -131,6 +133,8 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
   onJumpToLatest,
   onRefreshKnowledge,
   onRetry,
+  onStopGeneration,
+  streamDraft,
   onSelectEntry,
   onSend,
   onSendPreview,
@@ -161,7 +165,7 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
             <button
               type="button"
               className="now-icon-button"
-              onClick={() => libraryView !== 'chat' ? onSetLibraryView('chat') : onBack()}
+              onClick={() => (libraryView !== 'chat' ? onSetLibraryView('chat') : onBack())}
               aria-label={libraryView !== 'chat' ? t('返回聊天') : t('返回')}
             >
               <ArrowLeft size={20} />
@@ -170,12 +174,14 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
               className="avatar-section-tabs"
               label={t('记忆分身导航')}
               value={libraryView}
-              tabs={[
-                { id: 'chat', label: t('对话') },
-                { id: 'library', label: t('记忆档案') },
-                { id: 'settings', label: t('设置与备份') },
-              ] as const}
-              onChange={(view) => view === 'settings' ? onOpenSettings() : onSetLibraryView(view)}
+              tabs={
+                [
+                  { id: 'chat', label: t('对话') },
+                  { id: 'library', label: t('记忆档案') },
+                  { id: 'settings', label: t('设置与备份') },
+                ] as const
+              }
+              onChange={(view) => (view === 'settings' ? onOpenSettings() : onSetLibraryView(view))}
             />
           </div>
         </header>
@@ -184,9 +190,7 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           <button type="button" className="now-icon-button" onClick={onBack} aria-label={t('返回')}>
             <ArrowLeft size={20} />
           </button>
-          <div className="now-time">
-            {modeCopy.title}
-          </div>
+          <div className="now-time">{modeCopy.title}</div>
           {!mobileShell ? (
             <button
               type="button"
@@ -253,6 +257,14 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
               onOpenFuture={onOpenFuture}
             />
           ))}
+          {streamDraft && (
+            <div className="now-chat-bubble" aria-live="polite" data-testid="avatar-stream-draft">
+              {streamDraft}
+              <span className="avatar-stream-cursor" aria-hidden="true">
+                ▍
+              </span>
+            </div>
+          )}
           {general && reliabilityTask && reliabilityTask !== 'backup' && (
             <AvatarReliabilityAssistant
               task={reliabilityTask}
@@ -273,11 +285,23 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
             {t('回到最新')}
           </button>
         )}
-        {chatPending && <p role="status">{t('分身正在回复…')}</p>}
+        {chatPending && (
+          <div role="status">
+            <span>{t('分身正在回复…')}</span>
+            <button type="button" onClick={onStopGeneration}>
+              {t('停止生成', 'Stop generating')}
+            </button>
+          </div>
+        )}
         {chatError && (
           <div role="alert">
             <p>{chatError}</p>
-            <p>{t('本次没有生成替代回复；你的原始提问仍在对话记录中，可在修复连接后重试。')}</p>
+            <p>
+              {t(
+                '你的原始提问和已生成内容仍在对话记录中，可以重试。',
+                'Your question and any generated text remain in the conversation. You can retry.',
+              )}
+            </p>
             <button type="button" disabled={chatPending} onClick={onOpenSettings}>
               {t('检查模型接入')}
             </button>
@@ -311,7 +335,12 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
             </SilkButton>
           )}
           {!general && (
-            <SilkButton type="button" variant="secondary" onClick={onSubmitModeAction} disabled={generating}>
+            <SilkButton
+              type="button"
+              variant="secondary"
+              onClick={onSubmitModeAction}
+              disabled={generating}
+            >
               {modeCopy.action}
             </SilkButton>
           )}

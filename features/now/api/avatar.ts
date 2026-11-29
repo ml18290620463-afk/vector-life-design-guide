@@ -6,7 +6,7 @@ import {
 import { attestExperienceCandidate } from '../../../services/avatarExperienceReceipt';
 import { attestAvatarExtraction } from '../../../services/avatarExtractionReceipt';
 import type { AvatarGrowthPreview } from '../../../services/avatarIntelligence';
-import { avatarRequest } from './avatarRequest';
+import { avatarRequest, avatarStreamRequest } from './avatarRequest';
 import { readAIPrivacy, isAIMessageAllowed, canAIReadEntry } from '../../../services/aiPrivacy';
 import { readAvatarModel } from './avatarModel';
 import type { ChatMessage } from '../types/now';
@@ -54,6 +54,7 @@ export async function chatWithAvatar(
   memories: import('../../../services/avatarGuidance').GuidanceSource[],
   signal?: AbortSignal,
   guidance: GuidanceSelectionOptions = {},
+  onDelta?: (text: string) => void,
 ): Promise<string> {
   const privacy = await readAIPrivacy();
   messages = messages.filter((m) => isAIMessageAllowed(m, privacy.entries, privacy.token));
@@ -67,6 +68,47 @@ export async function chatWithAvatar(
   };
   const budget = resolveGuidanceBudget(question, guidance);
   const excluded = new Set(guidance.excludedIds ?? []);
+  const payload = {
+    ...(readAvatarModel() ? { modelConfig: readAvatarModel() } : {}),
+    stream: Boolean(onDelta),
+    messages: messages
+      .filter((m) => m.type === 'text' && m.role !== 'system')
+      .slice(-120)
+      .map((m) => ({ role: m.role, content: m.content })),
+    guidance: {
+      mode: budget.policy.mode,
+      expanded: budget.scopeTier === 'expanded',
+      smallWindow: guidance.smallWindow,
+      messageCount: messages.length,
+      lightweightFollowup: guidance.lightweightFollowup,
+    },
+    memories: memories
+      .filter((m) => !excluded.has(m.id))
+      .slice(0, budget.limit)
+      .map(({ aiPrivacyToken: _token, searchText: _search, ...source }) => ({
+        ...source,
+        text: focusedExcerpt(_search || source.text, question),
+        detail: source.detail ? focusedExcerpt(source.detail, question) : undefined,
+        evidence: source.evidence?.map(({ searchText: _local, entryId: _entryId, ...e }) => ({
+          ...e,
+          text: focusedExcerpt(_local || e.text, question),
+        })),
+        results: source.results?.map((r) => ({ ...r, text: focusedExcerpt(r.text, question) })),
+      })),
+  };
+  if (onDelta) {
+    return avatarStreamRequest(
+      privacy.token,
+      '/api/v1/avatar/chat',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal,
+        body: JSON.stringify(payload),
+      },
+      onDelta,
+    );
+  }
   const { response, result } = await avatarRequest<{ error?: string; reply?: string }>(
     privacy.token,
     '/api/v1/avatar/chat',
@@ -74,33 +116,7 @@ export async function chatWithAvatar(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal,
-      body: JSON.stringify({
-        ...(readAvatarModel() ? { modelConfig: readAvatarModel() } : {}),
-        messages: messages
-          .filter((m) => m.type === 'text' && m.role !== 'system')
-          .slice(-120)
-          .map((m) => ({ role: m.role, content: m.content })),
-        guidance: {
-          mode: budget.policy.mode,
-          expanded: budget.scopeTier === 'expanded',
-          smallWindow: guidance.smallWindow,
-          messageCount: messages.length,
-          lightweightFollowup: guidance.lightweightFollowup,
-        },
-        memories: memories
-          .filter((m) => !excluded.has(m.id))
-          .slice(0, budget.limit)
-          .map(({ aiPrivacyToken: _token, searchText: _search, ...source }) => ({
-            ...source,
-            text: focusedExcerpt(_search || source.text, question),
-            detail: source.detail ? focusedExcerpt(source.detail, question) : undefined,
-            evidence: source.evidence?.map(({ searchText: _local, entryId: _entryId, ...e }) => ({
-              ...e,
-              text: focusedExcerpt(_local || e.text, question),
-            })),
-            results: source.results?.map((r) => ({ ...r, text: focusedExcerpt(r.text, question) })),
-          })),
-      }),
+      body: JSON.stringify(payload),
     },
   );
   if (!response.ok) throw new Error(result.error || 'model_unavailable');

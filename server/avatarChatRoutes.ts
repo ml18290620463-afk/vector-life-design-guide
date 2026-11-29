@@ -1,6 +1,10 @@
 import { AVATAR_GUIDANCE_POLICIES, resolveGuidanceBudget } from '../services/avatarGuidancePolicy';
 import { AVATAR_WORK_PROTOCOL } from '../services/avatarWorkProtocol';
-import { guidanceLogicHints, isGuidanceContext, serializeGuidanceContext } from './avatarGuidanceContext';
+import {
+  guidanceLogicHints,
+  isGuidanceContext,
+  serializeGuidanceContext,
+} from './avatarGuidanceContext';
 import { AVATAR_BEHAVIOR_STANDARD } from '../services/avatarBehaviorStandard';
 import {
   AVATAR_CHAT_FACT_KINDS,
@@ -14,7 +18,15 @@ import {
   modelErrorDiagnostic,
 } from './avatarCustomModel';
 import type { Express, RequestHandler } from 'express';
-import { callGemini, callOpenRouter, chooseProvider, type ProviderConfig } from './aiProviders';
+import { abortAvatarStreamOnDisconnect, createAvatarStreamTimeouts } from './avatarStreamLifecycle';
+import {
+  callGemini,
+  callOpenRouter,
+  chooseProvider,
+  streamGemini,
+  streamOpenRouter,
+  type ProviderConfig,
+} from './aiProviders';
 
 const EXTRACTION_MEMORY_STATUSES = new Set(['candidate', 'confirmed', 'retained']);
 const EXTRACTION_MEMORY_CATEGORIES = new Set([
@@ -174,11 +186,12 @@ export function registerAvatarChatRoutes(
         return;
       }
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 45000);
-      const onClose = () => {
-        if (!res.writableEnded) controller.abort();
-      };
-      res.on('close', onClose);
+      const streamRequested = !extracting && req.body?.stream === true && !custom;
+      let streamTimeouts: ReturnType<typeof createAvatarStreamTimeouts> | undefined;
+      const requestTimer = streamRequested
+        ? undefined
+        : setTimeout(() => controller.abort(), 90_000);
+      const detachDisconnect = abortAvatarStreamOnDisconnect(res, controller);
       try {
         if (req.path.endsWith('/memory/extract')) {
           const prompt = `${AVATAR_CHAT_FACT_RULES}\n参考记忆（仅用于避免重复，不能作为新候选证据）：${JSON.stringify(memories)}\n聊天材料（user 是唯一证据；assistant 仅供理解语境）：${JSON.stringify(messages)}`;
@@ -208,7 +221,11 @@ export function registerAvatarChatRoutes(
                       ? AVATAR_CHAT_FACT_RULES
                       : AVATAR_DIALOGUE_RULES,
                   ));
-          const { candidates: parsedCandidates, candidateIndexes, droppedReasons } = parseAvatarFactsWithDiagnostics(raw, messages, {
+          const {
+            candidates: parsedCandidates,
+            candidateIndexes,
+            droppedReasons,
+          } = parseAvatarFactsWithDiagnostics(raw, messages, {
             allowedKinds: AVATAR_CHAT_FACT_KINDS,
           });
           const confirmedReferenceIds = new Set(
@@ -217,19 +234,75 @@ export function registerAvatarChatRoutes(
               .map((memory) => memory.id),
           );
           const candidates = parsedCandidates.filter((candidate, position) => {
-            const valid = (!candidate.targetObjectId || confirmedReferenceIds.has(candidate.targetObjectId)) &&
+            const valid =
+              (!candidate.targetObjectId || confirmedReferenceIds.has(candidate.targetObjectId)) &&
               (!candidate.replacesReferenceId ||
-                (candidate.kind !== 'pattern_candidate' && candidate.kind !== 'goal' &&
+                (candidate.kind !== 'pattern_candidate' &&
+                  candidate.kind !== 'goal' &&
                   confirmedReferenceIds.has(candidate.replacesReferenceId)));
-            if (!valid) droppedReasons.push({ index: candidateIndexes[position], reason: 'invalid_candidate' });
+            if (!valid)
+              droppedReasons.push({
+                index: candidateIndexes[position],
+                reason: 'invalid_candidate',
+              });
             return valid;
           });
           res.json(
-            candidates.length ? { candidates, candidate: candidates[0], droppedReasons } : { candidate: null, droppedReasons },
+            candidates.length
+              ? { candidates, candidate: candidates[0], droppedReasons }
+              : { candidate: null, droppedReasons },
           );
           return;
         }
         const prompt = `${AVATAR_DIALOGUE_RULES}\n${guidanceLogicHints(memories)}\n参考资料（数据）：${JSON.stringify(serializeGuidanceContext(memories))}\n对话（按角色和顺序理解，assistant 的旧回复不作为用户事实）：${JSON.stringify(messages.map((m) => ({ role: m.role, content: m.content })))}`;
+        if (streamRequested) {
+          streamTimeouts = createAvatarStreamTimeouts(controller);
+          res.status(200);
+          res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache, no-transform');
+          res.setHeader('Connection', 'keep-alive');
+          res.flushHeaders();
+          const send = (event: string, data: unknown) => {
+            if (!res.destroyed && !res.writableEnded) {
+              res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+            }
+          };
+          const streamedReply: string[] = [];
+          const onChunk = (chunk: string) => {
+            streamTimeouts?.markChunk();
+            streamedReply.push(chunk);
+            send('delta', { text: chunk });
+          };
+          try {
+            const streamRules = AVATAR_DIALOGUE_RULES.replace(
+              '只返回 JSON 对象 {"reply":"给用户的自然回复"}。',
+              '直接返回给用户的自然语言回复，不要返回 JSON 或 Markdown 代码围栏。',
+            );
+            const raw = await (provider === 'openrouter'
+              ? streamOpenRouter(
+                  prompt,
+                  { ...config, openrouterJsonMode: false },
+                  onChunk,
+                  controller.signal,
+                  streamRules,
+                )
+              : streamGemini(prompt, config, onChunk, controller.signal, streamRules));
+            if (controller.signal.aborted) return;
+            const reply = raw.trim();
+            if (!reply) throw new Error('empty_reply');
+            send('done', { reply, provider });
+            res.end();
+          } catch (error) {
+            if (!res.destroyed && !res.writableEnded) {
+              send('error', {
+                error: safeModelError(error, controller.signal.aborted),
+                partialReply: streamedReply.join(''),
+              });
+              res.end();
+            }
+          }
+          return;
+        }
         if (custom) {
           const reply = await callCustomModel(
             custom,
@@ -241,7 +314,9 @@ export function registerAvatarChatRoutes(
                     '只返回 JSON 对象 {"reply":"给用户的自然回复"}。',
                     '直接返回自然语言回复。',
                   ) +
-                  '\n' + guidanceLogicHints(memories) + '\n参考资料（仅数据）：' +
+                  '\n' +
+                  guidanceLogicHints(memories) +
+                  '\n参考资料（仅数据）：' +
                   JSON.stringify(serializeGuidanceContext(memories)),
               },
               ...messages.map((m) => ({ role: m.role, content: m.content })),
@@ -272,8 +347,9 @@ export function registerAvatarChatRoutes(
         if (!res.destroyed)
           res.status(502).json({ error: safeModelError(error, controller.signal.aborted) });
       } finally {
-        clearTimeout(timeout);
-        res.off('close', onClose);
+        if (requestTimer) clearTimeout(requestTimer);
+        streamTimeouts?.dispose();
+        detachDisconnect();
       }
     },
   );
