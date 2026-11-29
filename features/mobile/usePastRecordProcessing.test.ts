@@ -4,15 +4,15 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { DiaryEntry } from '../../types';
 import { usePastRecordProcessing } from './usePastRecordProcessing';
-import { saveAvatarModel } from '../now/api/avatarModel';
+import { saveAvatarModel } from '../avatar/api/avatarModel';
 const mocks = vi.hoisted(() => ({
   preview: vi.fn(),
   write: vi.fn(),
   model: vi.fn(),
 }));
-vi.mock('../now/api/avatar', () => ({ previewAvatarGrowth: mocks.preview }));
-vi.mock('../now/api/avatarModel', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../now/api/avatarModel')>()),
+vi.mock('../avatar/api/avatar', () => ({ previewAvatarGrowth: mocks.preview }));
+vi.mock('../avatar/api/avatarModel', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../avatar/api/avatarModel')>()),
   readAvatarModel: mocks.model,
 }));
 vi.mock('../../services/avatarExperienceCandidates', () => ({
@@ -133,8 +133,8 @@ it('supports retry after failed candidate storage', async () => {
   const { result } = renderHook(() => usePastRecordProcessing(entries));
   await waitFor(() => expect(result.current.error).toBeTruthy());
   act(() => result.current.retry());
+  await waitFor(() => expect(mocks.write).toHaveBeenCalledTimes(2));
   await waitFor(() => expect(result.current.error).toBe(''));
-  expect(mocks.write).toHaveBeenCalledTimes(2);
 });
 it('does not extract again when saving relations only changes updatedAt', async () => {
   const { rerender } = renderHook(({ entries }) => usePastRecordProcessing(entries), {

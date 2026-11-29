@@ -1,4 +1,4 @@
-import { useAvatarLanguage } from './avatarLanguage';
+import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Link as LinkIcon,

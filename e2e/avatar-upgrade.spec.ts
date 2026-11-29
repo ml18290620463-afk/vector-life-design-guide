@@ -32,7 +32,7 @@ async function openBoundary(page: Page, mode: 'new' | 'legacy' | 'locked') {
     import RefreshRuntime from '/@react-refresh'; RefreshRuntime.injectIntoGlobalHook(window); window.$RefreshReg$=()=>{}; window.$RefreshSig$=()=>(type)=>type; window.__vite_plugin_react_preamble_installed__=true;
     const {default:React}=await import('/node_modules/.vite/deps/react.js');
     const {default:ReactDOM}=await import('/node_modules/.vite/deps/react-dom_client.js');
-    const {AvatarUpgradeBoundary}=await import('/features/now/components/AvatarUpgradeBoundary.tsx');
+    const {AvatarUpgradeBoundary}=await import('/features/avatar/components/AvatarUpgradeBoundary.tsx');
     const {useAppStore}=await import('/stores/appStore.ts');
     const {set,get}=await import('/node_modules/.vite/deps/idb-keyval.js');
     const {DiaryStorageKeys:K}=await import('/services/diaryStorage.ts');

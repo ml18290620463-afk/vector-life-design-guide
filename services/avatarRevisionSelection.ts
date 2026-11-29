@@ -1,5 +1,5 @@
 import type { CognitiveObject } from '../features/avatar/types';
-import type { AvatarFactCandidate } from '../features/now/api/avatar';
+import type { AvatarFactCandidate } from '../features/avatar/api/avatar';
 import type { ChatMessage } from '../features/now/types/now';
 
 /** A revision review may only use an extraction grounded in the new user edit.

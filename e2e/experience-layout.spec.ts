@@ -37,7 +37,7 @@ for (const mode of ['web', 'mobile']) {
         const {default:ReactDOM}=await import('/node_modules/.vite/deps/react-dom_client.js');
         const {MobileShell}=await import('/features/mobile/MobileShell.tsx');
         const {AppPageFrame}=await import('/components/AppPageFrame.tsx');
-        const {${{ past: 'PastRepository', now: 'NowPage', future: 'FuturePage', avatar: 'AvatarChatPage' }[module]}:Module}=await import('${{ past: '/features/mobile/PastRepository.tsx', now: '/features/now/components/NowPage.tsx', future: '/features/future/FuturePage.tsx', avatar: '/features/now/components/AvatarChatPage.tsx' }[module]}');
+        const {${{ past: 'PastRepository', now: 'NowPage', future: 'FuturePage', avatar: 'AvatarChatPage' }[module]}:Module}=await import('${{ past: '/features/past/PastRepository.tsx', now: '/features/now/components/NowPage.tsx', future: '/features/future/FuturePage.tsx', avatar: '/features/avatar/components/AvatarChatPage.tsx' }[module]}');
         const noop=()=>{};
         const common={language:'zh',theme:'light',entries:[],pastEntries:[],principles:[],actions:[],onSelectEntry:noop,onAddPrinciple:noop,onDeletePrinciple:noop,onUpdatePrinciple:noop,onDeleteEntries:noop,draft:{text:'${module === 'now' ? '一段尚未完成的想法，留在这里继续写下去。' : ''}',materials:[],mood_tags:[],event_tags:[],record_time:'2026-09-22',display_time:'2026年9月22日',updated_at:'2026-09-22'},setDraft:noop,sending:false,onSend:async()=>true,onSaveDraft:noop,onDiscardDraft:noop,onExit:noop,onBack:noop,onRouteChange:(route)=>{window.__layoutRoute=route},showToast:noop,mobileShell:${mode === 'mobile'},onNavigateModule:noop,launchContext:{mode:'general',source:'global'}};
         if ('${module}' === 'past') {

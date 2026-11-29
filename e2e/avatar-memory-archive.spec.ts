@@ -14,7 +14,7 @@ window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>(type)=>type;
 window.__vite_plugin_react_preamble_installed__=true;
 const {default:React}=await import('/node_modules/.vite/deps/react.js');
 const {default:ReactDOM}=await import('/node_modules/.vite/deps/react-dom_client.js');
-const {AvatarChatPage}=await import('/features/now/components/AvatarChatPage.tsx');
+const {AvatarChatPage}=await import('/features/avatar/components/AvatarChatPage.tsx');
 const {MobileShell}=await import('/features/mobile/MobileShell.tsx');
 const noop=()=>{};
 ReactDOM.createRoot(document.getElementById('root')).render(

@@ -1,5 +1,5 @@
 import React from 'react';
-import { useAvatarLanguage } from './avatarLanguage';
+import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 
 export type ArtifactStatus = 'draft' | 'active' | 'history' | 'disabled';
 

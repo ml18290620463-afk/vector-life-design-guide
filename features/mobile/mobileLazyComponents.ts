@@ -6,7 +6,7 @@ type LazyModule<T> = Promise<{ default: T }>;
 // import() again after it has settled still produces a new Promise, which can
 // make React briefly enter a Suspense fallback during an otherwise warm route.
 let futurePageModule: LazyModule<typeof import('../future/FuturePage').FuturePage> | undefined;
-let pastRepositoryModule: LazyModule<typeof import('./PastRepository').PastRepository> | undefined;
+let pastRepositoryModule: LazyModule<typeof import('../past/PastRepository').PastRepository> | undefined;
 let mobileShellModule: LazyModule<typeof import('./MobileShell').MobileShell> | undefined;
 
 const loadFuturePage = () =>
@@ -14,7 +14,7 @@ const loadFuturePage = () =>
     default: module.FuturePage,
   })));
 const loadPastRepository = () =>
-  (pastRepositoryModule ??= import('./PastRepository').then((module) => ({
+  (pastRepositoryModule ??= import('../past/PastRepository').then((module) => ({
     default: module.PastRepository,
   })));
 const loadMobileShell = () =>

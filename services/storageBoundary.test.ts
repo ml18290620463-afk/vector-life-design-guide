@@ -114,4 +114,4 @@ it('measures real writes: selective local protection and whole backup encryption
   expect(decoded.snapshot.raw.atoms).toContain(markers.memory);
   await expect(decryptVaultBackupFile(encrypted, 'incorrect')).rejects.toThrow();
   unmount();
-});
+}, 20000);

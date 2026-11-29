@@ -9,11 +9,11 @@ import { readAIPrivacy } from './aiPrivacy';
 import { attestExperienceCandidate } from './avatarExperienceReceipt';
 import { AVATAR_V1_KEYS } from './avatarOntologyMigration';
 
-vi.mock('../features/now/api/avatar', () => ({
+vi.mock('../features/avatar/api/avatar', () => ({
   previewAvatarGrowth: vi.fn(),
 }));
 
-import { previewAvatarGrowth } from '../features/now/api/avatar';
+import { previewAvatarGrowth } from '../features/avatar/api/avatar';
 import { proposeExperienceMemories } from './avatarExperienceProcessing';
 
 const entry = (id: string, content = '我喜欢简洁的表达。'): DiaryEntry => ({

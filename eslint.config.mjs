@@ -148,8 +148,8 @@ export default [
   // by the corresponding interaction tests.
   {
     files: [
-      'components/ArchivePrinciplesView.tsx',
-      'features/mobile/PastRepository.tsx',
+      'features/past/ArchivePrinciplesView.tsx',
+      'features/past/PastRepository.tsx',
       'hooks/useDiaryData.ts',
     ],
     rules: {

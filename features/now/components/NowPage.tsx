@@ -1,5 +1,5 @@
 import { tagLabel } from '../constants/tags';
-import { useAvatarLanguage } from './avatarLanguage';
+import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import React, { useEffect, useRef, useState } from 'react';
 import { Anchor, ArrowLeft, Image, Link as LinkIcon, Plus, Video, Trash2 } from 'lucide-react';
 import { CONFIG } from '../constants/config';

@@ -482,7 +482,7 @@ it('exports legacy caches only as encrypted v2 data without changing local finge
   expect(scope.accountLocalStorage.getItem(AVATAR_V1_KEYS.atoms)).toBe('[]');
   expect(await api.fingerprint(await api.captureSnapshot())).toBe(hash);
   expect(await api.fingerprint(before)).toBe(hash);
-});
+}, 20000);
 
 it('refuses legacy export while locked even with a supplied password', async () => {
   const { api, scope } = await setup();

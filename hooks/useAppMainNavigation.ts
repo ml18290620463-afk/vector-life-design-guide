@@ -11,8 +11,9 @@ import {
 import type { MobileMainTab } from '../features/mobile/types';
 import type { NowRoute } from '../features/now/types/now';
 import { preloadFuturePage, preloadPastRepository } from '../features/mobile/mobileLazyComponents';
-import { preloadAvatarWorkspace, preloadNowFlow } from '../features/now/nowLazyComponents';
-import { preloadAvatarChatPage } from '../features/now/avatarChatLazy';
+import { preloadNowFlow } from '../features/now/nowLazyComponents';
+import { preloadAvatarWorkspace } from '../features/avatar/avatarWorkspaceLazy';
+import { preloadAvatarChatPage } from '../features/avatar/avatarChatLazy';
 
 type UseAppMainNavigationOptions = {
   setAppState: (state: AppState) => void;

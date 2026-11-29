@@ -6,7 +6,7 @@ import { registerAvatarChatRoutes } from '../server/avatarChatRoutes';
 import { validateModelConfig } from '../server/avatarCustomModel';
 import { chooseProvider, resolveProviderModel, type ProviderConfig } from '../server/aiProviders';
 import { AVATAR_BEHAVIOR_VERSION } from '../services/avatarBehaviorStandard';
-import type { AvatarModelConfig } from '../features/now/api/avatarModel';
+import type { AvatarModelConfig } from '../features/avatar/api/avatarModel';
 
 const env = { ...loadEnv('development', process.cwd(), ''), ...process.env };
 const modelConfigFlag = process.argv.indexOf('--model-config');

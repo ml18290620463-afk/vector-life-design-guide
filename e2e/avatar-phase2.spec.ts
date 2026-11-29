@@ -14,7 +14,7 @@ test('capture network payload respects quota and user exclusions after v2 permis
   await page.getByTestId('cover-initialize').click();
   await page.evaluate(async () => {
     const privacyPath = '/services/aiPrivacy.ts';
-    const apiPath = '/features/now/api/avatar.ts';
+    const apiPath = '/features/avatar/api/avatar.ts';
     const sourcePath = '/services/avatarGuidanceSources.ts';
     const ontologyPath = '/services/avatarOntologyStore.ts';
     const vaultPath = '/services/vaultTransaction.ts';
@@ -86,7 +86,7 @@ for (const boundary of ['lock', 'revoke'] as const) {
     await expect(page.getByTestId('now-page')).toBeVisible();
     const outcome = page.evaluate(async () => {
       const privacyPath = '/services/aiPrivacy.ts';
-      const apiPath = '/features/now/api/avatar.ts';
+      const apiPath = '/features/avatar/api/avatar.ts';
       const vaultPath = '/services/vaultTransaction.ts';
       const keysPath = '/services/diaryStorage.ts';
       const { readAIPrivacy } = await import(/* @vite-ignore */ privacyPath);

@@ -2,7 +2,7 @@ import { availableAvatarModelProxy, rememberAvatarModelProxy } from './avatarMod
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
 import { isIP } from 'node:net';
-import type { AvatarModelConfig } from '../features/now/api/avatarModel';
+import type { AvatarModelConfig } from '../features/avatar/api/avatarModel';
 
 export function validateModelConfig(value: unknown): AvatarModelConfig {
   const c = value as AvatarModelConfig;

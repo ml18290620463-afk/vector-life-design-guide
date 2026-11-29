@@ -1,4 +1,4 @@
-import { useAvatarLanguage } from './avatarLanguage';
+import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import React, { useId, useState } from 'react';
 import { ArrowLeft, Plus, X } from 'lucide-react';
 import { CONFIG } from '../constants/config';

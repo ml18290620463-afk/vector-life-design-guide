@@ -5,7 +5,7 @@ import {
   searchLocalSemanticIndex,
   type LocalSemanticIndexItem,
 } from './localSemanticIndex';
-import { previewAvatarGrowth } from '../features/now/api/avatar';
+import { previewAvatarGrowth } from '../features/avatar/api/avatar';
 import { initializeAvatarOntology } from './avatarOntologyStore';
 import { withAvatarSession } from './avatarOntologySessionGuard';
 import { stageExperienceCandidates } from './avatarExperienceCandidates';

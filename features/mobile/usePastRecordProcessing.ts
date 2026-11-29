@@ -6,7 +6,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { DiaryEntry } from '../../types';
 import { proposeExperienceMemories } from '../../services/avatarExperienceProcessing';
-import { AVATAR_MODEL_CHANGED_EVENT, readAvatarModel } from '../now/api/avatarModel';
+import { AVATAR_MODEL_CHANGED_EVENT, readAvatarModel } from '../avatar/api/avatarModel';
 import { isAccessibleDiaryEntry } from '../../services/avatarQueryPlan';
 import {
   buildLocalSemanticIndex,

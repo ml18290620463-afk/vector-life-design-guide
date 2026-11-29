@@ -12,7 +12,7 @@ import {
   chatWithAvatar,
   extractAvatarFacts,
   summarizeAvatarMessages,
-} from '../features/now/api/avatar';
+} from '../features/avatar/api/avatar';
 
 const entry = (patch: Partial<DiaryEntry> = {}): DiaryEntry => ({
   id: 'entry',

@@ -1,4 +1,4 @@
-import { useAvatarLanguage } from './components/avatarLanguage';
+import { useAvatarLanguage } from '../../hooks/useSharedLanguage';
 import { useAIVisibilityChoice } from '../../components/AIVisibilityDialog';
 import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { generateSecureId } from '../../services/idGenerator';
@@ -22,7 +22,7 @@ import {
 } from './state/nowRules';
 import { readCustomAnchors } from './state/nowStorage';
 import type { NowRecord, NowRoute } from './types/now';
-import type { AvatarLaunchContext } from '../avatar/types';
+import type { AvatarLaunchContext } from '../../types/avatar';
 import type { ActionDraftContext } from '../../types/future';
 
 const TagSelectPage = React.lazy(() => import('./components/TagSelectPage').then((module) => ({ default: module.TagSelectPage })));

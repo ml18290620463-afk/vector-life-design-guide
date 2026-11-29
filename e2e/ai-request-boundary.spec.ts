@@ -18,7 +18,7 @@ test('real browser request excludes private, sealed, deleted and revoked referen
   await expect(page.getByTestId('now-page')).toBeVisible();
   await page.evaluate(async () => {
     const privacyPath = '/services/aiPrivacy.ts';
-    const apiPath = '/features/now/api/avatar.ts';
+    const apiPath = '/features/avatar/api/avatar.ts';
     const vaultPath = '/services/vaultTransaction.ts';
     const keysPath = '/services/diaryStorage.ts';
     const { readAIPrivacy } = await import(/* @vite-ignore */ privacyPath);
@@ -95,7 +95,7 @@ test('permission revocation rejects an in-flight browser response', async ({ pag
   await expect(page.getByTestId('now-page')).toBeVisible();
   const outcome = page.evaluate(async () => {
     const privacyPath = '/services/aiPrivacy.ts';
-    const apiPath = '/features/now/api/avatar.ts';
+    const apiPath = '/features/avatar/api/avatar.ts';
     const vaultPath = '/services/vaultTransaction.ts';
     const keysPath = '/services/diaryStorage.ts';
     const { readAIPrivacy } = await import(/* @vite-ignore */ privacyPath);

@@ -56,7 +56,7 @@ export interface ChatMessageSourceReference {
  */
 export interface ChatMessageModelAssistance {
   sourceCount: number;
-  manifest?: import('../../avatar/types').GuidanceRetrievalManifest;
+  manifest?: import('../../../types/avatarGuidance').GuidanceRetrievalManifest;
   earliestSourceDate?: number;
   latestSourceDate?: number;
 }

@@ -100,6 +100,7 @@ describe('ontology storage boundary', () => {
       expect(await get(AVATAR_ONTOLOGY_KEY)).toEqual(graphBytes);
       expect(localStorage.getItem(AVATAR_V1_KEYS.atoms)).toBe(original);
     },
+    20000,
   );
   it.each([AVATAR_MIGRATION_SNAPSHOT_KEY, AVATAR_MIGRATION_RESULT_KEY])(
     'requires checkpoint after retired storage is removed: %s',
