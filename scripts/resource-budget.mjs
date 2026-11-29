@@ -38,16 +38,25 @@ function files(directory) {
 }
 const models = files(join(root, 'models'));
 const wasm = files(join(root, 'assets')).filter((name) => /ort-.*\.(wasm|mjs)$/.test(name));
+const initialCssChunks = [...initial]
+  .filter((name) => name.endsWith('.css'))
+  .map((name) => ({ name, rawBytes: size(name), gzipBytes: gzip(name) }));
 const result = {
   initialJsGzip: [...initial].filter((n) => n.endsWith('.js')).reduce((a, n) => a + gzip(n), 0),
-  initialCssGzip: [...initial].filter((n) => n.endsWith('.css')).reduce((a, n) => a + gzip(n), 0),
+  initialCssGzip: initialCssChunks.reduce((total, chunk) => total + chunk.gzipBytes, 0),
   precacheBytes: precache.reduce((a, n) => a + size(n), 0),
   lazyModelBytes: models.reduce((a, n) => a + statSync(n).size, 0),
   lazyRuntimeBytes: wasm.reduce((a, n) => a + statSync(n).size, 0),
 };
 console.log(
   JSON.stringify(
-    { bytes: result, limits: budget, initialFiles: [...initial], precacheFiles: precache.length },
+    {
+      bytes: result,
+      limits: budget,
+      initialFiles: [...initial],
+      initialCssChunks,
+      precacheFiles: precache.length,
+    },
     null,
     2,
   ),

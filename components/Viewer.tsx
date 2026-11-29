@@ -1,3 +1,4 @@
+import '../styles/lazy/viewer.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { DiaryEntry, Language, Theme } from '../types';

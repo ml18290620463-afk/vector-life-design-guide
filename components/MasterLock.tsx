@@ -1,3 +1,4 @@
+import '../styles/lazy/lock.css';
 import { SUPPORTED_LANGUAGES } from '../i18n/translations';
 import React, { useState } from 'react';
 import { motion } from 'motion/react';

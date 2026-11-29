@@ -1,0 +1,651 @@
+@reference '../../index.css';
+
+/* From styles/vector-silk-shell.css; preserve the original source order. */
+
+html:is(.vector-force-web, .vector-force-mobile) .master-recovery-field input {
+  background: #f0f5fb;
+  border: 1px solid #c8dcf0;
+  color: #182236;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+html:is(.vector-force-web, .vector-force-mobile) .master-lock-card {
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 32px));
+  max-width: 400px;
+  height: auto;
+  min-height: 0;
+  margin: auto;
+  padding: 28px;
+  border: 1px solid var(--line-island);
+  border-radius: 20px;
+  background: var(--surface-island);
+  color: var(--ink-1);
+  box-shadow: var(--shadow-island);
+}
+html:is(.vector-force-web, .vector-force-mobile) .master-lock-card {
+  height: auto !important;
+  min-height: 0 !important;
+  width: min(400px, calc(100vw - 32px));
+  max-width: 400px;
+  margin: auto;
+  background: #fff !important;
+  color: #182236 !important;
+}
+html.vector-force-mobile.vector-force-mobile .master-lock-backdrop__base,
+html.vector-force-mobile.vector-force-mobile .master-lock-backdrop__footer,
+html.vector-force-mobile.vector-force-mobile .master-lock-backdrop__nebula {
+  background: var(--silk-canvas) !important;
+}
+html.vector-force-mobile.vector-force-mobile .master-lock-card input,
+html.vector-force-mobile.vector-force-mobile .master-unlock-panel input {
+  box-sizing: border-box;
+  max-width: 100%;
+  border: 1px solid var(--line-control) !important;
+  background: #fff !important;
+  color: #182236 !important;
+  -webkit-text-fill-color: #182236 !important;
+  color-scheme: light !important;
+}
+html.vector-force-mobile.vector-force-mobile .master-lock-card * {
+  min-width: 0;
+}
+html.vector-force-mobile.vector-force-mobile .master-lock-card {
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px);
+}
+
+/* From styles/app-global.css; preserve the original source order. */
+
+html.vector-force-mobile .master-lock-backdrop__base {
+  background: transparent !important;
+}
+
+html.vector-force-mobile .master-lock-backdrop__nebula {
+  opacity: 1 !important;
+  background:
+    radial-gradient(circle at 18% 24%, rgba(133, 230, 196, 0.28), transparent 42%),
+    radial-gradient(circle at 78% 28%, rgba(157, 223, 242, 0.32), transparent 44%),
+    radial-gradient(circle at 54% 78%, rgba(173, 233, 226, 0.2), transparent 48%) !important;
+}
+
+html.vector-force-mobile .master-lock-backdrop__dust {
+  background-image: none !important;
+  opacity: 0 !important;
+}
+
+html.vector-force-mobile .master-lock-backdrop__footer {
+  background: linear-gradient(to top, rgba(244, 255, 255, 0.72), transparent) !important;
+}
+
+html.vector-force-mobile .master-lock-screen {
+  left: 50%;
+  right: auto;
+  width: 390px;
+  height: 844px;
+  padding: 18px;
+  overflow: hidden;
+  align-items: center;
+  transform: translateX(-50%);
+}
+
+html.vector-force-mobile .master-lock-frame {
+  width: 354px;
+  max-width: 354px;
+  margin: 0;
+}
+
+html.vector-force-mobile .master-lock-frame > div[aria-hidden='true'] {
+  inset: -18px;
+  opacity: 0.46;
+  filter: blur(20px);
+}
+
+html.vector-force-mobile .master-lock-silhouette {
+  inset: -18px;
+  z-index: 0;
+  width: calc(100% + 36px);
+  height: calc(100% + 36px);
+  opacity: 0.78;
+  filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.22));
+}
+
+html.vector-force-mobile .master-lock-card {
+  z-index: 1;
+  width: 288px;
+  min-height: 646px;
+  margin: 57px auto;
+  padding: 24px 16px 36px;
+  border-radius: 32px 38px 34px 36px / 30px 34px 38px 36px;
+  border-color: rgba(190, 255, 255, 0.07);
+  background:
+    radial-gradient(circle at 11% 12%, rgba(91, 255, 244, 0.16), transparent 30%),
+    radial-gradient(circle at 86% 18%, rgba(139, 92, 246, 0.18), transparent 36%),
+    radial-gradient(circle at 50% 74%, rgba(34, 211, 238, 0.08), transparent 42%),
+    linear-gradient(135deg, rgba(2, 22, 30, 0.9), rgba(4, 5, 18, 0.91) 50%, rgba(6, 13, 34, 0.92)) !important;
+  backdrop-filter: blur(12px) saturate(1.08);
+  box-shadow:
+    0 22px 70px rgba(0, 0, 0, 0.44),
+    0 0 42px rgba(34, 211, 238, 0.07),
+    0 0 96px rgba(139, 92, 246, 0.04),
+    inset 0 0 0 1px rgba(190, 255, 255, 0.032),
+    inset 18px 0 54px rgba(25, 255, 240, 0.055),
+    inset -24px -18px 76px rgba(139, 92, 246, 0.12),
+    inset 0 20px 56px rgba(190, 255, 255, 0.035);
+}
+
+html.vector-force-mobile .master-lock-nav {
+  left: 14px;
+  top: 14px;
+}
+
+html.vector-force-mobile .master-lock-nav button {
+  width: 52px;
+  height: 52px;
+}
+
+html.vector-force-mobile .master-lock-nav svg {
+  width: 22px;
+  height: 22px;
+}
+
+html.vector-force-mobile .master-lock-language {
+  right: 14px;
+  top: 14px;
+}
+
+html.vector-force-mobile .master-lock-language > button {
+  padding: 7px 9px;
+  font-size: 8px;
+}
+
+html.vector-force-mobile .master-lock-content {
+  padding-top: 94px;
+}
+
+html.vector-force-mobile .master-unlock-form {
+  min-height: 0;
+  gap: 42px;
+  padding-top: 0;
+}
+
+html.vector-force-mobile .master-unlock-panel {
+  max-width: 256px;
+  margin-inline: auto;
+}
+
+html.vector-force-mobile .master-unlock-main {
+  display: flex;
+  flex-direction: column;
+  gap: 50px;
+}
+
+html.vector-force-mobile .master-unlock-title-block {
+  gap: 16px;
+}
+
+html.vector-force-mobile .master-unlock-title {
+  gap: 12px;
+  font-size: 21px;
+  letter-spacing: 0.2em;
+}
+
+html.vector-force-mobile .master-unlock-title span:first-child,
+html.vector-force-mobile .master-unlock-title span:last-child {
+  width: 38px;
+}
+
+html.vector-force-mobile .master-unlock-subtitle {
+  font-size: 13px;
+  letter-spacing: 0.18em;
+}
+
+html.vector-force-mobile .master-unlock-subtitle span {
+  opacity: 0.86 !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+html.vector-force-mobile .master-password-area {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+html.vector-force-mobile .master-memory-slot {
+  width: 256px;
+  max-width: 256px;
+  height: 64px;
+}
+
+html.vector-force-mobile .access-code-input {
+  height: 64px;
+  padding-left: 28px;
+  padding-right: 52px;
+  font-size: 21px;
+  letter-spacing: 0.24em;
+}
+
+html.vector-force-mobile .master-memory-slot button {
+  right: 10px;
+  width: 38px;
+  height: 38px;
+}
+
+html.vector-force-mobile .master-memory-slot button svg {
+  width: 19px;
+  height: 19px;
+}
+
+html.vector-force-mobile .master-connect-area {
+  max-width: 248px;
+  margin-top: 2px;
+}
+
+html.vector-force-mobile .master-connect-button {
+  width: 194px;
+  min-width: 194px;
+  height: 56px;
+  gap: 12px;
+  padding: 0 24px;
+}
+
+html.vector-force-mobile .master-connect-button > span:nth-last-child(2) {
+  width: 36px;
+  height: 36px;
+}
+
+html.vector-force-mobile .master-connect-button > span:last-child {
+  font-size: 14px;
+  letter-spacing: 0.24em;
+}
+
+html.vector-force-mobile .master-lock-security {
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  font-size: 8px;
+  line-height: 1.6;
+  letter-spacing: 0.14em;
+}
+
+@media (max-width: 767px) {
+  .master-lock-screen {
+    width: 390px;
+    height: 844px;
+    padding: 18px;
+    overflow: hidden;
+    align-items: center;
+  }
+
+  .master-lock-frame {
+    width: 354px;
+    max-width: 354px;
+    margin: 0;
+  }
+
+  .master-lock-frame > div[aria-hidden='true'] {
+    inset: -18px;
+    opacity: 0.46;
+    filter: blur(20px);
+  }
+
+  .master-lock-silhouette {
+    inset: -18px;
+    z-index: 0;
+    width: calc(100% + 36px);
+    height: calc(100% + 36px);
+    opacity: 0.78;
+    filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.22));
+  }
+
+  .master-lock-card {
+    z-index: 1;
+    width: 288px;
+    min-height: 646px;
+    margin: 57px auto;
+    padding: 24px 16px 36px;
+    border-radius: 32px 38px 34px 36px / 30px 34px 38px 36px;
+    border-color: rgba(190, 255, 255, 0.07);
+    background:
+      radial-gradient(circle at 11% 12%, rgba(91, 255, 244, 0.16), transparent 30%),
+      radial-gradient(circle at 86% 18%, rgba(139, 92, 246, 0.18), transparent 36%),
+      radial-gradient(circle at 50% 74%, rgba(34, 211, 238, 0.08), transparent 42%),
+      linear-gradient(135deg, rgba(2, 22, 30, 0.9), rgba(4, 5, 18, 0.91) 50%, rgba(6, 13, 34, 0.92)) !important;
+    backdrop-filter: blur(12px) saturate(1.08);
+    box-shadow:
+      0 22px 70px rgba(0, 0, 0, 0.44),
+      0 0 42px rgba(34, 211, 238, 0.07),
+      0 0 96px rgba(139, 92, 246, 0.04),
+      inset 0 0 0 1px rgba(190, 255, 255, 0.032),
+      inset 18px 0 54px rgba(25, 255, 240, 0.055),
+      inset -24px -18px 76px rgba(139, 92, 246, 0.12),
+      inset 0 20px 56px rgba(190, 255, 255, 0.035);
+  }
+
+  .master-lock-nav {
+    left: 14px;
+    top: 14px;
+  }
+
+  .master-lock-nav button {
+    width: 52px;
+    height: 52px;
+  }
+
+  .master-lock-nav svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .master-lock-language {
+    right: 14px;
+    top: 14px;
+  }
+
+  .master-lock-language > button {
+    padding: 7px 9px;
+    font-size: 8px;
+  }
+
+  .master-lock-content {
+    padding-top: 94px;
+  }
+
+  .master-unlock-form {
+    min-height: 0;
+    gap: 42px;
+    padding-top: 0;
+  }
+
+  .master-unlock-panel {
+    max-width: 256px;
+    margin-inline: auto;
+  }
+
+  .master-unlock-main {
+    display: flex;
+    flex-direction: column;
+    gap: 50px;
+  }
+
+  .master-unlock-title-block {
+    gap: 16px;
+  }
+
+  .master-unlock-title {
+    gap: 12px;
+    font-size: 21px;
+    letter-spacing: 0.2em;
+  }
+
+  .master-unlock-title span:first-child,
+  .master-unlock-title span:last-child {
+    width: 38px;
+  }
+
+  .master-unlock-subtitle {
+    font-size: 13px;
+    letter-spacing: 0.18em;
+  }
+
+  .master-unlock-subtitle span {
+    opacity: 0.86 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  .master-password-area {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .master-memory-slot {
+    width: 256px;
+    max-width: 256px;
+    height: 64px;
+  }
+
+  .access-code-input {
+    height: 64px;
+    padding-left: 28px;
+    padding-right: 52px;
+    font-size: 21px;
+    letter-spacing: 0.24em;
+  }
+
+  .master-memory-slot button {
+    right: 10px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .master-memory-slot button svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .master-connect-area {
+    max-width: 248px;
+    margin-top: 2px;
+  }
+
+  .master-connect-button {
+    width: 194px;
+    min-width: 194px;
+    height: 56px;
+    gap: 12px;
+    padding: 0 24px;
+  }
+
+  .master-connect-button > span:nth-last-child(2) {
+    width: 36px;
+    height: 36px;
+  }
+
+  .master-connect-button > span:last-child {
+    font-size: 14px;
+    letter-spacing: 0.24em;
+  }
+
+  .master-lock-security {
+    left: 20px;
+    right: 20px;
+    bottom: 18px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    font-size: 8px;
+    line-height: 1.6;
+    letter-spacing: 0.14em;
+  }
+}
+
+html.vector-force-mobile .master-lock-screen {
+  background-color: #071824 !important;
+  background-image: var(--vector-mobile-bg) !important;
+  color: var(--mobile-ink, var(--vector-mobile-ink)) !important;
+}
+
+html.vector-force-mobile .master-lock-card,
+html.vector-force-mobile .master-unlock-panel {
+  border-color: var(--vector-mobile-line) !important;
+  background: var(--vector-mobile-glass) !important;
+  color: var(--vector-mobile-ink) !important;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.26),
+    inset 0 1px rgba(220, 246, 250, 0.08) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .master-lock-backdrop__footer {
+  background: linear-gradient(to top, rgba(3, 11, 20, 0.84), transparent) !important;
+}
+
+html.vector-force-mobile .master-lock-screen {
+  background-color: #071824 !important;
+  background-image: var(--vector-mobile-bg) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+  background-attachment: fixed !important;
+  color: var(--mobile-ink, var(--vector-mobile-ink)) !important;
+}
+
+html.vector-force-mobile .master-lock-card,
+html.vector-force-mobile .master-unlock-panel {
+  border-color: var(--vector-mobile-line) !important;
+  background: var(--vector-mobile-glass) !important;
+  color: var(--vector-mobile-ink) !important;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.24),
+    inset 0 1px rgba(220, 246, 250, 0.08) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .master-lock-backdrop__base {
+  background: transparent !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .master-lock-backdrop__nebula {
+  opacity: 1 !important;
+  background:
+    radial-gradient(circle at 18% 24%, rgba(133, 230, 196, 0.28), transparent 42%),
+    radial-gradient(circle at 78% 28%, rgba(157, 223, 242, 0.32), transparent 44%),
+    radial-gradient(circle at 54% 78%, rgba(173, 233, 226, 0.2), transparent 48%) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .master-lock-backdrop__dust {
+  background-image: none !important;
+  opacity: 0 !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .master-lock-backdrop__footer {
+  background: linear-gradient(to top, rgba(244, 255, 255, 0.72), transparent) !important;
+}
+
+html.vector-force-mobile .master-lock-screen {
+  background: var(--vector-mobile-bg) !important;
+  background-attachment: fixed !important;
+  color: var(--vector-mobile-ink);
+}
+
+html.vector-force-mobile .master-lock-card,
+html.vector-force-mobile .master-unlock-panel {
+  border-color: var(--vector-mobile-line) !important;
+  background: var(--vector-mobile-glass) !important;
+  color: var(--vector-mobile-ink) !important;
+  box-shadow:
+    0 18px 48px rgba(37, 122, 112, 0.12),
+    inset 0 1px rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(22px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(120%) !important;
+}
+
+html.vector-force-mobile .master-lock-card,
+html.vector-force-mobile .master-unlock-title,
+html.vector-force-mobile .master-unlock-subtitle {
+  color: var(--vector-mobile-ink) !important;
+  text-shadow: none !important;
+}
+
+html.vector-force-mobile .master-unlock-subtitle {
+  color: var(--vector-mobile-muted) !important;
+}
+
+html.vector-force-mobile .access-code-input {
+  border-color: var(--vector-mobile-line) !important;
+  background: rgba(248, 255, 255, 0.72) !important;
+  color: var(--vector-mobile-ink) !important;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.78) !important;
+}
+
+html.vector-force-mobile .access-code-input::placeholder {
+  color: #69848c !important;
+  opacity: 1;
+}
+
+html.vector-force-mobile .master-connect-button {
+  border-color: rgba(25, 117, 138, 0.32) !important;
+  background: linear-gradient(135deg, #238f83, #267b94) !important;
+  color: #f7ffff !important;
+  box-shadow: 0 12px 28px rgba(25, 117, 138, 0.2) !important;
+}
+
+html.vector-force-mobile .master-lock-screen {
+  background-color: #071824 !important;
+  background-image: var(--vector-mobile-bg) !important;
+  color: var(--mobile-ink, var(--vector-mobile-ink)) !important;
+}
+
+html.vector-force-mobile .master-lock-card,
+html.vector-force-mobile .master-unlock-panel {
+  border-color: var(--vector-mobile-line) !important;
+  background: var(--vector-mobile-glass) !important;
+  color: var(--vector-mobile-ink) !important;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.26),
+    inset 0 1px rgba(220, 246, 250, 0.08) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .master-lock-backdrop__base {
+  background: linear-gradient(158deg, #0b2534 0%, #071a29 48%, #030b14 100%) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .master-lock-backdrop__nebula {
+  background:
+    radial-gradient(circle at 18% 24%, rgba(70, 137, 145, 0.18), transparent 42%),
+    radial-gradient(circle at 78% 28%, rgba(91, 137, 177, 0.2), transparent 44%),
+    radial-gradient(circle at 54% 78%, rgba(119, 96, 170, 0.14), transparent 48%) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .master-lock-backdrop__footer {
+  background: linear-gradient(to top, rgba(3, 11, 20, 0.88), transparent) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .master-lock-card input,
+html.vector-force-mobile.vector-force-mobile .master-unlock-panel input {
+  border-color: rgba(145, 220, 232, 0.3) !important;
+  background: rgba(5, 22, 34, 0.82) !important;
+  color: #e9f8fb !important;
+  -webkit-text-fill-color: #e9f8fb !important;
+}
+
+html.vector-force-mobile .master-unlock-panel {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html.vector-force-mobile .master-unlock-subtitle {
+  color: var(--color-space-text-secondary) !important;
+}
+
+html.vector-force-mobile .master-connect-button {
+  border-color: color-mix(in srgb, var(--color-tech-primary) 46%, transparent) !important;
+  background: linear-gradient(180deg, #b5d2ec, #9ec3e4) !important;
+  color: #182236 !important;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--color-tech-primary) 20%, transparent) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .master-lock-card .access-code-input {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* From styles/experiences.css; preserve the original source order. */
+
+html.vector-force-mobile .master-lock-card {
+  min-height: 100dvh;
+  padding: 64px 24px 24px;
+  border-radius: 0;
+  border: 0;
+}
+html.vector-force-mobile .master-lock-silhouette {
+  display: none;
+}
+html.vector-force-web .master-lock-frame {
+  max-width: 680px;
+}
+html.vector-force-web .master-lock-card {
+  border-radius: 28px;
+  min-height: 600px;
+}

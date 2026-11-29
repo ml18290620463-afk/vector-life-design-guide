@@ -1,3 +1,4 @@
+import '../styles/lazy/cover.css';
 import type { Language, Principle, Theme } from '../types';
 import './cover/cover.css';
 import { SilkVideo } from './cover/SilkVideo';
@@ -67,9 +68,11 @@ export const CoverScreen = ({ onStart, onTryDemo, language, onSetLanguage }: Cov
               />
             </svg>
           </button>
-          {onTryDemo && <button className="vector-home-demo" type="button" onClick={onTryDemo}>
-            {english ? 'Try Demo' : '体验演示数据'}
-          </button>}
+          {onTryDemo && (
+            <button className="vector-home-demo" type="button" onClick={onTryDemo}>
+              {english ? 'Try Demo' : '体验演示数据'}
+            </button>
+          )}
         </div>
         <div className="vector-home-art">
           <SilkVideo />

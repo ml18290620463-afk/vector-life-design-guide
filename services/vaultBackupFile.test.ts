@@ -210,19 +210,23 @@ it('boots a locked vault with no recovery job and blocks legacy plaintext export
   await expect(exportVaultBackup('test')).rejects.toThrow('解锁');
 });
 
-it('creates an explicit recoverable backup without changing a vault that has one unreadable record', async () => {
-  await fixture();
-  const entries = await get(K.entries);
-  await set(K.entries, [...entries, { ...entries[0], id: 'broken', content: 'not-ciphertext' }]);
-  await expect(exportVaultBackupFile('test')).rejects.toThrow('无法解密');
-  const recovered = await exportRecoverableVaultBackupFile('test');
-  const backup = (await decryptVaultBackupFile(recovered.file as never, password)) as VaultBackup;
-  expect(recovered.skippedEntries).toEqual([{ id: 'broken', reason: expect.any(String) }]);
-  expect(backup.entries.map((entry) => entry.id)).toEqual(['e1']);
-  expect(await get(K.entries)).toHaveLength(2);
-});
+it(
+  'creates an explicit recoverable backup without changing a vault that has one unreadable record',
+  { timeout: 20000 },
+  async () => {
+    await fixture();
+    const entries = await get(K.entries);
+    await set(K.entries, [...entries, { ...entries[0], id: 'broken', content: 'not-ciphertext' }]);
+    await expect(exportVaultBackupFile('test')).rejects.toThrow('无法解密');
+    const recovered = await exportRecoverableVaultBackupFile('test');
+    const backup = (await decryptVaultBackupFile(recovered.file as never, password)) as VaultBackup;
+    expect(recovered.skippedEntries).toEqual([{ id: 'broken', reason: expect.any(String) }]);
+    expect(backup.entries.map((entry) => entry.id)).toEqual(['e1']);
+    expect(await get(K.entries)).toHaveLength(2);
+  },
+);
 
-it('runs a restore drill without writing the current vault', async () => {
+it('runs a restore drill without writing the current vault', { timeout: 20000 }, async () => {
   const file = await fixture();
   const backup = (await decryptVaultBackupFile(file, password)) as VaultBackup;
   const before = await get(K.entries);

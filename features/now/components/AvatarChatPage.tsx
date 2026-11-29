@@ -1,3 +1,4 @@
+import '../../../styles/lazy/avatar.css';
 import { resolveGuidanceBudget } from '../../../services/avatarGuidancePolicy';
 import { useAvatarLanguage } from './avatarLanguage';
 import { aiPrivacyToken, isAIMessageAllowed } from '../../../services/aiPrivacy';
@@ -879,11 +880,7 @@ const AvatarChatRuntime: React.FC<
                   {source.kind} · {source.text}
                 </label>
               ))}
-              <button
-                type="button"
-                disabled={!input.trim() || chatPending}
-                onClick={sendMessage}
-              >
+              <button type="button" disabled={!input.trim() || chatPending} onClick={sendMessage}>
                 {t('确认资料并发送', 'Confirm sources and send')}
               </button>
               <button

@@ -1,3 +1,4 @@
+import '../../styles/lazy/past.css';
 import { usePastRecordProcessing } from './usePastRecordProcessing';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Search, Trash2, X } from 'lucide-react';
@@ -506,50 +507,53 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
                   : `Delete ${selectedEntryIds.size}`}
               </SilkButton>
             </footer>
-        {deleteOpen && (
-          <PastActionDialog
-            title={
-              language === 'zh'
-                ? `删除 ${selectedEntryIds.size} 条记录？`
-                : `Delete ${selectedEntryIds.size} records?`
-            }
-            onCancel={() => setDeleteOpen(false)}
-            busy={deleting}
-          >
-            <p>{language === 'zh' ? '删除后无法恢复。' : 'This cannot be undone.'}</p>
-            <label>
-              <input
-                type="checkbox"
-                checked={retainDerivedKnowledge}
-                disabled={deleting}
-                onChange={(event) => setRetainDerivedKnowledge(event.target.checked)}
-              />
-              {language === 'zh'
-                ? '保留分身已形成的理解与已确认沉淀'
-                : 'Keep avatar understandings and confirmed insights'}
-            </label>
-            {!retainDerivedKnowledge && (
-              <p>
-                {language === 'zh'
-                  ? '分身已形成的理解与已确认沉淀也将同步清理。'
-                  : 'Avatar understandings and confirmed insights will also be removed.'}
-              </p>
+            {deleteOpen && (
+              <PastActionDialog
+                title={
+                  language === 'zh'
+                    ? `删除 ${selectedEntryIds.size} 条记录？`
+                    : `Delete ${selectedEntryIds.size} records?`
+                }
+                onCancel={() => setDeleteOpen(false)}
+                busy={deleting}
+              >
+                <p>{language === 'zh' ? '删除后无法恢复。' : 'This cannot be undone.'}</p>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={retainDerivedKnowledge}
+                    disabled={deleting}
+                    onChange={(event) => setRetainDerivedKnowledge(event.target.checked)}
+                  />
+                  {language === 'zh'
+                    ? '保留分身已形成的理解与已确认沉淀'
+                    : 'Keep avatar understandings and confirmed insights'}
+                </label>
+                {!retainDerivedKnowledge && (
+                  <p>
+                    {language === 'zh'
+                      ? '分身已形成的理解与已确认沉淀也将同步清理。'
+                      : 'Avatar understandings and confirmed insights will also be removed.'}
+                  </p>
+                )}
+                {deleteStatus && <p role="alert">{deleteStatus}</p>}
+                <div className="past-action-dialog__actions">
+                  <SilkButton
+                    variant="secondary"
+                    data-cancel
+                    disabled={deleting}
+                    onClick={() => setDeleteOpen(false)}
+                  >
+                    {language === 'zh' ? '取消' : 'Cancel'}
+                  </SilkButton>
+                  <SilkButton variant="danger" disabled={deleting} onClick={handleDeleteSelected}>
+                    {language === 'zh' ? (deleting ? '删除中…' : '确认删除') : 'Delete'}
+                  </SilkButton>
+                </div>
+              </PastActionDialog>
             )}
-            {deleteStatus && <p role="alert">{deleteStatus}</p>}
-            <div className="past-action-dialog__actions">
-              <SilkButton variant="secondary" data-cancel disabled={deleting} onClick={() => setDeleteOpen(false)}>
-                {language === 'zh' ? '取消' : 'Cancel'}
-              </SilkButton>
-              <SilkButton variant="danger" disabled={deleting} onClick={handleDeleteSelected}>
-                {language === 'zh' ? (deleting ? '删除中…' : '确认删除') : 'Delete'}
-              </SilkButton>
-            </div>
-          </PastActionDialog>
-        )}
-
           </dialog>
         )}
-
 
         {section === 'principle' && (
           <div className="mobile-past-experience">
