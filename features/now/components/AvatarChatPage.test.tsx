@@ -50,6 +50,52 @@ const entry = (): DiaryEntry => ({
 });
 
 describe('AvatarChatPage', () => {
+  it('shows local model settings without an error dialog when no key is configured', async () => {
+    const onRouteChange = vi.fn();
+    await render(<AvatarChatPage draft={draft()} setDraft={vi.fn()} pastEntries={[]} sending={false} onBack={vi.fn()} onRouteChange={onRouteChange} onSend={vi.fn()} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
+    expect(screen.getByText(/本机尚未连接模型/)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '分身模型设置' }));
+    expect(onRouteChange).toHaveBeenCalledWith('avatar-settings');
+  });
+  it('keeps semantic model disabled by default and only loads it after opt-in', async () => {
+    const semanticSearch = vi.spyOn(await import('../../../services/neuralSemanticRecall'), 'searchNeuralRelatedEntryIds').mockResolvedValue([]);
+    await set(DiaryStorageKeys.entries, [entry()]);
+    await render(<AvatarChatPage draft={draft()} setDraft={vi.fn()} pastEntries={[entry()]} sending={false} onBack={vi.fn()} onRouteChange={vi.fn()} onSend={vi.fn()} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
+    expect(screen.getByText(/首次需下载约 37 MB/)).toBeTruthy();
+    expect(semanticSearch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('checkbox', { name: /启用本地语义检索/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: '对话内容' }), { target: { value: '去年那段工作经历有什么变化？' } });
+    fireEvent.click(screen.getByRole('button', { name: /^发送$/ }));
+    await waitFor(() => expect(semanticSearch).toHaveBeenCalled());
+    expect(semanticSearch).toHaveBeenCalledWith(expect.objectContaining({ content: expect.any(String) }), expect.any(Array), 3, expect.any(AbortSignal));
+    semanticSearch.mockRestore();
+  });
+
+  it('shows a keyword fallback when optional semantic recall fails', async () => {
+    const semanticSearch = vi.spyOn(await import('../../../services/neuralSemanticRecall'), 'searchNeuralRelatedEntryIds').mockRejectedValue(new Error('model failed'));
+    await set(DiaryStorageKeys.entries, [entry()]);
+    await render(<AvatarChatPage draft={draft()} setDraft={vi.fn()} pastEntries={[entry()]} sending={false} onBack={vi.fn()} onRouteChange={vi.fn()} onSend={vi.fn()} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /启用本地语义检索/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: '对话内容' }), { target: { value: '去年那段工作经历有什么变化？' } });
+    fireEvent.click(screen.getByRole('button', { name: /^发送$/ }));
+    expect(await screen.findByText('语义检索暂不可用，已改用关键词检索。')).toBeTruthy();
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/v1/avatar/chat', expect.anything()));
+    semanticSearch.mockRestore();
+  });
+
+  it('falls back after 15 seconds even if local storage never resolves', async () => {
+    const semanticSearch = vi.spyOn(await import('../../../services/neuralSemanticRecall'), 'searchNeuralRelatedEntryIds').mockImplementation(() => new Promise(() => {}));
+    await set(DiaryStorageKeys.entries, [entry()]);
+    await render(<AvatarChatPage draft={draft()} setDraft={vi.fn()} pastEntries={[entry()]} sending={false} onBack={vi.fn()} onRouteChange={vi.fn()} onSend={vi.fn()} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /启用本地语义检索/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: '对话内容' }), { target: { value: '去年那段工作经历有什么变化？' } });
+    fireEvent.click(screen.getByRole('button', { name: /^发送$/ }));
+    expect(await screen.findByText('语义检索暂不可用，已改用关键词检索。', {}, { timeout: 17000 })).toBeTruthy();
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/v1/avatar/chat', expect.anything()));
+    semanticSearch.mockRestore();
+  }, 20000);
+
   it('does not save unchanged conversations again when vault refresh recreates props', async () => {
     await createAvatarSessionWriter()({
       id: 'stable-chat',
@@ -896,6 +942,7 @@ describe('AvatarChatPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: '发送' }));
     await screen.findByText('我听到了。');
+    await waitFor(() => expect((screen.getByRole('button', { name: '提炼记忆' }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: '提炼记忆' }));
 
     await waitFor(async () =>

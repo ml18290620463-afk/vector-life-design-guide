@@ -9,7 +9,7 @@ type DemoMessage = { role: 'user' | 'avatar'; text: string };
 const text = (value: DemoText, language: Language) => value[language === 'en' ? 'en' : 'zh'];
 const copy = (language: Language, zh: string, en: string) => language === 'en' ? en : zh;
 
-export function DemoWorkspace({ language, onExit }: { language: Language; onExit: () => void }) {
+export function DemoWorkspace({ language, onExit, onStartRecording = onExit }: { language: Language; onExit: () => void; onStartRecording?: () => void }) {
   const [section, setSection] = useState<Section>('past');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export function DemoWorkspace({ language, onExit }: { language: Language; onExit
     setDraft('');
   };
   return <div className="demo-workspace" data-testid="demo-workspace">
-    <header className="demo-header"><div><strong>VECTOR</strong><span>{copy(language, '演示模式 · 仅本地临时体验', 'Demo · local temporary experience')}</span></div><SilkButton variant="secondary" onClick={onExit}>{copy(language, '退出演示', 'Exit demo')}</SilkButton></header>
+    <header className="demo-header"><div><strong>VECTOR</strong><span>{copy(language, '演示模式 · 仅本地临时体验', 'Demo · local temporary experience')}</span></div><div className="demo-header__actions"><SilkButton onClick={onStartRecording}>{copy(language, '结束演示，开始记录我自己的第一条', 'Finish demo and record my first entry')}</SilkButton><SilkButton variant="secondary" onClick={onExit}>{copy(language, '退出演示', 'Exit demo')}</SilkButton></div></header>
     <div className="demo-layout"><nav className="demo-nav" aria-label={copy(language, '演示导航', 'Demo navigation')}>
       {(['past','principles','future','avatar'] as const).map(item => <button key={item} type="button" aria-current={section === item ? 'page' : undefined} onClick={() => { setSection(item); setSelected(null); }}>
         {({ past: copy(language,'过去 · 回看','Past · Review'), principles: copy(language,'沉淀 · 原则','Principles'), future: copy(language,'未来 · 设计与反馈','Future · Design & Feedback'), avatar: copy(language,'分身 · 对话','Avatar · Chat') })[item]}

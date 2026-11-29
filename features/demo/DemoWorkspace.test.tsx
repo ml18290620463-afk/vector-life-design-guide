@@ -26,4 +26,17 @@ describe('Demo workspace isolation', () => {
     expect(localStorage.getItem('vector-user-vault')).toBe('encrypted-user-payload');
     expect(sessionStorage.getItem('vector-user-session')).toBe('user-session');
   });
+
+  it('offers a direct demo-to-first-entry action in both languages', () => {
+    const onExit = vi.fn();
+    const onStartRecording = vi.fn();
+    render(<DemoWorkspace language="zh" onExit={onExit} onStartRecording={onStartRecording} />);
+    fireEvent.click(screen.getByRole('button', { name: '结束演示，开始记录我自己的第一条' }));
+    expect(onStartRecording).toHaveBeenCalledOnce();
+    expect(onExit).not.toHaveBeenCalled();
+    cleanup();
+    render(<DemoWorkspace language="en" onExit={onExit} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Finish demo and record my first entry' }));
+    expect(onExit).toHaveBeenCalledOnce();
+  });
 });

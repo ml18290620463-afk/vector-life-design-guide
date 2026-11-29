@@ -22,11 +22,11 @@ const isIndexableEntry = (entry: DiaryEntry): boolean =>
   (!entry.unlockAt || entry.unlockAt <= Date.now()) &&
   `${entry.title}${entry.content}`.trim().length > 0;
 
-const embedInBatches = async (texts: string[]): Promise<number[][]> => {
+const embedInBatches = async (texts: string[], signal?: AbortSignal): Promise<number[][]> => {
   const vectors: number[][] = [];
   for (let index = 0; index < texts.length; index += EMBEDDING_BATCH_SIZE) {
     const batch = texts.slice(index, index + EMBEDDING_BATCH_SIZE);
-    vectors.push(...(await embedTextsLocally(batch)));
+    vectors.push(...(await embedTextsLocally(batch, { signal })));
   }
   return vectors;
 };
@@ -59,6 +59,7 @@ export const searchNeuralRelatedEntryIds = async (
   query: Pick<DiaryEntry, 'title' | 'content' | 'tags'>,
   entries: DiaryEntry[],
   limit = 3,
+  signal?: AbortSignal,
 ): Promise<string[]> => {
   const candidates = entries.filter(isIndexableEntry);
   if (candidates.length === 0) return [];
@@ -69,13 +70,14 @@ export const searchNeuralRelatedEntryIds = async (
     const existing = recordsById.get(entry.id);
     return !existing || existing.contentFingerprint !== createEmbeddingFingerprint(entry);
   });
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   const queryVectorPromise = embedTextsLocally([
     `${QUERY_INSTRUCTION}${entryToEmbeddingText(query)}`,
-  ]).then(([vector]) => {
+  ], { signal }).then(([vector]) => {
     if (!vector) throw new Error('Local query embedding was empty');
     return vector;
   });
-  const staleVectorsPromise = embedInBatches(staleSources.map(entryToEmbeddingText));
+  const staleVectorsPromise = embedInBatches(staleSources.map(entryToEmbeddingText), signal);
   const [queryVector, staleVectors] = await Promise.all([queryVectorPromise, staleVectorsPromise]);
 
   const now = Date.now();

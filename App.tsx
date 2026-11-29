@@ -14,7 +14,7 @@ import { AppEntryGateScreens } from './components/AppEntryGateScreens';
 import { AppViewerScreen } from './components/AppViewerScreen';
 import { AppMainModuleScreens } from './components/AppMainModuleScreens';
 import { SpaceTimeBackground } from './components/appLazyComponents';
-import { isMobileExperience, removeObsoletePreviewQuery } from './lib/previewMode';
+import { isMobileExperience, removeObsoletePreviewQuery, replaceAppPath } from './lib/previewMode';
 import { getMobileMainTab } from './features/mobile/mobileRoutes';
 import { useAppEntryRouting } from './hooks/useAppEntryRouting';
 import { useAppMainNavigation } from './hooks/useAppMainNavigation';
@@ -35,12 +35,6 @@ import './styles/vector-silk-tokens.css';
 import './styles/vector-silk-shell.css';
 import './styles/app-global.css';
 import './styles/experiences.css';
-
-const prepareSemanticEngine = () => {
-  void import('./services/semanticEmbeddingClient')
-    .then(({ embedTextsLocally }) => embedTextsLocally(['准备本地语义检索']))
-    .catch(() => undefined);
-};
 
 const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
   const reducedMotion = useMotionPreference();
@@ -187,22 +181,6 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
     };
   }, [appState, preloadMainModule]);
 
-  useEffect(() => {
-    if (![AppState.PAST, AppState.FUTURE, AppState.NOW_AVATAR_CHAT].includes(appState)) return;
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? '')) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      const prepare = () => {
-        if (cancelled) return;
-        prepareSemanticEngine();
-      };
-      if ('requestIdleCallback' in window) window.requestIdleCallback(prepare, { timeout: 5000 });
-      else prepare();
-    }, 4500);
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [appState]);
-
   // Phase 5 (5.1 + 5.2) — license + Stripe Checkout composite hook.
   const billing = useAppBilling();
 
@@ -251,15 +229,15 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
 
   const mobileMainTab = getMobileMainTab(appState);
   const navigateMainModule = (tab: Parameters<typeof handleMainModuleNavigate>[0]) => {
-    if (tab === 'avatar') { setAvatarLaunchContext(DEFAULT_AVATAR_CONTEXT); prepareSemanticEngine(); }
+    if (tab === 'avatar') setAvatarLaunchContext(DEFAULT_AVATAR_CONTEXT);
     handleMainModuleNavigate(tab);
   };
   const navigateMobileTabWithAvatarContext = (tab: Parameters<typeof handleMobileTabChange>[0]) => {
-    if (tab === 'avatar') { setAvatarLaunchContext(DEFAULT_AVATAR_CONTEXT); prepareSemanticEngine(); }
+    if (tab === 'avatar') setAvatarLaunchContext(DEFAULT_AVATAR_CONTEXT);
     handleMobileTabChange(tab);
   };
   const changeNowRoute = (route: Parameters<typeof handleNowRouteChange>[0]) => {
-    if (route === 'avatar-chat') { setAvatarLaunchContext({ mode: 'capture', source: 'now' }); prepareSemanticEngine(); }
+    if (route === 'avatar-chat') setAvatarLaunchContext({ mode: 'capture', source: 'now' });
     handleNowRouteChange(route);
   };
   const useMobileShell = shouldUseMobileShell(isMobileExperience(), mobileMainTab);
@@ -416,7 +394,7 @@ const App: React.FC = () => {
   const [demoActive, setDemoActive] = useState(false);
   const language = useAppStore((state) => state.language);
   return demoActive
-    ? <DemoWorkspace language={language} onExit={() => setDemoActive(false)} />
+    ? <DemoWorkspace language={language} onExit={() => setDemoActive(false)} onStartRecording={() => { replaceAppPath('/now'); setDemoActive(false); }} />
     : <RealApp onTryDemo={() => setDemoActive(true)} />;
 };
 

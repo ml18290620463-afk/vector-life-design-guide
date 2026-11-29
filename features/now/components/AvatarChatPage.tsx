@@ -15,7 +15,7 @@ import {
   answerAvatarEvidence,
   resolvePatternCorrection,
 } from '../../../services/avatarEvidenceDialogue';
-import { modelError } from '../api/avatarModel';
+import { modelError, readAvatarModel } from '../api/avatarModel';
 import {
   buildDeterministicEntryCountReply,
   isAccessibleDiaryEntry,
@@ -176,12 +176,20 @@ const AvatarChatRuntime: React.FC<
   const [excludedSources, setExcludedSources] = useState<string[]>([]);
   const [libraryView, setLibraryView] = useState<'chat' | 'library'>('chat');
   const [chatError, setChatError] = useState('');
+  const [semanticRecallEnabled, setSemanticRecallEnabled] = useState(
+    () => localStorage.getItem('vector-semantic-recall-enabled') === 'true',
+  );
+  const [semanticRecallStatus, setSemanticRecallStatus] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle');
   const [reliabilityTask, setReliabilityTask] = useState<
     import('../state/avatarReliabilityTasks').AvatarReliabilityTask | null
   >(null);
   const chatController = useRef<AbortController | null>(null);
+  const semanticController = useRef<AbortController | null>(null);
   const failedChat = useRef<ChatMessage[] | null>(null);
-  useEffect(() => () => chatController.current?.abort(), [privacyToken]);
+  useEffect(() => () => {
+    chatController.current?.abort();
+    semanticController.current?.abort();
+  }, [privacyToken]);
   const general = launchContext.mode === 'general';
   const refreshAvatarKnowledge = () => {
     void readAvatarOntology()
@@ -491,13 +499,44 @@ const AvatarChatRuntime: React.FC<
       );
       const intent = detectAvatarConversationIntent(question);
       const preferredEntryIds =
+        semanticRecallEnabled &&
         (plan.kind === 'general_recall' || plan.kind === 'period_recall') &&
         ['unknown', 'advice', 'emotion'].includes(intent)
-          ? await searchNeuralRelatedEntryIds(
-              { title: '', content: question, tags: [] },
-              eligibleEntries,
-              3,
-            ).catch(() => [])
+          ? await (async () => {
+              const semanticRequestController = new AbortController();
+              semanticController.current = semanticRequestController;
+              let timedOut = false;
+              const timeout = setTimeout(() => {
+                timedOut = true;
+                semanticRequestController.abort();
+              }, 15_000);
+              setSemanticRecallStatus('loading');
+              try {
+                const ids = await Promise.race([
+                  searchNeuralRelatedEntryIds(
+                    { title: '', content: question, tags: [] },
+                    eligibleEntries,
+                    3,
+                    semanticRequestController.signal,
+                  ),
+                  new Promise<never>((_, reject) => {
+                    semanticRequestController.signal.addEventListener(
+                      'abort',
+                      () => reject(new DOMException('Aborted', 'AbortError')),
+                      { once: true },
+                    );
+                  }),
+                ]);
+                setSemanticRecallStatus('ready');
+                return ids;
+              } catch {
+                setSemanticRecallStatus(semanticRequestController.signal.aborted && !timedOut ? 'idle' : 'failed');
+                return [];
+              } finally {
+                clearTimeout(timeout);
+                if (semanticController.current === semanticRequestController) semanticController.current = null;
+              }
+            })()
           : [];
       const freshGraph = await settleExpiredAvatarOntology();
       if (controller.signal.aborted) return;
@@ -833,6 +872,7 @@ const AvatarChatRuntime: React.FC<
         />
       )}
       <AvatarChatSurface
+        hasLocalModel={Boolean(readAvatarModel())}
         sourceReview={
           libraryView === 'chat' && (
             <details className="avatar-message-references">
@@ -920,6 +960,14 @@ const AvatarChatRuntime: React.FC<
         onReviseMemory={reviseMemory}
         candidateSummary={memoryCapture.companionSummary}
         chatError={chatError}
+        semanticRecallEnabled={semanticRecallEnabled}
+        semanticRecallStatus={semanticRecallStatus}
+        onToggleSemanticRecall={(enabled) => {
+          if (!enabled) semanticController.current?.abort();
+          setSemanticRecallEnabled(enabled);
+          localStorage.setItem('vector-semantic-recall-enabled', String(enabled));
+          setSemanticRecallStatus('idle');
+        }}
         chatListRef={chatListRef}
         hiddenMessageCount={chatViewport.hiddenMessageCount}
         chatPending={chatPending}
