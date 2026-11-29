@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { en } from './locales/en';
 import { zh } from './locales/zh';
-import { normalizeLanguage, SUPPORTED_LANGUAGES, TRANSLATIONS } from './translations';
+import { normalizeLanguage, SUPPORTED_LANGUAGES } from './translations';
 
 describe('published languages', () => {
   it('has identical complete zh/en keys', () => {
@@ -15,7 +15,6 @@ describe('published languages', () => {
     expect(normalizeLanguage('zh')).toBe('zh');
     for (const language of ['ja', 'ko', 'fr', 'de', 'es'] as const) {
       expect(normalizeLanguage(language)).toBe('en');
-      expect(TRANSLATIONS[language]).toBe(en);
     }
   });
 });

@@ -50,7 +50,7 @@ describe('services/sampleEntries', () => {
   });
 
   it('falls back to English samples for unsupported languages', () => {
-    const ja = getSampleEntries('ja');
+    const ja = getSampleEntries('ja' as never);
     expect(ja).toHaveLength(2);
     // The English family-memory id stays as `sample-family-en` (not
     // `sample-family-ja`) so consumers can detect the locale fallback.

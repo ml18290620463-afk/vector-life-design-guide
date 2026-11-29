@@ -70,6 +70,9 @@ const loadAllLocales = async (): Promise<LocaleMap> => {
   const files = (await fs.readdir(LOCALES_DIR))
     .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
     .sort();
+  if (files.join(",") !== "en.ts,zh.ts") {
+    throw new Error("Expected exactly en.ts and zh.ts locale files");
+  }
   const out: LocaleMap = {};
   for (const file of files) {
     const code = path.basename(file, '.ts');

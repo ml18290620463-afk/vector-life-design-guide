@@ -59,11 +59,6 @@ export interface CommandPaletteProps {
 const LANGUAGE_LABELS: Record<Language, string> = {
   zh: '简体中文',
   en: 'English',
-  ja: '日本語',
-  ko: '한국어',
-  fr: 'Français',
-  es: 'Español',
-  de: 'Deutsch',
 };
 
 const RECENT_ENTRIES_CAP = 8;
