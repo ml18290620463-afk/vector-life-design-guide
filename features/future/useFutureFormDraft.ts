@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { futureCopy } from './futureCopy';
 import { loadFutureDrafts, saveFutureDraft } from '../../services/futureDraftRepository';
 
 export function useFutureFormDraft(
   key: string,
   editing: boolean,
   form: RefObject<HTMLFormElement | null>,
+  language: 'zh' | 'en' = 'zh',
 ) {
+  const copy = futureCopy[language];
   const [attempt, setAttempt] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -35,7 +38,7 @@ export function useFutureFormDraft(
             )
               element.value = value;
           }
-          setMessage('已恢复本机加密草稿，保存后才会更新正式规划。');
+          setMessage(copy.draftRestored);
         }
         setReady(true);
       })
@@ -48,7 +51,7 @@ export function useFutureFormDraft(
     return () => {
       active = false;
     };
-  }, [key, editing, form, attempt]);
+  }, [key, editing, form, attempt, copy.draftRestored]);
   const changed = () => {
     if (!ready || committed.current || !form.current) return;
     const fields = Object.fromEntries(
@@ -57,20 +60,24 @@ export function useFutureFormDraft(
         String(value),
       ]),
     );
-    setMessage('正在保存草稿…');
-    queue.current = queue.current.then(async () => {
-      const row = await saveFutureDraft(key, { fields, updatedAt: Date.now() }, revision.current);
-      revision.current = row.revision;
-      setMessage('草稿已加密保存在本机');
-    });
+    setMessage(copy.draftSaving);
+    // Retry transient failures with the same revision; conflicts still reject without overwriting.
+    queue.current = queue.current
+      .catch(() => undefined)
+      .then(async () => {
+        const row = await saveFutureDraft(key, { fields, updatedAt: Date.now() }, revision.current);
+        revision.current = row.revision;
+        setMessage(copy.draftSaved);
+      });
     void queue.current.catch((error) =>
-      setMessage(error instanceof Error ? error.message : '草稿保存失败，请复制文字后重试'),
+      setMessage(error instanceof Error ? error.message : copy.draftFailed),
     );
   };
   const finish = async (save: () => Promise<boolean | void> | boolean | void) => {
     if (submitting.current) return false;
     submitting.current = true;
     try {
+      changed();
       await queue.current;
       if (committed.current || (await save())) {
         committed.current = true;
@@ -83,10 +90,10 @@ export function useFutureFormDraft(
     } catch (error) {
       setMessage(
         committed.current
-          ? '正式内容已保存，草稿清理失败。请再次点击保存以重试清理；不会重复新增。'
+          ? copy.draftCleanupFailed
           : error instanceof Error
             ? error.message
-            : '草稿处理失败，请保留当前文字',
+            : copy.draftFailed,
       );
       return false;
     } finally {

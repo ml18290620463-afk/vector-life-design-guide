@@ -1,47 +1,112 @@
 import '@testing-library/jest-dom/vitest';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import * as drafts from '../../services/futureDraftRepository';
 import { clear } from 'idb-keyval';
-import { FutureEditor } from './FutureEditor';
-import type { FutureState, Goal } from '../../types/future';
-
-const state: FutureState = { schemaVersion: 1, revision: 0, visions: [], goals: [], items: [], events: [], revisions: [], closures: [], receipts: [] };
-const legacyGoal: Goal = { id: 'old', title: '旧方向', status: 'active', measurement: { kind: 'quantity', target: 10, unit: '次', precision: 0, distinctItems: true }, tags: ['旧标签'], revision: 1, createdAt: 1, updatedAt: 1 };
+import { FutureEditor, type Editor } from './FutureEditor';
 beforeEach(async () => {
   await clear();
-  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
-  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  localStorage.clear();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
-const mount = (goal?: Goal) => {
-  const submit = vi.fn(async (_data: FormData) => true);
-  render(<FutureEditor editor={{ kind: 'goal', value: goal }} state={state} opener={null} close={vi.fn()} busy={false} notice="" submit={submit} />);
-  return { submit, dialog: screen.getByRole('dialog') };
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+const mount = async (editor: Editor, succeeds = true) => {
+  const submit = vi.fn(async (_data: FormData) => succeeds);
+  const close = vi.fn();
+  render(
+    <FutureEditor
+      editor={editor}
+      language="zh"
+      busy={false}
+      notice=""
+      submit={submit}
+      close={close}
+    />,
+  );
+  await waitFor(() => expect(screen.getByRole('button', { name: '保存' })).toBeEnabled());
+  return { submit, close };
 };
-describe('Future editor', () => {
-  it('starts with two fields and hides optional settings', async () => {
-    const { dialog } = mount();
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: '确定' })).toBeEnabled());
-    expect(within(dialog).getByLabelText('我想推进什么？')).toBeVisible();
-    expect(within(dialog).getByLabelText('最小的第一步是什么？')).toBeVisible();
-    expect(within(dialog).queryByLabelText('希望完成的日期')).toBeNull();
-    fireEvent.click(within(dialog).getByRole('button', { name: /补充衡量标准或背景/ }));
-    expect(within(dialog).getByLabelText('希望完成的日期')).toBeVisible();
+it('defaults to private and submits a minimal direction without OKR fields', async () => {
+  const { submit, close } = await mount({ kind: 'direction' });
+  expect(screen.getByLabelText('AI 可见范围')).toHaveValue('private');
+  expect(screen.queryByText('希望完成的日期')).toBeNull();
+  fireEvent.change(screen.getByLabelText('我想推进什么？'), { target: { value: '写一本书' } });
+  fireEvent.click(screen.getByRole('button', { name: '保存' }));
+  await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  expect(submit.mock.calls[0][0].get('text')).toBe('写一本书');
+});
+it('uses one obstacle field and keeps the editor open when persistence fails', async () => {
+  const { submit, close } = await mount(
+    {
+      kind: 'obstacle',
+      direction: {
+        id: 'd',
+        title: '方向',
+        status: 'active',
+        currentStep: null,
+        aiVisibility: 'private',
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    },
+    false,
+  );
+  expect(screen.getAllByRole('textbox')).toHaveLength(1);
+  expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '感觉焦虑' } });
+  fireEvent.click(screen.getByRole('button', { name: '保存' }));
+  await waitFor(() => expect(submit).toHaveBeenCalledOnce());
+  expect(close).not.toHaveBeenCalled();
+  expect(screen.getByRole('textbox')).toHaveValue('感觉焦虑');
+});
+
+it('retries a failed autosave before committing the latest fields', async () => {
+  const original = drafts.saveFutureDraft;
+  vi.spyOn(drafts, 'saveFutureDraft')
+    .mockRejectedValueOnce(new Error('temporary disk failure'))
+    .mockImplementation(original);
+  const { submit, close } = await mount({ kind: 'direction' });
+  fireEvent.change(screen.getByLabelText('我想推进什么？'), { target: { value: '可重试的方向' } });
+  await screen.findByText('temporary disk failure');
+  fireEvent.click(screen.getByRole('button', { name: '保存' }));
+  await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  expect(submit).toHaveBeenCalledOnce();
+  expect(submit.mock.calls[0][0].get('text')).toBe('可重试的方向');
+  expect((await drafts.loadFutureDrafts()).drafts).toEqual({});
+});
+it('retries draft cleanup without submitting the direction twice', async () => {
+  const original = drafts.saveFutureDraft;
+  let fail = true;
+  vi.spyOn(drafts, 'saveFutureDraft').mockImplementation(async (key, value, revision) => {
+    if (!value && fail) {
+      fail = false;
+      throw new Error('disk full');
+    }
+    return original(key, value, revision);
   });
-  it('preserves legacy quantity and tags in the optional drawer', async () => {
-    const { dialog } = mount(legacyGoal);
-    fireEvent.click(within(dialog).getByRole('button', { name: /补充衡量标准或背景/ }));
-    expect(within(dialog).getByText(/10 次/)).toBeVisible();
-    expect(within(dialog).getByText(/旧标签/)).toBeVisible();
-    expect(within(dialog).getByLabelText('方向状态')).toHaveValue('active');
-    expect(within(dialog).queryByRole('option', { name: '已完成' })).toBeNull();
-  });
-  it('submits the two-field creation without a blocking word limit', async () => {
-    const { dialog, submit } = mount();
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: '确定' })).toBeEnabled());
-    fireEvent.change(within(dialog).getByLabelText('我想推进什么？'), { target: { value: '开始写一本书' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: '确定' }));
-    await waitFor(() => expect(submit).toHaveBeenCalledOnce());
-    expect((submit.mock.calls[0][0] as FormData).get('title')).toBe('开始写一本书');
-  });
+  const { submit, close } = await mount({ kind: 'direction' });
+  fireEvent.change(screen.getByLabelText('我想推进什么？'), { target: { value: '只保存一次' } });
+  fireEvent.click(screen.getByRole('button', { name: '保存' }));
+  await waitFor(() => expect(screen.getByLabelText('我想推进什么？')).toBeDisabled());
+  expect(close).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '保存' }));
+  await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  expect(submit).toHaveBeenCalledOnce();
+});
+it('does not overwrite a newer draft from another page', async () => {
+  const { submit } = await mount({ kind: 'direction' });
+  await drafts.saveFutureDraft('v2:direction:new', { fields: { text: '另一页' }, updatedAt: 2 }, 0);
+  fireEvent.change(screen.getByLabelText('我想推进什么？'), { target: { value: '过期表单' } });
+  fireEvent.click(screen.getByRole('button', { name: '保存' }));
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('其他页面'));
+  expect(submit).not.toHaveBeenCalled();
+  expect((await drafts.loadFutureDrafts()).drafts['v2:direction:new'].fields.text).toBe('另一页');
 });

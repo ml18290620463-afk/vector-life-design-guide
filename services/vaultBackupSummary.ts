@@ -13,9 +13,8 @@ export interface VaultBackupContentSummary {
   materials: number;
   portableMaterials: number;
   hasDraft: boolean;
-  visions: number;
-  goals: number;
-  actions: number;
+  directions: number;
+  events: number;
   confirmedMemories: number;
   conversations: number;
   materialReferences: MaterialReferenceSummary;
@@ -91,11 +90,8 @@ export const summarizeVaultBackupContent = (backup: BackupLike): VaultBackupCont
     hasDraft:
       hasDraftContent(backup.vault.draft) ||
       Object.keys(backup.vault.futureDrafts ?? {}).length > 0,
-    visions: backup.vault.future.visions.length,
-    goals: backup.vault.future.goals.length,
-    // FutureState.items are goal checklist items. Deliberate actions live in the
-    // separate vault domain and are what users see in the action plan.
-    actions: backup.vault.data.actions.length,
+    directions: backup.vault.future.directions.length,
+    events: backup.vault.future.events.length,
     confirmedMemories,
     conversations: (backup.vault.ontology?.sessions ?? []).length,
     materialReferences,

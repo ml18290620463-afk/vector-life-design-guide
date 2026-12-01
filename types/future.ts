@@ -141,7 +141,7 @@ export interface GoalClosure {
   total: number | null;
   createdAt: number;
 }
-export interface FutureState {
+export interface LegacyFutureState {
   /** Explicit, user-confirmed promotion of a memory; never inferred from similar text. */
   archiveOrigins?: Record<
     string,
@@ -213,3 +213,5 @@ export interface FutureSnapshot {
   actions: ActionItem[];
   protectedVault: boolean;
 }
+
+export type FutureState = import('./futureDirection').DirectionState;

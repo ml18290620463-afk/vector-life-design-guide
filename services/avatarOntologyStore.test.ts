@@ -129,18 +129,23 @@ describe('ontology storage boundary', () => {
     },
     20000,
   );
-  it('blocks reopening after encrypted checkpoint corruption without rewriting the graph', async () => {
-    const original = '[{"id":"archived-original"}]';
-    localStorage.setItem(AVATAR_V1_KEYS.atoms, original);
-    await unlock();
-    await initializeAvatarOntology();
-    const graphBytes = await get(AVATAR_ONTOLOGY_KEY);
-    const checkpoint = await get(AVATAR_MIGRATION_SNAPSHOT_KEY);
-    await set(AVATAR_MIGRATION_SNAPSHOT_KEY, { ...checkpoint, ciphertext: 'corrupt' });
-    await expect(initializeAvatarOntology()).rejects.toThrow();
-    expect(await get(AVATAR_ONTOLOGY_KEY)).toEqual(graphBytes);
-    expect(localStorage.getItem(AVATAR_V1_KEYS.atoms)).toBe(original);
-  });
+  // Unlock and checkpoint validation perform multiple real PBKDF2 rounds.
+  it(
+    'blocks reopening after encrypted checkpoint corruption without rewriting the graph',
+    { timeout: 15000 },
+    async () => {
+      const original = '[{"id":"archived-original"}]';
+      localStorage.setItem(AVATAR_V1_KEYS.atoms, original);
+      await unlock();
+      await initializeAvatarOntology();
+      const graphBytes = await get(AVATAR_ONTOLOGY_KEY);
+      const checkpoint = await get(AVATAR_MIGRATION_SNAPSHOT_KEY);
+      await set(AVATAR_MIGRATION_SNAPSHOT_KEY, { ...checkpoint, ciphertext: 'corrupt' });
+      await expect(initializeAvatarOntology()).rejects.toThrow();
+      expect(await get(AVATAR_ONTOLOGY_KEY)).toEqual(graphBytes);
+      expect(localStorage.getItem(AVATAR_V1_KEYS.atoms)).toBe(original);
+    },
+  );
   it('does not silently replace a corrupt existing v2 database', async () => {
     const invalid = { ontologySchemaVersion: 2, revision: 0, objects: 'corrupt', edges: [] };
     await set(AVATAR_ONTOLOGY_KEY, invalid);
@@ -345,15 +350,19 @@ describe('ontology lineage integrity', () => {
   });
   it('reviews a pending batch atomically and rejects stale source permissions', async () => {
     const preview = await seedConfirmation();
-    await expect(reviewAvatarPendingBatch(0, preview.token, [
-      { objectId: 'a', action: 'confirm', aiVisible: false },
-      { objectId: 'missing', action: 'ignore' },
-    ])).rejects.toThrow('仅可审核待确认候选');
+    await expect(
+      reviewAvatarPendingBatch(0, preview.token, [
+        { objectId: 'a', action: 'confirm', aiVisible: false },
+        { objectId: 'missing', action: 'ignore' },
+      ]),
+    ).rejects.toThrow('仅可审核待确认候选');
     expect((await readAvatarOntology()).revision).toBe(0);
     await set(K.entries, []);
-    await expect(reviewAvatarPendingBatch(0, preview.token, [
-      { objectId: 'a', action: 'confirm', aiVisible: false },
-    ])).rejects.toThrow('来源或权限已变化');
+    await expect(
+      reviewAvatarPendingBatch(0, preview.token, [
+        { objectId: 'a', action: 'confirm', aiVisible: false },
+      ]),
+    ).rejects.toThrow('来源或权限已变化');
     expect((await readAvatarOntology()).objects[0].status).toBe('candidate');
   });
   it('does not persist visibility or confirmation when the reviewed sources change', async () => {

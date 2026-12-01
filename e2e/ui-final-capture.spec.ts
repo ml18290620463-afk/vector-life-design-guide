@@ -7,9 +7,10 @@ for (const [mode, viewport] of [
   for (const screen of ['protection', 'unlock', 'recovery', 'model-settings'] as const) {
     test(`${mode} ${screen} current component capture`, async ({ page }, info) => {
       await page.setViewportSize(viewport);
-      await page.route('**/__ui_final_capture*', (route) => route.fulfill({
-        contentType: 'text/html',
-        body: `<!doctype html><html class="light vector-force-${mode}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/app-global.css"><link rel="stylesheet" href="/styles/experiences.css"><link rel="stylesheet" href="/styles/vector-silk-tokens.css"><link rel="stylesheet" href="/components/onboarding/onboarding.css"><link rel="stylesheet" href="/components/account.css"><link rel="stylesheet" href="/components/silk/silk.css"><link rel="stylesheet" href="/styles/vector-silk-shell.css"></head><body><div id="root"></div><script type="module">
+      await page.route('**/__ui_final_capture*', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: `<!doctype html><html class="light vector-force-${mode}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/app-global.css"><link rel="stylesheet" href="/styles/experiences.css"><link rel="stylesheet" href="/styles/vector-silk-tokens.css"><link rel="stylesheet" href="/components/onboarding/onboarding.css"><link rel="stylesheet" href="/components/account.css"><link rel="stylesheet" href="/components/silk/silk.css"><link rel="stylesheet" href="/styles/vector-silk-shell.css"></head><body><div id="root"></div><script type="module">
           import RefreshRuntime from '/@react-refresh';RefreshRuntime.injectIntoGlobalHook(window);window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>(type)=>type;window.__vite_plugin_react_preamble_installed__=true;
           const React=(await import('/node_modules/.vite/deps/react.js')).default;
           const ReactDOM=(await import('/node_modules/.vite/deps/react-dom_client.js')).default;
@@ -21,10 +22,25 @@ for (const [mode, viewport] of [
           const frame='${screen}'==='model-settings'?content:React.createElement('main',{className:'master-lock-overlay',style:{minHeight:'100dvh',display:'grid',placeItems:'center',background:'#f6f9fd',padding:'16px'}},'${screen}'==='protection'?content:React.createElement('div',{className:'master-lock-card',style:{width:'min(400px,100%)',padding:'28px',background:'#fff',borderRadius:'20px'}},content));
           ReactDOM.createRoot(document.getElementById('root')).render(frame);
         </script></body></html>`,
-      }));
+        }),
+      );
       await page.goto('/__ui_final_capture');
-      await expect(page.locator(screen === 'model-settings' ? 'dialog' : screen === 'protection' ? '.onboarding-simple-card' : '.master-lock-card')).toBeVisible();
-      const card = page.locator(screen === 'model-settings' ? 'dialog' : screen === 'protection' ? '.onboarding-simple-card' : '.master-lock-card');
+      await expect(
+        page.locator(
+          screen === 'model-settings'
+            ? 'dialog'
+            : screen === 'protection'
+              ? '.onboarding-simple-card'
+              : '.master-lock-card',
+        ),
+      ).toBeVisible();
+      const card = page.locator(
+        screen === 'model-settings'
+          ? 'dialog'
+          : screen === 'protection'
+            ? '.onboarding-simple-card'
+            : '.master-lock-card',
+      );
       const box = (await card.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(12);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width - 12);
@@ -40,12 +56,20 @@ for (const [mode, viewport] of [
   ['web', { width: 1440, height: 1000 }],
   ['mobile', { width: 390, height: 844 }],
 ] as const) {
-  for (const screen of ['now-empty', 'now-tags', 'future-complete', 'avatar-memory-detail', 'avatar-memory-edit', 'avatar-data-backup'] as const) {
+  for (const screen of [
+    'now-empty',
+    'now-tags',
+    'future-complete',
+    'avatar-memory-detail',
+    'avatar-memory-edit',
+    'avatar-data-backup',
+  ] as const) {
     test(`${mode} ${screen} current component capture`, async ({ page }, info) => {
       await page.setViewportSize(viewport);
-      await page.route('**/__ui_final_extra*', (route) => route.fulfill({
-        contentType: 'text/html',
-        body: `<!doctype html><html class="light vector-force-${mode}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/app-global.css"><link rel="stylesheet" href="/styles/experiences.css"><link rel="stylesheet" href="/styles/vector-silk-tokens.css"><link rel="stylesheet" href="/components/silk/silk.css"><link rel="stylesheet" href="/features/future/future.css"><link rel="stylesheet" href="/features/avatar/components/avatarGuidance.css"><link rel="stylesheet" href="/styles/vector-silk-shell.css"></head><body><div id="root"></div><script type="module">
+      await page.route('**/__ui_final_extra*', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: `<!doctype html><html class="light vector-force-${mode}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/app-global.css"><link rel="stylesheet" href="/styles/experiences.css"><link rel="stylesheet" href="/styles/vector-silk-tokens.css"><link rel="stylesheet" href="/components/silk/silk.css"><link rel="stylesheet" href="/features/future/future.css"><link rel="stylesheet" href="/features/avatar/components/avatarGuidance.css"><link rel="stylesheet" href="/styles/vector-silk-shell.css"></head><body><div id="root"></div><script type="module">
           import RefreshRuntime from '/@react-refresh';RefreshRuntime.injectIntoGlobalHook(window);window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>(type)=>type;window.__vite_plugin_react_preamble_installed__=true;
           const React=(await import('/node_modules/.vite/deps/react.js')).default;
           const ReactDOM=(await import('/node_modules/.vite/deps/react-dom_client.js')).default;
@@ -54,21 +78,30 @@ for (const [mode, viewport] of [
           let content;
           if ('${screen}'==='now-empty') {const {NowPage}=await import('/features/now/components/NowPage.tsx');content=React.createElement(NowPage,{draft,setDraft:noop,sending:false,onSend:noop,onSaveDraft:async()=>true,onDiscardDraft:async()=>true,onExit:noop,onRouteChange:noop,showToast:noop,mobileShell:${mode === 'mobile'}});}
           if ('${screen}'==='now-tags') {const {TagSelectPage}=await import('/features/now/components/TagSelectPage.tsx');content=React.createElement(TagSelectPage,{draft,setDraft:noop,onBack:noop,showToast:noop});}
-          if ('${screen}'==='future-complete') {const {GrowthLoopCompletionDialog}=await import('/features/future/GrowthLoopCompletionDialog.tsx');const {SilkToast}=await import('/components/silk/SilkToast.tsx');content=React.createElement('main',{className:'future-page',style:{minHeight:'100dvh',padding:'48px'}},React.createElement('h1',null,'践行'),React.createElement(GrowthLoopCompletionDialog,{action:{id:'action-1',title:'完成今天的重要行动',status:'completed',source:'global'},feedback:{status:'completed',note:'完成后有了更清晰的方向。',nextStep:'end'},opener:null,onClose:noop}),React.createElement(SilkToast,{message:'践行已记录'}));}
+          if ('${screen}'==='future-complete') {const {DirectionCard}=await import('/features/future/DirectionCard.tsx');content=React.createElement('main',{className:'future-page',style:{minHeight:'100dvh',padding:'24px'}},React.createElement('h1',null,'未来'),React.createElement(DirectionCard,{direction:{id:'d1',title:'完成今天的重要行动',status:'completed',currentStep:null,aiVisibility:'private',createdAt:1,updatedAt:2},events:[{id:'e1',directionId:'d1',kind:'advance',content:'完成后有了更清晰的方向。',createdAt:2}],language:'zh',busy:false,open:noop,complete:noop,changeStatus:noop}));}
           if ('${screen}'.startsWith('avatar-memory-')) {const {AvatarMemoryDetail}=await import('/features/avatar/components/AvatarMemoryDetail.tsx');content=React.createElement(AvatarMemoryDetail,{memory,onClose:noop,onSave:noop,onSupersede:noop});}
           if ('${screen}'==='avatar-data-backup') {const {AvatarDataModelCenter}=await import('/features/avatar/components/AvatarDataModelCenter.tsx');content=React.createElement(AvatarDataModelCenter,{draft,onBack:noop,onOpenDraft:noop,showToast:noop});}
           ReactDOM.createRoot(document.getElementById('root')).render(content);
         </script></body></html>`,
-      }));
+        }),
+      );
       await page.goto('/__ui_final_extra');
-      const target = screen.startsWith('avatar-memory-') ? '.avatar-memory-dialog' : screen === 'future-complete' ? '.growth-loop-completion' : screen === 'avatar-data-backup' ? '.avatar-data-model-center' : '.now-page';
+      const target = screen.startsWith('avatar-memory-')
+        ? '.avatar-memory-dialog'
+        : screen === 'future-complete'
+          ? '.future-direction'
+          : screen === 'avatar-data-backup'
+            ? '.avatar-data-model-center'
+            : '.now-page';
       await expect(page.locator(target)).toBeVisible();
       if (screen === 'future-complete') {
-        await expect(page.locator('.future-pearl-spark')).toBeVisible();
-        await expect(page.locator('.silk-toast')).toHaveText('践行已记录');
+        await expect(page.getByLabel('状态')).toHaveValue('completed');
+        await expect(page.locator('summary')).toContainText('完成后有了更清晰的方向。');
       }
       if (screen === 'future-complete' || screen.startsWith('avatar-memory-')) {
-        const dialog = page.locator(screen === 'future-complete' ? '.growth-loop-completion' : '.avatar-memory-dialog');
+        const dialog = page.locator(
+          screen === 'future-complete' ? '.future-direction' : '.avatar-memory-dialog',
+        );
         const box = (await dialog.boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(12);
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width - 12);

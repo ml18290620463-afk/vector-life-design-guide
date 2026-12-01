@@ -22,18 +22,21 @@ import {
   recoverBackupRestore,
   type VaultBackup,
 } from './vaultBackup';
-import { decryptVaultBackupFile, isEncryptedVaultBackup } from './vaultBackupFile';
+import {
+  encryptVaultBackupFile,
+  decryptVaultBackupFile,
+  isEncryptedVaultBackup,
+} from './vaultBackupFile';
 import { saveNowDraft, loadNowDraft } from './nowDraftRepository';
 import { createEmptyDraft } from '../features/now/state/nowRules';
 import {
-  saveGoal,
-  saveFutureAction,
+  saveDirection,
+  adjustCurrentStep,
+  completeCurrentStep,
+  recordAdvance,
+  recordObstacle,
+  setDirectionStatus,
   readFutureSnapshot,
-  saveVision,
-  recordOutcome,
-  recordActionPractice,
-  recordGoalFeedback,
-  setGoalStatus,
   saveArchiveDirection,
 } from './futureRepository';
 
@@ -55,13 +58,8 @@ async function fixture() {
     { id: 'e1', title: '记录', content: '私人经历', tags: [], createdAt: 1, isLocked: false },
   ]);
   await saveNowDraft({ ...createEmptyDraft(), text: '私人草稿' }, 0);
-  const goal = await saveGoal({
-    title: '改善沟通',
-    status: 'active',
-    measurement: { kind: 'narrative' },
-    tags: [],
-  });
-  await saveFutureAction({ title: '先确认范围', status: 'pending', goalId: goal.id });
+  const d = await saveDirection({ title: '改善沟通', aiVisibility: 'private' });
+  await adjustCurrentStep(d.id, '先确认范围');
   localStorage.setItem(
     cache,
     JSON.stringify([{ id: 'memory', statement: '私人理解', status: 'confirmed' }]),
@@ -104,8 +102,8 @@ it('restores all protected domains in an empty browser storage and repeated merg
     entries: 1,
     supplements: 1,
     hasDraft: true,
-    goals: 1,
-    actions: 1,
+    directions: 1,
+    events: 1,
     confirmedMemories: 0,
   });
   await importVaultBackup(backup, 'merge', undefined, password);
@@ -115,8 +113,8 @@ it('restores all protected domains in an empty browser storage and repeated merg
     '私人经历',
   );
   expect((await loadNowDraft()).draft?.text).toBe('私人草稿');
-  expect((await readFutureSnapshot()).state.goals).toHaveLength(1);
-  expect((await readFutureSnapshot()).actions).toHaveLength(1);
+  expect((await readFutureSnapshot()).state.directions).toHaveLength(1);
+  expect((await readFutureSnapshot()).state.events).toHaveLength(1);
   expect(localStorage.getItem(cache)).toBeNull();
   const archive = await decodeAvatarMigrationCheckpoint(
     avatarMigrationCheckpointFrom({
@@ -288,43 +286,17 @@ it('round-trips every backup domain, embedded media and complete linked future h
     user_custom_anchors: ['耐心'],
   }))
     localStorage.setItem(key, JSON.stringify(rows));
-  const vision = await saveVision({ text: '持续探索', status: 'active' });
-  const goal = await saveGoal({
+  const d = await saveDirection({
     title: '探索一次',
-    visionId: vision.id,
-    status: 'active',
-    tags: [],
-    measurement: { kind: 'quantity', target: 1, unit: '次', precision: 0, distinctItems: true },
+    aiVisibility: 'private',
+    sourceEntryIds: ['e1'],
   });
-  const revised = await saveGoal({ ...goal, title: '完成一次探索' });
-  const action = await saveFutureAction({ title: '整理路线', status: 'pending', goalId: goal.id });
-  await recordActionPractice({
-    actionId: action.id,
-    expectedActionRevision: action.revision!,
-    status: 'completed',
-    note: '路线已整理',
-    nextStep: 'end',
-    occurredOn: '2026-10-09',
-  });
-  await set(K.entries, [{ ...entries[0], content: '私人经历', isEncrypted: false }]);
-  await recordOutcome({
-    goalId: goal.id,
-    expectedRevision: revised.revision,
-    operationId: 'outcome1',
-    itemLabel: '公园',
-    occurredOn: '2026-10-09',
-    value: { kind: 'quantity', amount: 1 },
-    sourceEntryId: 'e1',
-  });
-  await set(K.entries, entries);
-  const goalFeedback = await recordGoalFeedback({
-    goalId: goal.id,
-    expectedGoalRevision: revised.revision,
-    decision: 'continue',
-    note: '继续探索并整理路线',
-    occurredOn: '2026-10-09',
-  });
-  await setGoalStatus(goal.id, 'completed', goalFeedback.goalRevision + 1);
+  await saveDirection({ ...d, title: '完成一次探索' });
+  await adjustCurrentStep(d.id, '整理路线');
+  await completeCurrentStep(d.id);
+  await recordAdvance(d.id, '看过路线');
+  await recordObstacle(d.id, '等待天气好转');
+  await setDirectionStatus(d.id, 'completed');
   await saveArchiveDirection({
     proposalId: 'proposal1',
     kind: 'action',
@@ -337,18 +309,8 @@ it('round-trips every backup domain, embedded media and complete linked future h
     file as Parameters<typeof decryptVaultBackupFile>[0],
     password,
   )) as VaultBackup;
-  for (const key of [
-    'visions',
-    'goals',
-    'items',
-    'events',
-    'revisions',
-    'closures',
-    'receipts',
-    'practiceRecords',
-    'goalFeedbackRecords',
-  ] as const)
-    expect(before.vault.future[key]?.length, key).toBeGreaterThan(0);
+  for (const key of ['directions', 'events'] as const)
+    expect(before.vault.future[key].length, key).toBeGreaterThan(0);
   expect(Object.keys(before.vault.future.archiveOrigins!)).toHaveLength(1);
   await clear();
   localStorage.clear();
@@ -382,10 +344,10 @@ it('rejects conflicting drafts without writes, and explicit replacement removes 
   await expect(importVaultBackup(backup, 'merge', undefined, password)).rejects.toThrow('草稿');
   expect(await get(K.entries)).toEqual(before);
   expect((await loadNowDraft()).draft?.text).toBe('本机另一份草稿');
-  await saveFutureAction({ title: '仅在本机', status: 'pending' });
+  await saveDirection({ title: '仅在本机', aiVisibility: 'private' });
   await importVaultBackup(backup, 'replace', undefined, password);
   expect((await loadNowDraft()).draft?.text).toBe('私人草稿');
-  expect((await readFutureSnapshot()).actions.map((a) => a.title)).toEqual(['先确认范围']);
+  expect((await readFutureSnapshot()).state.directions.map((a) => a.title)).toEqual(['改善沟通']);
 }, 30_000);
 
 it('restores Past processing receipts and safely invalidates them on merge', async () => {
@@ -407,3 +369,83 @@ it('accepts older backups without Past processing receipts', async () => {
   await importVaultBackup(backup, 'replace');
   expect(JSON.parse(localStorage.getItem('vector:past:processing:v1') || '[]')).toEqual([]);
 });
+
+it(
+  'restores an encrypted v1 Future backup into two layers without exposing private history',
+  { timeout: 20000 },
+  async () => {
+    const backup = await exportVaultBackup('legacy');
+    const legacy = {
+      schemaVersion: 1,
+      revision: 3,
+      visions: [
+        {
+          id: 'v',
+          text: '私密愿景',
+          status: 'active',
+          revision: 1,
+          aiVisibility: 'private',
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ],
+      goals: [
+        {
+          id: 'g',
+          title: '历史目标',
+          visionId: 'v',
+          status: 'active',
+          aiVisibility: 'allowed',
+          measurement: { kind: 'narrative' },
+          tags: [],
+          revision: 1,
+          createdAt: 1,
+          updatedAt: 2,
+        },
+      ],
+      items: [],
+      events: [
+        {
+          id: 'e',
+          goalId: 'g',
+          operationId: 'op',
+          semanticKey: 'key',
+          value: { kind: 'narrative', note: '完成准备' },
+          occurredOn: '2026-11-01',
+          sourceState: 'standalone',
+          confirmedBy: 'user',
+          status: 'valid',
+          goalRevision: 1,
+          createdAt: 2,
+        },
+      ],
+      revisions: [],
+      closures: [],
+      receipts: [{ operationId: 'op', digest: 'digest', eventIds: ['e'], revision: 3 }],
+    };
+    const file = await encryptVaultBackupFile(
+      { ...backup, vault: { ...backup.vault, future: legacy } },
+      password,
+    );
+    expect(JSON.stringify(file)).not.toContain('私密愿景');
+    const decoded = (await decryptVaultBackupFile(file, password)) as VaultBackup;
+    await importVaultBackup(decoded, 'replace');
+    const migrated = (await readFutureSnapshot()).state;
+    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.directions.map((d) => d.aiVisibility)).toEqual(['private', 'private']);
+    expect(migrated.events).toMatchObject([{ kind: 'advance', content: '完成准备' }]);
+    expect(migrated.legacyArchives?.[0].state).toEqual(legacy);
+    await importVaultBackup(decoded, 'merge');
+    expect((await readFutureSnapshot()).state.directions).toHaveLength(2);
+    const current = await exportVaultBackup('new');
+    current.vault.future.directions[0].title = '冲突副本';
+    const before = await get(K.future);
+    const drill = await drillVaultBackupRestore(current, 'merge');
+    expect(drill.canRestore).toBe(false);
+    expect(drill.conflicts).toEqual([expect.stringContaining('编号冲突')]);
+    expect(await get(K.future)).toEqual(before);
+    await expect(importVaultBackup(current, 'merge')).rejects.toThrow('编号冲突');
+    expect(await get(K.future)).toEqual(before);
+    expect(await get(BACKUP_RESTORE_JOB)).toBeUndefined();
+  },
+);

@@ -4236,3 +4236,57 @@ html:is(.vector-force-mobile, .vector-force-web) .past-action-dialog.ai-visibili
 html .past-action-dialog.ai-visibility-dialog::backdrop {
   background: rgb(12 24 32 / 45%);
 }
+
+:is(.desktop-workspace, .mobile-shell) .practice-reflection-context {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 960px);
+  margin: 0 auto 20px;
+  padding: 18px 52px 18px 20px;
+  border: 1px solid var(--experience-line);
+  border-radius: 16px;
+  background: var(--experience-surface);
+  color: var(--experience-ink);
+}
+:is(.desktop-workspace, .mobile-shell) .practice-reflection-context small,
+:is(.desktop-workspace, .mobile-shell) .practice-reflection-context span {
+  display: block;
+  color: var(--experience-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+:is(.desktop-workspace, .mobile-shell) .practice-reflection-context strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+:is(.desktop-workspace, .mobile-shell) .practice-reflection-context p {
+  margin: 8px 0;
+  color: var(--experience-ink);
+  font-size: 14px;
+  line-height: 1.65;
+}
+:is(.desktop-workspace, .mobile-shell) .practice-reflection-context__dismiss {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--experience-muted);
+  cursor: pointer;
+}
+:is(.desktop-workspace, .mobile-shell) .practice-reflection-context__dismiss:hover {
+  background: color-mix(in srgb, var(--experience-line) 45%, transparent);
+  color: var(--experience-ink);
+}
+:is(.desktop-workspace, .mobile-shell) .practice-reflection-context__dismiss svg {
+  width: 18px;
+  height: 18px;
+}

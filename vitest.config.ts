@@ -18,6 +18,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Real PBKDF2/Argon2 tests share CPU; unbounded workers starve their deadlines.
+    maxWorkers: 1,
     globals: true,
     environment: 'happy-dom',
     setupFiles: ['./test-setup/indexeddb.ts'],

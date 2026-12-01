@@ -16,7 +16,7 @@ export function normalizeFutureDrafts(value: unknown): Record<string, FutureDraf
   for (const [key, draft] of Object.entries(value)) {
     const d = draft as FutureDraft;
     if (
-      !/^(vision|goal|action):[^\s]+$/.test(key) ||
+      !/^(?:(?:vision|goal|action):|v2:(?:direction|step|advance|obstacle):)[^\s]+$/.test(key) ||
       !d ||
       !Number.isFinite(d.updatedAt) ||
       !d.fields ||

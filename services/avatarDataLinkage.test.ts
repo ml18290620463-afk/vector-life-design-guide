@@ -7,11 +7,10 @@ import { AVATAR_ONTOLOGY_KEY } from './avatarOntologyKey';
 import { decodeAvatarMigrationCheckpoint } from './avatarOntologyMigrationCheckpoint';
 import { buildGuidanceSources } from './avatarGuidance';
 import {
-  saveGoal,
-  saveVision,
-  saveFutureAction,
+  saveDirection,
+  adjustCurrentStep,
+  setDirectionStatus,
   readFutureSnapshot,
-  setGoalStatus,
 } from './futureRepository';
 import {
   exportVaultBackup,
@@ -39,53 +38,27 @@ const entries: DiaryEntry[] = [1, 2].map((n) => ({
 }));
 
 it('reads authoritative Future lifecycle without creating cognitive copies', async () => {
-  const graph = evidenceGraph([], []);
-  const original = structuredClone(graph);
-  const vision = await saveVision({ aiVisibility: 'allowed', text: '自然', status: 'active' });
-  const goal = await saveGoal({
-    aiVisibility: 'allowed',
-    title: '登山',
-    status: 'active',
-    visionId: vision.id,
-    tags: [],
-    measurement: { kind: 'narrative' },
-  });
-  const action = await saveFutureAction({
-    aiVisibility: 'allowed',
-    title: '准备',
-    status: 'pending',
-    goalId: goal.id,
-  });
+  const graph = evidenceGraph([], []),
+    original = structuredClone(graph);
+  const d = await saveDirection({ title: '登山', aiVisibility: 'allowed' });
+  await adjustCurrentStep(d.id, '准备路线');
   let snapshot = await readFutureSnapshot();
-  const sources = () =>
+  const sources = (history = false) =>
     buildGuidanceSources({
       entries: [],
       principles: [],
       actions: snapshot.actions,
       future: snapshot.state,
       graph,
+      includeExpiredHistory: history,
     });
-  expect(sources().filter((s) => s.text.includes('登山'))).toHaveLength(1);
-  await saveFutureAction({ ...action, status: 'abandoned' });
-  await setGoalStatus(goal.id, 'completed', goal.revision);
-  await saveVision({ ...vision, status: 'archived' });
+  expect(sources().some((s) => s.text.includes('登山'))).toBe(true);
+  await setDirectionStatus(d.id, 'completed');
   snapshot = await readFutureSnapshot();
-  expect(sources()).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({
-        kind: '背景',
-        status: 'archived',
-        detail: expect.stringContaining('不作为当前义务'),
-      }),
-      expect.objectContaining({
-        kind: '背景',
-        status: 'completed',
-        detail: expect.stringContaining('不作为当前义务'),
-      }),
-    ]),
+  expect(sources()).toEqual([]);
+  expect(sources(true)).toEqual(
+    expect.arrayContaining([expect.objectContaining({ status: 'completed' })]),
   );
-  snapshot = { ...snapshot, actions: [], state: { ...snapshot.state, goals: [] } };
-  expect(sources().some((s) => s.text.includes('登山'))).toBe(false);
   expect(graph).toEqual(original);
   expect(await get(AVATAR_ONTOLOGY_KEY)).toBeUndefined();
 });

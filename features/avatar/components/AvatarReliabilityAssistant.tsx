@@ -516,7 +516,7 @@ function BackupSummary({
           : ''}
       </p>
       <p>
-        愿景 {summary.visions} · 目标 {summary.goals} · 行动 {summary.actions}
+        方向 {summary.directions} · 动态 {summary.events}
       </p>
       <p>
         已确认记忆 {summary.confirmedMemories} · 对话 {summary.conversations}

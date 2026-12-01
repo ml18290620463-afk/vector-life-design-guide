@@ -94,7 +94,12 @@ export function validateBackupLinks(
   future: FutureState,
 ): void {
   const entries = new Set(records.map((e) => e.id));
-  const goalIds = new Set(future.goals.map((g) => g.id));
+  // Retired actions retain their original links in the inert migration archive.
+  // Deleting a live direction must not make a complete backup unrestorable.
+  const goalIds = new Set([
+    ...future.directions.map((g) => g.id),
+    ...(future.legacyArchives ?? []).flatMap((a) => a.state.goals.map((g) => g.id)),
+  ]);
   for (const a of actions)
     if (
       typeof a.title !== 'string' ||
@@ -102,10 +107,35 @@ export function validateBackupLinks(
       (a.goalId && !goalIds.has(String(a.goalId)))
     )
       throw new Error('行动关联无效');
+  if (future.directions.some((d) => d.sourceEntryIds?.some((id) => !entries.has(id))))
+    throw new Error('方向来源缺失');
   for (const e of future.events)
     if (
       (e.sourceEntryId && !entries.has(e.sourceEntryId)) ||
       (e.sourceActionId && !actions.some((a) => a.id === e.sourceActionId))
     )
       throw new Error('成果来源缺失');
+}
+
+/** The restore rehearsal and commit use identical Future conflict rules. */
+export function mergeFutureBackup(
+  current: FutureState,
+  incoming: FutureState,
+  mode: 'merge' | 'replace',
+): FutureState {
+  const future = structuredClone(incoming);
+  if (mode === 'merge') {
+    for (const name of ['directions', 'events', 'legacyArchives'] as const)
+      if (name !== 'legacyArchives' || current[name] || future[name])
+        (future[name] as unknown[]) = mergeRows(current[name] ?? [], future[name] ?? []);
+    const origins = { ...current.archiveOrigins };
+    for (const [key, value] of Object.entries(future.archiveOrigins ?? {})) {
+      if (origins[key] && canonical(origins[key]) !== canonical(value))
+        throw new Error('资料来源关联冲突，未导入任何数据');
+      origins[key] = value;
+    }
+    future.archiveOrigins = origins;
+  }
+  future.revision = Math.max(current.revision, future.revision) + 1;
+  return future;
 }

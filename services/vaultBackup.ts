@@ -1,4 +1,7 @@
-/* eslint-disable max-lines -- Backup restore keeps the preview and commit checks in one reviewed flow. */
+import type { VaultBackup, VaultRecoveryDrill } from './vaultBackupTypes';
+export type { VaultBackup, VaultRecoveryDrill } from './vaultBackupTypes';
+import { mergeFutureBackup } from './vaultBackupNormalization';
+import { scrubFutureSources } from './futureSourceErasure';
 import { recoverBackupRestore } from './vaultBackupRecovery';
 export { recoverBackupRestore } from './vaultBackupRecovery';
 import {
@@ -12,7 +15,6 @@ import {
   prepareAvatarCheckpointRestore,
   assignAvatarCheckpoint,
 } from './avatarOntologyBackupCheckpoint';
-import type { AvatarMigrationCheckpoint } from './avatarOntologyMigrationCheckpoint';
 import { withAvatarSession } from './avatarOntologySessionGuard';
 import { AVATAR_ONTOLOGY_KEY } from './avatarOntologyKey';
 import type { AvatarOntologySnapshot } from './avatarOntologyStore';
@@ -30,17 +32,11 @@ import {
   type Row,
 } from './vaultBackupNormalization';
 import { accountLocalStorage } from './accountScope';
-import {
-  normalizeFutureDrafts,
-  type FutureDraft,
-  type FutureDraftSnapshot,
-} from './futureDraftRepository';
+import { normalizeFutureDrafts, type FutureDraftSnapshot } from './futureDraftRepository';
 import { PAST_PROCESSING_KEY } from './pastProcessingCache';
 import { PRIVATE_DRAFT_KEY, FUTURE_DRAFT_KEY } from './privateDraftKey';
 import { normalizeNowDraft, loadNowDraft, type DraftSnapshot } from './nowDraftRepository';
-import type { NowDraft } from '../features/now/types/now';
-import type { DiaryEntry } from '../types';
-import type { FutureState } from '../types/future';
+import type { ActionItem, DiaryEntry } from '../types';
 import {
   DiaryStorageKeys as K,
   getMaterialsStorageKey,
@@ -63,12 +59,10 @@ import {
   tombstoneBlocksEntry,
   readDeletionTombstones,
   blockedOntologyRows,
-  type DeletionTombstone,
 } from './deletionTombstone';
 import { storedArray, withLegacyValue } from './vaultLegacyRead';
 import { decodeEntries, type UnreadableEntry } from './readableEntries';
 import { materialReferencesForBackup, summarizeVaultBackupContent } from './vaultBackupSummary';
-import type { MaterialReferenceSummary } from '../lib/materialPersistence';
 
 const domainsFor = (userId?: string) => ({
   entries: K.entries,
@@ -83,24 +77,6 @@ const domainsFor = (userId?: string) => ({
 const domains = domainsFor();
 const cacheKeys = [PAST_PROCESSING_KEY, 'user_custom_anchors'] as const;
 const RESTORE_JOB = BACKUP_RESTORE_JOB;
-export interface VaultBackup {
-  type: 'vector-vault-backup';
-  schemaVersion: 2 | 3;
-  version: string;
-  exportedAt: string;
-  entryCount: number;
-  entries: DiaryEntry[];
-  vault: {
-    data: Record<keyof typeof domains, unknown[]>;
-    future: FutureState;
-    draft?: NowDraft | null;
-    futureDrafts?: Record<string, FutureDraft>;
-    ontology?: AvatarOntologySnapshot;
-    migrationCheckpoint?: AvatarMigrationCheckpoint;
-    deletionTombstones?: DeletionTombstone[];
-    caches: Record<string, unknown[]>;
-  };
-}
 const mergeValues = (name: string, current: unknown[], incoming: unknown[]) =>
   name === PAST_PROCESSING_KEY
     ? []
@@ -127,7 +103,7 @@ export function validateVaultBackup(value: unknown): asserts value is VaultBacku
   validateBackupEntries(b.entries);
   if (b.vault.ontology !== undefined) validateAvatarOntology(b.vault.ontology);
   readDeletionTombstones(b.vault.deletionTombstones);
-  stateFrom(b.vault.future);
+  b.vault.future = stateFrom(b.vault.future, b.vault.data.actions as ActionItem[]);
   if (b.vault.draft) normalizeNowDraft(b.vault.draft);
   normalizeFutureDrafts(b.vault.futureDrafts);
   for (const key of cacheKeys) {
@@ -171,13 +147,8 @@ async function snapshotVaultBackup(
       if (decoded.unreadableEntries.length && !allowUnreadableEntries)
         throw new Error(`有 ${decoded.unreadableEntries.length} 条记录无法解密，未导出任何文件`);
       data.entries = decoded.entries;
-      if (decoded.unreadableEntries.length) {
-        const readableIds = new Set(decoded.entries.map((entry) => entry.id));
-        const future = stateFrom(withLegacyValue(v[K.future], K.future));
-        future.events = future.events.filter(
-          (event) => !event.sourceEntryId || readableIds.has(event.sourceEntryId),
-        );
-      }
+      const omitted = new Set(decoded.unreadableEntries.map((entry) => entry.id));
+      if (omitted.size) data.actions = scrubFutureSources(data.actions, omitted);
       const caches = Object.fromEntries(
         cacheKeys.map((key) => [key, JSON.parse(accountLocalStorage.getItem(key) ?? '[]')]),
       );
@@ -196,13 +167,16 @@ async function snapshotVaultBackup(
             ? { ontology: structuredClone(v[AVATAR_ONTOLOGY_KEY]) as AvatarOntologySnapshot }
             : {}),
           future: (() => {
-            const future = stateFrom(withLegacyValue(v[K.future], K.future));
-            if (decoded.unreadableEntries.length)
+            const future = stateFrom(
+              withLegacyValue(v[K.future], K.future),
+              storedArray<ActionItem>(v[K.actions], K.actions) ?? [],
+            );
+            if (omitted.size) {
               future.events = future.events.filter(
-                (event) =>
-                  !event.sourceEntryId ||
-                  (data.entries as DiaryEntry[]).some((entry) => entry.id === event.sourceEntryId),
+                (event) => !event.sourceEntryId || !omitted.has(event.sourceEntryId),
               );
+              return scrubFutureSources(future, omitted);
+            }
             return future;
           })(),
           caches: { ...caches, ...readLegacyAvatarBackupCaches() },
@@ -264,18 +238,6 @@ export async function exportRecoverableVaultBackupFile(version: string, userId?:
     };
   });
 }
-export interface VaultRecoveryDrill {
-  mode: 'merge' | 'replace';
-  canRestore: boolean;
-  importedCount: number;
-  totalAfter: number;
-  conflicts: string[];
-  resurrectionCount: number;
-  dataCounts: Record<string, number>;
-  materialReferences: MaterialReferenceSummary;
-  externalReferenceLimitations: string;
-}
-
 /** Computes a restore result in memory only. It does not create restore jobs or write any vault key. */
 export async function drillVaultBackupRestore(
   backup: VaultBackup,
@@ -293,6 +255,7 @@ export async function drillVaultBackupRestore(
   return preparedVaultTransaction(
     [
       ...Object.values(localDomains),
+      K.future,
       K.passwordHash,
       PRIVATE_DRAFT_KEY,
       FUTURE_DRAFT_KEY,
@@ -320,9 +283,23 @@ export async function drillVaultBackupRestore(
       ).filter(({ entry, tombstone }) => tombstoneBlocksEntry(tombstone, entry));
       if (resurrected.length)
         conflicts.push(`备份含 ${resurrected.length} 条已删除的旧记录，恢复前须单独确认`);
-      const blockedGraphRows = await blockedOntologyRows(backup.vault.ontology, [...deleted.values()]);
+      const blockedGraphRows = await blockedOntologyRows(backup.vault.ontology, [
+        ...deleted.values(),
+      ]);
       if (blockedGraphRows.length)
         conflicts.push(`备份含 ${blockedGraphRows.length} 条已删除的旧认知资料，恢复前须单独确认`);
+      try {
+        mergeFutureBackup(
+          stateFrom(
+            withLegacyValue(v[K.future], K.future),
+            storedArray<ActionItem>(v[K.actions], K.actions) ?? [],
+          ),
+          backup.vault.future,
+          mode,
+        );
+      } catch (error) {
+        conflicts.push(error instanceof Error ? error.message : '未来资料无法恢复');
+      }
       try {
         mergeAvatarOntologyBackup(v[AVATAR_ONTOLOGY_KEY], backup.vault.ontology, mode);
         await prepareAvatarCheckpointRestore(
@@ -529,43 +506,11 @@ export async function importVaultBackup(
                   incoming,
                 );
         }
-        const current = stateFrom(withLegacyValue(v[K.future], K.future));
-        const future = structuredClone(backup.vault.future);
-        if (mode === 'merge') {
-          for (const name of [
-            'visions',
-            'goals',
-            'items',
-            'events',
-            'revisions',
-            'closures',
-            'receipts',
-          ] as const) {
-            (future[name] as unknown[]) = mergeRows(
-              current[name],
-              future[name],
-              name === 'receipts' ? 'operationId' : 'id',
-            );
-          }
-        }
-        if (mode === 'merge') {
-          future.practiceRecords = mergeRows(
-            current.practiceRecords ?? [],
-            future.practiceRecords ?? [],
-          ) as FutureState['practiceRecords'];
-          future.goalFeedbackRecords = mergeRows(
-            current.goalFeedbackRecords ?? [],
-            future.goalFeedbackRecords ?? [],
-          ) as FutureState['goalFeedbackRecords'];
-          const origins = { ...current.archiveOrigins };
-          for (const [key, value] of Object.entries(future.archiveOrigins ?? {})) {
-            if (origins[key] && canonical(origins[key]) !== canonical(value))
-              throw new Error('资料来源关联冲突，未导入任何数据');
-            origins[key] = value;
-          }
-          future.archiveOrigins = origins;
-        }
-        future.revision = Math.max(current.revision, future.revision) + 1;
+        const current = stateFrom(
+          withLegacyValue(v[K.future], K.future),
+          storedArray<ActionItem>(v[K.actions], K.actions) ?? [],
+        );
+        const future = mergeFutureBackup(current, backup.vault.future, mode);
         const caches = Object.fromEntries(
           cacheKeys.map((key) => [
             key,

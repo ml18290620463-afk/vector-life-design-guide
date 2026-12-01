@@ -6,10 +6,10 @@ import type { ActionItem, DiaryEntry, Principle } from '../types';
 import type { FutureState } from '../types/future';
 import type { CognitiveObject } from '../features/avatar/types';
 import { readAvatarNameStatement } from './avatarMemoryPolicy';
-import { goalProgress } from './futureRepository';
+import { stateFrom } from './futureDomain';
+import { selectFutureAvatarContext } from './futureAvatarContext';
 import type { GuidanceSource } from './avatarGuidance';
 import { selectGuidanceResults } from './guidanceResults';
-import { describeActionPractice } from './actionPracticeSemantics';
 import { currentPrinciples, historicalEvolutionPrinciples } from './principleRevision';
 
 /** Read-only context. Suggestions never become user commitments implicitly. */
@@ -17,15 +17,19 @@ export function buildGuidanceSources(input: {
   entries: DiaryEntry[];
   principles: Principle[];
   actions: ActionItem[];
-  future?: FutureState;
+  future?: FutureState | import('../types/future').LegacyFutureState;
   now?: number;
   includeExpiredHistory?: boolean;
   diagnostics?: import('./avatarOntologyContext').OntologyRetrievalDiagnostics;
   graph: AvatarOntologySnapshot;
 }): GuidanceSource[] {
+  const normalizedFuture = stateFrom(input.future, input.actions);
+  const migratedActionIds = new Set(
+    normalizedFuture.legacyArchives?.flatMap((archive) => archive.actions.map((a) => a.id)),
+  );
   const privacyToken = aiPrivacyToken(
     input.entries,
-    input.future,
+    normalizedFuture,
     input.actions,
     input.principles,
     input.graph,
@@ -55,7 +59,7 @@ export function buildGuidanceSources(input: {
     .filter(({ object }) => object.domain === 'my_understanding')
     .map(({ object }) => object);
   const validOrigin = (id: string) =>
-    Object.values(input.future?.archiveOrigins ?? {})
+    Object.values(normalizedFuture?.archiveOrigins ?? {})
       .filter((origin) => origin.id === id)
       .every(
         (origin) =>
@@ -89,15 +93,20 @@ export function buildGuidanceSources(input: {
       ...(a.goalId ? [key('future', a.goalId)] : []),
     ]),
   );
-  input.future?.practiceRecords?.forEach((r) =>
-    dependencies.set(key('practice', r.id), [
-      key('action', r.actionId),
-      ...(r.pastEntryId ? [key('entry', r.pastEntryId)] : []),
+  normalizedFuture?.directions.forEach((d) =>
+    dependencies.set(key('future', d.id), [
+      ...(d.sourceEntryIds ?? []).map((id) => key('entry', id)),
+      ...(input.actions.some((a) => a.id === d.id) ? [key('action', d.id)] : []),
     ]),
   );
-  input.future?.visions.forEach((v) => dependencies.set(key('future', v.id), []));
-  input.future?.goals.forEach((g) =>
-    dependencies.set(key('future', g.id), g.visionId ? [key('future', g.visionId)] : []),
+  normalizedFuture?.directions.forEach((d) =>
+    dependencies.set(key('practice', d.id), [key('future', d.id)]),
+  );
+  normalizedFuture?.events.forEach((e) =>
+    dependencies.set(key('practice', e.id.replace(/^practice:/, '')), [
+      key('future', e.directionId),
+      ...(e.sourceEntryId ? [key('entry', e.sourceEntryId)] : []),
+    ]),
   );
   const blocked = new Set(
     input.entries.filter((e) => !canAIReadEntry(e, now)).map((e) => key('entry', e.id)),
@@ -106,9 +115,14 @@ export function buildGuidanceSources(input: {
     .filter((p) => p.aiVisibility !== 'allowed')
     .forEach((p) => blocked.add(key('principle', p.id)));
   input.actions
-    .filter((a) => a.aiVisibility !== 'allowed')
+    .filter(
+      (a) =>
+        a.aiVisibility !== 'allowed' ||
+        (migratedActionIds.has(a.id) &&
+          !normalizedFuture.directions.some((d) => d.id === a.id && d.aiVisibility === 'allowed')),
+    )
     .forEach((a) => blocked.add(key('action', a.id)));
-  [...(input.future?.visions ?? []), ...(input.future?.goals ?? [])]
+  (normalizedFuture?.directions ?? [])
     .filter((v) => v.aiVisibility !== 'allowed')
     .forEach((v) => blocked.add(key('future', v.id)));
   for (const kind of ['action', 'future']) {
@@ -127,12 +141,10 @@ export function buildGuidanceSources(input: {
   }
   const permitted = (kind: string, id: string) =>
     dependencies.has(key(kind, id)) && !blocked.has(key(kind, id));
-  const future = input.future
+  const future = normalizedFuture
     ? {
-        ...input.future,
-        visions: input.future.visions.filter((v) => permitted('future', v.id)),
-        goals: input.future.goals.filter((g) => permitted('future', g.id)),
-        practiceRecords: input.future.practiceRecords?.filter((r) => permitted('practice', r.id)),
+        ...normalizedFuture,
+        directions: normalizedFuture.directions.filter((d) => permitted('future', d.id)),
       }
     : undefined;
   const excerpt = (text: string) =>
@@ -189,54 +201,39 @@ export function buildGuidanceSources(input: {
   );
   const validEvents = (future?.events ?? []).filter(
     (e) =>
-      e.status === 'valid' &&
-      permitted('future', e.goalId) &&
+      permitted('future', e.directionId) &&
       !(e.sourceEntryId && denied([e.sourceEntryId])) &&
       !(e.sourceActionId && !actions.some((a) => a.id === e.sourceActionId)),
   );
-  const practiceResults = (ids: string[]): NonNullable<GuidanceSource['results']> =>
-    (future?.practiceRecords ?? [])
-      .filter((record) => ids.includes(record.id))
-      .map((record) => ({
-        // An empty note is deliberately represented as an empty description: status is evidence,
-        // but it is not evidence that the action produced a useful result.
-        text: excerpt(describeActionPractice(record)),
-        occurredOn: record.occurredOn,
-        createdAt: record.createdAt,
-        status: record.status,
-      }));
-  const actionResults = (id: string): NonNullable<GuidanceSource['results']> => {
-    // Goal-linked outcomes and independent practice are two views of explicit user feedback.
-    const eventResults = validEvents
-      .filter((e) => e.sourceActionId === id && e.actionFeedback)
-      .map((e) => ({
-        text: excerpt(describeActionPractice(e.actionFeedback!)),
-        occurredOn: e.occurredOn,
-        createdAt: e.createdAt,
-        status: e.actionFeedback!.status,
-      }));
-    const practices = (future?.practiceRecords ?? [])
-      .filter((r) => r.actionId === id)
-      .map((r) => ({
-        text: excerpt(describeActionPractice(r)),
-        occurredOn: r.occurredOn,
-        createdAt: r.createdAt,
-        status: r.status,
-      }));
-    return [...eventResults, ...practices]
-      .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn) || b.createdAt - a.createdAt)
+  const eventResults = (events: typeof validEvents): NonNullable<GuidanceSource['results']> =>
+    [...events]
       .filter(
-        (result, index, all) =>
-          all.findIndex(
-            (other) =>
-              other.text === result.text &&
-              other.occurredOn === result.occurredOn &&
-              other.status === result.status,
-          ) === index,
+        (e) =>
+          e.kind === 'advance' || (e.kind === 'obstacle' && e.createdAt >= now - 30 * 86400000),
       )
-      .slice(0, 3)
-      .map(({ text, occurredOn, status }) => ({ text, occurredOn, status }));
-  };
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map((e) => ({
+        text: excerpt(
+          e.legacyEvidence?.nextStep
+            ? `执行状态：${{ completed: '已完成', partial: '部分完成', not_completed: '未完成', cancelled: '已取消' }[e.legacyEvidence.status]}；实际记录：${e.content}；后续选择：${{ continue: '继续完成', adjust: '调整行动', pause: '暂停行动', end: '结束行动' }[e.legacyEvidence.nextStep]}`
+            : e.content,
+        ),
+        occurredOn:
+          e.legacyEvidence?.occurredOn ?? new Date(e.createdAt).toISOString().slice(0, 10),
+        status: e.legacyEvidence?.status ?? (e.kind === 'advance' ? 'completed' : 'not_completed'),
+      }))
+      .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn))
+      .filter(
+        (r, i, all) =>
+          all.findIndex(
+            (x) => x.text === r.text && x.occurredOn === r.occurredOn && x.status === r.status,
+          ) === i,
+      )
+      .slice(0, 3);
+  const practiceResults = (ids: string[]) =>
+    eventResults(validEvents.filter((e) => ids.includes(e.id.replace(/^practice:/, ''))));
+  const actionResults = (id: string) =>
+    eventResults(validEvents.filter((e) => e.sourceActionId === id));
   const kindOfCognition = (object: CognitiveObject): GuidanceSource['kind'] => {
     if (object.category === 'preferences_boundaries') return '偏好';
     if (object.category === 'values_motivation') return '驱动';
@@ -346,11 +343,15 @@ export function buildGuidanceSources(input: {
     ...actions
       .filter(
         (a) =>
+          !migratedActionIds.has(a.id) && !normalizedFuture.directions.some((d) => d.id === a.id),
+      )
+      .filter(
+        (a) =>
           (a.status === 'active' || a.status === 'pending' || actionResults(a.id).length > 0) &&
           (a.status === 'completed' ||
             a.status === 'abandoned' ||
             !a.goalId ||
-            future?.goals.some((g) => g.id === a.goalId && g.status === 'active')),
+            future?.directions.some((g) => g.id === a.goalId && g.status === 'active')),
       )
       .map((a) => ({
         id: a.id,
@@ -384,49 +385,37 @@ export function buildGuidanceSources(input: {
           a.principleId ? `原则:${a.principleId}` : '',
         ].filter(Boolean),
       })),
-    ...(future?.visions ?? []).map((v) => ({
-      id: v.id,
-      sourceKey: `愿景:${v.id}`,
-      kind: v.status === 'active' ? ('愿景' as const) : ('背景' as const),
-      text: v.text,
-      status: v.status,
-      temporalStatus:
-        v.status === 'active'
-          ? ('current_understanding' as const)
-          : ('historical_understanding' as const),
-      detail: v.status === 'active' ? undefined : `历史愿景：${v.status}，不作为当前义务`,
+    ...(future
+      ? selectFutureAvatarContext(
+          { ...future, events: validEvents },
+          {
+            now,
+            includeHistory: !!input.includeExpiredHistory,
+            recentSince: now - 30 * 86400000,
+          },
+        )
+      : []
+    ).map((item) => ({
+      id: item.id,
+      sourceKey: `目标:${item.id}`,
+      kind: item.temporalKind === 'time_limited' ? ('目标' as const) : ('背景' as const),
+      text: `${item.directionTitle}：${item.content}`,
       module: 'future' as const,
-    })),
-    ...(future?.goals ?? []).map((g) => ({
-      id: g.id,
-      sourceKey: `目标:${g.id}`,
-      kind: g.status === 'active' ? ('目标' as const) : ('背景' as const),
-      status: g.status,
-      text: g.title,
-      module: 'future' as const,
-      relatedKeys: g.visionId ? [`愿景:${g.visionId}`] : [],
-      temporalStatus:
-        g.status === 'active'
-          ? ('current_understanding' as const)
-          : ('historical_understanding' as const),
-      results: validEvents
-        .filter((e) => e.goalId === g.id)
-        .map((e) => ({
-          text:
-            e.value.kind === 'narrative'
-              ? excerpt(e.value.note)
-              : `用户确认的进展：${e.value.amount} ${g.measurement.kind === 'quantity' ? g.measurement.unit : ''}`,
-          occurredOn: e.occurredOn,
-          status: e.actionFeedback?.status ?? 'progress',
-        }))
-        .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn))
-        .slice(0, 3),
-      detail:
-        g.status !== 'active'
-          ? `历史目标：${g.status}，不作为当前义务`
-          : g.measurement.kind === 'quantity' && future
-            ? `${goalProgress({ ...future, events: validEvents }, g).total} / ${g.measurement.target} ${g.measurement.unit}`
-            : undefined,
+      status: item.status,
+      temporalStatus: item.temporalKind,
+      results: eventResults(validEvents.filter((e) => e.directionId === item.id)),
+      detail: [
+        item.status === 'paused'
+          ? '暂搁，不是已放弃'
+          : item.status === 'abandoned'
+            ? '已止损，不是暂搁'
+            : '',
+        item.temporalKind === 'time_limited' ? '当下计划，尚未完成' : '',
+        item.stagnationDays ? `下一步已停滞 ${item.stagnationDays} 天` : '',
+        item.blockerType,
+      ]
+        .filter(Boolean)
+        .join('；'),
     })),
     ...eligible
       .filter(({ object }) => object.domain === 'about_me')

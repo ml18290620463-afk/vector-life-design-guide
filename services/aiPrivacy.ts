@@ -7,6 +7,7 @@ import { avatarOntologyTransaction, readFreshAvatarSnapshot } from './avatarOnto
 import { AVATAR_ONTOLOGY_KEY } from './avatarOntologyKey';
 import { VaultConflictError } from './vaultTransaction';
 import { withAvatarSession } from './avatarOntologySessionGuard';
+import { stateFrom } from './futureDomain';
 import type { FutureState } from '../types/future';
 import type { ActionItem } from '../types';
 import type { DiaryEntry } from '../types';
@@ -101,7 +102,7 @@ export function isPrivacyContextCompatible(previous: string | undefined, current
       !Array.isArray(after) ||
       before.length !== 7 ||
       after.length !== 7 ||
-      !['ai-consent-v3', 'ai-consent-v4', 'ai-consent-v5'].includes(before[0]) ||
+      !['ai-consent-v3', 'ai-consent-v4', 'ai-consent-v5', 'ai-consent-v6'].includes(before[0]) ||
       after[0] !== before[0] ||
       before[4] !== after[4]
     )
@@ -128,10 +129,11 @@ export function ontologyPrivacyToken(
   actions: ActionItem[] = [],
   principles: Principle[] = [],
 ): string {
+  future = stateFrom(future, actions);
   const ordered = (rows: unknown[][]) =>
     rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   return JSON.stringify([
-    'ai-consent-v5',
+    'ai-consent-v6',
     ordered(principles.map((p) => [p.id, p.aiVisibility === 'allowed', p.aiConsentAt ?? 0])),
     ordered(
       graph.objects.map((o) => [
@@ -157,7 +159,7 @@ export function ontologyPrivacyToken(
     [],
     future?.revision ?? 0,
     ordered(
-      [...(future?.visions ?? []), ...(future?.goals ?? []), ...actions].map((v) => [
+      [...(future?.directions ?? []), ...actions].map((v) => [
         v.id,
         v.aiVisibility === 'allowed',
         v.aiConsentAt ?? 0,
@@ -168,12 +170,19 @@ export function ontologyPrivacyToken(
       entries
         .filter((e) => !e.isSample)
         .map((e) => [
-          e.id, canAIReadEntry(e), e.aiConsentAt ?? 0, e.aiSourceSessionId ?? '',
+          e.id,
+          canAIReadEntry(e),
+          e.aiConsentAt ?? 0,
+          e.aiSourceSessionId ?? '',
           // A permitted source can be edited without changing its consent fields.
           // Bind in-flight requests to the exact authoritative source bytes too.
-          bytesToHex(sha256(new TextEncoder().encode(JSON.stringify([
-            e.title, e.content, e.tags, e.createdAt, e.updatedAt,
-          ])))),
+          bytesToHex(
+            sha256(
+              new TextEncoder().encode(
+                JSON.stringify([e.title, e.content, e.tags, e.createdAt, e.updatedAt]),
+              ),
+            ),
+          ),
         ]),
     ),
   ]);

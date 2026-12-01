@@ -9,13 +9,23 @@ import { deleteSourceEntries } from '../services/sourceDeletion';
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 interface Options {
-  userId: string | undefined; entries: DiaryEntry[]; entriesRef: MutableRefObject<DiaryEntry[]>;
-  setEntries: Setter<DiaryEntry[]>; setPrinciples: Setter<Principle[]>;
+  userId: string | undefined;
+  entries: DiaryEntry[];
+  entriesRef: MutableRefObject<DiaryEntry[]>;
+  setEntries: Setter<DiaryEntry[]>;
+  setPrinciples: Setter<Principle[]>;
   setPatternPrincipleLinks: Setter<PatternPrincipleLink[]>;
   persistEntries: (entries: DiaryEntry[]) => Promise<void>;
 }
-export const useDiaryEntries = ({ userId, entries, entriesRef, setEntries, setPrinciples,
-  setPatternPrincipleLinks, persistEntries }: Options) => {
+export const useDiaryEntries = ({
+  userId,
+  entries,
+  entriesRef,
+  setEntries,
+  setPrinciples,
+  setPatternPrincipleLinks,
+  persistEntries,
+}: Options) => {
   // `data.id` is optional so Now can pre-mint ids for record/material
   // flows while ordinary callers can still let the store mint one.
   const addEntry = useCallback(
@@ -103,7 +113,7 @@ export const useDiaryEntries = ({ userId, entries, entriesRef, setEntries, setPr
         [DiaryStorageKeys.future],
         (v) =>
           stateFrom(v[DiaryStorageKeys.future]).events.some(
-            (e) => e.status === 'valid' && e.sourceEntryId && ids.includes(e.sourceEntryId),
+            (e) => e.sourceEntryId && ids.includes(e.sourceEntryId),
           ),
         true,
       );
@@ -162,6 +172,14 @@ export const useDiaryEntries = ({ userId, entries, entriesRef, setEntries, setPr
     [entries, persistEntries],
   );
 
-  return { addEntry, updateEntry, appendSupplement,
-    bulkUpdateEntries, deleteEntries, deleteEntry, archiveEntry, unarchiveEntry };
+  return {
+    addEntry,
+    updateEntry,
+    appendSupplement,
+    bulkUpdateEntries,
+    deleteEntries,
+    deleteEntry,
+    archiveEntry,
+    unarchiveEntry,
+  };
 };

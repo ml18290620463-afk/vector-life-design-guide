@@ -4,7 +4,18 @@ import {
   buildGroundedGuidance,
   isAvatarContextContinuation,
 } from './avatarGuidance';
-import { emptyFutureState } from './futureRepository';
+import type { LegacyFutureState } from '../types/future';
+const emptyFutureState = (): LegacyFutureState => ({
+  schemaVersion: 1,
+  revision: 0,
+  visions: [],
+  goals: [],
+  items: [],
+  events: [],
+  revisions: [],
+  closures: [],
+  receipts: [],
+});
 import type { DiaryEntry, ActionItem, Principle } from '../types';
 import { cognition, evidenceGraph } from '../tests/fixtures/avatarOntology';
 
@@ -49,6 +60,7 @@ const input = () => ({
   actions: [action],
   future: emptyFutureState(),
   now: 172800000,
+  includeExpiredHistory: true,
 });
 
 describe('guidance evidence and outcome boundaries', () => {
@@ -199,7 +211,7 @@ describe('guidance evidence and outcome boundaries', () => {
     }));
     const sources = buildGuidanceSources(data);
     const completed = sources.find((source) => source.id === 'a');
-    expect(completed).toMatchObject({ kind: '背景', sourceKey: '行动:a' });
+    expect(completed).toMatchObject({ kind: '背景', sourceKey: '目标:a' });
     expect(completed?.results?.map((result) => result.text)).toEqual([
       '执行状态：已完成；实际记录：结果5；后续选择：结束行动',
       '执行状态：已完成；实际记录：结果3；后续选择：结束行动',

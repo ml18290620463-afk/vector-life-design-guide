@@ -7,7 +7,7 @@ import {
   GUIDANCE_STARTERS,
   isHistoricalAvatarQuestion,
 } from './avatarGuidance';
-import { emptyFutureState } from './futureRepository';
+import { stateFrom, emptyFutureState } from './futureRepository';
 import type { CognitiveObject } from '../features/avatar/types';
 import { cognition, evidenceGraph } from '../tests/fixtures/avatarOntology';
 import type { Principle } from '../types';
@@ -46,9 +46,26 @@ const fixture = () => {
 
 describe('read-only avatar guidance', () => {
   it.each([
-    'last year', 'last month', 'last week', 'before', 'used to', 'previously', 'earlier',
-    'back then', 'compared to', 'changed', 'past', 'history', 'similar experience',
-    'LAST YEAR', 'What changed?', 'How was it before?', '相比去年', '回看以前', '过去发生什么', '去年和现在相比',
+    'last year',
+    'last month',
+    'last week',
+    'before',
+    'used to',
+    'previously',
+    'earlier',
+    'back then',
+    'compared to',
+    'changed',
+    'past',
+    'history',
+    'similar experience',
+    'LAST YEAR',
+    'What changed?',
+    'How was it before?',
+    '相比去年',
+    '回看以前',
+    '过去发生什么',
+    '去年和现在相比',
   ])('recognizes historical intent in Chinese and English: %s', (question) => {
     expect(isHistoricalAvatarQuestion(question)).toBe(true);
   });
@@ -238,72 +255,29 @@ describe('read-only avatar guidance', () => {
     });
     expect(buildGroundedGuidance('界面需要更简洁', sources).text).not.toContain('你应该');
   });
-  it('reads current progress and follows action-goal-vision links, excluding inactive plans', () => {
+  it('keeps plans separate from completed evidence and hides inactive plans', () => {
     const input = fixture();
-    input.future.visions = [
+    input.future.directions = [
       {
-        aiVisibility: 'allowed',
-        id: 'vision',
-        text: '亲近自然',
+        id: 'd',
+        title: '登山',
+        why: '亲近自然',
         status: 'active',
-        revision: 1,
+        aiVisibility: 'allowed',
+        currentStep: { text: '准备路线', updatedAt: 1 },
         createdAt: 1,
         updatedAt: 1,
       },
     ];
-    input.future.goals = [
-      {
-        aiVisibility: 'allowed',
-        id: 'goal',
-        title: '登十座山',
-        visionId: 'vision',
-        status: 'active',
-        measurement: {
-          kind: 'quantity',
-          target: 10,
-          unit: '座',
-          precision: 0,
-          distinctItems: true,
-        },
-        tags: [],
-        revision: 1,
-        createdAt: 1,
-        updatedAt: 1,
-      },
+    input.future.events = [
+      { id: 'e', directionId: 'd', kind: 'advance', content: '查过天气', createdAt: 1 },
     ];
-    input.future.events = ['one', 'duplicate'].map((id) => ({
-      id,
-      goalId: 'goal',
-      operationId: id,
-      semanticKey: id,
-      value: { kind: 'quantity', amount: 1, itemId: 'mountain' },
-      occurredOn: '2026-09-15',
-      sourceState: 'standalone',
-      confirmedBy: 'user',
-      status: 'valid',
-      goalRevision: 1,
-      createdAt: 1,
-    }));
-    const args = {
-      ...input,
-      actions: [
-        {
-          aiVisibility: 'allowed' as const,
-          id: 'action',
-          title: '周末出发',
-          goalId: 'goal',
-          status: 'pending' as const,
-          createdAt: 1,
-        },
-      ],
-    };
-    let sources = buildGuidanceSources(args);
-    expect(sources.find((s) => s.kind === '目标')?.detail).toBe('1 / 10 座');
-    expect(buildGroundedGuidance('周末出发', sources).sources.map((s) => s.kind)).toContain('目标');
-    expect(buildGroundedGuidance('周末出发', sources).sources.map((s) => s.kind)).toContain('愿景');
-    input.future.goals[0].status = 'paused';
-    sources = buildGuidanceSources(args);
-    expect(sources.some((s) => s.kind === '目标' || s.kind === '行动')).toBe(false);
+    const sources = buildGuidanceSources(input);
+    expect(sources.some((s) => s.text.includes('登山'))).toBe(true);
+    expect(JSON.stringify(sources)).toContain('time_limited');
+    expect(JSON.stringify(sources)).toContain('historical_fact');
+    input.future.directions[0].status = 'paused';
+    expect(buildGuidanceSources(input).some((s) => s.module === 'future')).toBe(false);
   });
 });
 
@@ -411,4 +385,40 @@ describe('six-layer recall boundaries', () => {
 it('introduces VECTOR for a greeting followed by a name question', () => {
   expect(detectAvatarConversationIntent('你好 你叫什么名字')).toBe('identity');
   expect(buildGroundedGuidance('你好 你叫什么名字', []).text).toContain('我是 VECTOR');
+});
+
+it('never resurrects deleted or private migrated actions through the legacy fallback', () => {
+  const action = {
+    id: 'legacy-action',
+    title: '秘密计划',
+    status: 'active' as const,
+    aiVisibility: 'allowed' as const,
+    createdAt: 1,
+  };
+  const input = { ...fixture(), actions: [action], future: stateFrom(undefined, [action]) };
+  input.future.directions[0].aiVisibility = 'private';
+  expect(JSON.stringify(buildGuidanceSources(input))).not.toContain('秘密计划');
+  input.future.directions = [];
+  expect(JSON.stringify(buildGuidanceSources(input))).not.toContain('秘密计划');
+});
+
+it('does not attach stale obstacles to a current plan as recent evidence', () => {
+  const input = fixture();
+  input.future.directions = [
+    {
+      id: 'd',
+      title: '计划',
+      status: 'active',
+      currentStep: null,
+      aiVisibility: 'allowed',
+      createdAt: 1,
+      updatedAt: 1,
+    },
+  ];
+  input.future.events = [
+    { id: 'e', directionId: 'd', kind: 'obstacle', content: '过时卡点', createdAt: 1 },
+  ];
+  expect(JSON.stringify(buildGuidanceSources({ ...input, now: 40 * 86400000 }))).not.toContain(
+    '过时卡点',
+  );
 });

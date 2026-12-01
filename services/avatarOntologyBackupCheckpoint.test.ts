@@ -91,4 +91,5 @@ it('rejects a wrong source key without partially writing any graph or archive', 
   expect(await get(graphKey)).toBeUndefined();
   expect(await get(snapshotKey)).toBeUndefined();
   expect(await get(resultKey)).toBeUndefined();
-});
+  // Building and rejecting this encrypted checkpoint performs several real 600k PBKDF2 rounds.
+}, 15_000);

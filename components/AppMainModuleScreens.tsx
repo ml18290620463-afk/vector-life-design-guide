@@ -166,7 +166,8 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
   const openAvatar = () => {
     (useMobileShell ? onMobileTabChange : onMainModuleNavigate)('avatar');
   };
-  const Workspace = nowRoute === 'avatar-chat' || nowRoute === 'avatar-settings' ? AvatarWorkspace : NowFlow;
+  const Workspace =
+    nowRoute === 'avatar-chat' || nowRoute === 'avatar-settings' ? AvatarWorkspace : NowFlow;
   return (
     <>
       {useMobileShell && mobileMainTab && (
@@ -210,6 +211,7 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
             )}
             {appState === AppState.FUTURE && (
               <FuturePage
+                language={language}
                 initialGoalId={futureGoalId}
                 initialActionContext={futureActionContext}
                 entries={entries}
@@ -326,6 +328,7 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
             onNavigateIntent={onMainModuleIntent}
           >
             <FuturePage
+              language={language}
               initialGoalId={futureGoalId}
               initialActionContext={futureActionContext}
               entries={entries}
