@@ -112,3 +112,77 @@ Chrome 用例覆盖真实应用中方向、反馈与终态刷新保持，加密�
 ## 工作树与交付边界
 
 `artifacts/vector-complete-local-2026-11-27.zip` 保持未跟踪，未修改、未暂存、未提交。未执行远端推送。本次功能交付已接通实际仓库与界面并通过上述验证，但原四批工程验收仍有本报告明确列出的欠项。
+
+## 最终收尾验收（2026-12-01）
+
+本节追加记录最新验收，前文保留为历史状态。用户已明确豁免仓库与领域实现合计 350 行限制，因此该项不再属于本轮欠项；本轮未压缩或修改 `services/future*.ts`、`features/future/`。此次完成六条评测扩充和九项串行终检，不追溯虚构原计划 Batch 1–4 的独立提交历史。
+
+### 环境与本地提交
+
+开始时检查全部符合要求：工作目录为 `.latest/vector-github`，分支为 `feat/future-redesign-20261201`，HEAD 为 `74d6ce8`；工作树仅有未跟踪的 `artifacts/vector-complete-local-2026-11-27.zip`。
+
+| 本地提交 | 内容 | 变更统计 |
+| --- | --- | --- |
+| `c71d565` | 六条 Future 评测、56 条校验规则及相关单测 | 3 文件，+380 / -201（含格式化） |
+| `4f19bab` | 体验回归中的过时 Future 定位与界面断言适配 | 1 文件，+10 / -7 |
+
+报告本身随后独立提交。所有提交保留本地，未推送远端。
+
+### 56 条评测校验
+
+原有 50 条用例内容保持一致，新增 `future_01` 至 `future_06` 六条 P0 用例，分别覆盖：当前唯一下一步与停滞天数、计划与已完成事实区分、近期卡点拆解建议、暂停与主动止损区分、私密方向与事件不泄露、中英混合提问。
+
+评测脚本原先硬编码总数 50 和每类 10 条，本轮同步调整为原五类各 10 条、Future 类 6 条，并补充数量校验单测。私密测试的敏感哨兵文本仅用于禁止输出断言，未包含在发送给模型的 messages 中。该用例验证回答边界，不能单独证明应用运行时的隐私过滤；运行时边界另有默认单测与 Chrome AI 请求边界测试覆盖。
+
+执行命令：`node --import tsx evals/avatar/runRealModelEval.ts --dry-run`
+
+实际输出：`Valid: 56 cases; 10 per original category, 6 Future cases. No network requests.`
+
+退出码 0。本轮仅执行 schema / 脚本 dry-run，没有调用真实模型 API，故不报告真实模型回答通过率。日志：`/tmp/future-final-dry-run.log`。
+
+### 九项串行终检真实结果
+
+以下按表中顺序逐项执行，上一项结束后才启动下一项，测试、构建与浏览器没有并发运行。第 3、4 项发生沙箱权限失败后原命令重跑；第 8 项修正旧测试后原命令重跑，通过后才启动第 9 项。
+
+| 序号 | 完整命令 | 最终结果 | 日志 |
+| --- | --- | --- | --- |
+| 1 | `npm run typecheck` | 通过，退出码 0 | `/tmp/future-final-01-typecheck.log` |
+| 2 | `npm run lint` | 通过，退出码 0，零警告 | `/tmp/future-final-02-lint.log` |
+| 3 | `npm run i18n:diff` | 通过，退出码 0，drift 0 | `/tmp/future-final-03-i18n-approved.log` |
+| 4 | `npm run test` | 217 文件、1594 测试全部通过；224.92 秒；退出码 0 | `/tmp/future-final-04-test-approved.log` |
+| 5 | `npm run build` | 通过，退出码 0 | `/tmp/future-final-05-build.log` |
+| 6 | `npm run audit:resources` | 全部预算通过，退出码 0；CSS 同时满足用户 60000 B 上限 | `/tmp/future-final-06-resources.log` |
+| 7 | `E2E_BROWSER_CHANNEL=chrome npm run test:e2e:core` | 13/13 通过，2.4 分钟；退出码 0 | `/tmp/future-final-07-core.log` |
+| 8 | `E2E_BROWSER_CHANNEL=chrome npm run test:e2e:experience` | 10/10 通过，38.3 秒；退出码 0 | `/tmp/future-final-08-experience-rerun.log` |
+| 9 | `E2E_BROWSER_CHANNEL=chrome npx playwright test e2e/semantic-on-demand.spec.ts e2e/ai-request-boundary.spec.ts e2e/language-options.spec.ts e2e/avatar-functional.spec.ts e2e/future.spec.ts e2e/future-functional.spec.ts --project=chromium --workers=1` | 17/17 通过，3.4 分钟；退出码 0 | `/tmp/future-final-09-combined.log` |
+
+首次失败与处理记录：
+
+- i18n 首次执行因沙箱禁止 tsx 创建 IPC 管道而失败（`listen EPERM`）。第一次自动审批等待超时，按工具提示重试后获准，原命令通过。
+- 默认单测首次为 215 文件通过、2 文件失败（1547 条通过、47 条失败）；失败集中在需要监听本地端口的服务端测试，错误为 `listen EPERM`。获准后原样重跑 `npm run test`，217 文件 / 1594 条全部通过；没有放宽超时或断言。
+- 体验回归首次 8 条通过、2 条失败。旧测试仍引用 `.future-list`、旧可选字段展开按钮及“酝酿中”标签，与既有两层界面不符。只修改 `e2e/experience-layout.spec.ts`：改为 `.future-directions`，验证标题、可选原因与默认私密选择器，并切换“已归档”；保留原有桌面宽度、容器边界和移动端无横向溢出断言。重跑完整体验命令后 10/10 通过。首轮日志为 `/tmp/future-final-08-experience.log`。
+- E2E 测试文件修正后，额外串行重跑 `npm run typecheck`、`npm run lint` 和 56 条 dry-run，全部退出码 0。日志为 `/tmp/future-final-post-typecheck.log`、`/tmp/future-final-post-lint.log`、`/tmp/future-final-dry-run.log`。
+
+上述 `/tmp` 日志为本机临时运行证据，不是仓库持久附件；本报告保留命令、真实结果和必要的失败说明。
+
+### 最新资源结果与边界核对
+
+| 指标 | 实测 |
+| --- | ---: |
+| 初始 JS gzip | 236044 B |
+| 初始 CSS gzip | 51323 B |
+| SW 预缓存 | 943297 B（12 文件） |
+| 按需模型 | 24451615 B |
+| 按需运行时 | 36581230 B |
+
+| 初始 CSS chunk | 原始字节 | gzip 字节 |
+| --- | ---: | ---: |
+| `assets/index-DvbMDLky.css` | 147919 | 22090 |
+| `assets/App-BysGudUa.css` | 168245 | 29233 |
+| 合计 | 316164 | 51323 |
+
+CSS 距用户指定 60000 B 上限尚有 8677 B 余量。`resource-budget.json` 未修改。
+
+相对起始提交 `74d6ce8`，`git diff 74d6ce8 -- 'services/future*.ts' features/future/ resource-budget.json` 输出为空，确认 Future 实现与资源预算零改动。ZIP 保持未跟踪，未编辑、未暂存、未提交。
+
+本轮所要求的六条评测扩充、56 条 dry-run、九项串行回归与独立报告均已完成。原四批独立提交历史无法事后改变；真实模型联网评测未执行，也不属于本轮仅要求 dry-run 的范围。
