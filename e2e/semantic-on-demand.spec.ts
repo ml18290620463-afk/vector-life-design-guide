@@ -45,6 +45,7 @@ test('failed model download falls back to keyword recall', async ({ page }) => {
   await page.getByLabel('保存到过去').click();
   await page.getByRole('dialog', { name: '是否允许 AI 可见？' }).getByRole('button', { name: /^允许 AI 可见/ }).click();
   await nav.getByRole('button', { name: /^分身/ }).click();
+  await page.getByText('本地语义检索', { exact: true }).click();
   await page.getByRole('checkbox', { name: /启用本地语义检索/ }).check();
   await page.getByRole('textbox', { name: '对话内容' }).fill('回顾我的工作经历，你有什么建议？');
   await page.getByRole('button', { name: /^发送$/ }).click();
