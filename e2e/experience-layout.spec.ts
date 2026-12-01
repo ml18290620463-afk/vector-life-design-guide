@@ -193,7 +193,7 @@ for (const mode of ['web', 'mobile']) {
       if (module === 'future') {
         if (mode === 'web') {
           const content = page.locator('.future-page');
-          const lists = page.locator('.future-list');
+          const lists = page.locator('.future-directions');
           await expect(lists).toHaveCount(1);
           const baseline = (await content.boundingBox())!;
           const baselineList = (await lists.boundingBox())!;
@@ -224,12 +224,15 @@ for (const mode of ['web', 'mobile']) {
           await page.getByRole('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth),
         ).toBe(true);
         await page.screenshot({ path: info.outputPath(`${mode}-future-editor.png`) });
-        await page.getByRole('dialog').getByRole('button', { name: /补充衡量标准或背景/ }).click();
-        await page.screenshot({ path: info.outputPath(`${mode}-future-optional-fields.png`) });
-        await page.getByRole('dialog').getByRole('button', { name: '取消', exact: true }).click();
-        await page.getByRole('tab', { name: '酝酿中', exact: true }).click();
-        await expect(page.getByRole('tab', { name: '酝酿中', exact: true })).toHaveAttribute('aria-selected', 'true');
-        await captureStablePage(page, info.outputPath(`${mode}-future-incubating.png`));
+        const directionEditor = page.getByRole('dialog', { name: '新建方向' });
+        await expect(directionEditor.getByRole('textbox', { name: '我想推进什么？' })).toBeVisible();
+        await expect(directionEditor.getByRole('textbox', { name: '为什么想做（可选）' })).toBeVisible();
+        await expect(directionEditor.getByRole('combobox', { name: 'AI 可见范围' })).toHaveValue('private');
+        await directionEditor.getByRole('button', { name: '返回', exact: true }).click();
+        await expect(directionEditor).toBeHidden();
+        await page.getByRole('tab', { name: '已归档', exact: true }).click();
+        await expect(page.getByRole('tab', { name: '已归档', exact: true })).toHaveAttribute('aria-selected', 'true');
+        await captureStablePage(page, info.outputPath(`${mode}-future-archived.png`));
       }
       if (module === 'now') {
         await page.getByRole('button', { name: '清空草稿' }).click();
