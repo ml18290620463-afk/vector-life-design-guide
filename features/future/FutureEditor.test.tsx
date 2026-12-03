@@ -36,9 +36,9 @@ const mount = async (editor: Editor, succeeds = true) => {
 };
 it('defaults to private and submits a minimal direction without OKR fields', async () => {
   const { submit, close } = await mount({ kind: 'direction' });
-  expect(screen.getByLabelText('AI 可见范围')).toHaveValue('private');
+  expect(screen.getByRole('switch', { name: '仅自己可见' })).toBeChecked();
   expect(screen.queryByText('希望完成的日期')).toBeNull();
-  fireEvent.change(screen.getByLabelText('我想推进什么？'), { target: { value: '写一本书' } });
+  fireEvent.change(screen.getByLabelText('定向'), { target: { value: '写一本书' } });
   fireEvent.click(screen.getByRole('button', { name: '保存' }));
   await waitFor(() => expect(close).toHaveBeenCalledOnce());
   expect(submit.mock.calls[0][0].get('text')).toBe('写一本书');
@@ -74,7 +74,7 @@ it('retries a failed autosave before committing the latest fields', async () => 
     .mockRejectedValueOnce(new Error('temporary disk failure'))
     .mockImplementation(original);
   const { submit, close } = await mount({ kind: 'direction' });
-  fireEvent.change(screen.getByLabelText('我想推进什么？'), { target: { value: '可重试的方向' } });
+  fireEvent.change(screen.getByLabelText('定向'), { target: { value: '可重试的方向' } });
   await screen.findByText('temporary disk failure');
   fireEvent.click(screen.getByRole('button', { name: '保存' }));
   await waitFor(() => expect(close).toHaveBeenCalledOnce());
@@ -93,9 +93,9 @@ it('retries draft cleanup without submitting the direction twice', async () => {
     return original(key, value, revision);
   });
   const { submit, close } = await mount({ kind: 'direction' });
-  fireEvent.change(screen.getByLabelText('我想推进什么？'), { target: { value: '只保存一次' } });
+  fireEvent.change(screen.getByLabelText('定向'), { target: { value: '只保存一次' } });
   fireEvent.click(screen.getByRole('button', { name: '保存' }));
-  await waitFor(() => expect(screen.getByLabelText('我想推进什么？')).toBeDisabled());
+  await waitFor(() => expect(screen.getByLabelText('定向')).toBeDisabled());
   expect(close).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: '保存' }));
   await waitFor(() => expect(close).toHaveBeenCalledOnce());
@@ -104,7 +104,7 @@ it('retries draft cleanup without submitting the direction twice', async () => {
 it('does not overwrite a newer draft from another page', async () => {
   const { submit } = await mount({ kind: 'direction' });
   await drafts.saveFutureDraft('v2:direction:new', { fields: { text: '另一页' }, updatedAt: 2 }, 0);
-  fireEvent.change(screen.getByLabelText('我想推进什么？'), { target: { value: '过期表单' } });
+  fireEvent.change(screen.getByLabelText('定向'), { target: { value: '过期表单' } });
   fireEvent.click(screen.getByRole('button', { name: '保存' }));
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('其他页面'));
   expect(submit).not.toHaveBeenCalled();

@@ -35,7 +35,11 @@ describe('MobileShell', () => {
     const navigation = screen.getByRole('navigation');
     expect(navigation.querySelectorAll('button')).toHaveLength(4);
     expect(
-      screen.getByRole('button', { name: new RegExp(activeTab, 'i') }).getAttribute('aria-current'),
+      screen
+        .getByRole('button', {
+          name: new RegExp(activeTab, 'i'),
+        })
+        .getAttribute('aria-current'),
     ).toBe('page');
   });
 

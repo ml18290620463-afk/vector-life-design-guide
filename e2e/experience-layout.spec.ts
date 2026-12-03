@@ -5,11 +5,20 @@ async function captureStablePage(page: import('@playwright/test').Page, path: st
     window.scrollTo(0, 0);
   });
   await page.evaluate(() => document.fonts.ready);
-  await page.evaluate(() => Promise.all(
-    document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-      .map((animation) => animation.finished.catch(() => undefined)),
-  ));
-  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   await page.screenshot({ path });
 }
 
@@ -45,6 +54,10 @@ for (const mode of ['web', 'mobile']) {
             {id:'past-one',title:'把注意力放回真正重要的事情',content:'今天重新安排了工作顺序，先完成最重要的一件事。'+ '减少切换后，我更能专注，也留出了休息时间。'.repeat(8),tags:['心情:平静','事件:个人成长'],createdAt:Date.parse('2026-09-22T09:30:00+08:00'),updatedAt:Date.now(),isLocked:false},
             {id:'past-two',title:'2026年9月21日18点00分',content:'和朋友散步，发现不急着寻找答案时，交流反而更自然。',tags:['关系'],createdAt:Date.parse('2026-09-21T18:00:00+08:00'),updatedAt:Date.now(),isLocked:false}
           ];
+        }
+        if ('${module}' === 'future') {
+          const {saveDirection}=await import('/services/futureRepository.ts');
+          await saveDirection({title:'阅读计划',aiVisibility:'private',nextStep:'读两页'});
         }
         if ('${module}' === 'avatar') {
           // Seed the maximum retained history. The screen must only mount a
@@ -99,7 +112,7 @@ for (const mode of ['web', 'mobile']) {
       if (module === 'now') await expect(page.locator('.now-card')).toBeVisible();
       if (module === 'future') {
         await expect(page.locator('.future-page')).toBeVisible();
-        await expect(page.getByRole('button', { name: '+ 新方向' })).toBeVisible();
+        await expect(page.getByRole('button', { name: '+ 新建定向' })).toBeVisible();
       }
       if (module === 'avatar') await expect(page.locator('.now-chat-list')).toBeVisible();
       if (module === 'past') await expect(page.locator('.past-record')).toHaveCount(2);
@@ -193,7 +206,7 @@ for (const mode of ['web', 'mobile']) {
       if (module === 'future') {
         if (mode === 'web') {
           const content = page.locator('.future-page');
-          const lists = page.locator('.future-directions');
+          const lists = page.locator('.future-progress');
           await expect(lists).toHaveCount(1);
           const baseline = (await content.boundingBox())!;
           const baselineList = (await lists.boundingBox())!;
@@ -201,7 +214,9 @@ for (const mode of ['web', 'mobile']) {
           expect(baseline.x).toBeGreaterThanOrEqual(200);
           expect(baseline.x + baseline.width).toBeLessThanOrEqual(1441);
           expect(baselineList.x).toBeGreaterThanOrEqual(baseline.x);
-          expect(baselineList.x + baselineList.width).toBeLessThanOrEqual(baseline.x + baseline.width + 1);
+          expect(baselineList.x + baselineList.width).toBeLessThanOrEqual(
+            baseline.x + baseline.width + 1,
+          );
 
           await page.setViewportSize({ width: 2048, height: 900 });
           await expect(content).toBeVisible();
@@ -215,8 +230,8 @@ for (const mode of ['web', 'mobile']) {
           ).toBe(true);
           await page.setViewportSize({ width: 1440, height: 1000 });
         }
-        await page.getByRole('button', { name: '+ 新方向' }).click();
-        await expect(page.getByRole('dialog', { name: '新建方向' })).toBeVisible();
+        await page.getByRole('button', { name: '+ 新建定向' }).click();
+        await expect(page.getByRole('dialog', { name: '新建定向' })).toBeVisible();
         const bounds = (await page.getByRole('dialog').boundingBox())!;
         expect(bounds.x).toBeGreaterThanOrEqual(0);
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
@@ -224,14 +239,19 @@ for (const mode of ['web', 'mobile']) {
           await page.getByRole('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth),
         ).toBe(true);
         await page.screenshot({ path: info.outputPath(`${mode}-future-editor.png`) });
-        const directionEditor = page.getByRole('dialog', { name: '新建方向' });
-        await expect(directionEditor.getByRole('textbox', { name: '我想推进什么？' })).toBeVisible();
-        await expect(directionEditor.getByRole('textbox', { name: '为什么想做（可选）' })).toBeVisible();
-        await expect(directionEditor.getByRole('combobox', { name: 'AI 可见范围' })).toHaveValue('private');
+        const directionEditor = page.getByRole('dialog', { name: '新建定向' });
+        await expect(directionEditor.getByRole('textbox', { name: '定向' })).toBeVisible();
+        await directionEditor.locator('.future-reason summary').click();
+        await expect(directionEditor.getByRole('textbox', { name: '原因' })).toBeVisible();
+        await expect(directionEditor.getByRole('switch', { name: '仅自己可见' })).toBeChecked();
         await directionEditor.getByRole('button', { name: '返回', exact: true }).click();
         await expect(directionEditor).toBeHidden();
-        await page.getByRole('tab', { name: '已归档', exact: true }).click();
-        await expect(page.getByRole('tab', { name: '已归档', exact: true })).toHaveAttribute('aria-selected', 'true');
+        await page.getByRole('tab', { name: '定向', exact: true }).click();
+        await page.getByRole('button', { name: '已归档', exact: true }).click();
+        await expect(page.getByRole('button', { name: '已归档', exact: true })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
         await captureStablePage(page, info.outputPath(`${mode}-future-archived.png`));
       }
       if (module === 'now') {
@@ -362,7 +382,11 @@ for (const mode of ['web', 'mobile']) {
         await page.getByRole('button', { name: '我的变化', exact: true }).click();
         await page.screenshot({ path: info.outputPath(`${mode}-archive-changes.png`) });
         await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
-        await expect.poll(() => page.evaluate(() => (window as Window & { __layoutRoute?: string }).__layoutRoute)).toBe('avatar-settings');
+        await expect
+          .poll(() =>
+            page.evaluate(() => (window as Window & { __layoutRoute?: string }).__layoutRoute),
+          )
+          .toBe('avatar-settings');
       }
       expect(errors).toEqual([]);
     });

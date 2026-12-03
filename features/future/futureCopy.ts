@@ -1,6 +1,22 @@
 import { zh } from '../../i18n/locales/zh';
 import { en } from '../../i18n/locales/en';
 const copy = (locale: typeof zh | typeof en) => ({
+  goDirection: locale.futureDirection_goDirection,
+  setActionLabel: locale.futureDirection_setActionLabel,
+  adjustActionLabel: locale.futureDirection_adjustActionLabel,
+  progress: locale.futureDirection_progress,
+  history: locale.futureDirection_history,
+  saveAction: locale.futureDirection_saveAction,
+  restore: locale.futureDirection_restore,
+  remove: locale.futureDirection_remove,
+  menu: locale.futureDirection_menu,
+  reasonToggle: locale.futureDirection_reasonToggle,
+  titlePlaceholder: locale.futureDirection_titlePlaceholder,
+  stepPlaceholder: locale.futureDirection_stepPlaceholder,
+  reasonPlaceholder: locale.futureDirection_reasonPlaceholder,
+  setActionEvent: locale.futureDirection_setActionEvent,
+  adjustActionEvent: locale.futureDirection_adjustActionEvent,
+  deleteConfirm: locale.futureDirection_deleteConfirm,
   heading: locale.futureDirection_heading,
   subtitle: locale.futureDirection_subtitle,
   create: locale.futureDirection_create,

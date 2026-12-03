@@ -63,7 +63,7 @@ export async function migrateFuture() {
 }
 export const saveDirection = (
   input: Pick<Direction, 'title' | 'aiVisibility'> &
-    Partial<Pick<Direction, 'id' | 'why' | 'sourceEntryIds'>>,
+    Partial<Pick<Direction, 'id' | 'why' | 'sourceEntryIds'>> & { nextStep?: string },
   expectedUpdatedAt?: number,
 ) =>
   command((state) => {
@@ -82,7 +82,10 @@ export const saveDirection = (
       Date.now(),
     );
     if (input.sourceEntryIds) result.sourceEntryIds = [...input.sourceEntryIds];
-    return result;
+    const next = input.nextStep?.trim();
+    if (next && next !== result.currentStep?.text)
+      commands.adjustCurrentStep(state, result.id, next, eventInput());
+    return state.directions.find((d) => d.id === result.id)!;
   });
 export const deleteDirection = (id: string) =>
   command((state) => commands.removeDirection(state, id));

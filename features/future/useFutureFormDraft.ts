@@ -36,8 +36,14 @@ export function useFutureFormDraft(
               element instanceof HTMLTextAreaElement ||
               element instanceof HTMLSelectElement
             )
-              element.value = value;
+              if (element instanceof HTMLInputElement && element.type === 'checkbox')
+                element.checked = value === 'private';
+              else element.value = value;
           }
+          const privacy = form.current.elements.namedItem('private');
+          if (privacy instanceof HTMLInputElement)
+            privacy.checked =
+              (draft.fields.private ?? draft.fields.privacy ?? 'private') !== 'allowed';
           setMessage(copy.draftRestored);
         }
         setReady(true);
@@ -60,6 +66,9 @@ export function useFutureFormDraft(
         String(value),
       ]),
     );
+    const privacy = form.current.elements.namedItem('private');
+    if (privacy instanceof HTMLInputElement)
+      fields.private = privacy.checked ? 'private' : 'allowed';
     setMessage(copy.draftSaving);
     // Retry transient failures with the same revision; conflicts still reject without overwriting.
     queue.current = queue.current

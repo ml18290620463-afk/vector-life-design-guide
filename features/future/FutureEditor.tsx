@@ -58,7 +58,8 @@ export function FutureEditor({
         <fieldset disabled={busy || !draft.ready || draft.saved}>
           <label>
             {editor.kind === 'direction' ? c.title : title}
-            <textarea
+            <input
+              placeholder={editor.kind === 'direction' ? c.titlePlaceholder : undefined}
               required
               name="text"
               defaultValue={
@@ -72,19 +73,36 @@ export function FutureEditor({
           </label>
           {editor.kind === 'direction' && (
             <>
-              <label>
-                {c.why}
-                <textarea
-                  name="why"
-                  defaultValue={editor.direction?.why ?? editor.context?.rationale}
+              {(!editor.direction || editor.direction.status === 'active') && (
+                <label>
+                  {c.next}
+                  <input
+                    name="nextStep"
+                    placeholder={c.stepPlaceholder}
+                    defaultValue={editor.direction?.currentStep?.text ?? ''}
+                  />
+                </label>
+              )}
+              <details className="future-reason">
+                <summary>{c.reasonToggle}</summary>
+                <label>
+                  {c.why}
+                  <input
+                    name="why"
+                    placeholder={c.reasonPlaceholder}
+                    defaultValue={editor.direction?.why ?? editor.context?.rationale}
+                  />
+                </label>
+              </details>
+              <label className="future-private-toggle">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  name="private"
+                  value="private"
+                  defaultChecked={editor.direction?.aiVisibility !== 'allowed'}
                 />
-              </label>
-              <label>
-                {c.privacy}
-                <select name="privacy" defaultValue={editor.direction?.aiVisibility ?? 'private'}>
-                  <option value="private">{c.private}</option>
-                  <option value="allowed">{c.allowed}</option>
-                </select>
+                {c.private}
               </label>
             </>
           )}

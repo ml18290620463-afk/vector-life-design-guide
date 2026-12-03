@@ -64,8 +64,8 @@ test.describe('axe accessibility', () => {
     }
 
     await navigation.getByRole('button', { name: /^未来/ }).click();
-    await page.getByRole('button', { name: '+ 新方向', exact: true }).click();
-    await page.getByRole('dialog', { name: '新建方向' }).waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: '+ 新建定向', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建定向' }).waitFor({ state: 'visible' });
     const editor = await new AxeBuilder({ page }).withTags(RULES_TAGS).analyze();
     const editorBlockers = summarise(editor.violations);
     expect(editorBlockers, JSON.stringify(editorBlockers, null, 2)).toEqual([]);
