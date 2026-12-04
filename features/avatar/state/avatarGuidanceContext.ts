@@ -9,7 +9,7 @@ import {
 } from '../../../services/avatarGuidance';
 import type { GuidanceSource } from '../../../services/avatarGuidance';
 import type { AvatarLaunchContext } from '../types';
-import type { ChatMessage } from '../../now/types/now';
+import type { ChatMessage } from '../../../types/avatarChat';
 import { parseAvatarQueryPlan } from '../../../services/avatarQueryPlan';
 
 type AvatarRetrievalIntent =

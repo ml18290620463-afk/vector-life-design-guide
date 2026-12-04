@@ -22,15 +22,14 @@ await set(DiaryStorageKeys.principles,fixturePrinciples);
 await set(DiaryStorageKeys.actions,fixtureActions);
 const noop=()=>{};
 const root=ReactDOM.createRoot(document.getElementById('root'));
-const renderCenter=()=>root.render(React.createElement(AvatarDataModelCenter,{draft:{text:'',materials:[],mood_tags:[],event_tags:[],record_time:'2026-09-15',display_time:'2026年9月15日',updated_at:'2026-09-15'},onBack:renderChat,onOpenDraft:noop,showToast:noop}));
+const renderCenter=()=>root.render(React.createElement(AvatarDataModelCenter,{onBack:renderChat,onOpenDraft:noop,showToast:noop}));
 const renderChat=()=>root.render(
 React.createElement(MobileShell,{activeTab:'avatar',language:'zh',onTabChange:noop},
 React.createElement('div',{className:'now-flow--mobile-shell'},
 React.createElement(AvatarChatPage,{
- draft:{text:'',materials:[],mood_tags:[],event_tags:[],record_time:'2026-09-15',display_time:'2026年9月15日',updated_at:'2026-09-15'},
- setDraft:noop,pastEntries:fixtureEntries,principles:fixturePrinciples,
+ pastEntries:fixtureEntries,principles:fixturePrinciples,
  actions:fixtureActions,
- sending:false,mobileShell:true,onBack:noop,onRouteChange:(route)=>{if(route==='avatar-settings')renderCenter()},onSend:async()=>true,showToast:noop,
+ mobileShell:true,onBack:noop,onOpenSettings:renderCenter,showToast:noop,
  onNavigateModule:(module)=>{document.body.dataset.destination=module},
  launchContext:{mode:'general',source:'global'}
 }))));
@@ -71,7 +70,7 @@ test('user chooses a model in the mobile chat settings', async ({ page }, info) 
     route.fulfill({ json: { models: ['gpt-4.1', 'deepseek-chat'] } }),
   );
   await page.goto('/__avatar-spec');
-  await page.getByRole('button', { name: '打开数据与模型设置', exact: true }).click();
+  await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
   await expect(page.getByLabel('API Key', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '配置模型' }).click();
     await page.getByRole('button', { name: '高级设置（可选）' }).click();
@@ -100,7 +99,7 @@ test('invalid model settings are highlighted inline', async ({ page }) => {
     route.fulfill({ json: { models: ['gpt-4.1', 'deepseek-chat'] } }),
   );
   await page.goto('/__avatar-spec');
-  await page.getByRole('button', { name: '打开数据与模型设置', exact: true }).click();
+  await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
   await expect(page.getByLabel('API Key', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '配置模型' }).click();
   await page.getByRole('button', { name: '高级设置（可选）' }).click();
@@ -125,7 +124,7 @@ test('custom model input keeps the provider and key on a small screen', async ({
     route.fulfill({ json: { models: ['gpt-4.1', 'deepseek-chat'] } }),
   );
   await page.goto('/__avatar-spec');
-  await page.getByRole('button', { name: '打开数据与模型设置', exact: true }).click();
+  await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
   await expect(page.getByLabel('API Key', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '配置模型' }).click();
   await page.getByRole('button', { name: '高级设置（可选）' }).click();
@@ -160,7 +159,7 @@ for (const width of [375, 768, 1440]) {
       route.fulfill({ contentType: 'text/html', body: harness }),
     );
     await page.goto('/__avatar-spec');
-    const navigation = page.getByRole('navigation', { name: '记忆分身导航' });
+    const navigation = page.getByRole('tablist', { name: '记忆分身导航' });
     const composer = page.getByLabel('对话内容', { exact: true });
     await expect(composer).toBeVisible();
     const navBox = (await navigation.boundingBox())!;
@@ -168,7 +167,7 @@ for (const width of [375, 768, 1440]) {
     expect(navBox.y + navBox.height).toBeLessThan(composerBox.y);
     expect(composerBox.y + composerBox.height).toBeLessThan(900 - 70);
     await page.screenshot({ path: info.outputPath(`chat-${width}.png`) });
-    await page.getByRole('button', { name: '记忆库', exact: true }).click();
+    await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
     const cards = page.locator('.avatar-library__dimension-card');
     await expect(cards).toHaveCount(4);
     const first = (await cards.nth(0).boundingBox())!;
@@ -180,7 +179,7 @@ for (const width of [375, 768, 1440]) {
       true,
     );
     await page.screenshot({ path: info.outputPath(`archive-${width}.png`) });
-    await page.getByRole('button', { name: '打开数据与模型设置', exact: true }).click();
+    await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
     await expect(page.getByLabel('API Key', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: '配置模型' }).click();
   await page.getByRole('button', { name: '高级设置（可选）' }).click();
@@ -217,13 +216,13 @@ for (const [width, height] of [
     expect(nav.y + nav.height).toBeLessThanOrEqual(height + 1);
     expect(input.y + input.height).toBeLessThanOrEqual(nav.y);
     expect(input.width).toBeGreaterThan(100);
-    const settings = page.getByRole('button', { name: '打开数据与模型设置', exact: true });
-    await expect(settings.locator('span')).toBeHidden();
+    const settings = page.getByRole('tab', { name: '设置与备份', exact: true });
+    await expect(settings).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
     await page.screenshot({ path: info.outputPath('chat.png') });
-    await page.getByRole('button', { name: '记忆库', exact: true }).click();
+    await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
     const cards = page.locator('.avatar-library__dimension-card');
     await expect(cards).toHaveCount(4);
     await cards.last().scrollIntoViewIfNeeded();
@@ -240,7 +239,7 @@ for (const [width, height] of [
     );
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: '返回分身' }).click();
-    await page.getByRole('button', { name: '聊天', exact: true }).click();
+    await page.getByRole('tab', { name: '对话', exact: true }).click();
     await composer.fill('输入时保持可见');
     await page.setViewportSize({ width, height: Math.max(300, height - 260) });
     await expect(composer).toHaveValue('输入时保持可见');
@@ -292,7 +291,7 @@ for (const failure of modelFailureCases) {
     );
     await page.route('**/api/v1/avatar/model/test', (route) => route.fulfill(failure.response));
     await page.goto('/__avatar-spec');
-    await page.getByRole('button', { name: '打开数据与模型设置', exact: true }).click();
+    await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
     await expect(page.getByLabel('API Key', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: '配置模型' }).click();
   await page.getByRole('button', { name: '高级设置（可选）' }).click();
@@ -332,7 +331,7 @@ test('模型验证网络失败不会清空已填写内容', async ({ page }) => 
   );
   await page.route('**/api/v1/avatar/model/test', (route) => route.abort('failed'));
   await page.goto('/__avatar-spec');
-  await page.getByRole('button', { name: '打开数据与模型设置', exact: true }).click();
+  await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
   await expect(page.getByLabel('API Key', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '配置模型' }).click();
   await page.getByRole('button', { name: '高级设置（可选）' }).click();

@@ -247,7 +247,11 @@ export class SecurityService {
   /**
    * Derives a cryptographic key from a plain text password and salt.
    */
-  private static async deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
+  static async deriveKey(
+    password: string,
+    salt: Uint8Array,
+    iterations = this.ITERATIONS,
+  ): Promise<CryptoKey> {
     const encoder = new TextEncoder();
     const passwordKey = await window.crypto.subtle.importKey(
       'raw',
@@ -261,7 +265,7 @@ export class SecurityService {
       {
         name: 'PBKDF2',
         salt,
-        iterations: this.ITERATIONS,
+        iterations,
         hash: 'SHA-256',
       },
       passwordKey,

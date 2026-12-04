@@ -1,4 +1,4 @@
-export type AvatarTaskMode = 'capture' | 'distill' | 'recall' | 'decide' | 'review' | 'general';
+export type AvatarTaskMode = 'distill' | 'recall' | 'decide' | 'review' | 'general';
 
 export interface GuidanceRetrievalManifest {
   mode: AvatarTaskMode;

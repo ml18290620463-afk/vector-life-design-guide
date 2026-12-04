@@ -1,9 +1,8 @@
 import React from 'react';
 import type { DiaryEntry } from '../../../types';
 import type { AvatarLaunchContext } from '../types';
-import type { ChatMessage, RecordPreviewPayload } from '../../now/types/now';
+import type { ChatMessage } from '../../../types/avatarChat';
 import { formatAvatarReply } from '../state/avatarReplyFormat';
-import { RecordPreviewCard } from './AvatarRecordPanels';
 import { canAIReadEntry } from '../../../services/aiPrivacy';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { AvatarGrowthDraftCard } from './AvatarGrowthDraftCard';
@@ -11,40 +10,18 @@ import { AvatarGrowthDraftCard } from './AvatarGrowthDraftCard';
 export const AvatarChatMessage = React.memo(function AvatarChatMessage({
   message,
   pastEntries,
-  preview,
-  sending,
   launchContext,
   onSelectEntry,
-  onSetPreview,
-  onEditTags,
-  onSendPreview,
   onOpenFuture,
 }: {
   message: ChatMessage;
   pastEntries?: DiaryEntry[];
-  preview: RecordPreviewPayload | null;
-  sending: boolean;
   launchContext: AvatarLaunchContext;
   onSelectEntry?: (entryId: string) => void;
-  onSetPreview: (payload: RecordPreviewPayload | null) => void;
-  onEditTags: () => void;
-  onSendPreview: (payload: RecordPreviewPayload) => void;
   onOpenFuture?: () => void;
 }) {
   const { language, t } = useAvatarLanguage();
-  if (message.type === 'record_preview' && message.payload) {
-    const payload = preview ?? message.payload;
-    return (
-      <RecordPreviewCard
-        payload={payload}
-        sending={sending}
-        onChange={onSetPreview}
-        showPrincipleOutcome={launchContext.mode === 'review'}
-        onEditTags={onEditTags}
-        onSend={() => onSendPreview(payload)}
-      />
-    );
-  }
+  if (message.type === 'record_preview') return null;
   return (
     <div className={`now-chat-bubble ${message.role === 'user' ? 'is-user' : ''}`}>
       <div>

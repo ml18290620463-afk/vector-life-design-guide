@@ -1,19 +1,16 @@
 import '../../../styles/lazy/avatar.css';
 import React, { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import type { NowDraft } from '../../now/types/now';
 import { AvatarModelSettings } from './AvatarModelSettings';
 import { AvatarReliabilityAssistant } from './AvatarReliabilityAssistant';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 
 /** Data and model operations live outside the conversation and memory workspace. */
 export function AvatarDataModelCenter({
-  draft,
   onBack,
   onOpenDraft,
   showToast,
 }: {
-  draft: NowDraft;
   onBack: () => void;
   onOpenDraft: () => void;
   showToast: (message: string) => void;
@@ -51,7 +48,6 @@ export function AvatarDataModelCenter({
       >
         <AvatarReliabilityAssistant
           task="backup"
-          draft={draft}
           onOpenDraft={onOpenDraft}
           showToast={showToast}
         />

@@ -9,6 +9,7 @@ import { AVATAR_ONTOLOGY_KEY } from './avatarOntologyKey';
 import { deleteOntologySources } from './avatarOntologySourceDeletion';
 import { generateSecureId } from './idGenerator';
 import { storedArray } from './vaultLegacyRead';
+import { cleanupDeletedEntryMedia, mediaIdsFromEntries } from './mediaBlobReferences';
 import {
   DELETION_TOMBSTONES_KEY,
   hashDeletedId,
@@ -70,7 +71,7 @@ export async function deleteSourceEntries(
       schemaVersion: 1,
     })),
   );
-  await withAvatarSession((assertCurrent) =>
+  const removedMedia = await withAvatarSession((assertCurrent) =>
     avatarOntologyTransaction(
       [
         AVATAR_ONTOLOGY_KEY,
@@ -119,15 +120,16 @@ export async function deleteSourceEntries(
           (link) =>
             !removedPatterns.has(link.patternId) && !removedPrinciples.has(link.principleId),
         );
-        v[K.entries] = (storedArray<DiaryEntry>(v[K.entries], K.entries) ?? []).filter(
-          (e) => !deleted.has(e.id),
-        );
+        const entries = storedArray<DiaryEntry>(v[K.entries], K.entries) ?? [];
+        const removedMedia = mediaIdsFromEntries(entries.filter((entry) => deleted.has(entry.id)));
+        v[K.entries] = entries.filter((e) => !deleted.has(e.id));
         v[K.backup] = v[K.entries];
         detachFutureSources(v, deleted, retainProgress);
         v[DELETION_JOURNAL] = [
           ...((v[DELETION_JOURNAL] as Deletion[] | undefined) ?? []),
           { id: generateSecureId('delete'), ids, retain: retainDerived },
         ];
+        return removedMedia;
       },
       false,
       undefined,
@@ -135,6 +137,11 @@ export async function deleteSourceEntries(
     ),
   );
   [K.entries, K.backup, K.principles, K.patternPrincipleLinks].forEach(removeDiaryMirror);
+  try {
+    await cleanupDeletedEntryMedia(removedMedia);
+  } catch (error) {
+    console.error('媒体清理失败，已保留媒体文件', error);
+  }
   try {
     await recoverSourceDeletion();
   } catch {

@@ -84,20 +84,18 @@ const saved: Persist = async (payload) => ({
 });
 
 describe('Now simulated input integration', () => {
-  it('cancels consent without saving and explicitly authorizes a later save', async () => {
+  it('saves with the selected AI visibility without a dialog', async () => {
     const persist = vi.fn(saved);
     render(<Flow persist={persist} />);
     await waitFor(() => expect(input()).toBeEnabled());
+    const visibility = screen.getByRole('checkbox', { name: '允许 AI 可见' });
+    expect(visibility).not.toBeChecked();
+    fireEvent.click(visibility);
     await fillRecord();
     fireEvent.click(screen.getByLabelText('保存到过去'));
-    fireEvent.click(await screen.findByRole('button', { name: '返回编辑' }));
-    expect(persist).not.toHaveBeenCalled();
-    expect(input()).toHaveValue('今天主动澄清会议目标，讨论更聚焦。');
-    await waitFor(() => expect(screen.getByLabelText('保存到过去')).toBeEnabled());
-    fireEvent.click(screen.getByLabelText('保存到过去'));
-    fireEvent.click(await screen.findByRole('button', { name: /允许 AI 可见/ }));
     await waitFor(() => expect(persist).toHaveBeenCalledOnce());
     expect(persist.mock.calls[0][0]).toMatchObject({ aiVisibility: 'allowed' });
+    expect(screen.queryByRole('dialog', { name: '是否允许 AI 可见？' })).toBeNull();
   });
 
   it('saves entered text and event without mood, preserves timestamp, clears editor', async () => {
@@ -108,7 +106,6 @@ describe('Now simulated input integration', () => {
     const timestamp = document.querySelector('time')!.textContent;
     await fillRecord();
     fireEvent.click(screen.getByLabelText('保存到过去'));
-    fireEvent.click(await screen.findByRole('button', { name: /仅自己可见/ }));
     await waitFor(() => expect(input()).toHaveValue(''));
     expect(persist).toHaveBeenCalledTimes(1);
     expect(persist.mock.calls[0][0]).toMatchObject({
@@ -129,11 +126,9 @@ describe('Now simulated input integration', () => {
     await waitFor(() => expect(screen.getByLabelText('此刻发生了什么？')).toBeEnabled());
     await fillRecord();
     fireEvent.click(screen.getByLabelText('保存到过去'));
-    fireEvent.click(await screen.findByRole('button', { name: /仅自己可见/ }));
     await screen.findByText('模拟存储失败');
     expect(input()).toHaveValue('今天主动澄清会议目标，讨论更聚焦。');
     fireEvent.click(screen.getByLabelText('保存到过去'));
-    fireEvent.click(await screen.findByRole('button', { name: /仅自己可见/ }));
     await waitFor(() => expect(input()).toHaveValue(''));
     expect(persist.mock.calls[0][0].id).toBe(persist.mock.calls[1][0].id);
   });
@@ -158,7 +153,6 @@ describe('Now simulated input integration', () => {
     await waitFor(() => expect(document.querySelector('.now-material')).not.toBeNull());
 
     fireEvent.click(screen.getByLabelText('保存到过去'));
-    fireEvent.click(await screen.findByRole('button', { name: /仅自己可见/ }));
     await screen.findByText('模拟存储失败');
     expect(input()).toHaveValue('今天主动澄清会议目标，讨论更聚焦。');
     expect(document.querySelector('.now-material')).not.toBeNull();
@@ -170,7 +164,6 @@ describe('Now simulated input integration', () => {
     });
 
     fireEvent.click(screen.getByLabelText('保存到过去'));
-    fireEvent.click(await screen.findByRole('button', { name: /仅自己可见/ }));
     await waitFor(() => expect(input()).toHaveValue(''));
     expect(persist).toHaveBeenCalledTimes(2);
     expect(persist.mock.calls[0][0].id).toBe(persist.mock.calls[1][0].id);
@@ -193,8 +186,6 @@ describe('Now simulated input integration', () => {
     fireEvent.click(send);
     fireEvent.click(send);
     expect(send).toBeDisabled();
-    expect(persist).not.toHaveBeenCalled();
-    fireEvent.click(await screen.findByRole('button', { name: /仅自己可见/ }));
     await waitFor(() => expect(persist).toHaveBeenCalledTimes(1));
     await act(async () => resolve(await saved(persist.mock.calls[0][0])));
   });
@@ -205,7 +196,6 @@ describe('Now simulated input integration', () => {
     await waitFor(() => expect(screen.getByLabelText('此刻发生了什么？')).toBeEnabled());
     await fillRecord();
     fireEvent.click(screen.getByLabelText('保存到过去'));
-    fireEvent.click(await screen.findByRole('button', { name: /仅自己可见/ }));
     await waitFor(() => expect(input()).toHaveValue(''));
     expect(persist).toHaveBeenCalledOnce();
     expect(postRecord).not.toHaveBeenCalled();
@@ -217,6 +207,7 @@ describe('Now simulated input integration', () => {
     await screen.findByLabelText('此刻发生了什么？');
     await waitFor(() => expect(screen.getByLabelText('此刻发生了什么？')).toBeEnabled());
     await fillRecord();
+    fireEvent.click(screen.getByLabelText('允许 AI 可见'));
     fireEvent.click(screen.getByLabelText('返回过去'));
     await waitFor(() => expect(exit).toHaveBeenCalledOnce());
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -224,6 +215,7 @@ describe('Now simulated input integration', () => {
     const hook = renderHook(() => useNowDraft());
     await waitFor(() => expect(hook.result.current.ready).toBe(true));
     expect(hook.result.current.draft.text).toBe('今天主动澄清会议目标，讨论更聚焦。');
+    expect(hook.result.current.draft.aiVisibility).toBe('allowed');
   });
   it.each(['继续编辑', '确认清空'])(
     'explicit clear choice %s preserves or clears the draft',

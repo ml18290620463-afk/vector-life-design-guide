@@ -9,7 +9,7 @@ import {
   navigateMobileTab,
 } from '../features/mobile/mobileRoutes';
 import type { MobileMainTab } from '../features/mobile/types';
-import type { NowRoute } from '../features/now/types/now';
+import type { AppNowRoutePath } from '../lib/appPathRules';
 import { preloadFuturePage, preloadPastRepository } from '../features/mobile/mobileLazyComponents';
 import { preloadNowFlow } from '../features/now/nowLazyComponents';
 import { preloadAvatarWorkspace } from '../features/avatar/avatarWorkspaceLazy';
@@ -17,7 +17,7 @@ import { preloadAvatarChatPage } from '../features/avatar/avatarChatLazy';
 
 type UseAppMainNavigationOptions = {
   setAppState: (state: AppState) => void;
-  setNowRoute: (route: NowRoute) => void;
+  setNowRoute: (route: AppNowRoutePath) => void;
 };
 
 export const useAppMainNavigation = ({ setAppState, setNowRoute }: UseAppMainNavigationOptions) => {
@@ -57,7 +57,7 @@ export const useAppMainNavigation = ({ setAppState, setNowRoute }: UseAppMainNav
   );
 
   const handleNowRouteChange = useCallback(
-    (route: NowRoute) => {
+    (route: AppNowRoutePath) => {
       const tab: MobileMainTab = route === 'avatar-chat' || route === 'avatar-settings' ? 'avatar' : 'now';
       void preloadMainModule(tab).catch(() => undefined);
       rememberMainRoute(
@@ -72,7 +72,7 @@ export const useAppMainNavigation = ({ setAppState, setNowRoute }: UseAppMainNav
   );
 
   const handleOpenNow = useCallback(
-    (route: NowRoute = 'now') => {
+    (route: AppNowRoutePath = 'now') => {
       handleNowRouteChange(route);
     },
     [handleNowRouteChange],

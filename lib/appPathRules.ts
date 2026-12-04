@@ -7,7 +7,7 @@ export const isNowSurfacePathname = (pathname: string): boolean =>
 export const getNowRouteFromPathname = (pathname: string): AppNowRoutePath | null => {
   if (pathname === '/avatar') return 'avatar-chat';
   if (pathname === '/now/tags') return 'tags';
-  if (pathname === '/now/avatar-chat') return 'avatar-chat';
+  if (pathname === '/now/avatar-chat') return 'now';
   if (pathname === '/now/avatar-settings') return 'avatar-settings';
   if (pathname === '/now') return 'now';
   return null;

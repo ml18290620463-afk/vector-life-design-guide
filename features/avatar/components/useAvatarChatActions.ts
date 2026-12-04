@@ -16,19 +16,13 @@ import {
   extractAvatarName,
 } from '../../../services/avatarGuidance';
 import { generateSecureId } from '../../../services/idGenerator';
-import { CONFIG } from '../../now/constants/config';
-import { summarizeAvatarMessages } from '../api/avatar';
 import {
-  buildAdaptiveFollowup,
   buildCompanionAcknowledgement,
-  getRecordableInformation,
-  isContentSufficient,
   selectAvatarRecallMemories,
-  wantsDirectRecord,
-} from '../../now/state/nowRules';
+} from '../state/avatarInsightRules';
 
 
-import type { ChatMessage } from '../../now/types/now';
+import type { ChatMessage } from '../../../types/avatarChat';
 import type {
   CognitiveObject,
 } from '../types';
@@ -43,7 +37,7 @@ import { buildAvatarMemoryReferences } from '../state/avatarMemoryReferences';
 import type { useAvatarChatState } from './useAvatarChatState';
 import { useAvatarReply } from './useAvatarReply';
 export function useAvatarChatActions(model: ReturnType<typeof useAvatarChatState>) {
-  const { draft, pastEntries, principles, showToast, launchContext, language, t, liveGraph, setLiveGraph, privacyToken, buildAssistantTextMessage, buildUserTextMessage, buildRecordPreviewMessage, restoredSession, sessionId, sessionCreatedAt, input, setInput, setLibraryView, setReliabilityTask, chatController, general, guidanceSources, followupRound, setFollowupRound, assistantTurns, setAssistantTurns, setPreview, setRecallMemories, understanding, setUnderstanding, choosingCorrection, setChoosingCorrection, correctionIds, setGenerating, storedMessages, setMessages, messages, userMessages, references, saveSession } = model;
+  const { pastEntries, principles, showToast, launchContext, language, t, liveGraph, setLiveGraph, privacyToken, buildAssistantTextMessage, buildUserTextMessage, restoredSession, sessionId, sessionCreatedAt, input, setInput, setLibraryView, setReliabilityTask, chatController, general, guidanceSources, assistantTurns, setAssistantTurns, setRecallMemories, understanding, setUnderstanding, choosingCorrection, setChoosingCorrection, correctionIds, storedMessages, setMessages, messages, userMessages, references, saveSession } = model;
   const requestReply = useAvatarReply(model);
   const formUnderstanding = () => {
     void memoryCapture.generateCompanionSummary(storedMessages);
@@ -56,116 +50,6 @@ export function useAvatarChatActions(model: ReturnType<typeof useAvatarChatState
     }
     setRecallMemories(selectAvatarRecallMemories(pastEntries, query));
     sendMessage();
-  };
-  const finish = async (
-    conversationUserMessages = userMessages,
-    conversationMessages = messages,
-  ) => {
-    if (conversationUserMessages.length === 0) {
-      showToast(t('请先说说想记下什么', 'Tell me what you would like to record first.'));
-      return;
-    }
-    const recordableMessages = getRecordableInformation(conversationUserMessages);
-    if (recordableMessages.length === 0) {
-      const question =
-        (language === 'en'
-          ? null
-          : buildAdaptiveFollowup(conversationUserMessages, followupRound)) ??
-        t('补充一件具体事实。', 'Please add one specific fact.');
-      if (followupRound < CONFIG.MAX_FOLLOWUP_ROUNDS) setFollowupRound((value) => value + 1);
-      setMessages((current) => [
-        ...current,
-        buildAssistantTextMessage(question, {
-          id: generateSecureId('msg'),
-          createdAt: new Date().toISOString(),
-        }),
-      ]);
-      return;
-    }
-    const latestContent =
-      conversationUserMessages[conversationUserMessages.length - 1]?.content ?? '';
-    if (
-      !wantsDirectRecord(latestContent) &&
-      !isContentSufficient(conversationUserMessages) &&
-      followupRound < CONFIG.MAX_FOLLOWUP_ROUNDS
-    ) {
-      const question =
-        (language === 'en'
-          ? null
-          : buildAdaptiveFollowup(conversationUserMessages, followupRound)) ??
-        (followupRound === 0
-          ? t('补充事实和想法。', 'Please add the facts and your thoughts.')
-          : t('补充感受。', 'How did you feel?'));
-      setFollowupRound((value) => value + 1);
-      setMessages((current) => [
-        ...current,
-        buildAssistantTextMessage(question, {
-          id: generateSecureId('msg'),
-          createdAt: new Date().toISOString(),
-        }),
-      ]);
-      return;
-    }
-    setGenerating(true);
-    try {
-      const result = await summarizeAvatarMessages({
-        messages: conversationMessages,
-        record_time: draft.record_time,
-        followup_round: followupRound,
-      });
-      if (
-        result.can_summarize === false ||
-        result.mood_tags.length === 0 ||
-        result.event_tags.length === 0 ||
-        !result.text.trim()
-      ) {
-        setMessages((current) => [
-          ...current,
-          buildAssistantTextMessage(
-            result.followup_question ||
-              result.reason ||
-              t('补充一件具体事实。', 'Please add one specific fact.'),
-            { id: generateSecureId('msg'), createdAt: new Date().toISOString() },
-          ),
-        ]);
-        return;
-      }
-      if (
-        !wantsDirectRecord(latestContent) &&
-        result.followup_question &&
-        followupRound < CONFIG.MAX_FOLLOWUP_ROUNDS
-      ) {
-        setFollowupRound((value) => value + 1);
-        setMessages((current) => [
-          ...current,
-          buildAssistantTextMessage(result.followup_question!, {
-            id: generateSecureId('msg'),
-            createdAt: new Date().toISOString(),
-          }),
-        ]);
-        return;
-      }
-      const payload = {
-        text: result.text,
-        mood_tags: result.mood_tags,
-        event_tags: result.event_tags,
-        record_time: draft.record_time,
-        display_time: draft.display_time,
-        is_sparse: result.is_sparse,
-      };
-      setPreview(payload);
-      setMessages((current) => [
-        ...current,
-        buildRecordPreviewMessage(payload, {
-          id: generateSecureId('msg'),
-          createdAt: new Date().toISOString(),
-        }),
-      ]);
-    } catch {
-      showToast(t('整理失败，请重试', 'Could not organize this record. Please retry.'));
-    } finally {
-      setGenerating(false);
-    }
   };
   const sendMessage = () => {
     const content = input.trim();
@@ -312,10 +196,8 @@ export function useAvatarChatActions(model: ReturnType<typeof useAvatarChatState
     if (acknowledgement) setAssistantTurns((value) => value + 1);
     setInput('');
     if (general) void requestReply(nextMessages);
-    if (!general && wantsDirectRecord(content)) void finish(nextUserMessages, nextMessages);
   };
   const memoryCapture = useAvatarMemoryCapture({
-    draft,
     sessionId,
     avatarMemoryReferences: buildAvatarMemoryReferences(
       liveGraph.objects.filter((m) => guidanceSources.some((s) => s.id === m.id)),
@@ -358,5 +240,5 @@ export function useAvatarChatActions(model: ReturnType<typeof useAvatarChatState
     await memoryCapture.generateCompanionSummary(next, false, object);
   };
 
-  return { formUnderstanding, continueRecall, finish, sendMessage, memoryCapture, reviseMemory, requestReply };
+  return { formUnderstanding, continueRecall, sendMessage, memoryCapture, reviseMemory, requestReply };
 }

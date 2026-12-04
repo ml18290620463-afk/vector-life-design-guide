@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { loadFutureDrafts, saveFutureDraft } from '../../../services/futureDraftRepository';
-import { UnifiedArtifactCard } from '../../now/components/UnifiedArtifactCard';
+import { UnifiedArtifactCard } from './UnifiedArtifactCard';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 
 /** A reply is only a proposal. The user edits and explicitly confirms the future draft. */

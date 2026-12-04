@@ -1,31 +1,31 @@
-import { AvatarUpgradeBoundary } from './components/AvatarUpgradeBoundary';
-import { useAvatarLanguage } from '../../hooks/useSharedLanguage';
-import { useAIVisibilityChoice } from '../../components/AIVisibilityDialog';
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { Suspense } from 'react';
+import type { ActionItem, DiaryEntry, Language, Principle, Theme } from '../../types';
+import type { AppNowRoutePath } from '../../lib/appPathRules';
 import { useFuture } from '../../hooks/useFuture';
-import { generateSecureId } from '../../services/idGenerator';
-import type {
-  ExperienceFeedbackOutcome,
-} from '../../types';
-import { useNowDraft } from '../now/hooks/useNowDraft';
 import { useToast } from '../now/hooks/useToast';
+import { DEFAULT_AVATAR_CONTEXT, type AvatarLaunchContext } from './types';
 import { AvatarChatPage } from './avatarChatLazy';
-import {
-  buildRecordFromDraft,
-  getDisabledSendReason,
-  recordToDiaryEntry,
-  validateMaterials,
-  validateTags,
-} from '../now/state/nowRules';
-import { readCustomAnchors } from '../now/state/nowStorage';
-import type { NowRecord } from '../now/types/now';
-import { DEFAULT_AVATAR_CONTEXT } from './types';
+import { AvatarUpgradeBoundary } from './components/AvatarUpgradeBoundary';
 
 const AvatarDataModelCenter = React.lazy(() => import('./components/AvatarDataModelCenter').then((module) => ({ default: module.AvatarDataModelCenter })));
 
-import type { NowFlowProps } from '../now/NowFlow';
+interface AvatarWorkspaceProps {
+  route: 'avatar-chat' | 'avatar-settings';
+  theme: Theme;
+  language: Language;
+  mobileShell?: boolean;
+  onRouteChange: (route: AppNowRoutePath) => void;
+  onSetPassword?: (password: string) => Promise<void>;
+  onUnlockAvatar?: () => void;
+  pastEntries?: DiaryEntry[];
+  actions?: ActionItem[];
+  principles?: Principle[];
+  avatarLaunchContext?: AvatarLaunchContext;
+  onSelectEntry?: (id: string) => void;
+  onNavigateModule?: (module: 'past' | 'now' | 'future') => void;
+}
 
-export const AvatarWorkspace: React.FC<NowFlowProps> = ({
+export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
   route,
   onSetPassword,
   onUnlockAvatar,
@@ -33,10 +33,6 @@ export const AvatarWorkspace: React.FC<NowFlowProps> = ({
   language: _language,
   mobileShell = false,
   onRouteChange,
-  onExit,
-  onPersistRecord,
-  onRecordComplete,
-  onReviewSavedRecord,
   pastEntries = [],
   principles = [],
   actions = [],
@@ -44,160 +40,15 @@ export const AvatarWorkspace: React.FC<NowFlowProps> = ({
   onSelectEntry,
   onNavigateModule,
 }) => {
-  const { t } = useAvatarLanguage();
-  const {
-    draft,
-    setDraft,
-    saveDraft,
-    resetAfterSend,
-    ready,
-    error: draftError,
-    retryLoad,
-  } = useNowDraft();
   const { toastMessage, showToast } = useToast();
-  const [sending, setSending] = useState(false);
-  const privacy = useAIVisibilityChoice(_language);
-  const inFlight = useRef(false);
-  const savedSubmission = pastEntries.some((entry) => entry.id === draft.submission_id);
-  const cleanupStarted = useRef(false);
-  useEffect(() => {
-    if (!ready || !savedSubmission || inFlight.current || cleanupStarted.current) return;
-    cleanupStarted.current = true;
-    void resetAfterSend()
-      .catch(() => false)
-      .finally(() => {
-        cleanupStarted.current = false;
-      });
-  }, [ready, savedSubmission, resetAfterSend]);
-  const retry = useRef<{
-    key: string;
-    id: string;
-    updatedAt: number;
-  } | null>(null);
   const { state: future } = useFuture();
   const isLight = theme === 'light';
-
-  const submitRecord = async (
-    source: NowRecord['source'],
-    overrideDraft = draft,
-    avatarSessionId: string | null = null,
-    principleOutcome?: ExperienceFeedbackOutcome,
-  ) => {
-    if (inFlight.current || savedSubmission) return false;
-    const tagValidation = validateTags(
-      overrideDraft.mood_tags,
-      overrideDraft.event_tags,
-      readCustomAnchors(),
-    );
-    const materialValidation = validateMaterials(overrideDraft.materials);
-    if (tagValidation.ok === false) {
-      showToast(tagValidation.message);
-      return false;
-    }
-    if (materialValidation.ok === false) {
-      showToast(materialValidation.message);
-      return false;
-    }
-    const reason = getDisabledSendReason(overrideDraft);
-    if (reason) {
-      showToast(t(reason));
-      return false;
-    }
-    setSending(true);
-    inFlight.current = true;
-    const record = buildRecordFromDraft(overrideDraft, source, avatarSessionId);
-    const key = JSON.stringify({ record, principleOutcome });
-    if (retry.current?.key !== key)
-      retry.current = {
-        key,
-        id: overrideDraft.submission_id ?? generateSecureId('now'),
-        updatedAt: Date.now(),
-      };
-    const attempt = retry.current;
-    try {
-      const aiVisibility = await privacy.request();
-      if (!aiVisibility) return false;
-      if (!(await saveDraft({ ...overrideDraft, submission_id: attempt.id })))
-        throw new Error('草稿尚未安全保存，请重试');
-      const resumedEntry = pastEntries.find((entry) => entry.id === attempt.id);
-      const entryPayload = recordToDiaryEntry(record);
-      entryPayload.updatedAt = attempt.updatedAt;
-      const persistedEntry =
-        resumedEntry ??
-        (await onPersistRecord({
-          ...entryPayload,
-          id: attempt.id,
-          aiVisibility,
-          aiConsentAt: Date.now(),
-          aiSourceSessionId: avatarSessionId ?? undefined,
-        }));
-      // Start cleanup before navigation so unmount cannot flush the submitted draft again.
-      const cleanup = resetAfterSend().catch(() => false);
-      retry.current = null;
-      if (onReviewSavedRecord) onReviewSavedRecord(persistedEntry);
-      else if (onRecordComplete) onRecordComplete();
-      else onExit();
-      await cleanup;
-      showToast(
-        _language === 'zh'
-          ? '已保存到本机，可在「过去」查看；本机保存不等于已备份'
-          : 'Saved on this device. View in Past; a local save is not a backup.',
-      );
-      return true;
-    } catch (error) {
-      console.error('NowFlow: failed to persist local record', error);
-      showToast(
-        _language === 'zh'
-          ? error instanceof Error
-            ? error.message
-            : '保存失败，请重试'
-          : 'Could not save. Your draft is retained; please retry.',
-      );
-      return false;
-    } finally {
-      setSending(false);
-      inFlight.current = false;
-    }
-  };
-
-  if (!ready)
-    return (
-      <div className="now-shell" role="status">
-        {draftError}
-        {draftError && (
-          <button type="button" onClick={retryLoad}>
-            {t('重新读取草稿', 'Reload draft')}
-          </button>
-        )}
-      </div>
-    );
-
-  if (savedSubmission)
-    return draftError ? (
-      <div className="now-shell" role="alert">
-        {draftError}
-        <button type="button" onClick={() => void resetAfterSend()}>
-          {t('重试', 'Retry')}
-        </button>
-      </div>
-    ) : null;
-
   return (
     <div
       className={`now-shell ${isLight ? 'now-shell--light' : ''} ${
         mobileShell ? 'now-flow--mobile-shell' : ''
       }`}
     >
-      {route !== 'avatar-chat' && draftError && (
-        <div role="alert" className="now-draft-status">
-          {draftError}
-          {draftError && (
-            <button type="button" onClick={() => void saveDraft()}>
-              {t('重试保存', 'Retry saving')}
-            </button>
-          )}
-        </div>
-      )}
       {route === 'avatar-chat' && (
         <AvatarUpgradeBoundary
           language={_language}
@@ -213,23 +64,10 @@ export const AvatarWorkspace: React.FC<NowFlowProps> = ({
               actions={actions}
               future={future}
               onNavigateModule={onNavigateModule}
-              draft={draft}
-              setDraft={setDraft}
               pastEntries={pastEntries}
-              sending={sending}
               mobileShell={mobileShell}
               onBack={() => onRouteChange('now')}
-              onRouteChange={onRouteChange}
-              onSend={(preview, sessionId) => {
-                const next = {
-                  ...draft,
-                  text: preview.text,
-                  mood_tags: preview.mood_tags,
-                  event_tags: preview.event_tags,
-                  updated_at: new Date().toISOString(),
-                };
-                return submitRecord('avatar_assisted', next, sessionId, preview.principle_outcome);
-              }}
+              onOpenSettings={() => onRouteChange('avatar-settings')}
               showToast={showToast}
               launchContext={avatarLaunchContext}
               onSelectEntry={onSelectEntry}
@@ -239,13 +77,11 @@ export const AvatarWorkspace: React.FC<NowFlowProps> = ({
       )}
       {route === 'avatar-settings' && (
         <Suspense fallback={<div className="now-shell" aria-busy="true" />}><AvatarDataModelCenter
-          draft={draft}
           onBack={() => onRouteChange('avatar-chat')}
           onOpenDraft={() => onRouteChange('now')}
           showToast={showToast}
         /></Suspense>
       )}
-      {privacy.dialog}
       {toastMessage && <div className="now-toast">{toastMessage}</div>}
     </div>
   );

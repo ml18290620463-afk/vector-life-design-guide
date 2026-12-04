@@ -10,7 +10,7 @@ import {
   inferAvatarEventTags,
   inferAvatarMoodTags,
   selectAvatarRecallMemories,
-} from '../features/now/state/nowRules';
+} from '../features/avatar/state/avatarInsightRules';
 
 export type AvatarExtractionFacet =
   | 'event'

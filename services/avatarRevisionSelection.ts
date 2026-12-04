@@ -1,6 +1,6 @@
 import type { CognitiveObject } from '../features/avatar/types';
 import type { AvatarFactCandidate } from '../features/avatar/api/avatar';
-import type { ChatMessage } from '../features/now/types/now';
+import type { ChatMessage } from '../types/avatarChat';
 
 /** A revision review may only use an extraction grounded in the new user edit.
  * Keep the original candidate identity: its receipt must remain verifiable. */

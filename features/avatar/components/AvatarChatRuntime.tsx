@@ -34,8 +34,8 @@ import { AvatarMemoryPanel } from './AvatarMemoryPanel';
 export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: AvatarOntologySnapshot }) {
   const model = useAvatarChatState(props);
   const chatActions = useAvatarChatActions(model);
-  const { draft, setDraft, pastEntries, principles, actions, future, onNavigateModule, sending, mobileShell, onBack, onRouteChange, onSend, showToast, launchContext, onSelectEntry, t, liveGraph, buildUserTextMessage, sessionId, input, setInput, chatPending, streamDraft, expandedScope, setExpandedScope, smallWindow, setSmallWindow, excludedSources, setExcludedSources, libraryView, setLibraryView, chatError, setChatError, semanticRecallEnabled, setSemanticRecallEnabled, semanticRecallStatus, setSemanticRecallStatus, reliabilityTask, chatController, semanticController, failedChat, general, refreshAvatarKnowledge, guidanceSources, inputRef, chatListRef, preview, setPreview, understanding, setUnderstanding, generating, storedMessages, messages, userMessages, chatViewport, validRecallMemories, liveInsight, references } = model;
-  const { formUnderstanding, continueRecall, finish, sendMessage, memoryCapture, reviseMemory, requestReply } = chatActions;
+  const { pastEntries, principles, actions, future, onNavigateModule, mobileShell, onBack, onOpenSettings, showToast, launchContext, onSelectEntry, t, liveGraph, buildUserTextMessage, sessionId, input, setInput, chatPending, streamDraft, expandedScope, setExpandedScope, smallWindow, setSmallWindow, excludedSources, setExcludedSources, libraryView, setLibraryView, chatError, setChatError, semanticRecallEnabled, setSemanticRecallEnabled, semanticRecallStatus, setSemanticRecallStatus, reliabilityTask, chatController, semanticController, failedChat, general, refreshAvatarKnowledge, guidanceSources, inputRef, chatListRef, understanding, setUnderstanding, storedMessages, messages, userMessages, chatViewport, validRecallMemories, liveInsight, references } = model;
+  const { formUnderstanding, continueRecall, sendMessage, memoryCapture, reviseMemory, requestReply } = chatActions;
 
   return (
     <>
@@ -110,7 +110,6 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
               <button
                 type="button"
                 disabled={
-                  launchContext.mode === 'capture' ||
                   chatPending ||
                   !messages.some((message) => message.role === 'user')
                 }
@@ -142,7 +141,7 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
         chatPending={chatPending}
         companionSaving={memoryCapture.memorySaving}
         general={general}
-        generating={generating || memoryCapture.generatingMemory}
+        generating={memoryCapture.generatingMemory}
         input={input}
         inputRef={inputRef}
         launchContext={launchContext}
@@ -155,9 +154,6 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
               text: '',
               mood_tags: [],
               event_tags: [],
-              record_time: '',
-              display_time: '',
-              is_sparse: false,
             },
           )
         }
@@ -168,7 +164,6 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
         candidateSourceRefs={memoryCapture.candidateSources}
         candidatePosition={memoryCapture.candidatePosition}
         candidateTotal={memoryCapture.candidateTotal}
-        draft={draft}
         replacementStatement={memoryCapture.replacementStatement}
         visibleMessages={chatViewport.visibleMessages}
         mobileShell={mobileShell}
@@ -181,15 +176,6 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
         onChangeInput={setInput}
         onConfirmMemory={memoryCapture.confirmMemory}
         onDismissMemory={memoryCapture.dismissMemory}
-        onEditTags={() => {
-          if (preview)
-            setDraft((current) => ({
-              ...current,
-              mood_tags: preview.mood_tags,
-              event_tags: preview.event_tags,
-            }));
-          onRouteChange('tags');
-        }}
         onGenerateMemory={() => {
           void memoryCapture.generateCompanionSummary(storedMessages);
         }}
@@ -198,7 +184,7 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
           memoryCapture.setCompanionSummary({ ...memoryCapture.companionSummary, text })
         }
         onSetLibraryView={setLibraryView}
-        onOpenSettings={() => onRouteChange('avatar-settings')}
+        onOpenSettings={onOpenSettings}
         onOpenFuture={() => onNavigateModule?.('future')}
         onShowEarlierMessages={chatViewport.showEarlier}
         onJumpToLatest={chatViewport.jumpToLatest}
@@ -210,15 +196,10 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
         streamDraft={streamDraft}
         onSelectEntry={onSelectEntry}
         onSend={sendMessage}
-        onSendPreview={(payload) => void onSend(payload, sessionId)}
-        onSetPreview={setPreview}
         onSubmitModeAction={() => {
-          if (launchContext.mode === 'capture') void finish();
-          else if (launchContext.mode === 'recall') continueRecall();
+          if (launchContext.mode === 'recall') continueRecall();
           else formUnderstanding();
         }}
-        preview={preview}
-        sending={sending}
         setChatError={setChatError}
         showToast={showToast}
         showJumpToLatest={chatViewport.showJumpToLatest}

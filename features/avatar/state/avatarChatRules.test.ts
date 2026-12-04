@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { STORAGE_KEYS } from '../../now/constants/config';
 import {
   buildAssistantTextMessage,
-  buildRecordPreviewMessage,
   buildUserTextMessage,
   getAvatarIntroMessages,
   readAndMarkAvatarIntroFirstVisit,
@@ -61,17 +59,16 @@ describe('avatarChatRules', () => {
     });
 
     expect(messages).toHaveLength(1);
-    expect(messages[0].content).toContain('记录真实结果');
-    expect(messages[0].content).toContain('保存到「过去」');
+    expect(messages[0].content).toContain('实际发生');
   });
 
   it('reads and marks avatar intro state in storage', () => {
     expect(readAndMarkAvatarIntroFirstVisit()).toBe(true);
-    expect(localStorage.getItem(STORAGE_KEYS.avatarIntroShown)).toBe('true');
+    expect(localStorage.getItem('avatar_chat_intro_shown')).toBe('true');
     expect(readAndMarkAvatarIntroFirstVisit()).toBe(false);
   });
 
-  it('builds user, assistant and preview messages consistently', () => {
+  it('builds user and assistant messages consistently', () => {
     const createdAt = '2026-07-09T10:30:00.000Z';
     expect(buildUserTextMessage('我不开心', { id: 'user-1', createdAt })).toEqual({
       id: 'user-1',
@@ -87,26 +84,5 @@ describe('avatarChatRules', () => {
       content: '我听到了',
       created_at: createdAt,
     });
-    expect(
-      buildRecordPreviewMessage(
-        {
-          text: '今天不开心',
-          mood_tags: ['难过'],
-          event_tags: ['个人成长'],
-          record_time: createdAt,
-          display_time: '2026年7月9日10点30分',
-          is_sparse: false,
-        },
-        { id: 'preview-1', createdAt },
-      ),
-    ).toEqual(
-      expect.objectContaining({
-        id: 'preview-1',
-        role: 'assistant',
-        type: 'record_preview',
-        content: 'record_preview',
-        created_at: createdAt,
-      }),
-    );
   });
 });

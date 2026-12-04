@@ -471,6 +471,17 @@ export const NowPage: React.FC<NowPageProps> = ({
         </div>
 
         <footer className="now-bottom-bar">
+          <label className="now-visibility-choice">
+            <input
+              type="checkbox"
+              checked={draft.aiVisibility === 'allowed'}
+              onChange={(event) => {
+                const aiVisibility = event.target.checked ? 'allowed' : 'private';
+                setDraft((current) => ({ ...current, aiVisibility }));
+              }}
+            />
+            {t('允许 AI 可见', 'Allow AI access')}
+          </label>
           <SilkButton
             type="button"
             variant="primary"

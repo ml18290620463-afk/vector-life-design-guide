@@ -24,7 +24,6 @@ const policy = (
   minRelevanceScore,
 });
 export const AVATAR_GUIDANCE_POLICIES: Record<AvatarTaskMode, GuidanceQuotaPolicy> = {
-  capture: policy('capture', 3, 3, 1, 0, 2, 0.45),
   general: policy('general', 6, 12, 2, 2, 2, 0.35),
   distill: policy('distill', 8, 12, 2, 2, 4, 0.35),
   recall: policy('recall', 10, 16, 1, 2, 7, 0.3),

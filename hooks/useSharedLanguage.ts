@@ -11,7 +11,6 @@ const EN: Record<string, string> = {
   聊天: 'Chat',
   记忆库: 'Memory library',
   备份: 'Backup',
-  记录协助: 'Recording help',
   关闭: 'Close',
   协助: 'Help',
   '模型配置已更新，可以重试刚才的消息。': 'Model settings updated. You can retry your message.',

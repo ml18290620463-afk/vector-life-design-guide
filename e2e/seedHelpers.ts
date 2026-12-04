@@ -62,10 +62,3 @@ export const seedOnboardedApp = async (
     .getByRole('button', { name: /^过去/ })
     .click();
 };
-
-export async function choosePrivateVisibility(page: Page) {
-  await page
-    .getByRole('dialog', { name: '是否允许 AI 可见？' })
-    .getByRole('button', { name: /^仅自己可见/ })
-    .click();
-}

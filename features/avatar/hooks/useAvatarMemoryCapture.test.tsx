@@ -11,7 +11,7 @@ import {
 import { createAvatarSessionWriter } from '../../../services/avatarOntologySessions';
 import { useAppStore } from '../../../stores/appStore';
 import type { DiaryEntry } from '../../../types';
-import type { ChatMessage } from '../../now/types/now';
+import type { ChatMessage } from '../../../types/avatarChat';
 
 beforeEach(async () => {
   await clear();
@@ -64,15 +64,6 @@ async function setup(kind = 'profile', allowReviewEdit = false) {
   vi.stubGlobal('fetch', fetchMock);
   const hook = renderHook(() =>
     useAvatarMemoryCapture({
-      draft: {
-        text: '',
-        materials: [],
-        mood_tags: [],
-        event_tags: [],
-        record_time: '',
-        display_time: '',
-        updated_at: '',
-      },
       sessionId: 'session',
       avatarMemoryReferences: [],
       showToast,

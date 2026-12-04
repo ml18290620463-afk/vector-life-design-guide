@@ -26,7 +26,7 @@ import { chatWithAvatar } from '../api/avatar';
 
 
 
-import type { ChatMessage } from '../../now/types/now';
+import type { ChatMessage } from '../../../types/avatarChat';
 
 
 import {

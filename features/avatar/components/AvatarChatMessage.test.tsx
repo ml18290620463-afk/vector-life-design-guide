@@ -33,13 +33,8 @@ function show(entries: DiaryEntry[]) {
         ],
       }}
       pastEntries={entries}
-      preview={null}
-      sending={false}
       launchContext={{ mode: 'general', source: 'global' }}
       onSelectEntry={select}
-      onSetPreview={vi.fn()}
-      onEditTags={vi.fn()}
-      onSendPreview={vi.fn()}
     />,
   );
 }

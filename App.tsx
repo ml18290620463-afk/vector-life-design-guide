@@ -109,7 +109,6 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
     actions,
     addAction,
     updateAction,
-    recordActionResult,
     wipeData,
     passwordHash,
     passwordSalt,
@@ -236,10 +235,6 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
     if (tab === 'avatar') setAvatarLaunchContext(DEFAULT_AVATAR_CONTEXT);
     handleMobileTabChange(tab);
   };
-  const changeNowRoute = (route: Parameters<typeof handleNowRouteChange>[0]) => {
-    if (route === 'avatar-chat') setAvatarLaunchContext({ mode: 'capture', source: 'now' });
-    handleNowRouteChange(route);
-  };
   const useMobileShell = shouldUseMobileShell(isMobileExperience(), mobileMainTab);
   const showGlobalBackground = shouldShowGlobalBackground(appState);
 
@@ -351,7 +346,7 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
             onMainModuleIntent={preloadMainModule}
             onMobileTabChange={navigateMobileTabWithAvatarContext}
             onNowRecordComplete={handleNowRecordComplete}
-            onNowRouteChange={changeNowRoute}
+            onNowRouteChange={handleNowRouteChange}
             onPersistNowRecord={handlePersistNowRecord}
             onChangeAIVisibility={changeAIVisibility}
             onAppendSupplement={(entryId, content, supplementId, aiVisibility) =>
@@ -361,7 +356,6 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
             actions={actions}
             onAddAction={addAction}
             onUpdateAction={updateAction}
-            onActionResultRecorded={recordActionResult}
             patternPrincipleLinks={patternPrincipleLinks}
             onAddPatternPrincipleLink={addPatternPrincipleLink}
             onUpdatePatternPrincipleLink={updatePatternPrincipleLink}

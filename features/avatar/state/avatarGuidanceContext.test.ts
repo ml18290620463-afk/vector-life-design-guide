@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { selectAvatarGuidanceContext } from './avatarGuidanceContext';
-import type { ChatMessage } from '../../now/types/now';
+import type { ChatMessage } from '../../../types/avatarChat';
 import type { GuidanceSource } from '../../../services/avatarGuidance';
 
 const messages = (...content: string[]): ChatMessage[] =>

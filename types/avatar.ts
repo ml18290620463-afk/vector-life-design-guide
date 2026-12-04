@@ -1,8 +1,8 @@
 import type { AvatarTaskMode } from './avatarGuidance';
 export type { AvatarTaskMode, GuidanceRetrievalManifest } from './avatarGuidance';
-import type { ChatMessage } from '../features/now/types/now';
+import type { ChatMessage } from './avatarChat';
 
-export type AvatarMode = 'capture' | 'distill' | 'recall' | 'decide' | 'review' | 'general';
+export type AvatarMode = 'distill' | 'recall' | 'decide' | 'review' | 'general';
 
 export type AvatarLaunchSource =
   | 'now'
@@ -278,7 +278,6 @@ export interface RevisionTrajectoryItem {
 
 /** 前台收敛为 3 大自然意图入口 */
 export type AvatarUserIntent =
-  | 'quick_capture' // 帮我记一笔 -> 路由至 capture / 轻度 distill
   | 'ask_self' // 问问我自己 -> 路由至 本地确定性检索 / recall / general
   | 'decide_review'; // 帮我拿主意与复盘 -> 路由至 decide / review / growth preview
 

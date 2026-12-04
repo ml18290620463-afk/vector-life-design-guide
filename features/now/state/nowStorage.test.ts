@@ -10,7 +10,6 @@ const record = {
   mood_tags: ['平静'],
   event_tags: ['个人成长'],
   source: 'manual' as const,
-  avatar_session_id: null,
 };
 
 describe('nowStorage', () => {

@@ -24,12 +24,7 @@ test('accepts a valid Now record payload', async ({ request }) => {
   expect(await response.json()).toMatchObject({ sync_status: 'synced' });
 });
 
-test('Avatar asks a follow-up when there is not enough recordable information', async ({
-  request,
-}) => {
-  const response = await request.post('/api/v1/avatar/summarize', {
-    data: { messages: [{ role: 'user', content: '今天还好' }], followup_round: 0 },
-  });
-  expect(response.status()).toBe(200);
-  expect(await response.json()).toMatchObject({ is_sparse: true, can_summarize: false });
+test('the retired Avatar record generation endpoint is unavailable', async ({ request }) => {
+  const response = await request.post('/api/v1/avatar/summarize', { data: {} });
+  expect(response.status()).toBe(404);
 });

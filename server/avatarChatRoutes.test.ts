@@ -592,7 +592,6 @@ it('reapplies the work protocol after switching models and for extraction tasks'
 
 describe('Phase 2 server guidance budgets', () => {
   it.each([
-    ['capture', 3, 3],
     ['general', 6, 12],
     ['distill', 8, 12],
     ['recall', 10, 16],

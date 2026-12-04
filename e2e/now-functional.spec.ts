@@ -21,6 +21,9 @@ for (const viewport of [
       .getByRole('button', { name: /^现在/ })
       .click();
     await expect(page.getByTestId('now-page')).toBeVisible();
+    const aiVisibility = page.getByRole('checkbox', { name: '允许 AI 可见' });
+    await expect(aiVisibility).not.toBeChecked();
+    await expect(page.getByTestId('now-page').getByRole('button', { name: /分身|未来|生成记录/ })).toHaveCount(0);
     const emptyCard = page.locator('.now-card');
     await expect(emptyCard).toHaveClass(/now-card--empty/);
     await expect(page.locator('#now-record-guide, #now-materials-hint')).toHaveCount(0);
@@ -34,11 +37,8 @@ for (const viewport of [
     await expect(page.getByLabel('保存到过去')).toBeInViewport();
     expect(await emptyCard.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.getByLabel('保存到过去').click();
-    await page
-      .getByRole('dialog', { name: '是否允许 AI 可见？' })
-      .getByRole('button', { name: /^仅自己可见/ })
-      .click();
     await expect(page.getByTestId('past-page')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: '是否允许 AI 可见？' })).toHaveCount(0);
     await expect(page.getByText(message, { exact: false }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: '写下第一条记录' })).toHaveCount(0);
     await expect(page.getByRole('textbox', { name: '搜索记录' })).toHaveValue('');
@@ -48,6 +48,7 @@ for (const viewport of [
       .getByRole('button', { name: /^现在/ })
       .click();
     await page.getByLabel('此刻发生了什么？').fill(message + ' 再补充一条带标签的记录。');
+    await aiVisibility.check();
     await page.getByLabel('心情与事件').click();
     await page.getByRole('button', { name: '工作事业', exact: true }).click();
     await page.getByRole('button', { name: '平静', exact: true }).click();
@@ -66,6 +67,7 @@ for (const viewport of [
       .getByRole('navigation', { name: '主页面导航' })
       .getByRole('button', { name: /^现在/ })
       .click();
+    await expect(aiVisibility).toBeChecked();
     await page.getByRole('button', { name: '清空草稿' }).click();
     await expect(page.getByRole('dialog', { name: '清空草稿？' })).toBeVisible();
     await expect(page.getByRole('button', { name: '继续编辑', exact: true })).toBeFocused();
@@ -94,10 +96,6 @@ for (const viewport of [
       .toBe(true);
     await page.screenshot({ path: testInfo.outputPath('now-filled.png'), fullPage: true });
     await page.getByLabel('保存到过去').click();
-    await page
-      .getByRole('dialog', { name: '是否允许 AI 可见？' })
-      .getByRole('button', { name: /^仅自己可见/ })
-      .click();
     await expect(page.getByTestId('past-page')).toBeVisible();
     await expect(page.getByRole('textbox', { name: '搜索记录' })).toHaveValue('');
     await expect(page.getByText(message, { exact: true })).toBeVisible();

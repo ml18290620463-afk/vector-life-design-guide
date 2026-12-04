@@ -38,6 +38,7 @@ export function normalizeNowDraft(value: unknown): NowDraft {
   return {
     ...defaults,
     ...v,
+    aiVisibility: v.aiVisibility === 'allowed' ? 'allowed' : 'private',
     submission_id:
       typeof v.submission_id === 'string' && v.submission_id
         ? v.submission_id

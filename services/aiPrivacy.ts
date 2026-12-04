@@ -11,7 +11,7 @@ import { stateFrom } from './futureDomain';
 import type { FutureState } from '../types/future';
 import type { ActionItem } from '../types';
 import type { DiaryEntry } from '../types';
-import type { ChatMessage } from '../features/now/types/now';
+import type { ChatMessage } from '../types/avatarChat';
 import { DiaryStorageKeys } from './diaryStorage';
 
 export type AIVisibility = 'private' | 'allowed';

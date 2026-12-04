@@ -23,9 +23,9 @@ import {
   type AvatarMemoryExtractionReference,
 } from '../api/avatar';
 import { modelError } from '../api/avatarModel';
-import type { ChatMessage, NowDraft, RecordPreviewPayload } from '../../now/types/now';
+import type { ChatMessage, AvatarMemoryCandidateSummary } from '../../../types/avatarChat';
 
-const inferMemoryFacets = (payload: RecordPreviewPayload): AvatarMemoryFacet[] => {
+const inferMemoryFacets = (payload: AvatarMemoryCandidateSummary): AvatarMemoryFacet[] => {
   const text = `${payload.text} ${payload.mood_tags.join(' ')} ${payload.event_tags.join(' ')}`;
   const facets = new Set<AvatarMemoryFacet>();
   if (/(喜欢|偏好|更想|倾向|讨厌|不喜欢)/.test(text)) facets.add('preference');
@@ -57,7 +57,6 @@ const factMemoryMetadata = (kind: AvatarFactCandidate['kind']) => {
 };
 
 interface UseAvatarMemoryCaptureOptions {
-  draft: NowDraft;
   sessionId: string;
   avatarMemoryReferences: AvatarMemoryExtractionReference[];
   showToast: (message: string) => void;
@@ -67,7 +66,6 @@ interface UseAvatarMemoryCaptureOptions {
 }
 
 export const useAvatarMemoryCapture = ({
-  draft,
   sessionId,
   avatarMemoryReferences,
   showToast,
@@ -76,7 +74,7 @@ export const useAvatarMemoryCapture = ({
   appendReviewMessage,
 }: UseAvatarMemoryCaptureOptions) => {
   const visibilityChoice = useAIVisibilityChoice('zh', 'memory');
-  const [companionSummary, setCompanionSummary] = useState<RecordPreviewPayload | null>(null);
+  const [companionSummary, setCompanionSummary] = useState<AvatarMemoryCandidateSummary | null>(null);
   const [memoryNature, setMemoryNature] = useState<AvatarMemoryNature>('inferred');
   const [candidateKind, setCandidateKind] = useState<AvatarFactCandidate['kind'] | null>(null);
   const [candidateCategory, setCandidateCategory] = useState<AvatarMemoryCategory | null>(null);
@@ -139,9 +137,6 @@ export const useAvatarMemoryCapture = ({
       text: candidate.statement,
       mood_tags: [],
       event_tags: [],
-      record_time: draft.record_time,
-      display_time: draft.display_time,
-      is_sparse: false,
     });
   };
 

@@ -10,7 +10,7 @@ import type {
 } from '../types';
 import { categoryForMemory } from '../../../services/avatarMemoryCategories';
 import { isDirectionCandidate } from '../../../services/avatarMemoryCategories';
-import { UnifiedArtifactCard } from '../../now/components/UnifiedArtifactCard';
+import { UnifiedArtifactCard } from './UnifiedArtifactCard';
 
 export function AvatarMemoryConfirm({
   text,

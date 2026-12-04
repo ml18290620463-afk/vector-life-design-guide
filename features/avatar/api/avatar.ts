@@ -9,45 +9,9 @@ import type { AvatarGrowthPreview } from '../../../services/avatarIntelligence';
 import { avatarRequest, avatarStreamRequest } from './avatarRequest';
 import { readAIPrivacy, isAIMessageAllowed, canAIReadEntry } from '../../../services/aiPrivacy';
 import { readAvatarModel } from './avatarModel';
-import type { ChatMessage } from '../../now/types/now';
+import type { ChatMessage } from '../../../types/avatarChat';
 import type { AvatarFactKind } from '../../../server/avatarFactExtraction';
 import type { AvatarMemoryCategory } from '../types';
-
-export interface AvatarSummarizeResponse {
-  text: string;
-  mood_tags: string[];
-  event_tags: string[];
-  is_sparse: boolean;
-  followup_question: string | null;
-  can_summarize?: boolean;
-  reason?: string;
-}
-
-export const summarizeAvatarMessages = async (args: {
-  messages: ChatMessage[];
-  record_time: string;
-  followup_round: number;
-}): Promise<AvatarSummarizeResponse> => {
-  const privacy = await readAIPrivacy();
-  const messages = args.messages.filter((m) =>
-    isAIMessageAllowed(m, privacy.entries, privacy.token),
-  );
-  if (!messages.some((m) => m.role === 'user')) throw new Error('请先发送新的对话');
-  const { response, result } = await avatarRequest<AvatarSummarizeResponse>(
-    privacy.token,
-    '/api/v1/avatar/summarize',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...args,
-        messages: messages.map(({ role, content }) => ({ role, content })),
-      }),
-    },
-  );
-  if (!response.ok) throw new Error('avatar-summarize-failed');
-  return result;
-};
 
 export async function chatWithAvatar(
   messages: ChatMessage[],

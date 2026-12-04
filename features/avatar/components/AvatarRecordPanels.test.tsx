@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   AvatarInsightPanel,
   AvatarRecallPanel,
-  RecordPreviewCard,
 } from './AvatarRecordPanels';
 
 describe('AvatarRecordPanels', () => {
@@ -114,36 +113,4 @@ describe('AvatarRecordPanels', () => {
     expect(screen.queryByText('第三条')).toBeNull();
   });
 
-  it('allows editing preview text before sending', () => {
-    const onChange = vi.fn();
-    const onSend = vi.fn();
-    render(
-      <RecordPreviewCard
-        payload={{
-          text: '原始记录',
-          mood_tags: ['平静'],
-          event_tags: ['个人成长'],
-          record_time: '2026-07-06T13:45:00.000Z',
-          display_time: '2026年7月6日13点45分',
-          is_sparse: false,
-        }}
-        sending={false}
-        onChange={onChange}
-        onEditTags={vi.fn()}
-        onSend={onSend}
-      />,
-    );
-
-    fireEvent.click(screen.getByText('修改'));
-    fireEvent.change(screen.getByDisplayValue('原始记录'), { target: { value: '修改后记录' } });
-    fireEvent.click(screen.getByText('保存'));
-    fireEvent.click(screen.getByText('保存到过去'));
-
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        text: '修改后记录',
-      }),
-    );
-    expect(onSend).toHaveBeenCalled();
-  });
 });

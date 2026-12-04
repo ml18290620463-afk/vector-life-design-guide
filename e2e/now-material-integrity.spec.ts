@@ -34,7 +34,6 @@ test('混合素材经过草稿恢复后完整保存到过去', async ({ page }) 
   await expect(page.locator('.now-material')).toHaveCount(3);
   await expect(page.locator('.now-material img')).toHaveAttribute('src', /^data:image\/png/);
   await page.getByLabel('保存到过去').click();
-  await page.getByRole('dialog', { name: '是否允许 AI 可见？' }).getByRole('button', { name: /^仅自己可见/ }).click();
   await expect(page.getByTestId('past-page')).toBeVisible();
   await expect(page.getByText('展览照片与参考网页', { exact: true })).toBeVisible();
   await expect(page.locator('a[href="https://example.com/exhibition"]')).toHaveCount(1);

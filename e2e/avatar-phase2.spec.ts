@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { resetPersistentAppState } from './seedHelpers';
 
-test('capture network payload respects quota and user exclusions after v2 permission filtering', async ({
+test('general chat payload respects quota and user exclusions after v2 permission filtering', async ({
   page,
 }) => {
   const payloads: Array<{ memories: Array<{ id: string; text: string }>; messages: unknown[] }> =
@@ -44,20 +44,20 @@ test('capture network payload respects quota and user exclusions after v2 permis
         id: 'query',
         role: 'user',
         type: 'text',
-        content: '帮我记录今天的工作',
+        content: '最近有哪些工作记录？',
         created_at: new Date().toISOString(),
         aiPrivacyToken: token,
       },
     ];
-    await chatWithAvatar(messages, sources, undefined, { mode: 'capture' });
+    await chatWithAvatar(messages, sources, undefined, { mode: 'general' });
     await chatWithAvatar(messages, sources, undefined, {
-      mode: 'capture',
+      mode: 'general',
       excludedIds: [sources[0].id],
     });
   });
   expect(payloads).toHaveLength(2);
-  expect(payloads[0].memories).toHaveLength(3);
-  expect(payloads[1].memories).toHaveLength(3);
+  expect(payloads[0].memories).toHaveLength(6);
+  expect(payloads[1].memories).toHaveLength(6);
   expect(payloads[1].memories.map((s) => s.id)).not.toContain(payloads[0].memories[0].id);
   expect(JSON.stringify(payloads[1])).not.toContain('CAPTURE_SOURCE_0');
 });

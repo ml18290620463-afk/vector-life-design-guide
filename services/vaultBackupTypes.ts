@@ -14,6 +14,10 @@ export interface VaultBackup {
   exportedAt: string;
   entryCount: number;
   entries: DiaryEntry[];
+  mediaBlobs?: {
+    version: 1;
+    items: Record<string, { mimeType: string; size: number; base64: string }>;
+  };
   vault: {
     data: Record<
       | 'entries'

@@ -1,3 +1,4 @@
+import { DEFAULT_AVATAR_CONTEXT } from '../types';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { aiPrivacyToken, isAIMessageAllowed } from '../../../services/aiPrivacy';
 
@@ -17,17 +18,16 @@ import { generateSecureId } from '../../../services/idGenerator';
 import {
   buildAvatarStructuredInsight,
   selectAvatarRecallMemories,
-} from '../../now/state/nowRules';
-import type { AvatarRecallMemory } from '../../now/state/nowRules';
+} from '../state/avatarInsightRules';
+import type { AvatarRecallMemory } from '../state/avatarInsightRules';
 import {
   entryToRecallMemory,
   buildAssistantTextMessage as rawbuildAssistantTextMessage,
-  buildRecordPreviewMessage as rawbuildRecordPreviewMessage,
   buildUserTextMessage as rawbuildUserTextMessage,
   getAvatarIntroMessages,
   readAndMarkAvatarIntroFirstVisit,
 } from '../state/avatarChatRules';
-import type { ChatMessage, RecordPreviewPayload } from '../../now/types/now';
+import type { ChatMessage } from '../../../types/avatarChat';
 import type {
   AvatarSourceReference,
   CognitiveObject,
@@ -45,20 +45,16 @@ import { useAvatarChatViewport } from '../hooks/useAvatarChatViewport';
 import type { AvatarChatPageProps } from './avatarChatPageTypes';
 export function useAvatarChatState({
   initialGraph,
-  draft,
-  setDraft,
   pastEntries,
   principles = [],
   actions = [],
   future,
   onNavigateModule,
-  sending,
   mobileShell = false,
   onBack,
-  onRouteChange,
-  onSend,
+  onOpenSettings,
   showToast,
-  launchContext = { mode: 'capture', source: 'now' },
+  launchContext = DEFAULT_AVATAR_CONTEXT,
   onSelectEntry,
 }: AvatarChatPageProps & { initialGraph: AvatarOntologySnapshot }) {
   const { language, t } = useAvatarLanguage();
@@ -70,10 +66,6 @@ export function useAvatarChatState({
   });
   const buildUserTextMessage = (...args: Parameters<typeof rawbuildUserTextMessage>) => ({
     ...rawbuildUserTextMessage(...args),
-    aiPrivacyToken: privacyToken,
-  });
-  const buildRecordPreviewMessage = (...args: Parameters<typeof rawbuildRecordPreviewMessage>) => ({
-    ...rawbuildRecordPreviewMessage(...args),
     aiPrivacyToken: privacyToken,
   });
   const launchAllowed =
@@ -151,9 +143,7 @@ export function useAvatarChatState({
   });
   const inputRef = useRef<HTMLInputElement>(null);
   const chatListRef = useRef<HTMLElement>(null);
-  const [followupRound, setFollowupRound] = useState(0);
   const [assistantTurns, setAssistantTurns] = useState(0);
-  const [preview, setPreview] = useState<RecordPreviewPayload | null>(null);
   const [recallMemories, setRecallMemories] = useState<AvatarRecallMemory[]>(() => {
     const focusedEntry = launchContext.entryId
       ? pastEntries.find((entry) => entry.id === launchContext.entryId)
@@ -169,13 +159,11 @@ export function useAvatarChatState({
   const [understanding, setUnderstanding] = useState<CognitiveObject | null>(null);
   const [choosingCorrection, setChoosingCorrection] = useState(false);
   const correctionIds = useRef<string[]>([]);
-  const [generating, setGenerating] = useState(false);
   const lastPrivacyToken = useRef(privacyToken);
   useEffect(() => {
     if (lastPrivacyToken.current === privacyToken) return;
     lastPrivacyToken.current = privacyToken;
     failedChat.current = null;
-    setPreview(null);
     setUnderstanding(null);
     setChoosingCorrection(false);
     correctionIds.current = [];
@@ -189,7 +177,7 @@ export function useAvatarChatState({
   const [storedMessages, setMessages] = useState<ChatMessage[]>(() => {
     const seed = launchAllowed ? launchContext.prompt || launchContext.query : undefined;
     if (launchContext.mode === 'general') {
-      const history = restoredSession?.messages ?? [];
+      const history = restoredSession?.messages.filter((message) => message.type !== 'record_preview') ?? [];
       return seed
         ? [
             ...history,
@@ -270,5 +258,5 @@ export function useAvatarChatState({
     };
   }, [conversationSnapshot, t, saveSession]);
 
-  return { initialGraph, draft, setDraft, pastEntries, principles, actions, future, onNavigateModule, sending, mobileShell, onBack, onRouteChange, onSend, showToast, launchContext, onSelectEntry, language, t, liveGraph, setLiveGraph, privacyToken, buildAssistantTextMessage, buildUserTextMessage, buildRecordPreviewMessage, launchAllowed, restoredSession, sessionId, sessionCreatedAt, input, setInput, chatPending, setChatPending, streamDraft, setStreamDraft, streamDraftRef, expandedScope, setExpandedScope, smallWindow, setSmallWindow, excludedSources, setExcludedSources, libraryView, setLibraryView, chatError, setChatError, semanticRecallEnabled, setSemanticRecallEnabled, semanticRecallStatus, setSemanticRecallStatus, reliabilityTask, setReliabilityTask, chatController, semanticController, failedChat, general, refreshAvatarKnowledge, guidanceSources, inputRef, chatListRef, followupRound, setFollowupRound, assistantTurns, setAssistantTurns, preview, setPreview, recallMemories, setRecallMemories, understanding, setUnderstanding, choosingCorrection, setChoosingCorrection, correctionIds, generating, setGenerating, lastPrivacyToken, storedMessages, setMessages, messages, userMessages, chatViewport, validRecallMemories, liveInsight, references, saveSession, conversationSnapshot };
+  return { initialGraph, pastEntries, principles, actions, future, onNavigateModule, mobileShell, onBack, onOpenSettings, showToast, launchContext, onSelectEntry, language, t, liveGraph, setLiveGraph, privacyToken, buildAssistantTextMessage, buildUserTextMessage, launchAllowed, restoredSession, sessionId, sessionCreatedAt, input, setInput, chatPending, setChatPending, streamDraft, setStreamDraft, streamDraftRef, expandedScope, setExpandedScope, smallWindow, setSmallWindow, excludedSources, setExcludedSources, libraryView, setLibraryView, chatError, setChatError, semanticRecallEnabled, setSemanticRecallEnabled, semanticRecallStatus, setSemanticRecallStatus, reliabilityTask, setReliabilityTask, chatController, semanticController, failedChat, general, refreshAvatarKnowledge, guidanceSources, inputRef, chatListRef, assistantTurns, setAssistantTurns, recallMemories, setRecallMemories, understanding, setUnderstanding, choosingCorrection, setChoosingCorrection, correctionIds, lastPrivacyToken, storedMessages, setMessages, messages, userMessages, chatViewport, validRecallMemories, liveInsight, references, saveSession, conversationSnapshot };
 }

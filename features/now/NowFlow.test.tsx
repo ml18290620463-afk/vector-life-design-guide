@@ -5,6 +5,7 @@ import { NowFlow } from './NowFlow';
 
 const draftControls = vi.hoisted(() => ({
   submissionId: undefined as string | undefined,
+  visibility: 'private' as 'private' | 'allowed',
   reset: vi.fn().mockResolvedValue(true),
 }));
 
@@ -12,6 +13,7 @@ vi.mock('./hooks/useNowDraft', () => ({
   useNowDraft: () => ({
     draft: {
       submission_id: draftControls.submissionId,
+      aiVisibility: draftControls.visibility,
       text: '实际执行后，会议先确认目标，讨论明显更聚焦。',
       materials: [],
       mood_tags: ['平静'],
@@ -64,6 +66,7 @@ describe('NowFlow pure capture', () => {
       this.open = false;
     });
     draftControls.submissionId = undefined;
+    draftControls.visibility = 'private';
     draftControls.reset.mockReset().mockResolvedValue(true);
   });
   it('saves raw records without associating actions, principles or memories', async () => {
@@ -75,9 +78,6 @@ describe('NowFlow pure capture', () => {
       tags: [],
     }));
     const onReviewSavedRecord = vi.fn();
-    const onRelatedEntriesResolved = vi.fn();
-    const onActionResultRecorded = vi.fn();
-    const onUpdatePrinciple = vi.fn();
     render(
       <NowFlow
         route="now"
@@ -87,11 +87,6 @@ describe('NowFlow pure capture', () => {
         onExit={vi.fn()}
         onPersistRecord={onPersistRecord}
         onReviewSavedRecord={onReviewSavedRecord}
-        onRelatedEntriesResolved={onRelatedEntriesResolved}
-        onActionResultRecorded={onActionResultRecorded}
-        onUpdatePrinciple={onUpdatePrinciple}
-        avatarLaunchContext={{ mode: 'review', source: 'action-review', actionId: 'a' }}
-        actions={[{ id: 'a', title: '会议', status: 'active', createdAt: 1, principleId: 'p' }]}
         pastEntries={[
           {
             id: 'old',
@@ -105,7 +100,6 @@ describe('NowFlow pure capture', () => {
       />,
     );
     fireEvent.click(screen.getByText('save-result'));
-    fireEvent.click(screen.getByRole('button', { name: /^仅自己可见/ }));
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(draftControls.reset).toHaveBeenCalled());
     await waitFor(() =>
@@ -121,9 +115,6 @@ describe('NowFlow pure capture', () => {
       'principleFeedback',
     ])
       expect(payload[key]).toBeUndefined();
-    expect(onRelatedEntriesResolved).not.toHaveBeenCalled();
-    expect(onActionResultRecorded).not.toHaveBeenCalled();
-    expect(onUpdatePrinciple).not.toHaveBeenCalled();
   });
   it('opens Past immediately even while draft cleanup is pending', async () => {
     let finishCleanup!: (value: boolean) => void;
@@ -153,7 +144,6 @@ describe('NowFlow pure capture', () => {
       />,
     );
     fireEvent.click(screen.getByText('save-result'));
-    fireEvent.click(screen.getByRole('button', { name: /^仅自己可见/ }));
     await waitFor(() => expect(onReviewSavedRecord).toHaveBeenCalledOnce());
     expect(screen.queryByText('记录已保存，草稿待清理。')).toBeNull();
     expect(onPersistRecord).toHaveBeenCalledOnce();
@@ -179,16 +169,14 @@ describe('NowFlow pure capture', () => {
       />,
     );
     fireEvent.click(screen.getByText('save-result'));
-    fireEvent.click(screen.getByRole('button', { name: /^仅自己可见/ }));
     await waitFor(() => expect(persist).toHaveBeenCalledOnce());
     expect(draftControls.reset).not.toHaveBeenCalled();
     expect(review).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('save-result'));
     expect(persist).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole('button', { name: /^允许 AI 可见/ }));
     await waitFor(() => expect(review).toHaveBeenCalledOnce());
     expect(persist.mock.calls[0][0].id).toBe(persist.mock.calls[1][0].id);
-    expect(persist.mock.calls[1][0].aiVisibility).toBe('allowed');
+    expect(persist.mock.calls[1][0].aiVisibility).toBe('private');
     vi.restoreAllMocks();
   });
   it('ignores repeated save clicks while persistence is pending', async () => {
@@ -211,7 +199,6 @@ describe('NowFlow pure capture', () => {
     );
     fireEvent.click(screen.getByText('save-result'));
     fireEvent.click(screen.getByText('save-result'));
-    fireEvent.click(screen.getByRole('button', { name: /^仅自己可见/ }));
     await waitFor(() => expect(persist).toHaveBeenCalledOnce());
     complete({
       id: 'saved',

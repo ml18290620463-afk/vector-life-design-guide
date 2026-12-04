@@ -1,7 +1,6 @@
 import { accountLocalStorage } from '../../../services/accountScope';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SilkButton } from '../../../components/silk/SilkButton';
-import type { NowDraft } from '../../now/types/now';
 import type { AvatarReliabilityTask } from '../state/avatarReliabilityTasks';
 import { useAppStore } from '../../../stores/appStore';
 import {
@@ -22,20 +21,11 @@ import type { VaultBackupContentSummary } from '../../../services/vaultBackupSum
 
 interface Props {
   task: AvatarReliabilityTask;
-  draft: NowDraft;
   onOpenDraft: () => void;
   showToast: (message: string) => void;
 }
 
-const hasDraftContent = (draft: NowDraft) =>
-  Boolean(
-    draft.text.trim() ||
-    draft.materials.length ||
-    draft.mood_tags.length ||
-    draft.event_tags.length,
-  );
-
-export function AvatarReliabilityAssistant({ task, draft, onOpenDraft, showToast }: Props) {
+export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { isUnlocked, masterPassword, userId } = useAppStore();
   const statusKey = `vector:backup-status:v1:${userId ?? 'local'}`;
@@ -225,20 +215,10 @@ export function AvatarReliabilityAssistant({ task, draft, onOpenDraft, showToast
   };
 
   if (task === 'draft') {
-    const available = hasDraftContent(draft);
     return (
       <aside className="avatar-reliability-card" aria-label="草稿协助">
         <span className="avatar-reliability-card__eyebrow">未完成记录</span>
-        <p>
-          {available
-            ? '发现一份本机草稿。回到“现在”即可继续编辑，内容会留在原处。'
-            : '这台设备目前没有可继续编辑的草稿。新的记录会自动保存为草稿。'}
-        </p>
-        {available && (
-          <button type="button" onClick={onOpenDraft}>
-            继续这份草稿
-          </button>
-        )}
+        <button type="button" onClick={onOpenDraft}>前往现在继续记录</button>
       </aside>
     );
   }

@@ -18,7 +18,6 @@ import {
 } from '@testing-library/react';
 import { AvatarChatPage } from './AvatarChatPage';
 import type { DiaryEntry } from '../../../types';
-import type { NowDraft, RecordPreviewPayload } from '../../now/types/now';
 import { cognition, evidenceGraph } from '../../../tests/fixtures/avatarOntology';
 import { AVATAR_ONTOLOGY_KEY } from '../../../services/avatarOntologyKey';
 
@@ -27,16 +26,6 @@ async function render(ui: Parameters<typeof renderRaw>[0]) {
   await screen.findByRole('textbox', { name: '对话内容' });
   return result;
 }
-
-const draft = (): NowDraft => ({
-  text: '',
-  materials: [],
-  mood_tags: [],
-  event_tags: [],
-  record_time: '2026-07-09T10:30:00.000Z',
-  display_time: '2026年7月9日10点30分',
-  updated_at: '2026-07-09T10:30:00.000Z',
-});
 
 const entry = (): DiaryEntry => ({
   id: 'entry-1',
@@ -51,17 +40,17 @@ const entry = (): DiaryEntry => ({
 
 describe('AvatarChatPage', () => {
   it('shows local model settings without an error dialog when no key is configured', async () => {
-    const onRouteChange = vi.fn();
-    await render(<AvatarChatPage draft={draft()} setDraft={vi.fn()} pastEntries={[]} sending={false} onBack={vi.fn()} onRouteChange={onRouteChange} onSend={vi.fn()} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
+    const onOpenSettings = vi.fn();
+    await render(<AvatarChatPage pastEntries={[]} onBack={vi.fn()} onOpenSettings={onOpenSettings} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
     expect(screen.getByText(/本机尚未连接模型/)).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '分身模型设置' }));
-    expect(onRouteChange).toHaveBeenCalledWith('avatar-settings');
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
   it('keeps semantic model disabled by default and only loads it after opt-in', async () => {
     const semanticSearch = vi.spyOn(await import('../../../services/neuralSemanticRecall'), 'searchNeuralRelatedEntryIds').mockResolvedValue([]);
     await set(DiaryStorageKeys.entries, [entry()]);
-    await render(<AvatarChatPage draft={draft()} setDraft={vi.fn()} pastEntries={[entry()]} sending={false} onBack={vi.fn()} onRouteChange={vi.fn()} onSend={vi.fn()} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
+    await render(<AvatarChatPage pastEntries={[entry()]} onBack={vi.fn()} onOpenSettings={vi.fn()} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
     expect(screen.getByText(/首次需下载约 37 MB/)).toBeTruthy();
     expect(semanticSearch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('checkbox', { name: /启用本地语义检索/ }));
@@ -75,7 +64,7 @@ describe('AvatarChatPage', () => {
   it('shows a keyword fallback when optional semantic recall fails', async () => {
     const semanticSearch = vi.spyOn(await import('../../../services/neuralSemanticRecall'), 'searchNeuralRelatedEntryIds').mockRejectedValue(new Error('model failed'));
     await set(DiaryStorageKeys.entries, [entry()]);
-    await render(<AvatarChatPage draft={draft()} setDraft={vi.fn()} pastEntries={[entry()]} sending={false} onBack={vi.fn()} onRouteChange={vi.fn()} onSend={vi.fn()} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
+    await render(<AvatarChatPage pastEntries={[entry()]} onBack={vi.fn()} onOpenSettings={vi.fn()} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
     fireEvent.click(screen.getByRole('checkbox', { name: /启用本地语义检索/ }));
     fireEvent.change(screen.getByRole('textbox', { name: '对话内容' }), { target: { value: '去年那段工作经历有什么变化？' } });
     fireEvent.click(screen.getByRole('button', { name: /^发送$/ }));
@@ -87,7 +76,7 @@ describe('AvatarChatPage', () => {
   it('falls back after 15 seconds even if local storage never resolves', async () => {
     const semanticSearch = vi.spyOn(await import('../../../services/neuralSemanticRecall'), 'searchNeuralRelatedEntryIds').mockImplementation(() => new Promise(() => {}));
     await set(DiaryStorageKeys.entries, [entry()]);
-    await render(<AvatarChatPage draft={draft()} setDraft={vi.fn()} pastEntries={[entry()]} sending={false} onBack={vi.fn()} onRouteChange={vi.fn()} onSend={vi.fn()} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
+    await render(<AvatarChatPage pastEntries={[entry()]} onBack={vi.fn()} onOpenSettings={vi.fn()} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
     fireEvent.click(screen.getByRole('checkbox', { name: /启用本地语义检索/ }));
     fireEvent.change(screen.getByRole('textbox', { name: '对话内容' }), { target: { value: '去年那段工作经历有什么变化？' } });
     fireEvent.click(screen.getByRole('button', { name: /^发送$/ }));
@@ -116,13 +105,9 @@ describe('AvatarChatPage', () => {
     });
     const ui = () => (
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />
@@ -149,13 +134,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, [{ ...entry(), content: '我很痛苦' }]);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[{ ...entry(), content: '我很痛苦' }]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -194,27 +175,22 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, [entry()]);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[entry()]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn<(preview: RecordPreviewPayload, sessionId: string) => Promise<boolean>>()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
       />,
     );
 
-    expect(screen.getByText('说一件事。完成后生成记录。')).toBeTruthy();
+    expect(screen.queryByText(/生成记录/)).toBeNull();
 
-    fireEvent.change(screen.getByPlaceholderText('输入想记录的内容'), {
+    fireEvent.change(screen.getByRole('textbox', { name: '对话内容' }), {
       target: { value: '今天客户方案被否定，我不开心' },
     });
     fireEvent.click(screen.getByText('发送'));
 
     expect(screen.getAllByText('今天客户方案被否定，我不开心').length).toBeGreaterThan(0);
-    expect(screen.getByText(/已识别：.*感受：难过/)).toBeTruthy();
-    expect(screen.getByText(/找到过去：/)).toBeTruthy();
+    expect(screen.queryByText('发送记录')).toBeNull();
   });
 
   it('shows connection failures outside the dialogue and retries without duplicating the user message', async () => {
@@ -227,13 +203,9 @@ describe('AvatarChatPage', () => {
     await initializeAvatarOntology();
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -275,13 +247,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, []);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -304,17 +272,13 @@ describe('AvatarChatPage', () => {
   it.each([false, true])(
     'routes choices through the model and preserves follow-ups (history: %s)',
     async (withHistory) => {
-      const onSend = vi.fn();
+
       await set(DiaryStorageKeys.entries, withHistory ? [entry()] : []);
       await render(
         <AvatarChatPage
-          draft={draft()}
-          setDraft={vi.fn()}
           pastEntries={withHistory ? [entry()] : []}
-          sending={false}
           onBack={vi.fn()}
-          onRouteChange={vi.fn()}
-          onSend={onSend}
+          onOpenSettings={vi.fn()}
           showToast={vi.fn()}
           launchContext={{ mode: 'general', source: 'global' }}
         />,
@@ -348,7 +312,7 @@ describe('AvatarChatPage', () => {
           expect.objectContaining({ role: 'user', content: followup }),
         ]),
       );
-      expect(onSend).not.toHaveBeenCalled();
+
       expect((await readAvatarOntology()).objects).toHaveLength(0);
     },
   );
@@ -357,33 +321,25 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, []);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[]}
-        sending={false}
         mobileShell
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn<(preview: RecordPreviewPayload, sessionId: string) => Promise<boolean>>()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
       />,
     );
 
-    expect(screen.getAllByText('帮我记一笔').length).toBeGreaterThan(0);
-    expect(screen.getByText('协助')).toBeTruthy();
+    expect(screen.getByText('对话')).toBeTruthy();
+    expect(screen.queryByText('帮我记一笔')).toBeNull();
   });
 
   it('keeps direct input without the invitation or three conversation prompts', async () => {
     await set(DiaryStorageKeys.entries, [entry()]);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[entry()]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn<(preview: RecordPreviewPayload, sessionId: string) => Promise<boolean>>()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -426,13 +382,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, [entry()]);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[entry()]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn<(preview: RecordPreviewPayload, sessionId: string) => Promise<boolean>>()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -472,13 +424,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, []);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -493,13 +441,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, []);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn<(preview: RecordPreviewPayload, sessionId: string) => Promise<boolean>>()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -521,13 +465,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, [entry()]);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[entry()]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn<(preview: RecordPreviewPayload, sessionId: string) => Promise<boolean>>()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -559,13 +499,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, [entry()]);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[entry()]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn<(preview: RecordPreviewPayload, sessionId: string) => Promise<boolean>>()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -591,13 +527,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, [entry()]);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[entry()]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn<(preview: RecordPreviewPayload, sessionId: string) => Promise<boolean>>()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -616,13 +548,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, [entry()]);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[entry()]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn<(preview: RecordPreviewPayload, sessionId: string) => Promise<boolean>>()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -695,13 +623,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, [entry()]);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[entry()]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn<(preview: RecordPreviewPayload, sessionId: string) => Promise<boolean>>()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -770,9 +694,7 @@ describe('AvatarChatPage', () => {
   });
 
   it('lets companion chat produce a summary candidate without auto-saving', async () => {
-    const onSend = vi
-      .fn<(preview: RecordPreviewPayload, sessionId: string) => Promise<boolean>>()
-      .mockResolvedValue(true);
+
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
@@ -795,13 +717,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, [entry()]);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[entry()]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={onSend}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -819,14 +737,14 @@ describe('AvatarChatPage', () => {
     fireEvent.click(screen.getByText('提炼记忆'));
 
     expect(await screen.findByRole('dialog', { name: '记住这条关于你的信息？' })).toBeTruthy();
-    expect(onSend).not.toHaveBeenCalled();
+
     expect((await readAvatarOntology()).objects).toHaveLength(0);
     expect((screen.getByRole('textbox', { name: '提炼的信息' }) as HTMLTextAreaElement).value).toBe(
       '用户喜欢安静的工作环境',
     );
     fireEvent.click(screen.getByRole('button', { name: '确认记住' }));
     fireEvent.click(screen.getByRole('button', { name: /^仅自己可见/ }));
-    expect(onSend).not.toHaveBeenCalled();
+
     await waitFor(async () =>
       expect((await readAvatarOntology()).objects[0]).toMatchObject({
         statement: '用户喜欢安静的工作环境',
@@ -862,13 +780,9 @@ describe('AvatarChatPage', () => {
       await set(DiaryStorageKeys.entries, []);
       await render(
         <AvatarChatPage
-          draft={draft()}
-          setDraft={vi.fn()}
           pastEntries={[]}
-          sending={false}
           onBack={vi.fn()}
-          onRouteChange={vi.fn()}
-          onSend={vi.fn()}
+          onOpenSettings={vi.fn()}
           showToast={vi.fn()}
           launchContext={{ mode: 'general', source: 'global' }}
         />,
@@ -905,7 +819,7 @@ describe('AvatarChatPage', () => {
   );
 
   it('drops an invalid experience candidate from chat instead of opening a past-record path', async () => {
-    const onSend = vi.fn();
+
     const fetchMock = vi.fn().mockImplementation(async (url: string) => {
       if (!url.includes('/memory/extract'))
         return { ok: true, json: async () => ({ reply: '我听到了。' }) };
@@ -925,13 +839,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, []);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={onSend}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -954,7 +864,7 @@ describe('AvatarChatPage', () => {
       ),
     );
     expect(screen.queryByRole('dialog', { name: '记住这条关于你的信息？' })).toBeNull();
-    expect(onSend).not.toHaveBeenCalled();
+
     expect((await readAvatarOntology()).objects).toHaveLength(0);
   });
 
@@ -963,13 +873,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, []);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn()}
+        onOpenSettings={vi.fn()}
         showToast={showToast}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -983,18 +889,14 @@ describe('AvatarChatPage', () => {
 
   it('lets the avatar resume a saved draft locally without using the model', async () => {
     const onNavigateModule = vi.fn();
-    const savedDraft = { ...draft(), text: '客户反馈还没整理完' };
+
     await set(DiaryStorageKeys.entries, []);
     await render(
       <AvatarChatPage
-        draft={savedDraft}
-        setDraft={vi.fn()}
         pastEntries={[]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
+        onOpenSettings={vi.fn()}
         onNavigateModule={onNavigateModule}
-        onSend={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -1006,7 +908,7 @@ describe('AvatarChatPage', () => {
     fireEvent.click(screen.getByText('发送'));
 
     expect(screen.getByRole('complementary', { name: '草稿协助' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '继续这份草稿' }));
+    fireEvent.click(screen.getByRole('button', { name: '前往现在继续记录' }));
     expect(onNavigateModule).toHaveBeenCalledWith('now');
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -1015,13 +917,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, []);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -1041,13 +939,9 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, []);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={vi.fn()}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -1066,20 +960,14 @@ describe('AvatarChatPage', () => {
   });
 
   it('does not auto-record from the general avatar even when the user says record', async () => {
-    const onSend = vi
-      .fn<(preview: RecordPreviewPayload, sessionId: string) => Promise<boolean>>()
-      .mockResolvedValue(true);
+
 
     await set(DiaryStorageKeys.entries, [entry()]);
     await render(
       <AvatarChatPage
-        draft={draft()}
-        setDraft={vi.fn()}
         pastEntries={[entry()]}
-        sending={false}
         onBack={vi.fn()}
-        onRouteChange={vi.fn()}
-        onSend={onSend}
+        onOpenSettings={vi.fn()}
         showToast={vi.fn()}
         launchContext={{ mode: 'general', source: 'global' }}
       />,
@@ -1090,7 +978,6 @@ describe('AvatarChatPage', () => {
     });
     fireEvent.click(screen.getByText('发送'));
 
-    expect(onSend).not.toHaveBeenCalled();
     expect(screen.queryByText('发送记录')).toBeNull();
   });
 });

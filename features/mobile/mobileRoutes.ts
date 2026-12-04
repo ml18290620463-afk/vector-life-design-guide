@@ -2,7 +2,7 @@ import { AppState } from '../../types';
 import { getMainTabFromPathname, getMainTabPathname } from '../../lib/appPathRules';
 import { pushAppPath, replaceAppPath } from '../../lib/previewMode';
 import type { MobileMainTab } from './types';
-import type { NowRoute } from '../now/types/now';
+import type { AppNowRoutePath } from '../../lib/appPathRules';
 
 export const getMobileTabFromPath = (): MobileMainTab | null => {
   if (typeof window === 'undefined') return null;
@@ -27,7 +27,7 @@ export const getMobileMainTab = (appState: AppState): MobileMainTab | null => {
 
 export const isMobileMainAppState = (appState: AppState) => getMobileMainTab(appState) !== null;
 
-export const getNowRouteAppState = (route: NowRoute): AppState => {
+export const getNowRouteAppState = (route: AppNowRoutePath): AppState => {
   if (route === 'tags') return AppState.NOW_TAGS;
   if (route === 'avatar-chat' || route === 'avatar-settings') return AppState.NOW_AVATAR_CHAT;
   return AppState.NOW;

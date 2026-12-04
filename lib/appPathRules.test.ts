@@ -34,7 +34,7 @@ describe('appPathRules', () => {
   it('resolves now sub routes before main module routing', () => {
     expect(getNowRouteFromPathname('/now')).toBe('now');
     expect(getNowRouteFromPathname('/now/tags')).toBe('tags');
-    expect(getNowRouteFromPathname('/now/avatar-chat')).toBe('avatar-chat');
+    expect(getNowRouteFromPathname('/now/avatar-chat')).toBe('now');
     expect(getNowRouteFromPathname('/avatar')).toBe('avatar-chat');
     expect(getNowRouteFromPathname('/future')).toBeNull();
   });

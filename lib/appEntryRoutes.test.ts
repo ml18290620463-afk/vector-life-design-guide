@@ -84,13 +84,13 @@ describe('appEntryRoutes', () => {
 
   it('persists only canonical main routes for root entry recovery', () => {
     rememberMainRoute('/now/avatar-chat');
-    expect(getLastMainRoute()).toBe('/avatar');
+    expect(getLastMainRoute()).toBe('/now');
 
     rememberMainRoute('/now/unsupported');
-    expect(getLastMainRoute()).toBe('/avatar');
+    expect(getLastMainRoute()).toBe('/now');
 
     rememberMainRoute('/viewer/private-entry');
-    expect(getLastMainRoute()).toBe('/avatar');
+    expect(getLastMainRoute()).toBe('/now');
   });
 
   it('discards invalid saved recovery routes', () => {

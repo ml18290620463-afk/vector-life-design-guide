@@ -1,0 +1,318 @@
+import { canAIReadEntry } from '../../../services/aiEntryAccess';
+import type { DiaryEntry } from '../../../types';
+import { CONFIG } from '../../now/constants/config';
+import { inferEventTags, eventTagForLookup } from '../../now/constants/tags';
+
+const MAX_FOLLOWUP_ROUNDS = 2;
+
+export const hasRecordableInformation = (content: string): boolean => {
+  const text = content.trim();
+  if (!text) return false;
+  const compact = text.replace(/\s+/g, '');
+  const chineseChars = compact.match(/[\u4e00-\u9fff]/g)?.length ?? 0;
+  const latinWords = text.match(/[A-Za-z]{2,}/g) ?? [];
+  const eventSignals = [
+    '今天',
+    '昨天',
+    '刚刚',
+    '上午',
+    '下午',
+    '晚上',
+    '发生',
+    '看到',
+    '听到',
+    '做了',
+    '说了',
+    '没做',
+    '觉得',
+    '感觉',
+    '想到',
+    '决定',
+    '完成',
+    '结果',
+    '因为',
+    '所以',
+    '工作',
+    '项目',
+    '家人',
+    '朋友',
+    '身体',
+  ];
+  const hasSignal = eventSignals.some((signal) => text.includes(signal));
+  if (chineseChars >= 8 && hasSignal) return true;
+  if (chineseChars >= 18) return true;
+  if (latinWords.length >= 5 && latinWords.join('').length >= 20) return true;
+  return false;
+};
+
+export interface AvatarInformationSlots {
+  hasFact: boolean;
+  hasAction: boolean;
+  hasFeeling: boolean;
+  hasThought: boolean;
+  hasResult: boolean;
+}
+
+export interface AvatarStructuredInsight {
+  fact: string | null;
+  action: string | null;
+  feeling: string | null;
+  thought: string | null;
+  result: string | null;
+  moodTags: string[];
+  eventTags: string[];
+  completeness: number;
+  nextQuestion: string | null;
+  evidenceEntryIds: string[];
+}
+
+export interface AvatarRecallMemory {
+  id: string;
+  sourceEntryId: string;
+  title: string;
+  excerpt: string;
+  tags: string[];
+  score: number;
+  createdAt: number;
+  reason: string;
+}
+
+const compactRecordLine = (line: string, maxLength = 68): string => {
+  const trimmed = line.replace(/\s+/g, ' ').trim();
+  return trimmed.length > maxLength ? `${trimmed.slice(0, maxLength)}…` : trimmed;
+};
+
+const stripNowTagPrefix = (tag: string): string => tag.replace(/^(心情|事件):/, '').trim();
+
+const normalizeEntryText = (entry: Pick<DiaryEntry, 'content'>): string =>
+  entry.content
+    .split('\n')
+    .filter((line) => !/^\s*(-\s*)?(image|video|audio|link|素材)[:：]/i.test(line.trim()))
+    .join('\n')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const tokenizeRecallText = (text: string): string[] => {
+  const chineseTerms = text.match(/[\u4e00-\u9fff]{2,}/g) ?? [];
+  const latinTerms = text.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
+  return [...chineseTerms, ...latinTerms].filter((term) => term.length >= 2);
+};
+
+export const selectAvatarRecallMemories = (
+  entries: DiaryEntry[],
+  query: string,
+  limit = 3,
+): AvatarRecallMemory[] => {
+  const queryText = query.trim();
+  if (!queryText) return [];
+  const queryMoodTags = inferAvatarMoodTags(queryText);
+  const queryEventTags = inferAvatarEventTags(queryText);
+  const queryTerms = tokenizeRecallText(queryText);
+  const queryTermSet = new Set(queryTerms);
+
+  return entries
+    .filter((entry) => canAIReadEntry(entry) && normalizeEntryText(entry).length > 0)
+    .map((entry) => {
+      const body = normalizeEntryText(entry);
+      const tags = entry.tags.map(stripNowTagPrefix).filter(Boolean);
+      const bodyTerms = new Set(tokenizeRecallText(`${entry.title} ${body} ${tags.join(' ')}`));
+      const keywordScore = [...queryTermSet].filter((term) => bodyTerms.has(term)).length;
+      const matchedMoodTags = queryMoodTags.filter((tag) => tags.includes(tag));
+      const matchedEventTags = queryEventTags.filter((tag) =>
+        tags.map(eventTagForLookup).includes(tag),
+      );
+      const moodScore = matchedMoodTags.length * 3;
+      const eventScore = matchedEventTags.length * 2;
+      const score = keywordScore + moodScore + eventScore;
+      const matchedTags = [...matchedMoodTags, ...matchedEventTags];
+      const reason =
+        matchedTags.length > 0
+          ? `与你当前表达的「${matchedTags.join('、')}」信号一致`
+          : keywordScore > 0
+            ? `标题或正文包含 ${keywordScore} 个共同关键信号`
+            : '与当前问题有可验证的关联';
+      return {
+        id: entry.id,
+        sourceEntryId: entry.id,
+        title: entry.title,
+        excerpt: compactRecordLine(body, 42),
+        tags: tags.slice(0, 3),
+        score,
+        createdAt: entry.createdAt,
+        reason,
+      };
+    })
+    .filter((memory) => memory.score > 0)
+    .sort((first, second) => second.score - first.score || second.createdAt - first.createdAt)
+    .slice(0, limit);
+};
+
+export const buildAvatarRecallHint = (memories: AvatarRecallMemory[]): string | null => {
+  const top = memories[0];
+  if (!top) return null;
+  const tagText = top.tags.length ? ` · ${top.tags.join('、')}` : '';
+  return `找到过去：${top.excerpt}${tagText}`;
+};
+
+const isCorrection = (content: string): boolean =>
+  /我都说了|刚才说了|不是|不对|应该是|我说的是|已经说了/.test(content);
+
+export const analyzeAvatarInformation = (
+  messages: Array<{ content: string }>,
+): AvatarInformationSlots => {
+  const text = messages
+    .map((message) => message.content.trim())
+    .filter(Boolean)
+    .join('\n');
+  return {
+    hasFact:
+      /今天|昨天|刚刚|上午|下午|晚上|发生|看到|听到|遇到|收到|去了|来了|工作|项目|会议|家人|朋友|同事|身体/.test(
+        text,
+      ),
+    hasAction: /我做|我说|我没|我去了|我完成|我决定|我选择|回复|拒绝|接受|处理|推进|整理|复盘/.test(
+      text,
+    ),
+    hasFeeling:
+      /开心|高兴|兴奋|焦虑|担心|不开心|难过|愤怒|生气|委屈|疲惫|累了|迷茫|感动|平静|害怕|失落|压力/.test(
+        text,
+      ),
+    hasThought: /我想|觉得|感觉|认为|意识到|明白|理解|判断|希望|担心|在意|因为|所以/.test(text),
+    hasResult: /结果|最后|后来|现在|已经|完成|结束|变成|导致|影响|收获|没成功|成功/.test(text),
+  };
+};
+
+const latestMatchingLine = (lines: string[], pattern: RegExp): string | null =>
+  [...lines].reverse().find((line) => pattern.test(line)) ?? null;
+
+export const inferAvatarMoodTags = (text: string): string[] => {
+  const matches: string[] = [];
+  const push = (tag: string, pattern: RegExp) => {
+    if (pattern.test(text) && !matches.includes(tag)) matches.push(tag);
+  };
+  const hasNegatedHappy = /不开心|并不开心|没开心|沒有开心|不是开心|并非开心/.test(text);
+  if (hasNegatedHappy) matches.push('难过');
+  if (!hasNegatedHappy) push('开心', /开心|高兴|愉快|快乐/);
+  push('兴奋', /兴奋|激动|期待|热血/);
+  push('焦虑', /焦虑|担心|紧张|压力|害怕|慌/);
+  push('疲惫', /疲惫|累|困|耗尽|疲劳/);
+  push('迷茫', /迷茫|不知道|困惑|混乱|没方向/);
+  push('难过', /不开心|难过|失落|沮丧|伤心|委屈/);
+  push('愤怒', /愤怒|生气|火大|不爽/);
+  push('感动', /感动|触动|暖|被打动/);
+  push('平静', /平静|稳定|淡定|释然|安心/);
+  return matches.slice(0, CONFIG.MAX_MOOD_TAGS);
+};
+
+export const inferAvatarEventTags = inferEventTags;
+
+export const buildAvatarStructuredInsight = (
+  messages: Array<{ content: string }>,
+  recallMemories: AvatarRecallMemory[] = [],
+): AvatarStructuredInsight => {
+  const lines = messages.map((message) => message.content.trim()).filter(Boolean);
+  const text = lines.join('\n');
+  const slots = analyzeAvatarInformation(messages);
+  const moodTags = inferAvatarMoodTags(text);
+  const eventTags = inferAvatarEventTags(text);
+  const completeness = Math.round(
+    ([slots.hasFact, slots.hasAction, slots.hasFeeling, slots.hasThought, slots.hasResult].filter(
+      Boolean,
+    ).length /
+      5) *
+      100,
+  );
+
+  const insight: AvatarStructuredInsight = {
+    fact: latestMatchingLine(
+      lines,
+      /今天|昨天|刚刚|上午|下午|晚上|发生|看到|听到|遇到|收到|去了|来了|工作|项目|会议|家人|朋友|同事|身体/,
+    ),
+    action: latestMatchingLine(
+      lines,
+      /我做|我说|我没|我去了|我完成|我决定|我选择|回复|拒绝|接受|处理|推进|整理|复盘/,
+    ),
+    feeling: latestMatchingLine(
+      lines,
+      /开心|高兴|兴奋|焦虑|担心|不开心|难过|愤怒|生气|委屈|疲惫|累了|迷茫|感动|平静|害怕|失落|压力/,
+    ),
+    thought: latestMatchingLine(
+      lines,
+      /我想|觉得|感觉|认为|意识到|明白|理解|判断|希望|担心|在意|因为|所以/,
+    ),
+    result: latestMatchingLine(
+      lines,
+      /结果|最后|后来|现在|已经|完成|结束|变成|导致|影响|收获|没成功|成功/,
+    ),
+    moodTags,
+    eventTags,
+    completeness,
+    nextQuestion: buildAdaptiveFollowup(messages, 0),
+    evidenceEntryIds: [
+      ...new Set(recallMemories.map((memory) => memory.sourceEntryId).filter(Boolean)),
+    ],
+  };
+
+  return insight;
+};
+
+export const buildCompanionAcknowledgement = (
+  messages: Array<{ content: string }>,
+  assistantTurns: number,
+  recallMemories: AvatarRecallMemory[] = [],
+): string | null => {
+  const insight = buildAvatarStructuredInsight(messages);
+  const latest = messages[messages.length - 1]?.content.trim() ?? '';
+  const recallHint = assistantTurns === 0 ? buildAvatarRecallHint(recallMemories) : null;
+  const extracted: string[] = [];
+  if (insight.fact) extracted.push(`事实：${compactRecordLine(insight.fact)}`);
+  if (insight.feeling)
+    extracted.push(
+      `感受：${insight.moodTags.join('、') || compactRecordLine(insight.feeling, 24)}`,
+    );
+  if (insight.thought && insight.thought !== insight.fact) {
+    extracted.push(`想法：${compactRecordLine(insight.thought, 42)}`);
+  }
+  if (insight.result && insight.result !== insight.fact) {
+    extracted.push(`结果：${compactRecordLine(insight.result, 42)}`);
+  }
+  const prefix = extracted.length > 0 ? `已识别：${extracted.join('；')}` : '补充一件具体发生的事';
+  const memoryPrefix = recallHint ? `${recallHint}\n` : '';
+
+  if (isCorrection(latest)) {
+    return `${memoryPrefix}${prefix}\n已更新。`;
+  }
+
+  if (insight.completeness >= 80) {
+    return `${memoryPrefix}${prefix}`;
+  }
+  if (!insight.fact) return `${memoryPrefix}${prefix}\n补充事实。`;
+  if (!insight.feeling) return `${memoryPrefix}${prefix}\n补充感受。`;
+  if (!insight.thought && assistantTurns < MAX_FOLLOWUP_ROUNDS) {
+    return `${memoryPrefix}${prefix}\n补充想法。`;
+  }
+  if (!insight.result && assistantTurns < MAX_FOLLOWUP_ROUNDS) {
+    return `${memoryPrefix}${prefix}\n补充结果。`;
+  }
+  return `${memoryPrefix}${prefix}`;
+};
+
+export const buildAdaptiveFollowup = (
+  messages: Array<{ content: string }>,
+  followupCount: number,
+): string | null => {
+  const latest = messages[messages.length - 1]?.content.trim() ?? '';
+  const slots = analyzeAvatarInformation(messages);
+  const hasAnyRecordable = messages.some((message) => hasRecordableInformation(message.content));
+
+  if (!hasAnyRecordable && slots.hasFeeling) {
+    return latest.includes('不开心') ? '已识别：难过。补充事实。' : '已识别：情绪。补充事实。';
+  }
+  if (!hasAnyRecordable) {
+    return followupCount === 0 ? '补充时间、人物、事件。' : '补充一件具体发生的事。';
+  }
+  if (!slots.hasFact) return '补充事实。';
+  if (!slots.hasFeeling) return '补充感受。';
+  if (!slots.hasThought && followupCount < 2) return '补充想法。';
+  if (!slots.hasResult && followupCount < 2) return '补充结果。';
+  return null;
+};

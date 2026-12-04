@@ -1,12 +1,6 @@
 export const MODE_COPY = {
-  capture: {
-    title: '帮我记一笔',
-    description: '只生成待确认记录，不会自动保存',
-    placeholder: '输入想记录的内容',
-    action: '生成记录',
-  },
   distill: {
-    title: '帮我记一笔',
+    title: '整理经历',
     description: '参考你提供的经历，不会自动保存',
     placeholder: '输入要整理的经历',
     action: '生成理解',
@@ -38,14 +32,8 @@ export const MODE_COPY = {
 } as const;
 
 export const EN_MODE_COPY = {
-  capture: {
-    title: 'Help me record',
-    description: 'Drafts need your confirmation to save',
-    placeholder: 'What would you like to record?',
-    action: 'Create record',
-  },
   distill: {
-    title: 'Help me record',
+    title: 'Reflect on an experience',
     description: 'Uses the experience you share; nothing is saved automatically',
     placeholder: 'Describe the experience',
     action: 'Draft understanding',

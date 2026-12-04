@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { cognition } from '../tests/fixtures/avatarOntology';
 import { selectRevisionCandidates } from './avatarRevisionSelection';
-import type { ChatMessage } from '../features/now/types/now';
+import type { ChatMessage } from '../types/avatarChat';
 const messages: ChatMessage[] = [
   { id: 'old', role: 'user', type: 'text', content: '过去的表达', created_at: '2026-01-01' },
   { id: 'assistant', role: 'assistant', type: 'text', content: '建议', created_at: '2026-01-01' },

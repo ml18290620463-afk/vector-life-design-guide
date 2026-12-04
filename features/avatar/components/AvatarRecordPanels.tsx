@@ -1,7 +1,5 @@
-import React, { useState } from 'react';
-import type { AvatarRecallMemory, AvatarStructuredInsight } from '../../now/state/nowRules';
-import type { RecordPreviewPayload } from '../../now/types/now';
-import { UnifiedArtifactCard } from '../../now/components/UnifiedArtifactCard';
+import React from 'react';
+import type { AvatarRecallMemory, AvatarStructuredInsight } from '../state/avatarInsightRules';
 
 export const AvatarRecallPanel: React.FC<{
   memories: AvatarRecallMemory[];
@@ -96,86 +94,5 @@ export const AvatarInsightPanel: React.FC<{
         </div>
       )}
     </aside>
-  );
-};
-
-interface RecordPreviewCardProps {
-  payload: RecordPreviewPayload;
-  sending: boolean;
-  onChange: (payload: RecordPreviewPayload) => void;
-  onEditTags: () => void;
-  onSend: () => void;
-  showPrincipleOutcome?: boolean;
-}
-
-export const RecordPreviewCard: React.FC<RecordPreviewCardProps> = ({
-  payload,
-  sending,
-  onChange,
-  onEditTags,
-  onSend,
-  showPrincipleOutcome = false,
-}) => {
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(payload.text);
-  return (
-    <UnifiedArtifactCard kind="record" className="now-preview-card">
-      {editing ? (
-        <textarea value={text} onChange={(event) => setText(event.target.value)} />
-      ) : (
-        <p>{text}</p>
-      )}
-      <div className="now-preview-tags">
-        {[
-          ...payload.mood_tags.map((tag) => `心情·${tag}`),
-          ...payload.event_tags.map((tag) => `事件·${tag}`),
-        ].join('  ')}
-      </div>
-      {showPrincipleOutcome && (
-        <fieldset className="now-preview-outcome">
-          <legend>行动结果</legend>
-          <div role="group" aria-label="评价行动所用原则">
-            {[
-              ['helpful', '有效'],
-              ['partial', '部分有效'],
-              ['unhelpful', '无效'],
-            ].map(([outcome, label]) => (
-              <button
-                key={outcome}
-                type="button"
-                aria-pressed={payload.principle_outcome === outcome}
-                onClick={() =>
-                  onChange({
-                    ...payload,
-                    principle_outcome: outcome as NonNullable<
-                      RecordPreviewPayload['principle_outcome']
-                    >,
-                  })
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
-      <div className="now-preview-actions">
-        <button
-          type="button"
-          onClick={() => {
-            if (editing) onChange({ ...payload, text });
-            setEditing((value) => !value);
-          }}
-        >
-          {editing ? '保存' : '修改'}
-        </button>
-        <button type="button" onClick={onEditTags}>
-          改标签
-        </button>
-        <button type="button" onClick={onSend} disabled={sending}>
-          保存到过去
-        </button>
-      </div>
-    </UnifiedArtifactCard>
   );
 };

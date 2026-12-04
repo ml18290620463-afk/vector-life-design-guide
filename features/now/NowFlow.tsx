@@ -1,13 +1,9 @@
 import { useAvatarLanguage } from '../../hooks/useSharedLanguage';
-import { useAIVisibilityChoice } from '../../components/AIVisibilityDialog';
 import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { generateSecureId } from '../../services/idGenerator';
 import type {
-  ActionItem,
   DiaryEntry,
-  ExperienceFeedbackOutcome,
   Language,
-  Principle,
   Theme,
 } from '../../types';
 import { useNowDraft } from './hooks/useNowDraft';
@@ -21,15 +17,11 @@ import {
   validateTags,
 } from './state/nowRules';
 import { readCustomAnchors } from './state/nowStorage';
-import type { NowRecord, NowRoute } from './types/now';
-import type { AvatarLaunchContext } from '../../types/avatar';
-import type { ActionDraftContext } from '../../types/future';
+import type { NowRoute } from './types/now';
 
 const TagSelectPage = React.lazy(() => import('./components/TagSelectPage').then((module) => ({ default: module.TagSelectPage })));
 
 export interface NowFlowProps {
-  onSetPassword?: (password: string) => Promise<void>;
-  onUnlockAvatar?: () => void;
   route: NowRoute;
   theme: Theme;
   language: Language;
@@ -39,19 +31,10 @@ export interface NowFlowProps {
   onPersistRecord: (
     payload: Omit<DiaryEntry, 'id' | 'createdAt' | 'isLocked'> & { id?: string },
   ) => Promise<DiaryEntry>;
-  onRelatedEntriesResolved?: (entryId: string, relatedEntryIds: string[]) => void;
   onRecordComplete?: () => void;
   /** Open the saved record in Past after persistence succeeds. */
   onReviewSavedRecord?: (entry: DiaryEntry) => void;
-  onOpenFutureAction?: (context: ActionDraftContext) => void;
   pastEntries?: DiaryEntry[];
-  principles?: Principle[];
-  actions?: ActionItem[];
-  onActionResultRecorded?: (actionId: string, resultEntryId: string) => Promise<void> | void;
-  onUpdatePrinciple?: (principle: Principle) => Promise<void> | void;
-  avatarLaunchContext?: AvatarLaunchContext;
-  onSelectEntry?: (entryId: string) => void;
-  onNavigateModule?: (module: 'past' | 'now' | 'future') => void;
 }
 
 export const NowFlow: React.FC<NowFlowProps> = ({
@@ -79,7 +62,6 @@ export const NowFlow: React.FC<NowFlowProps> = ({
   } = useNowDraft();
   const { toastMessage, showToast } = useToast();
   const [sending, setSending] = useState(false);
-  const privacy = useAIVisibilityChoice(_language);
   const editorContainer = useRef<HTMLDivElement>(null);
   const scrollPositions = useRef<{ element: HTMLElement; top: number }[]>([]);
   const changeRecordingRoute = (next: NowRoute) => {
@@ -124,19 +106,14 @@ export const NowFlow: React.FC<NowFlowProps> = ({
   } | null>(null);
   const isLight = theme === 'light';
 
-  const submitRecord = async (
-    source: NowRecord['source'],
-    overrideDraft = draft,
-    avatarSessionId: string | null = null,
-    principleOutcome?: ExperienceFeedbackOutcome,
-  ) => {
+  const submitRecord = async () => {
     if (inFlight.current || savedSubmission) return false;
     const tagValidation = validateTags(
-      overrideDraft.mood_tags,
-      overrideDraft.event_tags,
+      draft.mood_tags,
+      draft.event_tags,
       readCustomAnchors(),
     );
-    const materialValidation = validateMaterials(overrideDraft.materials);
+    const materialValidation = validateMaterials(draft.materials);
     if (tagValidation.ok === false) {
       showToast(tagValidation.message);
       return false;
@@ -145,26 +122,24 @@ export const NowFlow: React.FC<NowFlowProps> = ({
       showToast(materialValidation.message);
       return false;
     }
-    const reason = getDisabledSendReason(overrideDraft);
+    const reason = getDisabledSendReason(draft);
     if (reason) {
       showToast(t(reason));
       return false;
     }
     setSending(true);
     inFlight.current = true;
-    const record = buildRecordFromDraft(overrideDraft, source, avatarSessionId);
-    const key = JSON.stringify({ record, principleOutcome });
+    const record = buildRecordFromDraft(draft);
+    const key = JSON.stringify(record);
     if (retry.current?.key !== key)
       retry.current = {
         key,
-        id: overrideDraft.submission_id ?? generateSecureId('now'),
+        id: draft.submission_id ?? generateSecureId('now'),
         updatedAt: Date.now(),
       };
     const attempt = retry.current;
     try {
-      const aiVisibility = await privacy.request();
-      if (!aiVisibility) return false;
-      if (!(await saveDraft({ ...overrideDraft, submission_id: attempt.id })))
+      if (!(await saveDraft({ ...draft, submission_id: attempt.id })))
         throw new Error('草稿尚未安全保存，请重试');
       const resumedEntry = pastEntries.find((entry) => entry.id === attempt.id);
       const entryPayload = recordToDiaryEntry(record);
@@ -174,9 +149,8 @@ export const NowFlow: React.FC<NowFlowProps> = ({
         (await onPersistRecord({
           ...entryPayload,
           id: attempt.id,
-          aiVisibility,
+          aiVisibility: draft.aiVisibility === 'allowed' ? 'allowed' : 'private',
           aiConsentAt: Date.now(),
-          aiSourceSessionId: avatarSessionId ?? undefined,
         }));
       // Start cleanup before navigation so unmount cannot flush the submitted draft again.
       const cleanup = resetAfterSend().catch(() => false);
@@ -251,7 +225,7 @@ export const NowFlow: React.FC<NowFlowProps> = ({
             draft={draft}
             setDraft={setDraft}
             sending={sending}
-            onSend={() => void submitRecord('manual')}
+            onSend={() => void submitRecord()}
             onSaveDraft={saveDraft}
             onDiscardDraft={discardDraft}
             onExit={onExit}
@@ -269,7 +243,6 @@ export const NowFlow: React.FC<NowFlowProps> = ({
           showToast={showToast}
         /></Suspense>
       )}
-      {privacy.dialog}
       {toastMessage && <div className="now-toast">{toastMessage}</div>}
     </div>
   );

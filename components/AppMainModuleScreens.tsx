@@ -14,7 +14,7 @@ import type {
 } from '../types';
 import { AppState } from '../types';
 import type { MobileMainTab } from '../features/mobile/types';
-import type { NowRoute } from '../features/now/types/now';
+import type { AppNowRoutePath } from '../lib/appPathRules';
 import { isNowSurfaceState, isPastSurfaceState } from '../lib/appShellRules';
 import { FuturePage, PastRepository } from '../features/mobile/mobileLazyComponents';
 import { NowFlow } from '../features/now/nowLazyComponents';
@@ -32,7 +32,6 @@ type AppMainModuleScreensProps = {
   actions: ActionItem[];
   onAddAction: (action: Omit<ActionItem, 'id' | 'createdAt' | 'updatedAt'>) => Promise<ActionItem>;
   onUpdateAction: (action: ActionItem) => Promise<void> | void;
-  onActionResultRecorded: (actionId: string, resultEntryId: string) => Promise<void> | void;
   patternPrincipleLinks: PatternPrincipleLink[];
   onAddPatternPrincipleLink: (
     patternId: string,
@@ -59,13 +58,13 @@ type AppMainModuleScreensProps = {
   entries: DiaryEntry[];
   language: Language;
   mobileMainTab: MobileMainTab | null;
-  nowRoute: NowRoute;
+  nowRoute: AppNowRoutePath;
   onExitNow: () => void;
   onMainModuleNavigate: (tab: MobileMainTab) => void;
   onMainModuleIntent?: (tab: MobileMainTab) => void;
   onMobileTabChange: (tab: MobileMainTab) => void;
   onNowRecordComplete: () => void;
-  onNowRouteChange: (route: NowRoute) => void;
+  onNowRouteChange: (route: AppNowRoutePath) => void;
   onPersistNowRecord: (
     payload: Omit<DiaryEntry, 'id' | 'createdAt' | 'isLocked'>,
   ) => Promise<DiaryEntry>;
@@ -111,7 +110,6 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
   onMobileTabChange,
   onNowRecordComplete,
   onNowRouteChange,
-  onActionResultRecorded,
   patternPrincipleLinks,
   onAddPatternPrincipleLink,
   onUpdatePatternPrincipleLink,
@@ -166,8 +164,6 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
   const openAvatar = () => {
     (useMobileShell ? onMobileTabChange : onMainModuleNavigate)('avatar');
   };
-  const Workspace =
-    nowRoute === 'avatar-chat' || nowRoute === 'avatar-settings' ? AvatarWorkspace : NowFlow;
   return (
     <>
       {useMobileShell && mobileMainTab && (
@@ -221,34 +217,40 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
                 onReflectInPast={openPastReflection}
               />
             )}
-            {isNowSurfaceState(appState) && (
-              <Workspace
-                onSetPassword={onSetPassword}
-                onUnlockAvatar={onUnlockAvatar}
-                onNavigateModule={onMobileTabChange}
-                route={nowRoute}
-                theme={theme}
-                language={language}
-                mobileShell
-                pastEntries={entries}
-                principles={principles}
-                actions={actions}
-                onRouteChange={onNowRouteChange}
-                onExit={onExitNow}
-                onPersistRecord={onPersistNowRecord}
-                onRelatedEntriesResolved={onRelatedEntriesResolved}
-                onRecordComplete={onNowRecordComplete}
-                onReviewSavedRecord={reviewSavedRecord}
-                onOpenFutureAction={openFutureAction}
-                onActionResultRecorded={onActionResultRecorded}
-                onUpdatePrinciple={updatePrinciple}
-                avatarLaunchContext={avatarLaunchContext}
-                onSelectEntry={(entryId) => {
-                  const entry = entries.find((item) => item.id === entryId);
-                  if (entry) onSelectEntry(entry);
-                }}
-              />
-            )}
+            {isNowSurfaceState(appState) &&
+              (nowRoute === 'avatar-chat' || nowRoute === 'avatar-settings' ? (
+                <AvatarWorkspace
+                  onSetPassword={onSetPassword}
+                  onUnlockAvatar={onUnlockAvatar}
+                  onNavigateModule={onMobileTabChange}
+                  route={nowRoute}
+                  theme={theme}
+                  language={language}
+                  mobileShell
+                  pastEntries={entries}
+                  principles={principles}
+                  actions={actions}
+                  onRouteChange={onNowRouteChange}
+                  avatarLaunchContext={avatarLaunchContext}
+                  onSelectEntry={(entryId) => {
+                    const entry = entries.find((item) => item.id === entryId);
+                    if (entry) onSelectEntry(entry);
+                  }}
+                />
+              ) : (
+                <NowFlow
+                  route={nowRoute}
+                  theme={theme}
+                  language={language}
+                  mobileShell
+                  pastEntries={entries}
+                  onRouteChange={onNowRouteChange}
+                  onExit={onExitNow}
+                  onPersistRecord={onPersistNowRecord}
+                  onRecordComplete={onNowRecordComplete}
+                  onReviewSavedRecord={reviewSavedRecord}
+                />
+              ))}
           </Suspense>
         </MobileShell>
       )}
@@ -302,12 +304,8 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
             onRouteChange={onNowRouteChange}
             onExit={onExitNow}
             onPersistRecord={onPersistNowRecord}
-            onRelatedEntriesResolved={onRelatedEntriesResolved}
             onRecordComplete={onNowRecordComplete}
             onReviewSavedRecord={reviewSavedRecord}
-            onOpenFutureAction={openFutureAction}
-            onActionResultRecorded={onActionResultRecorded}
-            onUpdatePrinciple={updatePrinciple}
             avatarLaunchContext={avatarLaunchContext}
             onSelectEntry={(entryId) => {
               const entry = entries.find((item) => item.id === entryId);

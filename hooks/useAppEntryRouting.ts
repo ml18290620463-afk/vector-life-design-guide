@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from '../types';
 import { getMobileTabAppState, getMobileTabFromPath } from '../features/mobile/mobileRoutes';
-import type { NowRoute } from '../features/now/types/now';
+import type { AppNowRoutePath } from '../lib/appPathRules';
 import {
   type AppEntryRouteAction,
   getCurrentRestorablePathname,
@@ -22,7 +22,7 @@ type UseAppEntryRoutingOptions = {
   setIsUnlocked: (isUnlocked: boolean) => void;
 };
 
-const getNowRouteAppState = (route: NowRoute): AppState => {
+const getNowRouteAppState = (route: AppNowRoutePath): AppState => {
   if (route === 'tags') return AppState.NOW_TAGS;
   if (route === 'avatar-chat') return AppState.NOW_AVATAR_CHAT;
   return AppState.NOW;
@@ -35,7 +35,7 @@ export const useAppEntryRouting = ({
   setAppState,
   setIsUnlocked,
 }: UseAppEntryRoutingOptions) => {
-  const [nowRoute, setNowRoute] = useState<NowRoute>(() => getNowRouteFromPath() ?? 'now');
+  const [nowRoute, setNowRoute] = useState<AppNowRoutePath>(() => getNowRouteFromPath() ?? 'now');
   const isUnlockedRef = useRef(isUnlocked);
   const initialRouteRestoredRef = useRef(false);
   const pendingPathAfterUnlockRef = useRef<string | null>(null);
@@ -125,7 +125,7 @@ export const useAppEntryRouting = ({
   );
 
   const routeNowPath = useCallback(
-    (route: NowRoute) => {
+    (route: AppNowRoutePath) => {
       if (!isUnlockedRef.current) {
         routeToEntryGate();
         return;

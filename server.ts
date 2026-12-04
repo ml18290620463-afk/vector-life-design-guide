@@ -1,4 +1,4 @@
-import { EVENT_TAGS, LEGACY_EVENT_TAGS, inferEventTags } from './features/now/constants/tags';
+import { EVENT_TAGS, LEGACY_EVENT_TAGS } from './features/now/constants/tags';
 import express from 'express';
 import type { Server } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
@@ -188,111 +188,10 @@ const validateNowRecordPayload = (body: unknown): { ok: true } | { ok: false; er
   ) {
     return { ok: false, error: 'invalid event tag' };
   }
-  if (payload.source !== 'manual' && payload.source !== 'avatar_assisted') {
+  if (payload.source !== 'manual') {
     return { ok: false, error: 'invalid source' };
   }
   return validateNowMaterials(materials);
-};
-
-const hasRecordableInformation = (content: string): boolean => {
-  const text = content.trim();
-  if (!text) return false;
-  const compact = text.replace(/\s+/g, '');
-  const chineseChars = compact.match(/[\u4e00-\u9fff]/g)?.length ?? 0;
-  const latinWords = text.match(/[A-Za-z]{2,}/g) ?? [];
-  const eventSignals = [
-    '今天',
-    '昨天',
-    '刚刚',
-    '上午',
-    '下午',
-    '晚上',
-    '发生',
-    '看到',
-    '听到',
-    '做了',
-    '说了',
-    '没做',
-    '觉得',
-    '感觉',
-    '想到',
-    '决定',
-    '完成',
-    '结果',
-    '因为',
-    '所以',
-    '工作',
-    '项目',
-    '家人',
-    '朋友',
-    '身体',
-  ];
-  const hasSignal = eventSignals.some((signal) => text.includes(signal));
-  if (chineseChars >= 8 && hasSignal) return true;
-  if (chineseChars >= 18) return true;
-  if (latinWords.length >= 5 && latinWords.join('').length >= 20) return true;
-  return false;
-};
-
-const analyzeAvatarInformation = (messages: string[]) => {
-  const text = messages.join('\n');
-  return {
-    hasFact:
-      /今天|昨天|刚刚|上午|下午|晚上|发生|看到|听到|遇到|收到|去了|来了|工作|项目|会议|家人|朋友|同事|身体/.test(
-        text,
-      ),
-    hasFeeling:
-      /开心|高兴|兴奋|焦虑|担心|不开心|难过|愤怒|生气|委屈|疲惫|累了|迷茫|感动|平静|害怕|失落|压力/.test(
-        text,
-      ),
-    hasThought: /我想|觉得|感觉|认为|意识到|明白|理解|判断|希望|担心|在意|因为|所以/.test(text),
-    hasResult: /结果|最后|后来|现在|已经|完成|结束|变成|导致|影响|收获|没成功|成功/.test(text),
-  };
-};
-
-const buildAvatarFollowup = (messages: string[], followupRound: number) => {
-  const slots = analyzeAvatarInformation(messages);
-  if (!messages.some(hasRecordableInformation) && slots.hasFeeling) {
-    return '我听到你现在有情绪。为了把它记清楚，刚才具体发生了什么？涉及谁，在哪里？';
-  }
-  if (!messages.some(hasRecordableInformation)) {
-    return followupRound < 1
-      ? '我还没抓到可记录的事实。你可以只补一句：什么时候、发生了什么、涉及谁？'
-      : '这还不足以成为一条记录。请说一件具体发生的事，或者回到手动记录。';
-  }
-  if (!slots.hasFact) return '你刚才说的是感受或想法。它是由哪件具体事情引起的？';
-  if (!slots.hasFeeling) return '这件事我大概知道了。你当时或现在最明显的感受是什么？';
-  if (!slots.hasThought && followupRound < 2)
-    return '你当时心里怎么理解这件事？有没有一个比较明确的判断？';
-  if (!slots.hasResult && followupRound < 2)
-    return '这件事最后变成了什么结果？和你原本期待的一样吗？';
-  return null;
-};
-
-const inferNowTags = (text: string): { mood: string | null; event: string | null } => {
-  const hasNegatedHappy = /不开心|并不开心|没开心|沒有开心|不是开心|并非开心/.test(text);
-  const mood =
-    text.includes('焦虑') || text.includes('担心')
-      ? '焦虑'
-      : hasNegatedHappy || text.includes('难过')
-        ? '难过'
-        : !hasNegatedHappy && (text.includes('开心') || text.includes('高兴'))
-          ? '开心'
-          : text.includes('兴奋')
-            ? '兴奋'
-            : text.includes('疲惫') || text.includes('很累') || text.includes('累了')
-              ? '疲惫'
-              : text.includes('迷茫')
-                ? '迷茫'
-                : text.includes('愤怒') || text.includes('生气')
-                  ? '愤怒'
-                  : text.includes('感动')
-                    ? '感动'
-                    : text.includes('平静')
-                      ? '平静'
-                      : null;
-  const event = inferEventTags(text)[0] ?? null;
-  return { mood, event };
 };
 
 // Provider config snapshot — derived once at module load. Passed into
@@ -403,69 +302,6 @@ async function startServer() {
       return;
     }
     res.status(201).json({ id: randomUUID(), sync_status: 'synced' });
-  });
-
-  app.post('/api/v1/avatar/summarize', (req, res) => {
-    const messages = Array.isArray(req.body?.messages) ? req.body.messages : [];
-    const rawUserMessages = messages
-      .filter((message) => message?.role === 'user' && typeof message?.content === 'string')
-      .map((message) => message.content.trim())
-      .filter(Boolean);
-    const recordableMessages = rawUserMessages.filter(hasRecordableInformation);
-    const userText = recordableMessages.join('\n');
-    const followupRound = Number(req.body?.followup_round || 0);
-    const isSparse = userText.length < 50 && recordableMessages.length < 2;
-    if (rawUserMessages.length === 0) {
-      res.status(400).json({ error: 'messages are required' });
-      return;
-    }
-    if (recordableMessages.length === 0) {
-      res.json({
-        text: '',
-        mood_tags: [],
-        event_tags: [],
-        is_sparse: true,
-        can_summarize: false,
-        reason: 'no_recordable_information',
-        followup_question: buildAvatarFollowup(rawUserMessages, followupRound),
-      });
-      return;
-    }
-    if (isSparse && followupRound < 2) {
-      res.json({
-        text: '',
-        mood_tags: [],
-        event_tags: [],
-        is_sparse: true,
-        can_summarize: false,
-        followup_question: buildAvatarFollowup(rawUserMessages, followupRound),
-      });
-      return;
-    }
-    const tagText = rawUserMessages.join('\n');
-    const tags = inferNowTags(tagText);
-    if (!tags.mood || !tags.event) {
-      res.json({
-        text: userText,
-        mood_tags: tags.mood ? [tags.mood] : [],
-        event_tags: tags.event ? [tags.event] : [],
-        is_sparse: false,
-        can_summarize: false,
-        reason: !tags.mood ? 'missing_mood_tag_signal' : 'missing_event_tag_signal',
-        followup_question: !tags.mood
-          ? '我能识别到事件，但还不能判断你的心情。请补充你当时或现在的感受。'
-          : '我能识别到感受，但还不能判断事件类型。请补充这件事属于工作、关系、健康、家庭、成长等哪一类。',
-      });
-      return;
-    }
-    res.json({
-      text: userText,
-      mood_tags: [tags.mood],
-      event_tags: [tags.event],
-      is_sparse: isSparse,
-      can_summarize: true,
-      followup_question: null,
-    });
   });
 
   registerAvatarGrowthRoutes(app);

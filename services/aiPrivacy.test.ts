@@ -2,7 +2,7 @@ import type { AvatarOntologySnapshot } from './avatarOntologyStore';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { clear, set } from 'idb-keyval';
 import type { DiaryEntry, ActionItem, Principle } from '../types';
-import type { ChatMessage } from '../features/now/types/now';
+import type { ChatMessage } from '../types/avatarChat';
 import { cognition, evidenceGraph } from '../tests/fixtures/avatarOntology';
 import { aiPrivacyToken, canAIReadEntry, isAIMessageAllowed } from './aiPrivacy';
 import { sanitizeDiaryEntry } from './diaryDataRead';
@@ -11,7 +11,6 @@ import { buildGuidanceSources } from './avatarGuidanceSources';
 import {
   chatWithAvatar,
   extractAvatarFacts,
-  summarizeAvatarMessages,
 } from '../features/avatar/api/avatar';
 
 const entry = (patch: Partial<DiaryEntry> = {}): DiaryEntry => ({
@@ -237,15 +236,12 @@ describe('AI consent boundary', () => {
     expect(body).not.toContain('PRIVATE_SENTINEL');
     expect(body).not.toContain('aiPrivacyToken');
   });
-  it('does not call chat, summary, or extraction with stale user context', async () => {
+  it('does not call chat or extraction with stale user context', async () => {
     await set(DiaryStorageKeys.entries, [entry({ aiVisibility: 'private' })]);
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const old = [message([entry()])];
     await expect(chatWithAvatar(old, [])).rejects.toThrow('新的对话');
-    await expect(
-      summarizeAvatarMessages({ messages: old, record_time: '', followup_round: 0 }),
-    ).rejects.toThrow('新的对话');
     await expect(extractAvatarFacts(old, [])).rejects.toThrow('新的对话');
     expect(fetchMock).not.toHaveBeenCalled();
   });

@@ -45,15 +45,6 @@ describe('backup source password propagation', () => {
       const { container } = render(
         <AvatarReliabilityAssistant
           task="backup"
-          draft={{
-            text: '',
-            materials: [],
-            mood_tags: [],
-            event_tags: [],
-            record_time: '',
-            display_time: '',
-            updated_at: '',
-          }}
           onOpenDraft={vi.fn()}
           showToast={vi.fn()}
         />,

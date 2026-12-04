@@ -234,7 +234,39 @@ export function preparedVaultTransaction<T>(
 }
 
 /** Rotate future/actions and credentials together; never require a second password. */
-export function changeFutureProtection(password: string | null, hash?: string, salt?: string) {
+export async function changeFutureProtection(password: string | null, hash?: string, salt?: string) {
+  const { listMediaBlobRecords, replaceAllMediaBlobRecords } = await import('./mediaBlobService');
+  const previousMedia = await listMediaBlobRecords();
+  if (previousMedia.length) {
+    const session = useAppStore.getState();
+    const oldPassword = session.isUnlocked ? session.masterPassword : null;
+    if (!oldPassword) throw new VaultLockedError();
+    if (!password) throw new Error('资料库包含加密媒体，不能移除密码');
+    const { decryptMediaBytes, encryptMediaBytes } = await import('./mediaBlobCrypto');
+    const nextMedia = [];
+    for (const record of previousMedia) {
+      const bytes = await decryptMediaBytes(record.encryption, oldPassword);
+      nextMedia.push({ ...record, encryption: await encryptMediaBytes(bytes, password) });
+    }
+    if (!useAppStore.getState().isUnlocked || useAppStore.getState().masterPassword !== oldPassword)
+      throw new VaultLockedError();
+    await replaceAllMediaBlobRecords(nextMedia);
+  }
+  try {
+    await changeFutureProtectionMain(password, hash, salt);
+  } catch (error) {
+    if (previousMedia.length) {
+      try {
+        await replaceAllMediaBlobRecords(previousMedia);
+      } catch (rollbackError) {
+        throw new AggregateError([error, rollbackError], '资料库改密失败且媒体回滚失败');
+      }
+    }
+    throw error;
+  }
+}
+
+function changeFutureProtectionMain(password: string | null, hash?: string, salt?: string) {
   const checkpointKeys = [AVATAR_MIGRATION_SNAPSHOT_KEY, AVATAR_MIGRATION_RESULT_KEY];
   return privateTransaction(
     [...privateKeys, ...checkpointKeys],

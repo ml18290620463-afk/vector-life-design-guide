@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import type { ChatMessage } from '../../now/types/now';
+import type { ChatMessage } from '../../../types/avatarChat';
 
 const MESSAGE_WINDOW = 60;
 const NEAR_BOTTOM_OFFSET = 72;

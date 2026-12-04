@@ -11,8 +11,8 @@ import type {
   AvatarMemoryNature,
   AvatarMemorySourceRef,
 } from '../types';
-import type { AvatarRecallMemory, AvatarStructuredInsight } from '../../now/state/nowRules';
-import type { ChatMessage, NowDraft, RecordPreviewPayload } from '../../now/types/now';
+import type { AvatarRecallMemory, AvatarStructuredInsight } from '../state/avatarInsightRules';
+import type { ChatMessage, AvatarMemoryCandidateSummary } from '../../../types/avatarChat';
 import { AvatarMemoryConfirm } from './AvatarMemoryConfirm';
 import { AvatarMemoryLibrary } from './AvatarMemoryLibrary';
 import { AvatarChatMessage } from './AvatarChatMessage';
@@ -27,7 +27,7 @@ interface AvatarChatSurfaceProps {
   focusedObjectText?: string;
   graph: Parameters<typeof AvatarMemoryLibrary>[0]['graph'];
   onReviseMemory: Parameters<typeof AvatarMemoryLibrary>[0]['onRevise'];
-  candidateSummary: RecordPreviewPayload | null;
+  candidateSummary: AvatarMemoryCandidateSummary | null;
   chatError: string;
   hasLocalModel: boolean;
   semanticRecallEnabled: boolean;
@@ -64,7 +64,6 @@ interface AvatarChatSurfaceProps {
     directionKind?: 'vision' | 'goal' | 'action',
   ) => Promise<void>;
   onDismissMemory: () => void;
-  onEditTags: () => void;
   onGenerateMemory: () => void;
   onMemoryTextChange: (text: string) => void;
   onSetLibraryView: (view: 'chat' | 'library') => void;
@@ -78,11 +77,7 @@ interface AvatarChatSurfaceProps {
   streamDraft: string;
   onSelectEntry?: (entryId: string) => void;
   onSend: () => void;
-  onSendPreview: (payload: RecordPreviewPayload) => void;
-  onSetPreview: (payload: RecordPreviewPayload | null) => void;
   onSubmitModeAction: () => void;
-  preview: RecordPreviewPayload | null;
-  sending: boolean;
   setChatError: Dispatch<SetStateAction<string>>;
   showToast: (message: string) => void;
   showJumpToLatest: boolean;
@@ -91,7 +86,6 @@ interface AvatarChatSurfaceProps {
   liveInsight: AvatarStructuredInsight;
   reliabilityTask: AvatarReliabilityTask | null;
   onOpenDraft: () => void;
-  draft: NowDraft;
 }
 
 export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
@@ -132,7 +126,6 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
   onChangeInput,
   onConfirmMemory,
   onDismissMemory,
-  onEditTags,
   onGenerateMemory,
   onMemoryTextChange,
   onSetLibraryView,
@@ -146,11 +139,7 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
   streamDraft,
   onSelectEntry,
   onSend,
-  onSendPreview,
-  onSetPreview,
   onSubmitModeAction,
-  preview,
-  sending,
   setChatError,
   showToast,
   showJumpToLatest,
@@ -159,7 +148,6 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
   liveInsight,
   reliabilityTask,
   onOpenDraft,
-  draft,
 }) => {
   const { language, t } = useAvatarLanguage();
   const modeCopy = (language === 'en' ? EN_MODE_COPY : MODE_COPY)[launchContext.mode];
@@ -256,13 +244,8 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
               key={message.id}
               message={message}
               pastEntries={pastEntries}
-              preview={preview}
-              sending={sending}
               launchContext={launchContext}
               onSelectEntry={onSelectEntry}
-              onSetPreview={onSetPreview}
-              onEditTags={onEditTags}
-              onSendPreview={onSendPreview}
               onOpenFuture={onOpenFuture}
             />
           ))}
@@ -278,7 +261,6 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           {general && reliabilityTask && reliabilityTask !== 'backup' && (
             <AvatarReliabilityAssistant
               task={reliabilityTask}
-              draft={draft}
               onOpenDraft={onOpenDraft}
               showToast={showToast}
             />
@@ -372,7 +354,7 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           onTextChange={onMemoryTextChange}
           onCancel={onDismissMemory}
           onConfirm={onConfirmMemory}
-          sending={sending || companionSaving}
+          sending={companionSaving}
         />
       )}
     </main>

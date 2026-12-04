@@ -5,12 +5,40 @@ import { SecurityService } from './securityService';
 import { DiaryStorageKeys as K } from './diaryStorage';
 import { changeFutureProtection } from './vaultTransaction';
 import { readFutureSnapshot, saveDirection, adjustCurrentStep } from './futureRepository';
+import { decryptMediaBytes } from './mediaBlobCrypto';
+import { getMediaBlob, listMediaBlobRecords, putMediaBlob, replaceAllMediaBlobRecords } from './mediaBlobService';
 
 beforeEach(async () => {
   await clear();
+  await replaceAllMediaBlobRecords([]);
   localStorage.clear();
   useAppStore.setState({ isUnlocked: false, masterPassword: null });
   vi.restoreAllMocks();
+});
+
+it('rotates encrypted media with the vault password', async () => {
+  const original = await login();
+  await putMediaBlob('media', new Blob(['private media'], { type: 'image/png' }));
+  const next = 'Another-Test-Password2!';
+  await changeFutureProtection(next, await SecurityService.hashPassword(next, 'next-salt'), 'next-salt');
+  const [record] = await listMediaBlobRecords();
+  await expect(decryptMediaBytes(record.encryption, original)).rejects.toThrow();
+  useAppStore.setState({ masterPassword: next });
+  expect(await (await getMediaBlob('media'))?.text()).toBe('private media');
+});
+
+it('restores the original media ciphertext when the main vault rotation fails', async () => {
+  const original = await login();
+  await putMediaBlob('media', new Blob(['original media']));
+  const snapshot = await listMediaBlobRecords();
+  await set(K.future, { format: 'vector-private-v1', ciphertext: 'invalid ciphertext' });
+  const hash = await get(K.passwordHash);
+  const next = 'Another-Test-Password2!';
+  await expect(changeFutureProtection(next, await SecurityService.hashPassword(next, 'next-salt'), 'next-salt')).rejects.toThrow();
+  expect(await listMediaBlobRecords()).toEqual(snapshot);
+  expect(await get(K.passwordHash)).toBe(hash);
+  expect(new TextDecoder().decode(await decryptMediaBytes(snapshot[0].encryption, original))).toBe('original media');
+  expect(await (await getMediaBlob('media'))?.text()).toBe('original media');
 });
 
 async function login(password = 'Test-only-Password1!') {
