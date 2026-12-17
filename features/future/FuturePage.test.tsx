@@ -1,0 +1,339 @@
+import '@testing-library/jest-dom/vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { clear } from 'idb-keyval';
+import { loadFutureDrafts } from '../../services/futureDraftRepository';
+import { FuturePage } from './FuturePage';
+import {
+  readFutureSnapshot,
+  updateProgress,
+  saveDirection,
+  setDirectionStatus,
+  completeCurrentStep,
+  followUpCompletion,
+  recordAdvance,
+  editDirectionNote,
+  adjustCurrentStep,
+} from '../../services/futureRepository';
+beforeEach(async () => {
+  await clear();
+  localStorage.clear();
+});
+afterEach(cleanup);
+const button = (name: string) => screen.getByRole('button', { name });
+const click = async (name: string) => {
+  await waitFor(() => expect(button(name)).toBeEnabled());
+  fireEvent.click(button(name));
+};
+const change = (field: HTMLElement, value: string) =>
+  fireEvent.change(field, { target: { value } });
+async function setStatus(title: string, value: string) {
+  const field = await screen.findByRole('combobox', { name: title + ' · 状态' });
+  await waitFor(() => expect(field).toHaveAttribute('aria-disabled', 'false'));
+  change(field, value);
+  await waitFor(() => {
+    expect(field).toHaveValue(value);
+    expect(field).toHaveAttribute('aria-disabled', 'false');
+  });
+}
+async function fillEditor(value: string, action: string) {
+  const input = await screen.findByRole('dialog');
+  const field = input.querySelector<HTMLElement>('[name="text"]')!;
+  await waitFor(() => expect(field).toBeEnabled());
+  change(field, value);
+  await click(action);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+}
+it('keeps direction and progress separate and restores a paused direction', async () => {
+  await saveDirection({ title: '阅读', aiVisibility: 'private', nextStep: '第一章' });
+  const reflect = vi.fn();
+  render(<FuturePage entries={[]} onSelectEntry={vi.fn()} onReflectInPast={reflect} />);
+  await click('第一章');
+  change(screen.getByRole('textbox'), '写了一半');
+  await click('阅读');
+  expect(button('第一章')).toBeVisible();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  await click('返回');
+  expect(screen.getByRole('textbox')).toHaveValue('写了一半');
+  change(screen.getByRole('textbox'), '');
+  await click('更多');
+  await click('结束推进');
+  await waitFor(() => expect(screen.queryByText('第一章')).toBeNull());
+  await click('行动历史');
+  fireEvent.click(screen.getByRole('button', { name: /第一章/ }));
+  await click('更多');
+  await click('沉淀至过去');
+  expect(reflect).toHaveBeenCalledWith(expect.objectContaining({ actionTitle: '第一章' }));
+  await click('阅读');
+  await click('更多');
+  expect(button('编辑定向')).toBeVisible();
+  expect(screen.queryByRole('button', { name: '暂停' })).toBeNull();
+  await click('取消');
+  await click('返回');
+  await click('返回');
+  await click('返回');
+  fireEvent.click(screen.getByRole('tab', { name: '定向' }));
+  await setStatus('阅读', 'paused');
+  expect(screen.queryByText('你想往哪里走？')).toBeNull();
+  await setStatus('阅读', 'active');
+  expect((await readFutureSnapshot()).state.directions[0]).toMatchObject({
+    status: 'active',
+    aiVisibility: 'private',
+  });
+});
+it('orders all directions by creation date across edits and filters, and keeps progress independent of direction status', async () => {
+  const now = vi.spyOn(Date, 'now');
+  try {
+    for (const [title, status, day] of [
+      ['画画', 'completed', 1],
+      ['阅读', 'active', 2],
+      ['跑步', 'paused', 3],
+      ['游泳', 'abandoned', 4],
+    ] as const) {
+      now.mockReturnValue(new Date(2026, 11, day, 12).getTime());
+      const d = await saveDirection({ title, aiVisibility: 'private', nextStep: title + '行动' });
+      if (status !== 'active') await setDirectionStatus(d.id, status);
+    }
+  } finally {
+    now.mockRestore();
+  }
+  render(<FuturePage entries={[]} onSelectEntry={vi.fn()} />);
+  await screen.findByRole('article', { name: '阅读行动' });
+  expect(screen.getAllByRole('article')).toHaveLength(4);
+  fireEvent.click(screen.getByRole('tab', { name: '定向' }));
+  const titles = () => screen.getAllByRole('article').map((row) => row.getAttribute('aria-label'));
+  expect(titles()).toEqual(['游泳', '跑步', '阅读', '画画']);
+  expect(button('跑步')).toHaveAccessibleDescription('2026.12.03');
+  await setStatus('跑步', 'active');
+  await click('跑步');
+  await click('更多');
+  await click('编辑定向');
+  await fillEditor('晨跑', '保存');
+  await click('返回');
+  expect(titles()).toEqual(['游泳', '晨跑', '阅读', '画画']);
+  expect(button('晨跑')).toHaveAccessibleDescription('2026.12.03');
+  const filter = screen.getByRole('combobox', { name: '按状态筛选' });
+  change(filter, 'active');
+  expect(titles()).toEqual(['晨跑', '阅读']);
+  change(filter, 'paused');
+  expect(screen.queryByRole('article')).toBeNull();
+  await click('显示全部定向');
+  expect(filter).toHaveValue('all');
+  expect(titles()).toHaveLength(4);
+  fireEvent.click(screen.getByRole('tab', { name: '推进' }));
+  expect(button('跑步行动')).toBeVisible();
+  expect(screen.getAllByRole('article')).toHaveLength(4);
+});
+it('retains abandoned directions until permanent deletion is confirmed', async () => {
+  const d = await saveDirection({ title: '写作', aiVisibility: 'private', nextStep: '写提纲' });
+  await completeCurrentStep(d.id);
+  render(<FuturePage entries={[]} onSelectEntry={vi.fn()} />);
+  await setStatus('写作', 'abandoned');
+  expect((await readFutureSnapshot()).state.directions[0].status).toBe('abandoned');
+  await click('写作');
+  await click('更多');
+  await click('彻底删除');
+  await click('取消');
+  expect((await readFutureSnapshot()).state.directions).toHaveLength(1);
+  await click('更多');
+  await click('彻底删除');
+  await click('彻底删除');
+  await screen.findByText('你想往哪里走？');
+  expect((await readFutureSnapshot()).state).toMatchObject({ directions: [], events: [] });
+  expect(screen.queryByText('已放弃')).toBeNull();
+});
+it('edits a free-form update in place and only previews the latest note', async () => {
+  await saveDirection({ title: '阅读', aiVisibility: 'private', nextStep: '读第一章' });
+  render(<FuturePage entries={[]} onSelectEntry={vi.fn()} />);
+  await click('读第一章');
+  const input = screen.getByRole('textbox', { name: '更新进展' });
+  change(input, '  ');
+  expect(button('更新进展')).toBeDisabled();
+  for (const text of ['今天读了两页', '感觉焦虑']) {
+    change(input, text);
+    await click('更新进展');
+    await screen.findByRole('button', { name: '进展操作', description: text });
+    await waitFor(() => expect(input).toHaveValue(''));
+  }
+  const original = (await readFutureSnapshot()).state.progress![0];
+  const note = original.notes[0];
+  expect(note).toMatchObject({ kind: 'obstacle', blockerType: 'emotion' });
+  fireEvent.click(screen.getByRole('button', { name: '进展操作', description: '感觉焦虑' }));
+  await click('修改进展');
+  await fillEditor('改成每天读两页', '保存');
+  const { state } = await readFutureSnapshot();
+  expect(state.progress![0].notes).toHaveLength(2);
+  expect(state.progress![0].notes[0]).toMatchObject({
+    id: note.id,
+    createdAt: note.createdAt,
+    kind: 'pivot',
+    content: '改成每天读两页',
+  });
+  expect(state.progress![0].notes[0]?.blockerType).toBeUndefined();
+  expect(state.directions[0].currentStep).toBeNull();
+  await expect(
+    updateProgress(original, { kind: 'edit', id: note.id, text: '旧页面的改动' }),
+  ).rejects.toThrow('已变更');
+  await click('返回');
+  expect(screen.queryByText('今天读了两页')).toBeNull();
+  expect(screen.getByText('改成每天读两页')).toBeVisible();
+});
+it('rejects changes to system events and stale actions', async () => {
+  const d = await saveDirection({ title: '阅读', aiVisibility: 'private', nextStep: '读第一章' });
+  const title = (await readFutureSnapshot()).state.events[0];
+  await expect(editDirectionNote(d, title, '修改')).rejects.toThrow('已更新');
+  await adjustCurrentStep(d.id, '写笔记', d.currentStep);
+  await expect(completeCurrentStep(d.id, undefined, d.currentStep)).rejects.toThrow('已更新');
+});
+it('atomically creates an optional first action and does not duplicate an unchanged action', async () => {
+  const d = await saveDirection({ title: '写作', aiVisibility: 'private', nextStep: '写提纲' });
+  expect(d.currentStep?.text).toBe('写提纲');
+  await saveDirection(
+    { id: d.id, title: '写作', aiVisibility: 'private', nextStep: '写提纲' },
+    d.updatedAt,
+  );
+  expect((await readFutureSnapshot()).state.events).toHaveLength(1);
+});
+
+it('defaults to direction without an action and starts an action from empty progress', async () => {
+  await saveDirection({ title: '写作', aiVisibility: 'allowed' });
+  render(<FuturePage entries={[]} onSelectEntry={vi.fn()} />);
+  await screen.findByRole('article', { name: '写作' });
+  expect(screen.getByRole('tab', { name: '定向' })).toHaveAttribute('aria-selected', 'true');
+  fireEvent.click(screen.getByRole('tab', { name: '推进' }));
+  expect(screen.queryByRole('article')).toBeNull();
+  expect(screen.queryByRole('button', { name: '已归档' })).toBeNull();
+  await click('新建推进');
+  await fillEditor('写提纲', '保存');
+  await act(async () =>
+    expect((await readFutureSnapshot()).state.progress![0].directionIds).toEqual([]),
+  );
+  expect(button('写提纲')).toBeVisible();
+});
+it('offers a single create button in the empty active view', async () => {
+  render(<FuturePage entries={[]} onSelectEntry={vi.fn()} />);
+  await waitFor(() => expect(screen.getByRole('button', { name: '+ 新建定向' })).toBeEnabled());
+  expect(screen.getAllByRole('button', { name: '+ 新建定向' })).toHaveLength(1);
+});
+it('ends and restores an ongoing item with all updates', async () => {
+  await saveDirection({ title: '阅读', aiVisibility: 'allowed', nextStep: '第一章' });
+  render(<FuturePage entries={[]} onSelectEntry={vi.fn()} />);
+  await click('第一章');
+  change(screen.getByRole('textbox'), '写了一页笔记');
+  await click('更新进展');
+  await screen.findByText('写了一页笔记');
+  await click('更多');
+  await click('结束推进');
+  await screen.findByRole('button', { name: '新建推进' });
+  expect(screen.queryByText('写了一页笔记')).toBeNull();
+  await click('行动历史');
+  fireEvent.click(screen.getByRole('button', { name: /第一章/ }));
+  expect(screen.getByText('写了一页笔记')).toBeVisible();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  await click('更多');
+  await click('恢复推进');
+  await screen.findByRole('article', { name: '第一章' });
+  await click('第一章');
+  expect(screen.getByText('写了一页笔记')).toBeVisible();
+});
+
+it('preserves ordinary notes and effects on undo and rejects stale undo after a successor', async () => {
+  const { id } = await saveDirection({
+    title: '阅读',
+    aiVisibility: 'private',
+    nextStep: '第一章',
+  });
+  await recordAdvance(id, '做了笔记');
+  await completeCurrentStep(id);
+  const events = (await readFutureSnapshot()).state.events;
+  expect(events.at(-2)?.completion).toBeUndefined();
+  const done = events.at(-1)!;
+  await followUpCompletion(id, done.id, { kind: 'effect', text: '理解了第一节' });
+  await followUpCompletion(id, done.id, { kind: 'undo' });
+  const restored = (await readFutureSnapshot()).state;
+  expect(restored.directions[0].currentStep?.text).toBe('第一章');
+  expect(restored.events.at(-1)?.content).toBe('理解了第一节');
+  expect(restored.events.at(-1)?.completion).toBeUndefined();
+  await completeCurrentStep(id);
+  const latest = (await readFutureSnapshot()).state.events.at(-1)!;
+  await followUpCompletion(id, latest.id, { kind: 'step', text: '第二章' });
+  await expect(followUpCompletion(id, latest.id, { kind: 'undo' })).rejects.toThrow('已更新');
+  expect((await readFutureSnapshot()).state.directions[0].currentStep?.text).toBe('第二章');
+});
+
+it('keeps earlier direction updates out of newly started actions', async () => {
+  const d = await saveDirection({ title: '写作', aiVisibility: 'private' });
+  await recordAdvance(d.id, '之前的想法');
+  const before = (await readFutureSnapshot()).state.events[0];
+  await adjustCurrentStep(d.id, '写提纲');
+  const current = (await readFutureSnapshot()).state.directions[0];
+  await expect(editDirectionNote(current, before, '改写')).rejects.toThrow('已更新');
+  render(<FuturePage entries={[]} onSelectEntry={vi.fn()} />);
+  await screen.findByRole('article', { name: '写提纲' });
+  expect(screen.queryByText('之前的想法')).toBeNull();
+  await click('行动历史');
+  fireEvent.click(screen.getByText('早期更新 · 写作'));
+  expect(screen.getByText('之前的想法')).toBeVisible();
+});
+
+it('confirms scope, edits tags after sending, reflects the committed update and restores compose drafts', async () => {
+  await saveDirection({ title: '运动', aiVisibility: 'private', nextStep: '夜跑两公里' });
+  const onReflectInPast = vi.fn();
+  const { unmount } = render(
+    <FuturePage entries={[]} onSelectEntry={vi.fn()} onReflectInPast={onReflectInPast} />,
+  );
+  await click('夜跑两公里');
+
+  const scope = screen.getByRole('checkbox', { name: '允许 AI 可见' });
+  expect(scope).not.toBeChecked();
+  expect((await readFutureSnapshot()).state.progress?.[0]?.aiVisibility ?? 'private').toBe(
+    'private',
+  );
+  fireEvent.click(scope);
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: '允许 AI 可见' })).toBeChecked());
+  expect((await readFutureSnapshot()).state.progress![0].aiVisibility).toBe('allowed');
+  expect((await readFutureSnapshot()).state.directions[0].aiVisibility).toBe('private');
+  expect(screen.queryByRole('button', { name: '有效经验' })).toBeNull();
+  const input = screen.getByRole('textbox', { name: '更新进展' });
+  change(input, '提前摆好跑鞋最容易出门');
+  await click('更新进展');
+  await click('进展操作');
+  await click('修改进展');
+  await waitFor(() => expect(screen.getByRole('combobox', { name: '记录类型' })).toBeEnabled());
+  change(screen.getByRole('combobox', { name: '记录类型' }), 'effective');
+  const field = screen.getByRole('dialog').querySelector('textarea')!;
+  change(field, '  提前摆好跑鞋，走了三十分钟。 ');
+  await click('保存并沉淀至过去');
+  await waitFor(() => expect(onReflectInPast).toHaveBeenCalledTimes(1));
+  const notes = (await readFutureSnapshot()).state.progress![0].notes;
+  expect(notes).toHaveLength(1);
+  expect(notes[0]).toMatchObject({
+    kind: 'advance',
+    effective: true,
+    content: '提前摆好跑鞋，走了三十分钟。',
+  });
+  expect(onReflectInPast).toHaveBeenCalledWith(
+    expect.objectContaining({
+      actionTitle: '夜跑两公里',
+      practiceRecordId: notes[0].id,
+      result: notes[0].content,
+      nextStep: 'continue',
+    }),
+  );
+  await click('进展操作');
+  await click('沉淀至过去');
+  expect(onReflectInPast).toHaveBeenCalledTimes(2);
+
+  change(screen.getByRole('textbox', { name: '更新进展' }), '未发出的复盘草稿');
+  await waitFor(async () =>
+    expect(
+      Object.values((await loadFutureDrafts()).drafts).some(
+        (d) => d.fields.text === '未发出的复盘草稿',
+      ),
+    ).toBe(true),
+  );
+  unmount();
+  render(<FuturePage entries={[]} onSelectEntry={vi.fn()} onReflectInPast={onReflectInPast} />);
+  await click('夜跑两公里');
+  await screen.findByDisplayValue('未发出的复盘草稿');
+});

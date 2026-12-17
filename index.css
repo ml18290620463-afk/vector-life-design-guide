@@ -1,0 +1,125 @@
+@import 'tailwindcss';
+
+/* Self-host latin subsets; CJK and extended Latin use the system fallback.
+ * Inter uses 400/500/600/700. Mono labels and code use 400/700; no 500 face
+ * is requested by the current interfaces. Keep bold for archive/viewer controls.
+ */
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-700.css';
+
+@theme {
+  --font-sans:
+    'Inter', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    'JetBrains Mono', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', ui-monospace,
+    SFMono-Regular, monospace;
+
+  /*
+   * Product palette — ice / mint / mist-violet / luminous-white (2026)
+   * 背景底色 / 主背景层 / 深蓝层 · 主副弱文字 · 科技主色 / 青能量 / 弱发光青 / 克制强调
+   */
+  --color-space-bg: #10171d;
+  --color-space-layer: #19232c;
+  --color-space-deep: #202d38;
+  --color-space-text: #e8eef2;
+  --color-space-text-secondary: #a0afba;
+  --color-space-text-muted: #7e909e;
+  /*
+   * Cover 文案墙（深色）— 字色 + 透明度带
+   * 普通 18–28% · 稍重要 30–40% · 重点句 45%
+   */
+  --color-cover-type-quiet: #7897b8;
+  --color-cover-type-mid: #a6c0d8;
+  --color-cover-type-strong: #d8e4ef;
+  --opacity-cover-type-quiet-min: 0.24;
+  --opacity-cover-type-quiet-max: 0.34;
+  --opacity-cover-type-mid-min: 0.38;
+  --opacity-cover-type-mid-max: 0.48;
+  --opacity-cover-type-strong: 0.56;
+
+  /* Cover hero + status + CTA（深色封面专项，见设计原则：90% 低温静默 / 10% 高能秩序） */
+  --color-cover-hero-title: #e8eef2;
+  --color-cover-hero-subtitle: #d9f8f4;
+  --color-cover-hero-rule: #a7e8f2;
+  --color-cover-status-title: #9ccbdd;
+  --color-cover-status-body: #a0afba;
+  --color-cover-status-rule: #8dc4ae;
+  --color-cover-cta-border: #9ccbdd;
+  --color-cover-cta-bg: rgba(10, 42, 59, 0.78);
+  --color-cover-cta-icon: #e8eef2;
+  --color-cover-cta-label: #d9f8f4;
+  --color-cover-cta-hover-glow: #b7f4ff;
+  /* 神秘感紫：仅轨迹线 / 少量粒子 / 极少数关键词，不用玫红粉紫 */
+  --color-cover-orbit-violet: #abb7d8;
+  --color-cover-keyword-violet: #bbb5dc;
+  --color-tech-primary: #9ccbdd;
+  --color-tech-cyan-energy: #78b4cb;
+  --color-tech-cyan-glow: #b5ddea;
+  --color-tech-accent-violet: #abb7d8;
+  --color-vector-champagne: #e8eef2;
+  --color-vector-champagne-soft: #a0afba;
+  --color-vector-ice-blue: #9ccbdd;
+  --color-vector-deep-ink: #10171d;
+  --color-vector-quiet-moss: #8dc4ae;
+
+  /* Vector Core - High-End Technical Theme Tokens */
+  --color-archive-bg: #f4f7f9;
+  --color-archive-surface: rgba(255, 255, 255, 0.85);
+  --color-archive-border: rgba(15, 23, 42, 0.08);
+  --color-archive-border-strong: rgba(15, 23, 42, 0.15);
+  --color-archive-text-main: #0f172a;
+  --color-archive-text-muted: #334155;
+  --color-archive-text-dim: #64748b;
+  --color-archive-accent: #0891b2;
+  --color-archive-accent-light: #22d3ee;
+  --color-archive-electric: #4f46e5;
+  --color-archive-danger: #f43f5e;
+  --color-archive-success: #6086aa;
+  --color-tech-indigo: #7b6dff;
+  --color-vector-magenta: #c85f72;
+  --color-vector-alert: #c85f72;
+
+  /*
+   * Phase 3 §3.a-2 — design-token migration tier 1.
+   *
+   * These tokens absorb the high-frequency raw hex literals that
+   * previously lived inline in CoverScreen.tsx (and a handful of
+   * other surfaces). Tailwind 4's `@theme` auto-generates `bg-…`,
+   * `text-…`, `border-…`, `shadow-…` utilities for every token,
+   * so consumers write `bg-vector-magenta-bright/10` instead of
+   * `bg-[#FF2ECC]/10` and the lint-tokens scoreboard
+   * (`npm run lint:tokens`) shrinks accordingly.
+   *
+   * Naming convention:
+   *   `--color-vector-<hue>-<role>` where <role> ∈
+   *   {bright, brand, deep, pure, mid, strong, light}.
+   *
+   * Dark UI cyan / violet accents align with --color-tech-*.
+   */
+  --color-vector-cyan-brand: #00c8e8;
+  --color-vector-cyan-pure: #9ddff2;
+  --color-vector-cyan-neon: #d9f8ff;
+  --color-vector-magenta-bright: #9b91c9;
+  --color-vector-blue-deep: #5e9ac4;
+  --color-vector-fog-light: #eef9f8;
+  --color-vector-ink-strong: #1a202c;
+  --color-vector-ink-deep: #050505;
+  --color-vector-night-deep: #081525;
+  --color-vector-onyx: #030303;
+  --color-vector-teal-online: #85e6c4;
+  --color-vector-fog-paper: #effaf8;
+  --color-vector-navy-deep: #0d2138;
+  --color-vector-ice-pale: #e8f8fb;
+  --color-vector-paper-cream: #faf9f6;
+  --color-vector-paper-white: #f7ffff;
+  --color-vector-night-navy: #10345f;
+  --color-vector-night-blue: #061a34;
+  --color-vector-night-slate: #0b294f;
+  --color-vector-slate-mid: #607186;
+  --color-vector-slate-soft: #8ca0b3;
+  --color-vector-slate-chrome: #91a8bd;
+}

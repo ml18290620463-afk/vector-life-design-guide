@@ -1,0 +1,594 @@
+/* Align the principles workspace flush with the page rail (zero crooked indent). */
+#root .mobile-past-experience:has(.mobile-principles-view--result-first) {
+  padding-inline: 0;
+}
+#root
+  .mobile-principles-view--result-first
+  > :is(
+    .principle-library-heading,
+    .practice-reflection-context,
+    .principle-reading,
+    .principles-library__empty
+  ) {
+  width: 100%;
+  min-width: 0;
+  margin-inline: 0;
+}
+#root .past-start {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: clamp(270px, 56dvh, 550px);
+  text-align: center;
+}
+#root .past-first-record {
+  min-height: clamp(230px, 56dvh - 92px, 458px);
+}
+#root .past-start > svg {
+  width: clamp(132px, 16vw, 158px);
+}
+#root .past-start p {
+  margin: 22px 0 24px;
+  color: var(--ds-text);
+  font-size: clamp(17px, 1.5vw, 19px);
+  line-height: 1.6;
+  text-wrap: balance;
+}
+#root .principle-write,
+#root .past-first-record button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 8px;
+  padding-inline: 20px;
+  color: var(--ds-accent-pressed, var(--ds-accent));
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 999px;
+  background: var(--task-action-fill, var(--ds-selection));
+  border: 0;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s ease;
+}
+#root .past-start button {
+  padding-inline: 24px;
+  font-size: 15px;
+}
+#root .principle-library-heading {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 6px 0 12px;
+  margin-bottom: 6px;
+}
+@media (min-width: 768px) {
+  #root .principle-library-heading {
+    padding: 8px 0 16px;
+    margin-bottom: 8px;
+  }
+}
+#root .principle-library-heading .principle-write {
+  margin-left: auto;
+}
+#root .principle-library-heading strong {
+  font-size: clamp(22px, 2.2vw, 26px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ds-text);
+  line-height: 1.3;
+}
+#root :is(.principle-writing, .principle-reading, .principle-library-heading) {
+  --principle-secondary: color-mix(in srgb, var(--ds-text-muted) 78%, var(--ds-text));
+  --principle-action: color-mix(in srgb, var(--ds-accent) 78%, var(--ds-text));
+  --principle-rule: color-mix(in srgb, var(--ds-text) 9%, transparent);
+  color: var(--ds-text);
+}
+#root .mobile-principles-view .principle-reading,
+#root .principle-reading__year {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(14px, 2vw, 18px);
+}
+#root .principle-reading__year > h3 {
+  margin: 8px 0 2px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ds-text-muted);
+}
+#root .past-section-bar .principle-write {
+  padding-inline: clamp(10px, 2vw, 18px);
+  gap: 6px;
+  border-radius: var(--radius-control, 12px);
+  color: var(--experience-accent);
+  background: transparent;
+}
+#root .principle-reading__year {
+  gap: 0;
+}
+#root .principle-reading__item {
+  min-width: 0;
+  padding: clamp(16px, 2vw, 22px) 0 12px;
+  border-bottom: 1px solid var(--principle-rule);
+}
+#root .principle-reading__year + .principle-reading__year {
+  margin-top: 12px;
+}
+#root .principle-reading__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+}
+#root .principle-reading__privacy,
+#root .principle-reading-actions time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ds-text-muted);
+  font-size: max(12px, var(--reading-meta, 13px));
+  line-height: 1.5;
+}
+#root .principle-reading__item .principle-reading__text {
+  min-width: 0;
+  max-width: 680px;
+  margin: 0;
+  padding-block: 4px 0;
+  font-size: clamp(16px, 1.25vw, 18px);
+  font-weight: 450;
+  line-height: 1.72;
+  color: var(--ds-text);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#root :is(.principle-reading__row, .principle-reading__actions, .principle-writing) button,
+#root .principle-reading-actions__options button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  background: none;
+  border: none;
+  color: var(--principle-action);
+  cursor: pointer;
+}
+#root .principle-reading__row-trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: -6px;
+  margin-right: -8px;
+}
+#root .principle-reading__row .principle-reading__more {
+  justify-content: center;
+  color: var(--principle-secondary);
+  border-radius: 50%;
+}
+#root .principle-reading__actions {
+  margin-top: 4px;
+}
+#root .principle-reading__actions > .principle-reading__privacy {
+  min-height: 32px;
+}
+#root .principle-reading__item summary {
+  display: flex;
+  gap: 4px clamp(16px, 2vw, 24px);
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+  font-size: 14px;
+  color: var(--principle-action);
+  cursor: pointer;
+}
+#root .principle-reading__toggle {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+}
+#root .principle-reading__item summary::-webkit-details-marker {
+  display: none;
+}
+#root .principle-reading__item details[open] .principle-reading__toggle svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #root .principle-reading__toggle svg {
+    transition: transform 160ms ease-out;
+  }
+}
+#root .principle-reading__item dl {
+  margin-block: 4px 10px;
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#root .principle-reading__item dt {
+  margin-block: 12px 2px;
+  color: var(--ds-text-muted);
+  font-size: 13px;
+}
+#root .principle-reading-actions__options {
+  display: grid;
+  gap: 4px;
+}
+#root .principle-reading-actions__options button {
+  gap: 12px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  color: var(--ds-text);
+}
+#root .principle-reading-actions__options button:last-child {
+  color: var(--ds-danger, #b3434b);
+}
+/* Keep the editor independent of the archive and its navigation. */
+#root dialog.principle-editor-screen {
+  background: var(--ds-page) !important;
+}
+#root .principle-editor-canvas {
+  min-height: 0;
+  background: transparent;
+}
+#root .principle-writing {
+  --writing-paper: var(--ds-surface);
+  --writing-inset: clamp(32px, 4vw, 52px);
+  min-width: 0;
+  margin-inline: auto;
+  width: min(100%, 800px);
+  padding: clamp(24px, 3.8dvh, 36px) var(--writing-inset) clamp(24px, 3.3dvh, 32px);
+  border-radius: 24px;
+  background: var(--writing-paper);
+  box-shadow: 0 12px 54px -16px rgb(44 80 122 / 14%);
+}
+@media (min-width: 768px) {
+  html:not(.vector-force-mobile) #root .principle-editor-canvas {
+    padding-block: clamp(24px, min(17dvh, (100dvh - 492px) / 2), 180px) 48px;
+  }
+  html:not(.vector-force-mobile) #root .principle-writing__passage {
+    margin-block: clamp(28px, 5dvh, 52px) clamp(16px, 3.2dvh, 32px);
+  }
+  html:not(.vector-force-mobile) #root .principle-writing__note-field {
+    margin-top: clamp(12px, 2dvh, 20px);
+  }
+  html:not(.vector-force-mobile) #root .principle-writing__notes {
+    padding-bottom: clamp(16px, 3dvh, 32px);
+  }
+  html:not(.vector-force-mobile) #root .principle-writing__topics {
+    column-gap: clamp(32px, 3vw, 44px);
+  }
+  html:not(.vector-force-mobile) #root .principle-writing__topics button {
+    font-size: 15px;
+  }
+}
+#root .principle-writing__heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding-block: 4px;
+  background: var(--writing-paper);
+}
+#root .principle-writing__heading h2 {
+  color: var(--ds-text);
+  font-size: var(--reading-title, 18px);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+#root .principle-writing__heading .principle-writing__back {
+  margin-left: -12px;
+  justify-self: start;
+  justify-content: center;
+  border-radius: 50%;
+}
+#root .principle-writing__heading .principle-writing__save {
+  justify-self: end;
+  justify-content: center;
+  padding-inline: 20px;
+  font-size: 15px;
+  border-radius: 99px;
+  background: var(--task-action-fill, var(--ds-selection));
+  color: var(--ds-accent-pressed);
+  white-space: nowrap;
+}
+#root .principle-writing button:disabled {
+  cursor: default;
+}
+#root .principle-writing__heading .principle-writing__save:disabled {
+  background: var(--ds-page-raised);
+  color: var(--ds-disabled);
+}
+#root .principle-writing__passage {
+  margin-block: clamp(20px, 4dvh, 40px) 4px;
+}
+#root .principle-writing textarea {
+  display: block;
+  box-sizing: border-box;
+  field-sizing: content;
+  resize: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 80px;
+  max-height: max(180px, 47dvh);
+  padding: 8px 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--ds-text);
+  font-size: 16px;
+  line-height: 1.75 !important;
+  box-shadow: none !important;
+}
+#root .principle-writing textarea::placeholder {
+  color: var(--ds-text-muted) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+/* A short margin mark indicates keyboard focus without framing the sentence. */
+#root .principle-writing__passage,
+#root .principle-writing__note-field {
+  position: relative;
+}
+#root .principle-writing__passage:focus-within::before,
+#root .principle-writing__note-field:focus-within::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -12px;
+  top: 19px;
+  height: 5px;
+  width: 5px;
+  border-radius: 50%;
+  background: var(--ds-accent);
+}
+#root .principle-writing textarea:focus-visible {
+  outline: none !important;
+}
+#root .principle-writing__counter,
+#root .principle-writing__revision {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 14px;
+  color: var(--principle-secondary);
+}
+#root .principle-writing__revision label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+}
+#root .principle-writing__counter [role='alert'] {
+  color: var(--ds-danger, #b3434b);
+}
+#root .principle-writing__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 clamp(12px, 4vw, 28px);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+#root .principle-writing__tools button,
+#root .principle-writing__source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--principle-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#root .principle-writing__tools button[aria-expanded='true'] {
+  color: var(--principle-action);
+}
+#root .principle-writing__visibility {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--principle-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#root .principle-writing__visibility input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--principle-action);
+  cursor: pointer;
+}
+#root .principle-writing__source {
+  position: relative;
+  flex: none;
+  width: max-content;
+  max-width: 100%;
+}
+#root .principle-writing__source[data-linked] {
+  flex: 1 1 5.6em;
+  min-width: 4.5em;
+  max-width: 18em;
+  color: var(--principle-action);
+}
+#root .principle-writing__source svg {
+  flex: none;
+}
+#root .principle-writing__source[data-linked] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#root .principle-writing__source select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+#root .principle-writing__source:focus-within {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+#root .principle-writing__context {
+  color: var(--principle-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+#root .principle-writing__notes {
+  padding-bottom: 8px;
+}
+#root .principle-writing__topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(20px, 4vw, 32px);
+}
+#root .principle-writing__topics button {
+  position: relative;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ds-text-muted);
+}
+#root .principle-writing__topics button[aria-pressed='true'] {
+  font-weight: 500;
+  color: var(--principle-action);
+}
+#root .principle-writing__topics button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 24% 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+#root .principle-writing__topics button[data-filled][aria-pressed='false']::before {
+  content: '';
+  position: absolute;
+  inset-inline-end: -7px;
+  top: 13px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ds-accent);
+}
+#root .principle-writing__notes textarea {
+  min-height: 60px;
+}
+#root .principle-writing__note-field {
+  margin-top: 10px;
+}
+#root .principle-writing__notes + .principle-writing__tools {
+  margin-top: 4px;
+}
+html.vector-force-mobile #root .principle-editor-canvas {
+  width: 100%;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+}
+html.vector-force-mobile #root .principle-writing {
+  --writing-paper: var(--ds-page);
+  max-width: 408px;
+  padding: 0 4px;
+  box-shadow: none;
+}
+html.vector-force-mobile #root .principle-writing__heading .principle-writing__save {
+  padding-inline: 14px;
+}
+html.vector-force-mobile #root .principle-writing__passage {
+  margin-block: clamp(18px, 5dvh, 44px) clamp(8px, 3dvh, 28px);
+}
+html.vector-force-mobile #root .principle-writing__notes {
+  padding-bottom: clamp(8px, 3dvh, 28px);
+}
+html.vector-force-mobile #root .principle-writing__notes textarea {
+  min-height: 52px;
+}
+html.vector-force-mobile #root .principle-writing__topics {
+  column-gap: clamp(20px, 7vw, 32px);
+}
+html.vector-force-mobile #root :is(
+  .principle-writing__topics button, .principle-reading__practice, .principle-reading__item summary,
+  .principle-writing__tools button, .principle-writing__source, .principle-writing__heading .principle-writing__save,
+  .principle-write, .past-first-record button, .principle-writing__revision, .principle-reading-actions__options button
+) {
+  font-size: var(--reading-control);
+}
+html.vector-force-mobile #root :is(.past-start p, .principle-library-heading strong) {
+  font-size: var(--reading-title);
+  font-weight: 500;
+}
+html.vector-force-mobile #root :is(
+  .principle-reading__item dt,
+  .principle-writing__context, .principle-writing__counter
+) {
+  font-size: var(--reading-meta);
+}
+html.vector-force-mobile #root .principle-reading__item :is(dl, .principle-reading__text) {
+  font-size: var(--reading-body);
+  font-weight: 400;
+}
+@media (forced-colors: active) {
+  #root .principle-writing textarea:focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+}
+@media (max-width: 380px) {
+  #root .principle-writing__tools {
+    column-gap: 6px;
+  }
+  #root .principle-writing__tools button,
+  #root .principle-writing__source {
+    gap: 3px;
+  }
+}
+@media (max-width: 600px) {
+  /* The mobile shell already supplies the outer gutter; keep full reading width on narrow phones. */
+  #root .mobile-shell .mobile-past-experience:has(.principle-reading) {
+    padding-inline: 0;
+  }
+  #root .principle-reading__row {
+    gap: 8px;
+  }
+
+}
+@media (hover: hover) {
+  #root .principle-write:hover,
+  #root .past-first-record button:hover {
+    background: var(--task-action-hover, var(--ds-selected));
+  }
+  #root .past-section-bar .principle-write:hover {
+    background: var(--state-hover);
+  }
+  #root .principle-writing__heading .principle-writing__back:hover {
+    background: var(--ds-hover);
+  }
+  #root .principle-writing__heading .principle-writing__save:hover:enabled {
+    background: var(--task-action-hover, var(--ds-selected));
+  }
+  #root .principle-writing__topics button:hover,
+  #root .principle-writing__tools button:hover,
+  #root .principle-writing__source:hover {
+    color: var(--ds-text);
+  }
+  #root .principle-reading-actions__options button:hover,
+  #root .principle-reading__row .principle-reading__more:hover {
+    background: color-mix(in srgb, var(--ds-accent) 8%, transparent);
+  }
+}

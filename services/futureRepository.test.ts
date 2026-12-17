@@ -1,0 +1,132 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { clear, get, set } from 'idb-keyval';
+import { DiaryStorageKeys as K } from './diaryStorage';
+import {
+  saveDirection,
+  adjustCurrentStep,
+  completeCurrentStep,
+  recordObstacle,
+  setDirectionStatus,
+  deleteDirection,
+  readFutureSnapshot,
+  stateFrom,
+  saveArchiveDirection,
+} from './futureRepository';
+import { exportVaultBackup, importVaultBackup } from './vaultBackup';
+import { useAppStore } from '../stores/appStore';
+
+beforeEach(async () => {
+  await clear();
+  localStorage.clear();
+  useAppStore.setState({ masterPassword: null, isUnlocked: true });
+});
+const legacy = () => ({
+  schemaVersion: 1,
+  revision: 2,
+  visions: [],
+  goals: [
+    {
+      id: 'g',
+      title: '旧方向',
+      status: 'active',
+      aiVisibility: 'private',
+      measurement: { kind: 'narrative' },
+      tags: [],
+      revision: 1,
+      createdAt: 1,
+      updatedAt: 2,
+    },
+  ],
+  items: [],
+  events: [],
+  revisions: [],
+  closures: [],
+  receipts: [],
+});
+describe('Future two-layer repository', () => {
+  it('migrates old records losslessly, deterministically and only once', async () => {
+    const old = {
+      ...legacy(),
+      receipts: [{ operationId: 'op', digest: 'digest', eventIds: [], revision: 1 }],
+    };
+    await set(K.future, old);
+    const first = await readFutureSnapshot();
+    expect(first.state.directions[0]).toMatchObject({
+      id: 'g',
+      title: '旧方向',
+      aiVisibility: 'private',
+    });
+    expect(first.state.legacyArchives?.[0].state).toEqual(old);
+    expect(first.state).toEqual(stateFrom(old));
+    expect((await readFutureSnapshot()).state).toEqual(first.state);
+    expect(await get(K.future)).toEqual(first.state);
+  });
+  it('migrates standalone legacy actions without dropping their provenance', () => {
+    const state = stateFrom(undefined, [
+      { id: 'a', title: '行动', status: 'pending', createdAt: 1, sourceEntryId: 'entry' },
+    ]);
+    expect(state.directions[0]).toMatchObject({
+      id: 'a',
+      currentStep: { text: '行动' },
+      sourceEntryIds: ['entry'],
+      aiVisibility: 'private',
+    });
+  });
+  it('rejects broken migration atomically instead of replacing old data', async () => {
+    const old = legacy();
+    old.goals[0] = { ...old.goals[0], visionId: 'missing' } as (typeof old.goals)[0];
+    await set(K.future, old);
+    await expect(readFutureSnapshot()).rejects.toThrow();
+    expect(await get(K.future)).toEqual(old);
+  });
+  it('persists steps, automatic events, silent blockers and all archive states', async () => {
+    const d = await saveDirection({ title: '方向', aiVisibility: 'private' });
+    await adjustCurrentStep(d.id, '第一步');
+    await completeCurrentStep(d.id, '第二步');
+    await recordObstacle(d.id, '今天很焦虑');
+    for (const status of ['paused', 'completed', 'abandoned', 'active'] as const)
+      await setDirectionStatus(d.id, status);
+    const { state } = await readFutureSnapshot();
+    expect(state.events.slice(0, 3)).toMatchObject([
+      { kind: 'pivot' },
+      { kind: 'advance', content: '第一步' },
+      { kind: 'obstacle', blockerType: 'emotion' },
+    ]);
+    expect(state.events.slice(3).map((e) => e.nextStatus)).toEqual([
+      'paused',
+      'completed',
+      'abandoned',
+      'active',
+    ]);
+    expect(state.directions[0].currentStep?.text).toBe('第二步');
+    await expect(saveDirection({ ...d, title: 'stale' }, -1)).rejects.toThrow('方向已更新');
+    await deleteDirection(d.id);
+    expect((await readFutureSnapshot()).state).toMatchObject({ directions: [], events: [] });
+  });
+  it('makes confirmed Avatar saves idempotent and rejects changed replay', async () => {
+    const input = {
+      proposalId: 'proposal',
+      kind: 'goal' as const,
+      text: '方向',
+      tags: [],
+      sourceRefs: [],
+    };
+    const first = await saveArchiveDirection(input);
+    expect(await saveArchiveDirection(input)).toEqual(first);
+    await expect(saveArchiveDirection({ ...input, text: 'changed' })).rejects.toThrow();
+    expect((await readFutureSnapshot()).state.directions).toHaveLength(1);
+    await deleteDirection(first.id);
+    expect((await readFutureSnapshot()).state.archiveOrigins).toEqual({});
+  });
+});
+
+it('keeps backups restorable after deleting a migrated parent and never remigrates it', async () => {
+  await set(K.future, legacy());
+  await set(K.actions, [{ id: 'a', title: '旧行动', goalId: 'g', status: 'active', createdAt: 1 }]);
+  await readFutureSnapshot();
+  await deleteDirection('g');
+  const backup = await exportVaultBackup('test');
+  await importVaultBackup(backup, 'replace');
+  expect((await readFutureSnapshot()).state.directions.map((d) => d.id)).toEqual(['a']);
+  expect((await readFutureSnapshot()).state.legacyArchives?.[0].state.goals).toHaveLength(1);
+});

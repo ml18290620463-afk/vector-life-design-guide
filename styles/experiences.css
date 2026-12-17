@@ -1,0 +1,1793 @@
+/* Layout is selected by experience, not viewport alone. */
+:root {
+  --experience-bg: var(--silk-bg, #f7f9fc);
+  --experience-surface: var(--silk-surface, #ffffff);
+  --experience-line: var(--line-subtle, #d8e2ee);
+  --experience-ink: var(--ink-1, #182236);
+  --experience-muted: var(--ink-3, #718198);
+  --experience-accent: var(--accent-link, #4f759b);
+}
+:is(.desktop-main-module-frame, .mobile-shell)
+  :is(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--experience-accent);
+  outline-offset: 3px;
+}
+:is(.desktop-main-module-frame, .mobile-shell) :is(button, input, select) {
+  min-height: 44px;
+}
+.desktop-main-module-frame.desktop-main-module-frame {
+  display: block;
+  min-height: 100dvh;
+  padding: 0 0 0 216px;
+  background: var(--experience-bg);
+  color: var(--experience-ink);
+}
+.desktop-main-module-frame .desktop-main-nav {
+  inset: 0 auto 0 0;
+  width: 216px;
+  height: 100dvh;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 40px;
+  padding: 36px 16px;
+  border: 0;
+  border-right: 1px solid var(--experience-line);
+  border-radius: 0;
+  background: var(--experience-surface);
+  box-shadow: none;
+}
+.desktop-main-nav__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  color: var(--experience-accent);
+  font-size: 28px;
+  font-weight: 300;
+}
+.desktop-main-nav__brand span {
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: var(--experience-ink);
+}
+.desktop-main-nav__links {
+  display: grid;
+  gap: 12px;
+}
+.desktop-main-module-frame .desktop-main-nav__item {
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: left;
+  min-height: 72px;
+  padding: 12px 16px;
+  border-radius: 12px;
+}
+.desktop-main-nav__item span {
+  display: grid;
+  gap: 5px;
+  font-size: 15px;
+}
+.desktop-main-nav__item small {
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--experience-muted);
+  letter-spacing: 0;
+}
+.desktop-main-module-frame .desktop-main-nav__item--active {
+  background: var(--state-hover, #eaf2fa);
+  color: var(--experience-ink);
+  border-color: var(--experience-line);
+}
+.desktop-workspace {
+  max-width: 1480px;
+  margin: auto;
+  padding: 32px 40px;
+}
+.desktop-workspace__body {
+  min-width: 0;
+}
+.desktop-main-module-frame .desktop-workspace .now-shell {
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: calc(100dvh - 154px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.desktop-workspace :is(.future-primary-tabs, .mobile-past-page__segments) {
+  width: fit-content;
+  min-width: 260px;
+  margin: 0 0 28px;
+}
+.desktop-workspace .now-page:not(.avatar-guide-page) {
+  width: 100%;
+  max-width: 980px;
+  margin: auto;
+  padding: 20px 28px;
+  height: auto;
+  min-height: 72vh;
+}
+.desktop-workspace .now-page:not(.avatar-guide-page) .now-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  gap: 24px;
+  padding: 28px;
+}
+.desktop-workspace .now-page:not(.avatar-guide-page) .now-actions {
+  border-left: 1px solid var(--experience-line);
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.desktop-workspace .now-page:not(.avatar-guide-page) .now-editor textarea {
+  min-height: 340px;
+}
+/* Bound the entire chat height, including the real avatar frame variant.
+   Only the message list scrolls; flex/grid ancestors must be allowed to shrink. */
+html.vector-force-web:has(.desktop-main-module-frame--avatar),
+html.vector-force-web body:has(.desktop-main-module-frame--avatar) {
+  min-width: 0;
+}
+.desktop-main-module-frame--avatar .desktop-workspace {
+  box-sizing: border-box;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.desktop-main-module-frame--avatar .desktop-workspace__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.desktop-main-module-frame--avatar .desktop-workspace .now-shell {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+/* Mobile is a separate, narrow app surface even when opened on a large monitor. */
+html.vector-force-mobile .mobile-shell.mobile-shell {
+  --mobile-device-max-width: 440px;
+  width: min(100%, 440px);
+  max-width: 440px;
+  height: 100dvh;
+  margin-inline: auto;
+  background: var(--experience-bg);
+  display: flex;
+  flex-direction: column;
+}
+html.vector-force-mobile .mobile-shell__heading {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding: max(14px, env(safe-area-inset-top)) 20px 12px;
+  border-bottom: 1px solid var(--experience-line);
+}
+.mobile-shell__heading h1 {
+  font-size: 19px;
+  font-weight: 500;
+  margin: 0;
+  letter-spacing: 2px;
+}
+.mobile-shell__wordmark {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--experience-muted);
+}
+html.vector-force-mobile .mobile-shell .mobile-shell__content {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+html.vector-force-mobile .mobile-main-nav.mobile-main-nav {
+  width: min(100%, 440px);
+  max-width: 440px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  border-radius: 0;
+  border-top: 1px solid var(--experience-line);
+  background: var(--experience-surface);
+}
+html.vector-force-mobile :is(.future-primary-tabs, .mobile-past-page__segments) {
+  width: 100%;
+  margin: 0 0 18px;
+}
+html.vector-force-mobile :is(input, textarea, select) {
+  font-size: 16px;
+}
+/* Editing takes the full mobile width; desktop uses a bounded dialog. */
+html.vector-force-mobile :is(.future-dialog, .future-practice-panel, .avatar-model-dialog) {
+  width: min(100%, 440px);
+  max-width: 440px;
+  max-height: 90dvh;
+  margin: auto auto 0;
+  border-radius: 24px 24px 0 0;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+html.vector-force-web :is(.future-dialog, .future-practice-panel) {
+  width: min(640px, 90vw);
+  max-height: 84dvh;
+  border-radius: 20px;
+}
+/* Entry, security and reading surfaces follow the selected edition as well. */
+html.vector-force-mobile :is(.onboarding-screen, .master-lock-screen) {
+  padding: 0;
+  align-items: flex-start;
+}
+html.vector-force-mobile :is(.onboarding-frame, .master-lock-frame) {
+  max-width: 440px;
+  margin-inline: auto;
+  border-radius: 0;
+}
+html.vector-force-mobile .onboarding-frame .onboarding-step {
+  height: auto;
+  min-height: 100dvh;
+  max-height: none;
+  padding: 24px 18px;
+  overflow: visible;
+}
+html.vector-force-mobile .onboarding-screen {
+  overflow-y: auto;
+}
+html.vector-force-web .onboarding-frame {
+  max-width: 1240px;
+  border-radius: 24px;
+}
+@media (max-width: 1100px) {
+  .desktop-workspace {
+    padding: 24px;
+  }
+  .desktop-main-module-frame.desktop-main-module-frame {
+    padding-left: 180px;
+  }
+  .desktop-main-module-frame .desktop-main-nav {
+    width: 180px;
+    padding-inline: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.desktop-main-module-frame, .mobile-shell) *,
+  :is(.desktop-main-module-frame, .mobile-shell) *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.desktop-workspace .now-card .now-bottom-bar {
+  grid-column: 2;
+  justify-content: flex-end;
+}
+.desktop-workspace .now-card .now-editor {
+  grid-row: 1 / span 2;
+}
+html.vector-force-mobile .now-page:not(.avatar-guide-page) {
+  max-width: 440px;
+  padding: 12px 16px;
+}
+html.vector-force-mobile .now-page:not(.avatar-guide-page) .now-card {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}
+html.vector-force-mobile .now-page:not(.avatar-guide-page) .now-editor {
+  /* Keep a writable area when attachments make the card taller than the screen. */
+  flex: 1 0 clamp(96px, 16dvh, 156px);
+}
+html.vector-force-mobile .now-page:not(.avatar-guide-page) .now-editor textarea {
+  min-height: 0;
+}
+html.vector-force-mobile .now-page:not(.avatar-guide-page) .now-actions {
+  border: 0;
+  padding: 0;
+}
+html.vector-force-mobile .now-page:not(.avatar-guide-page) .now-bottom-bar {
+  position: static;
+  flex-wrap: wrap;
+}
+/* Keep navigation in the shell flow so editors never sit underneath it. */
+html.vector-force-mobile .mobile-shell .mobile-main-nav.mobile-main-nav {
+  position: relative;
+  inset: auto;
+  left: auto;
+  transform: none;
+  flex-shrink: 0;
+  width: 100%;
+}
+html.vector-force-mobile .mobile-shell .mobile-shell__content {
+  padding-bottom: 0;
+  overflow: auto;
+}
+html.vector-force-mobile .mobile-shell .now-shell,
+html.vector-force-mobile .mobile-shell .now-editor-container {
+  height: 100%;
+  min-height: 0;
+}
+html.vector-force-mobile .mobile-shell .now-page:not(.avatar-guide-page) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 12px 16px;
+}
+html.vector-force-mobile .mobile-shell .now-page:not(.avatar-guide-page) .now-header {
+  min-height: 48px;
+  margin: 0 0 12px;
+  padding: 0;
+}
+html.vector-force-mobile .mobile-shell .now-page:not(.avatar-guide-page) .now-card {
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 0;
+  max-height: none;
+  padding: 16px;
+  gap: 12px;
+}
+html.vector-force-mobile .mobile-shell .now-flow--mobile-shell .now-editor__surface {
+  background: var(--mobile-surface) !important;
+  color: var(--mobile-ink) !important;
+  border-color: var(--mobile-line-strong) !important;
+  box-shadow: var(--mobile-shadow) !important;
+  min-height: 0;
+  padding: 12px;
+}
+@media (max-height: 440px) {
+  html.vector-force-mobile .mobile-shell .now-editor-container .now-page .now-card {
+    gap: 6px;
+    padding-block: 8px;
+  }
+  html.vector-force-mobile .mobile-shell .now-editor-container .now-editor {
+    flex-basis: 64px;
+  }
+  html.vector-force-mobile .mobile-shell .now-editor-container .now-editor__surface {
+    padding-block: 6px;
+  }
+  html.vector-force-mobile .mobile-shell .now-editor-container .now-bottom-bar {
+    min-height: 54px;
+    padding-top: 6px;
+  }
+}
+html.vector-force-mobile .mobile-shell .now-editor textarea {
+  background: transparent !important;
+  color: var(--mobile-ink) !important;
+  width: 100%;
+}
+
+/* Avatar owns one viewport: messages and archives scroll, controls stay in flow. */
+html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] {
+  box-sizing: border-box;
+  min-height: 0;
+  max-height: 100dvh;
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] .mobile-shell__content,
+html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] .now-flow--mobile-shell {
+  overflow: hidden;
+}
+html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] .mobile-main-nav {
+  max-width: none;
+  min-height: 64px;
+  padding: 4px 12px max(4px, env(safe-area-inset-bottom, 0px));
+}
+@media (max-height: 500px) and (min-width: 480px) {
+  html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] {
+    width: 100%;
+    max-width: 900px;
+  }
+  html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] .mobile-shell__heading {
+    display: none;
+  }
+  html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] .mobile-main-nav__item {
+    min-height: 44px;
+    flex-direction: row;
+    gap: 8px;
+  }
+  html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] .mobile-main-nav {
+    min-height: 52px;
+  }
+}
+
+/* Past records: one timestamp, a compact preview, and one expansion control. */
+
+/* Desktop is a generous reading canvas rather than an enlarged phone.  It
+   keeps the product's original deep palette and gives wide screens measured
+   line lengths, consistent type, and calm space around each result. */
+html.vector-force-web,
+html.vector-force-web body,
+html.vector-force-web #root,
+html.vector-force-web .vector-app-shell {
+  --desktop-page-max: 1440px;
+  --desktop-gutter: clamp(32px, 5vw, 88px);
+}
+
+html.vector-force-web .desktop-main-module-frame.desktop-main-module-frame {
+  min-width: 0;
+  padding-left: 232px;
+  background: var(--experience-bg);
+}
+
+html.vector-force-web .desktop-main-module-frame .desktop-main-nav {
+  width: 232px;
+  gap: 44px;
+  padding: 42px 18px;
+  border-right-color: var(--experience-line);
+  background: var(--experience-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+html.vector-force-web .desktop-main-nav__brand {
+  color: var(--experience-accent);
+}
+html.vector-force-web .desktop-main-nav__brand span,
+html.vector-force-web .desktop-main-nav__item {
+  color: var(--experience-ink);
+}
+html.vector-force-web .desktop-main-nav__item small {
+  color: var(--experience-muted);
+}
+html.vector-force-web .desktop-main-module-frame .desktop-main-nav__item {
+  min-height: 68px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+}
+html.vector-force-web .desktop-main-module-frame .desktop-main-nav__item:hover {
+  background: var(--experience-surface);
+  border-color: var(--experience-line);
+}
+html.vector-force-web .desktop-main-module-frame .desktop-main-nav__item--active {
+  color: var(--experience-ink);
+  border-color: var(--experience-line);
+  background: var(--state-hover, #eaf2fa);
+  box-shadow: none;
+}
+
+html.vector-force-web .desktop-workspace {
+  box-sizing: border-box;
+  width: min(100%, var(--desktop-page-max));
+  margin-inline: auto;
+  padding: clamp(36px, 4.5vw, 72px) var(--desktop-gutter) clamp(48px, 6vw, 96px);
+  font-size: 15px;
+  line-height: 1.65;
+}
+html.vector-force-web .desktop-workspace__body {
+  width: 100%;
+  min-width: 0;
+}
+html.vector-force-web .desktop-workspace :is(.now-shell, .future-page, .mobile-past-page) {
+  background: transparent;
+}
+html.vector-force-web
+  .desktop-workspace
+  :is(.future-design-summary-card, .now-card, .avatar-library__dimension-card) {
+  border-color: var(--experience-line);
+  background: var(--experience-surface);
+  box-shadow: none;
+}
+html.vector-force-web .desktop-workspace :is(h1, .now-page__title, .future-page__title) {
+  font-size: clamp(28px, 2.3vw, 36px);
+  line-height: 1.18;
+}
+html.vector-force-web
+  .desktop-workspace
+  :is(h2, .mobile-past-page__section-title, .avatar-library__dimension-card-title) {
+  font-size: clamp(18px, 1.5vw, 22px);
+  line-height: 1.35;
+}
+html.vector-force-web .desktop-workspace :is(p, textarea, input, select) {
+  font-size: 15px;
+  line-height: 1.7;
+}
+html.vector-force-web .desktop-workspace small {
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Past: a calm reading column.  It has enough surrounding space without
+   forcing individual entries into needlessly broad text lines. */
+/* A completed action can be brought here as context for reflection.  This is
+   intentionally a transient prompt, not another record or a generated rule. */
+
+/* Future planning is read as one continuous vertical list on every viewport. */
+
+/* Now: a comfortable writing measure with a clearly separated, quiet action
+   rail.  The form grows vertically, not indefinitely sideways. */
+html.vector-force-web .desktop-workspace .now-page:not(.avatar-guide-page) {
+  max-width: 1060px;
+  padding: 12px 0;
+}
+html.vector-force-web .desktop-workspace .now-page:not(.avatar-guide-page) .now-card {
+  grid-template-columns: minmax(0, 1fr) 208px;
+  gap: 32px;
+  padding: clamp(28px, 3vw, 40px);
+  border-radius: 22px;
+}
+html.vector-force-web .desktop-workspace .now-page:not(.avatar-guide-page) .now-actions {
+  padding-left: 28px;
+  border-left-color: var(--experience-line);
+}
+html.vector-force-web .desktop-workspace .now-page:not(.avatar-guide-page) .now-editor textarea {
+  min-height: 360px;
+  max-width: 760px;
+}
+
+/* Desktop recording is a page, not an enlarged mobile screen.  The workspace
+   provides the outer breathing room; the record card is the only visible
+   surface inside it. */
+html.vector-force-web .desktop-main-module-frame--now {
+  display: block;
+}
+html.vector-force-web .desktop-main-module-frame--now .now-shell {
+  width: 100%;
+  min-height: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html.vector-force-web .desktop-main-module-frame--now .now-page:not(.avatar-guide-page) {
+  width: min(100%, 1060px);
+  min-height: 0;
+  margin-inline: auto;
+  padding: clamp(20px, 2.5vw, 36px) 0 clamp(32px, 4vw, 56px);
+  overflow: visible;
+  background: transparent;
+}
+html.vector-force-web .desktop-main-module-frame--now .now-card {
+  min-height: 0;
+  max-height: none;
+  grid-template-columns: minmax(0, 1fr) 176px;
+  grid-template-rows: auto auto;
+  gap: clamp(24px, 3vw, 40px);
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: 20px;
+  overflow: visible;
+}
+html.vector-force-web .desktop-main-module-frame--now .now-editor {
+  grid-row: 1 / span 2;
+  overflow: visible;
+}
+html.vector-force-web .desktop-main-module-frame--now .now-editor__surface {
+  min-height: 260px;
+  flex: none;
+}
+html.vector-force-web .desktop-main-module-frame--now .now-editor textarea {
+  min-height: 220px;
+  max-width: none;
+}
+html.vector-force-web .desktop-main-module-frame--now .now-actions {
+  align-self: end;
+  justify-content: flex-end;
+  padding-left: clamp(20px, 2vw, 28px);
+}
+html.vector-force-web .desktop-main-module-frame--now .now-bottom-bar {
+  align-self: end;
+}
+
+/* The avatar keeps its dedicated scrolling regions, but loses the phone-like
+   frame around the desktop workspace. */
+html.vector-force-web .desktop-main-module-frame--avatar .now-shell {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Avatar: a bounded conversation surface with a stable side index. */
+html.vector-force-web .desktop-main-module-frame--avatar .desktop-workspace {
+  width: 100%;
+  max-width: none;
+  padding: clamp(28px, 3.5vw, 56px) var(--desktop-gutter);
+}
+
+/* Editors remain true, independent pages with a readable writing measure,
+   not a floating modal. */
+html.vector-force-web
+  :is(
+    .future-editor-screen,
+    .principle-editor-screen,
+    .future-practice-panel,
+    .past-bulk-editor-screen
+  ) {
+  background: var(--experience-bg);
+  color: var(--experience-ink);
+}
+html.vector-force-web :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel) {
+  --editor-content-width: 1120px;
+  padding: clamp(40px, 6vh, 72px) max(48px, 8vw) clamp(48px, 8vh, 88px);
+}
+html.vector-force-web
+  :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel)
+  > * {
+  max-width: var(--editor-content-width);
+}
+html.vector-force-web
+  :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel)
+  textarea {
+  border-color: var(--experience-line);
+  background: var(--experience-surface);
+  box-shadow: none;
+}
+
+@media (max-width: 1279px) {
+  html.vector-force-web .desktop-main-module-frame.desktop-main-module-frame {
+    padding-left: 196px;
+  }
+  html.vector-force-web .desktop-main-module-frame .desktop-main-nav {
+    width: 196px;
+    padding-inline: 12px;
+  }
+  html.vector-force-web .desktop-workspace {
+    --desktop-gutter: clamp(28px, 4vw, 52px);
+  }
+}
+
+@media (max-width: 980px) {
+  html.vector-force-web .desktop-main-module-frame.desktop-main-module-frame {
+    padding-left: 176px;
+  }
+  html.vector-force-web .desktop-main-module-frame .desktop-main-nav {
+    width: 176px;
+    gap: 28px;
+  }
+  html.vector-force-web .desktop-main-module-frame .desktop-main-nav__item {
+    padding-inline: 12px;
+  }
+  html.vector-force-web .desktop-workspace {
+    padding-top: 32px;
+  }
+  html.vector-force-web .desktop-workspace .now-page:not(.avatar-guide-page) .now-card {
+    grid-template-columns: 1fr;
+  }
+  html.vector-force-web .desktop-workspace .now-page:not(.avatar-guide-page) .now-actions {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* Selection is shared by desktop and mobile, including the unchecked state. */
+:is(.desktop-workspace, .mobile-shell)
+  :is(
+    .mobile-past-timeline__checkbox,
+    .mobile-past-selection-toggle,
+    .mobile-past-selection-bar button,
+    .mobile-past-bulk-action button
+  ):focus-visible {
+  outline: 2px solid var(--experience-accent);
+  outline-offset: 3px;
+}
+
+/* Use the desktop paper and navigation colors, including portalled editors. */
+html.light.vector-force-mobile,
+html.light.vector-force-mobile .mobile-shell,
+html.light.vector-force-mobile .mobile-shell .now-shell {
+  color-scheme: light;
+  --experience-bg: var(--ds-page);
+  --experience-surface: var(--ds-surface);
+  --experience-line: #e6ecf4;
+  --experience-ink: #182236;
+  --experience-muted: #5d6f86;
+  --experience-accent: #4f759b;
+  --mobile-paper: var(--ds-page);
+  --mobile-paper-warm: var(--ds-page);
+  --mobile-paper-cool: var(--ds-page-raised);
+  --mobile-surface: var(--ds-surface);
+  --mobile-surface-muted: var(--ds-page-raised);
+  --mobile-ink: #182236;
+  --mobile-ink-soft: #52637a;
+  --mobile-muted: var(--experience-muted);
+  --mobile-faint: var(--experience-muted);
+  --mobile-line: #e6ecf4;
+  --mobile-line-strong: #c8dcf0;
+  --mobile-accent: #4f759b;
+  --mobile-accent-strong: #3f6d97;
+  --mobile-accent-soft: #eaf2fa;
+  --mobile-accent-line: #c8dcf0;
+  --mobile-mint: #4f759b;
+  --mobile-mint-soft: #eaf2fa;
+  --mobile-violet: #61768e;
+  --mobile-violet-soft: #f0f5fb;
+  --mobile-on-accent: #ffffff;
+  --mobile-danger: #a33e49;
+  --mobile-focus: #9ec3e4;
+  --mobile-disabled: #e6ecf4;
+  --mobile-shadow: 0 6px 24px rgba(54, 99, 126, 0.025), inset 0 1px rgba(255, 255, 255, 0.6);
+  --now-page: transparent;
+  --now-surface: var(--mobile-surface);
+  --now-surface-strong: var(--ds-page-raised);
+  --now-border: var(--mobile-line);
+  --now-border-strong: var(--mobile-line-strong);
+  --now-text: var(--mobile-ink);
+  --now-text-muted: var(--mobile-muted);
+  --now-text-dim: var(--mobile-faint);
+  --now-accent: var(--mobile-accent);
+  --now-accent-strong: var(--mobile-accent-strong);
+  --now-success: var(--mobile-mint);
+}
+html.light.vector-force-mobile.mobile-product-active,
+html.light.vector-force-mobile.mobile-product-active :is(body, #root, .vector-app-shell),
+html.light.vector-force-mobile .mobile-shell.mobile-shell {
+  background: var(--silk-canvas) !important;
+  color: var(--mobile-ink);
+}
+html.light.vector-force-mobile
+  .mobile-shell
+  :is(.now-shell, .now-page, .mobile-past-page, .future-page) {
+  background: transparent;
+}
+html.light.vector-force-mobile .mobile-shell .mobile-main-nav.mobile-main-nav {
+  background: var(--ds-sidebar) !important;
+  border-color: var(--mobile-line);
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+html.light.vector-force-mobile .mobile-shell .mobile-main-nav__item {
+  color: var(--mobile-muted);
+  font-weight: 500;
+}
+html.light.vector-force-mobile .mobile-shell .mobile-main-nav__item--active {
+  color: var(--mobile-accent);
+  background: var(--ds-selected) !important;
+}
+html.light.vector-force-mobile .mobile-shell__heading {
+  border-bottom-color: transparent;
+}
+html.light.vector-force-mobile .mobile-shell__heading h1 {
+  color: var(--mobile-ink);
+  font-size: 18px;
+  letter-spacing: 1px;
+}
+html.light.vector-force-mobile
+  .mobile-shell
+  :is(.future-design-summary-card, .avatar-library__dimension-card, .now-card, .now-chat-input) {
+  background: var(--ds-surface);
+  border-color: var(--mobile-line);
+  box-shadow: var(--mobile-shadow);
+  border-radius: 20px;
+}
+html.light.vector-force-mobile
+  :is(.future-dialog, .future-practice-panel, .avatar-model-dialog, .avatar-memory-confirm-dialog) {
+  color: var(--mobile-ink);
+  background: var(--surface-stage);
+  border-color: var(--mobile-line);
+  box-shadow: 0 -12px 48px rgba(38, 63, 80, 0.12);
+}
+html.light.vector-force-mobile dialog::backdrop {
+  background: rgba(38, 63, 80, 0.28);
+}
+html.light.vector-force-mobile :is(input, textarea, select)::placeholder {
+  color: var(--mobile-muted);
+  opacity: 1;
+}
+html.light.vector-force-mobile
+  .mobile-shell
+  :is(
+    .mobile-avatar-memory-layer__cta,
+    .now-avatar-customize,
+    .now-avatar-invitation__starters button,
+    .now-avatar-invitation__foot button,
+    .now-avatar-understanding__actions button,
+    .now-avatar-insight__evidence button
+  ) {
+  background: var(--mobile-accent-soft) !important;
+}
+html.light.vector-force-mobile
+  .mobile-shell
+  :is(.mobile-past-timeline__tags, .future-chip-list)
+  span:nth-child(3n + 2) {
+  color: var(--mobile-mint) !important;
+}
+
+/* Shared reading rhythm: one navigation layer, readable copy, quiet metadata. */
+.mobile-shell__accessible-title,
+.desktop-workspace__accessible-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.desktop-main-module-frame {
+  --reading-body: 1rem;
+  --reading-section: 1.0625rem;
+  --reading-control: 0.9375rem;
+  --reading-meta: 0.8125rem;
+}
+:is(.desktop-main-module-frame, html.vector-force-mobile .mobile-shell.mobile-shell) {
+  box-sizing: border-box;
+  font-size: var(--reading-body);
+  line-height: 1.7;
+}
+:is(.desktop-main-module-frame, html.vector-force-mobile .mobile-shell)
+  :is(
+    .future-primary-tabs button,
+    .mobile-past-page__segments button,
+    .avatar-section-tabs button,
+    .avatar-library__scopes button
+  ) {
+  font-size: var(--reading-control) !important;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+:is(.desktop-main-module-frame, html.vector-force-mobile .mobile-shell)
+  :is(.future-design-summary-header h2, .avatar-library__dimension-card-title) {
+  font-size: var(--reading-section);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+:is(.desktop-main-module-frame, html.vector-force-mobile .mobile-shell)
+  :is(
+    .now-chat-bubble,
+    .avatar-library__row,
+    .future-summary-result__primary,
+    .future-design-summary-body p,
+    .future-result-copy strong
+  ) {
+  font-size: var(--reading-body);
+  line-height: 1.75;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+:is(.desktop-main-module-frame, html.vector-force-mobile .mobile-shell)
+  :is(.avatar-library__dimension-card-description, .future-design-summary-empty) {
+  font-size: 0.875rem;
+  line-height: 1.65;
+  font-weight: 400;
+}
+:is(.desktop-main-module-frame, html.vector-force-mobile .mobile-shell)
+  :is(
+    .avatar-library__dimension-card-title small,
+    .future-result-copy small,
+    .now-time,
+    .future-design-summary-header small
+  ) {
+  font-size: var(--reading-meta);
+  line-height: 1.5;
+  font-weight: 400;
+}
+:is(html.vector-force-mobile, html.vector-force-web)
+  :is(
+    .desktop-main-module-frame,
+    .mobile-shell,
+    .future-dialog,
+    .future-practice-panel,
+    .avatar-model-dialog
+  )
+  :is(input, textarea, select) {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+:is(html.vector-force-mobile, html.vector-force-web)
+  :is(.future-dialog, .future-practice-panel, .avatar-model-dialog)
+  h2 {
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* Keep rem independent of the desktop theme in a wide phone preview.
+   Sheets mounted outside .mobile-shell inherit the same reading scale. */
+html.vector-force-mobile.mobile-product-active,
+html.vector-force-mobile:has(.onboarding-simple-card, .master-lock-card) {
+  font-size: 100%;
+}
+html.vector-force-mobile,
+.demo-workspace {
+  --reading-title: 1rem;
+  --reading-body: 0.875rem;
+  --reading-section: var(--reading-body);
+  --reading-control: 0.8125rem;
+  --reading-meta: 0.75rem;
+  --writing-size: var(--reading-body);
+}
+html.vector-force-mobile:is(.mobile-product-active, :has(.onboarding-simple-card, .master-lock-card)) {
+  --reading-size: var(--reading-body);
+  --ds-size-title: var(--reading-title);
+  --ds-size-section: var(--reading-section);
+  --ds-size-body: var(--reading-body);
+  --ds-size-control: var(--reading-control);
+  --ds-size-support: var(--reading-control);
+  --ds-size-meta: var(--reading-meta);
+  --text-h1: var(--reading-title);
+  --text-h2: var(--reading-section);
+  --text-body: var(--reading-body);
+  --text-dense: var(--reading-control);
+  --text-caption: var(--reading-meta);
+  --past-entry-size: var(--reading-body);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html.vector-force-mobile .mobile-shell {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+/* iPhone Safari enlarges the viewport on focus below 16px. Keep editing stable. */
+@supports (-webkit-touch-callout: none) {
+  html.vector-force-mobile,
+  .demo-workspace {
+    --writing-size: max(16px, var(--reading-body));
+  }
+}
+html.vector-force-mobile :is(#root .mobile-shell, .silk-modal, .onboarding-simple-card, .master-lock-card)
+  :is(textarea, input:not([type='checkbox'], [type='radio'], [type='file']), select) {
+  font-size: var(--writing-size) !important;
+}
+html.vector-force-mobile :is(#root .mobile-shell, .silk-modal, .onboarding-simple-card, .master-lock-card)
+  :is(textarea, input)::placeholder {
+  font-size: var(--reading-body);
+}
+html.vector-force-mobile :is(
+  .mobile-shell .tag-select-head h1, .avatar-data-model-center__header h1,
+  .avatar-library__detail-heading h2, .past-bulk-editor-screen__header h2,
+  .silk-modal h2, .now-link-dialog h2, .avatar-model-dialog h2, .avatar-memory-dialog h2,
+  .onboarding-simple-card h1, .master-lock-card h2
+) {
+  font-size: var(--reading-title);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+html.vector-force-mobile .master-lock-card :is(.master-unlock-title-block, .master-recovery-heading) p {
+  font-size: var(--reading-body);
+  line-height: 1.65;
+}
+html.vector-force-mobile .mobile-shell :is(
+  .tag-select-heading h2, .avatar-settings-row__copy strong,
+  .avatar-reliability-inspection__title, .avatar-reliability-restore__heading > span
+) {
+  font-size: var(--reading-section);
+  font-weight: 500;
+  line-height: 1.5;
+}
+html.vector-force-mobile .mobile-shell :is(
+  .silk-tabs__tab, .now-tags-page button, .past-bulk-editor-screen__select-all,
+  .avatar-data-model-center__header button, .avatar-data-model-center .avatar-settings-search,
+  .avatar-memory-dialog__context summary, .avatar-library__toolbar button,
+  .now-chat-list :is([role='alert'], [role='status']) button,
+  .past-search-filters summary, .past-supplements__open
+),
+html.vector-force-mobile :is(
+  .silk-modal .silk-button, .now-exit-dialog__actions button,
+  .past-action-dialog__actions button, .past-entry-editor__privacy button,
+  .past-entry-editor__draft button, .avatar-model-dialog button,
+  .avatar-memory-dialog button, .onboarding-simple-card .silk-button, .master-lock-card button
+),
+html.vector-force-mobile .mobile-shell .now-page .now-bottom-bar .now-send-button,
+html.vector-force-mobile #root .avatar-guide-page .now-chat-input .silk-button--primary,
+html.vector-force-mobile #root .mobile-past-page .mobile-past-selection-toggle,
+html.vector-force-mobile .mobile-shell :is(.avatar-local-records__actions, .avatar-reliability-card,
+  .past-bulk-editor-screen__footer) button {
+  font-size: var(--reading-control);
+  line-height: 1.5;
+}
+html.vector-force-mobile .mobile-shell :is(
+  .avatar-local-records strong, .avatar-local-records__actions button,
+  .past-bulk-editor-screen__footer button, .avatar-reliability-card button,
+  .avatar-memory-dialog__actions button, .avatar-organize-disclosure__confirm
+) {
+  font-weight: 500;
+}
+html.vector-force-mobile .mobile-shell .avatar-navigation .silk-tabs__tab {
+  padding-inline: clamp(3px, 4vw - 10px, 12px);
+}
+html.vector-force-mobile :is(
+  .past-entry-editor__source time, .past-entry-editor__draft span, .past-entry-editor__privacy p,
+  .avatar-model-dialog .avatar-model-hint, .avatar-model-required-hint,
+  .avatar-memory-dialog .avatar-memory-detail__privacy, .now-chat-list [role='status'] span,
+  .avatar-reliability-card__status p, .avatar-reliability-card__hint,
+  .now-anchor-point__summary, .now-visibility-choice, .now-upload-status,
+  .mobile-past-empty, .mobile-past-search-result-count,
+  .past-search-filters__fields label,
+  .avatar-library__limit, .avatar-local-records__copy, .avatar-local-records__copy span,
+  .avatar-library__dimension-card-description, .avatar-data-model-center__note,
+  .avatar-settings-row__copy > span, .avatar-settings-search > span, .avatar-memory-dialog__hint
+) {
+  font-size: var(--reading-meta);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+html.vector-force-mobile .mobile-shell .mobile-past-timeline__tags span {
+  font-size: var(--reading-meta) !important;
+}
+html.vector-force-mobile .mobile-shell .avatar-library__scopes button:not([aria-pressed='true']) {
+  font-weight: 400;
+}
+.desktop-main-module-frame .desktop-main-nav__item span {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.desktop-main-module-frame .desktop-main-nav__item small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.desktop-main-module-frame .now-editor textarea {
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+/* Keep reflection guidance outside the writing surface. */
+
+/* Editors own the viewport; previous screens stay covered and retain their state. */
+html:is(.vector-force-mobile, .vector-force-web)
+  :is(
+    .future-editor-screen,
+    .principle-editor-screen,
+    .future-practice-panel,
+    .past-bulk-editor-screen
+  ) {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--experience-bg);
+  color: var(--experience-ink);
+  box-shadow: none;
+}
+html.vector-force-mobile
+  :is(
+    .future-editor-screen,
+    .principle-editor-screen,
+    .future-practice-panel,
+    .past-bulk-editor-screen
+  ) {
+  background: var(--experience-bg);
+  color: var(--mobile-ink);
+}
+html
+  :is(
+    .future-editor-screen,
+    .principle-editor-screen,
+    .future-practice-panel,
+    .past-bulk-editor-screen
+  )::backdrop {
+  background: var(--experience-bg);
+}
+html :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel) > * {
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+/* Full-screen writing surfaces have their own spacing, independent of cards. */
+html:is(.vector-force-mobile, .vector-force-web)
+  :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel) {
+  --editor-content-width: 960px;
+  padding: max(24px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom)) max(32px, env(safe-area-inset-left));
+  scroll-padding-block: 80px 32px;
+}
+html :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel) > * {
+  max-width: var(--editor-content-width);
+}
+html:is(.vector-force-mobile, .vector-force-web)
+  :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel)
+  textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: clamp(200px, 32dvh, 360px);
+  padding: 16px;
+  font-size: 16px;
+  line-height: 1.8;
+  resize: vertical;
+}
+html:is(.vector-force-mobile, .vector-force-web)
+  :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel)
+  :is(input, select) {
+  min-height: 48px;
+  font-size: 16px;
+}
+@media (max-width: 600px) {
+  html:is(.vector-force-mobile, .vector-force-web)
+    :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel) {
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  html:is(.vector-force-mobile, .vector-force-web)
+    :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel)
+    textarea {
+    min-height: clamp(180px, 28dvh, 280px);
+    padding: 12px;
+  }
+}
+
+/* The mobile preview is rendered inside a desktop browser as well.  Use the
+   selected edition, rather than only the browser width, to size its writing
+   surface so it remains a phone-sized, full-height screen in either case. */
+html.vector-force-mobile
+  :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel) {
+  --editor-content-width: 100%;
+  left: 50%;
+  right: auto;
+  width: min(100vw, 440px);
+  max-width: 440px;
+  transform: translateX(-50%);
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  scroll-padding-block: 64px 24px;
+}
+html.vector-force-mobile
+  :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel)
+  > * {
+  width: 100%;
+  max-width: none;
+}
+html.vector-force-mobile
+  :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel)
+  textarea {
+  min-height: clamp(176px, 30dvh, 280px);
+  padding: 14px;
+  line-height: 1.7;
+}
+
+/* Desktop editors keep a generous writing measure without becoming a
+   stretched mobile sheet on wide screens. */
+html.vector-force-web :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel) {
+  --editor-content-width: 960px;
+  padding: max(32px, env(safe-area-inset-top)) max(40px, env(safe-area-inset-right))
+    max(36px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left));
+}
+html.vector-force-web
+  :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel)
+  textarea {
+  min-height: clamp(240px, 34dvh, 400px);
+  padding: 18px;
+}
+
+/* Record management is an independent page.  The background and main
+   navigation remain in the document, but the native dialog owns the top layer
+   and its opaque backdrop so there is no visual or interactive overlap. */
+
+/* Confirming a destructive change also stays within the same protected page
+   context instead of becoming a floating card over the navigation. */
+
+/* Memory decisions and connection settings are editing tasks.  They use the
+   same independent-page treatment as the writing editors: the prior view and
+   its main navigation stay behind an opaque top layer, while the form itself
+   keeps a readable measure and generous surrounding space. */
+html:is(.vector-force-mobile, .vector-force-web) :is(.avatar-memory-dialog, .avatar-model-dialog) {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: max(24px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom)) max(32px, env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--experience-ink);
+  background: var(--experience-bg);
+  box-shadow: none;
+}
+html:is(.vector-force-mobile, .vector-force-web)
+  :is(.avatar-memory-dialog, .avatar-model-dialog)::backdrop {
+  background: var(--experience-bg);
+}
+html:is(.vector-force-mobile, .vector-force-web)
+  :is(.avatar-memory-dialog__back, .avatar-model-dialog__back) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--experience-ink);
+  background: transparent;
+}
+html:is(.vector-force-mobile, .vector-force-web)
+  :is(.avatar-memory-dialog__back, .avatar-model-dialog__back)
+  svg {
+  width: 20px;
+  height: 20px;
+}
+html.vector-force-mobile :is(.avatar-memory-dialog, .avatar-model-dialog) {
+  left: 0;
+  right: 0;
+  width: min(440px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  transform: none;
+  margin: auto;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  color: var(--mobile-ink);
+  background: var(--surface-stage);
+}
+html.vector-force-mobile :is(.avatar-memory-dialog, .avatar-model-dialog)::backdrop {
+  background: rgba(232, 238, 247, 0.56);
+  backdrop-filter: blur(10px);
+}
+@media (max-width: 600px) {
+  html:is(.vector-force-mobile, .vector-force-web)
+    :is(.avatar-memory-dialog, .avatar-model-dialog) {
+    padding-inline: max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-left));
+  }
+}
+
+/* A memory decision must remain finishable when a phone rotates.  The editor
+   used to reserve its portrait-sized writing area in a 375px-high landscape
+   viewport, which left the only save action below the fold. */
+@media (max-height: 480px) and (orientation: landscape) {
+  html:is(.vector-force-mobile, .vector-force-web)
+    :is(.avatar-memory-dialog, .avatar-model-dialog) {
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  html:is(.vector-force-mobile, .vector-force-web)
+    :is(.avatar-memory-dialog__back, .avatar-model-dialog__back) {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+}
+
+/* Future planning has one clear route back.  The editor stays contained on
+   the canvas and its final action remains anchored in the lower-right corner. */
+
+/* A principle is written in the same focused environment as a plan or a
+   practice note.  It is a page, not a compact dialog above a live screen. */
+
+/* Keep the short form readable, with confirmation directly after its fields. */
+
+/* Final desktop overrides: shared editor rules appear earlier in the file and
+   should not narrow the independent writing pages or full-page settings. */
+html.vector-force-web :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel) {
+  --editor-content-width: 1120px;
+}
+
+/* Design and feedback share one reading measure from back navigation to content. */
+
+html.vector-force-web
+  :is(
+    .past-bulk-editor-screen__header,
+    .past-bulk-editor-screen__content,
+    .past-bulk-editor-screen__footer
+  ) {
+  width: min(100%, 1200px);
+}
+
+html.vector-force-web :is(.avatar-memory-dialog > *, .avatar-model-dialog > form) {
+  max-width: 1120px;
+}
+
+/* A single writing surface on desktop: the card owns the boundary, while the
+   editor is deliberately frameless.  This removes the nested-panel effect
+   without turning the writing area into an edge-to-edge form. */
+html.vector-force-web .desktop-main-module-frame--now .now-card {
+  grid-template-rows: minmax(300px, auto) auto;
+  padding: clamp(26px, 2.8vw, 36px);
+}
+html.vector-force-web .desktop-main-module-frame--now .now-editor__surface {
+  min-height: 300px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html.vector-force-web .desktop-main-module-frame--now .now-editor__surface:focus-within {
+  border-color: transparent;
+  box-shadow: none;
+}
+html.vector-force-web .desktop-main-module-frame--now .now-editor textarea {
+  min-height: 252px;
+  padding: 2px 0;
+}
+html.vector-force-web .desktop-main-module-frame--now .now-editor__meta {
+  padding-top: 8px;
+}
+
+/* Desktop pages share the workspace itself as their outer canvas.  The mobile
+   recorder carries a full-bleed atmospheric panel by design; retaining that
+   panel on a wide screen made a second, oversized card around the actual
+   record.  On desktop the record card is the one intentional surface. */
+html.vector-force-web .desktop-main-module-frame--now .now-page:not(.avatar-guide-page) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: start;
+  width: min(100%, 1140px);
+  min-height: 0;
+  margin-inline: auto;
+  padding: clamp(12px, 1.8vw, 24px) 0 clamp(36px, 5vw, 72px);
+  overflow: visible;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none;
+}
+
+html.vector-force-web .desktop-main-module-frame--now .now-header {
+  min-height: 56px;
+  padding: 0 4px 14px;
+}
+
+html.vector-force-web .desktop-main-module-frame--now .now-card {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) 164px;
+  gap: clamp(24px, 2.8vw, 36px);
+  padding: clamp(28px, 3.1vw, 42px);
+  border-radius: 22px;
+}
+
+html.vector-force-web .desktop-main-module-frame--now .now-actions {
+  min-width: 0;
+  padding-left: clamp(18px, 2vw, 24px);
+}
+
+/* Avatar is a desktop workspace with an index and a content column, not a
+   centred device-sized canvas.  Its cards keep their own boundaries. */
+
+/* The content column may use the available monitor width, while each module
+   still chooses a readable measure.  This prevents all four pages from
+   looking like a small panel dropped into an otherwise unused desktop. */
+@media (min-width: 1280px) {
+  html.vector-force-web .desktop-workspace {
+    --desktop-page-max: 1560px;
+    --desktop-gutter: clamp(24px, 1.7vw, 36px);
+    max-width: var(--desktop-page-max);
+  }
+}
+
+/* Desktop Now workbench — class based so the frame remains correct during the
+   app's boot and lock transitions, before the experience class is attached to
+   the document. The workspace supplies the margin; this is the only surface. */
+.desktop-main-module-frame--now .desktop-workspace {
+  width: min(100%, 1440px);
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: clamp(36px, 3.2vw, 64px) clamp(32px, 4vw, 64px) clamp(48px, 5vw, 88px);
+}
+
+.desktop-main-module-frame--now .desktop-workspace .now-shell {
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+
+.desktop-main-module-frame--now .desktop-workspace .now-page:not(.avatar-guide-page) {
+  display: grid;
+  width: min(100%, 1120px);
+  max-width: 1120px;
+  min-height: calc(100dvh - 172px);
+  margin-inline: auto;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.desktop-main-module-frame--now .desktop-workspace .now-header {
+  min-height: 58px;
+  padding: 0 6px 20px;
+}
+
+.desktop-main-module-frame--now .desktop-workspace .now-card {
+  display: grid;
+  width: 100%;
+  min-height: clamp(520px, calc(100dvh - 220px), 720px);
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(300px, 1fr) auto auto;
+  gap: 24px 32px;
+  padding: clamp(34px, 3vw, 48px);
+  border-radius: 24px;
+}
+
+.desktop-main-module-frame--now .desktop-workspace .now-editor {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  min-height: 0;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.desktop-main-module-frame--now .desktop-workspace .now-materials-row {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+}
+
+.desktop-main-module-frame--now .desktop-workspace .now-editor__surface {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.desktop-main-module-frame--now .desktop-workspace .now-editor textarea {
+  min-height: 0;
+  height: auto;
+  flex: 1 1 auto;
+  padding: 4px 0;
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+.desktop-main-module-frame--now .desktop-workspace .now-actions {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: center;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+}
+
+.desktop-main-module-frame--now .desktop-workspace .now-bottom-bar {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: center;
+  justify-self: end;
+  padding: 0;
+}
+
+@media (max-width: 1100px) {
+  .desktop-main-module-frame--now .desktop-workspace {
+    padding-inline: clamp(28px, 4vw, 48px);
+  }
+
+  .desktop-main-module-frame--now .desktop-workspace .now-page:not(.avatar-guide-page) {
+    width: 100%;
+    min-height: 0;
+  }
+
+  .desktop-main-module-frame--now .desktop-workspace .now-card {
+    min-height: 500px;
+  }
+}
+
+/* Desktop frames share a generous canvas; writing remains an independent
+   full-screen page with a readable content measure. */
+@media (min-width: 1000px) {
+  html.vector-force-web .desktop-workspace .now-page:not(.avatar-guide-page) {
+    max-width: 1600px;
+  }
+}
+
+/* Final desktop Now canvas. Keep this selector equally specific to the
+   desktop experience rules above so it remains the authoritative size. */
+@media (min-width: 1280px) {
+  html.vector-force-web .desktop-main-module-frame--now .desktop-workspace {
+    width: min(100%, 1440px);
+    max-width: 1440px;
+    margin-inline: auto;
+    padding: clamp(36px, 3.2vw, 64px) clamp(32px, 4vw, 64px) clamp(48px, 5vw, 88px);
+  }
+
+  html.vector-force-web
+    .desktop-main-module-frame--now
+    .desktop-workspace
+    .now-page:not(.avatar-guide-page) {
+    width: min(100%, 1120px);
+    max-width: 1120px;
+    margin-inline: auto;
+    padding: 0;
+  }
+
+  html.vector-force-web .desktop-main-module-frame--now .desktop-workspace .now-card {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+/* Final wide-screen measures: the page canvas can grow with a monitor, but
+   reading, planning and conversation each keep a deliberate line length.
+   These selectors come last because the project contains earlier desktop
+   experiments with broader max-width values. */
+@media (min-width: 1280px) {
+  html.vector-force-web
+    .desktop-main-module-frame:not(.desktop-main-module-frame--now):has(.mobile-past-page)
+    .desktop-workspace {
+    width: min(100%, 1360px);
+    max-width: 1360px;
+  }
+
+  html.vector-force-web
+    .desktop-main-module-frame:has(.mobile-past-page)
+    .desktop-workspace
+    :is(.mobile-past-search-row, .mobile-past-timeline, .mobile-principles-view--result-first) {
+    width: min(100%, 960px);
+    max-width: 960px;
+    margin-inline: auto;
+  }
+
+  html.vector-force-web .desktop-main-module-frame:has(.future-page) .desktop-workspace {
+    width: min(100%, 1360px);
+    max-width: 1360px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Desktop layout system — authoritative final geometry
+   This block deliberately comes last. It keeps the deep colour direction and
+   resolves only hierarchy, readable measures and spacing. Earlier rules are
+   retained for gradual cleanup, while desktop geometry has one source of truth.
+   -------------------------------------------------------------------------- */
+@media (min-width: 1000px) {
+  html.vector-force-web {
+    --desktop-nav-width: 224px;
+    --desktop-canvas-max: 1480px;
+    --desktop-gutter: clamp(32px, 4vw, 72px);
+    --desktop-type-meta: 12px;
+    --desktop-type-body: 16px;
+    --desktop-type-section: 21px;
+    --desktop-type-page: 30px;
+  }
+
+  html.vector-force-web .desktop-main-module-frame.desktop-main-module-frame {
+    min-height: 100dvh;
+    padding-left: var(--desktop-nav-width);
+  }
+
+  html.vector-force-web .desktop-main-module-frame .desktop-main-nav {
+    width: var(--desktop-nav-width);
+    gap: 32px;
+    padding: 32px 14px;
+  }
+
+  html.vector-force-web .desktop-main-nav__brand {
+    padding-inline: 14px;
+    font-size: 26px;
+  }
+  html.vector-force-web .desktop-main-module-frame .desktop-main-nav__item {
+    min-height: 64px;
+    padding: 10px 14px;
+  }
+
+  html.vector-force-web .desktop-workspace {
+    box-sizing: border-box;
+    width: min(100%, var(--desktop-canvas-max));
+    max-width: var(--desktop-canvas-max);
+    min-height: 100dvh;
+    margin-inline: auto;
+    padding: clamp(36px, 4vw, 64px) var(--desktop-gutter) clamp(52px, 6vw, 96px);
+  }
+
+  html.vector-force-web .desktop-workspace__body {
+    width: 100%;
+    min-width: 0;
+  }
+  html.vector-force-web .desktop-workspace :is(p, textarea, input, select) {
+    font-size: var(--desktop-type-body);
+    line-height: 1.7;
+  }
+  html.vector-force-web .desktop-workspace small {
+    font-size: var(--desktop-type-meta);
+    line-height: 1.55;
+  }
+  html.vector-force-web .desktop-workspace :is(.now-page__title, .future-page__title) {
+    font-size: var(--desktop-type-page);
+    line-height: 1.22;
+  }
+  html.vector-force-web
+    .desktop-workspace
+    :is(.mobile-past-page__section-title, .avatar-library__dimension-card-title) {
+    font-size: var(--desktop-type-section);
+    line-height: 1.35;
+  }
+
+  /* 现在：一个主编辑面，而不是外层大框中再放一个小框。 */
+  html.vector-force-web
+    .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+    .desktop-workspace {
+    width: min(100%, 1440px);
+    max-width: 1440px;
+  }
+  html.vector-force-web
+    .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+    .now-shell,
+  html.vector-force-web
+    .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+    .now-page:not(.avatar-guide-page) {
+    width: min(100%, 1120px);
+    max-width: 1120px;
+    min-height: calc(100dvh - 180px);
+    margin-inline: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  html.vector-force-web
+    .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+    .now-header {
+    min-height: 0;
+    padding: 0 4px 24px;
+  }
+  html.vector-force-web
+    .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+    .now-card {
+    width: 100%;
+    min-height: clamp(540px, calc(100dvh - 245px), 720px);
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(320px, 1fr) auto auto;
+    gap: 24px 32px;
+    padding: clamp(32px, 3vw, 48px);
+    border-radius: 24px;
+  }
+  html.vector-force-web
+    .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+    .now-editor {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  html.vector-force-web
+    .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+    .now-materials-row {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  html.vector-force-web
+    .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+    .now-actions {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  html.vector-force-web
+    .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+    .now-bottom-bar {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  /* 过去保持阅读宽度；未来将规划与践行分别限制到恰当的行宽。 */
+  html.vector-force-web
+    .desktop-main-module-frame:has(.mobile-past-page)
+    .desktop-workspace
+    :is(.mobile-past-search-row, .mobile-past-timeline, .mobile-principles-view--result-first) {
+    width: min(100%, 960px);
+    max-width: 960px;
+    margin-inline: auto;
+  }
+
+  html.vector-force-web .desktop-main-module-frame--avatar .desktop-workspace {
+    width: min(100%, 1440px);
+    max-width: 1440px;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1279px) {
+  html.vector-force-web .desktop-workspace {
+    padding-inline: clamp(28px, 4vw, 48px);
+  }
+  html.vector-force-web
+    .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+    .now-card {
+    min-height: 520px;
+  }
+}
+
+/* Keep the writing canvas stable before and after the first keystroke. */
+html.vector-force-web
+  .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+  .now-page:not(.avatar-guide-page) {
+  align-items: stretch;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: start;
+  min-height: 0;
+  padding-bottom: 32px;
+}
+
+html.vector-force-web
+  .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+  .now-page:not(.avatar-guide-page)
+  .now-card {
+  min-height: max(360px, calc(100dvh - 300px));
+  max-height: none;
+  grid-template-rows: minmax(240px, 1fr) auto auto;
+  gap: 16px 24px;
+  padding: clamp(20px, 2vw, 32px);
+}
+
+html.vector-force-web
+  .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+  .now-page:not(.avatar-guide-page)
+  .now-editor__surface {
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+html.vector-force-web
+  .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+  .now-page:not(.avatar-guide-page)
+  .now-editor
+  textarea {
+  min-height: 240px;
+  flex: 1 1 auto;
+}
+
+/* The SVG supplies the instrument itself; remove the legacy opaque housing. */
+
+/* Past · Distillation / Principles
+   The library is deliberately a desktop reading surface here.  Mobile keeps
+   its compact list rules, while a web viewport gains a clearer hierarchy and
+   enough width for principles to be scanned as conclusions instead of cards
+   stretched from the phone layout. */
+
+/* Principle editor: one writing task first, optional organisation second.
+   These scoped rules replace the older side-panel treatments in the full-page editor. */
+
+/* The previous desktop editor used a back button spanning a two-column
+   workbench. The editor is now one writing flow, so let the button occupy
+   its own first column; otherwise the heading is auto-placed into a narrow
+   implicit column and breaks into individual characters. */
+
+/* Future planning reads as three full-width lists in a single column. */
+
+/* Principle editor final layout.  This file loads after index.css, so keep the
+   decisive rules here rather than leaving the writing surface subject to the
+   older workbench variants above. */
+
+/* Keep the principle page close to a sheet of writing.  The earlier full-height
+   flex layout pushed the confirmation to the bottom of tall desktop windows,
+   making one short sentence look like a long form. */
+
+/* Consent is a brief decision, keeping the writing screen beneath it. */
+
+html:is(.vector-force-mobile, .vector-force-web) .ai-visibility-dialog :is(p, strong, span) {
+  color: inherit;
+}
+
+/* Future feedback: one calm reading column, with history as a secondary list. */
+
+/* Keep the editor actions in two full-width rows in both shell layouts. */
+html.vector-force-web .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar) .now-card .now-actions {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-self: stretch;
+  padding: 0;
+  border: 0;
+}
+html.vector-force-web .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar) .now-card .now-bottom-bar {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  justify-self: stretch;
+  padding: 8px 0 0;
+}

@@ -1,0 +1,12 @@
+@reference '../../index.css';
+
+/* From styles/experiences.css; preserve the original source order. */
+
+html.vector-force-web .vector-viewer {
+  padding-inline: max(32px, calc((100vw - 980px) / 2));
+}
+html.vector-force-mobile .vector-viewer {
+  max-width: 440px;
+  margin: auto;
+  padding: 20px 16px;
+}

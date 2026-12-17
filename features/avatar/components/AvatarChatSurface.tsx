@@ -1,0 +1,429 @@
+import { AvatarModelStatus } from './AvatarModelStatus';
+import type { DiaryEntry } from '../../../types';
+import React, { type Dispatch, type RefObject, type SetStateAction } from 'react';
+import { ArrowLeft, X } from 'lucide-react';
+import { SilkSegmentedTabs } from '../../../components/silk/SilkSegmentedTabs';
+import { SilkFocusIsland } from '../../../components/silk/SilkFocusIsland';
+import { SilkButton } from '../../../components/silk/SilkButton';
+import type {
+  AvatarLaunchContext,
+  AvatarMemoryFacet,
+  AvatarMemoryNature,
+  AvatarMemorySourceRef,
+} from '../types';
+import type { AvatarRecallMemory, AvatarStructuredInsight } from '../state/avatarInsightRules';
+import type { ChatMessage, AvatarMemoryCandidateSummary } from '../../../types/avatarChat';
+import { AvatarMemoryConfirm } from './AvatarMemoryConfirm';
+import { AvatarMemoryLibrary } from './AvatarMemoryLibrary';
+import { AvatarChatMessage } from './AvatarChatMessage';
+import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
+import { MODE_COPY, EN_MODE_COPY } from './avatarModeCopy';
+import { AvatarReliabilityAssistant } from './AvatarReliabilityAssistant';
+import type { AvatarReliabilityTask } from '../state/avatarReliabilityTasks';
+
+interface AvatarChatSurfaceProps {
+  sourceReview?: React.ReactNode;
+  organizeControls?: React.ReactNode;
+  pendingReviewCount?: number;
+  inboxProposals?: import('../../../services/avatarReviewInbox').AvatarReviewProposal[];
+  onConfirmInboxProposal?: (
+    proposalId: string,
+    aiVisible: boolean,
+    confirmedRevision?: { previousObjectId: string; reason: string },
+  ) => Promise<{ becameConfirmed: boolean }>;
+  onRejectInboxProposal?: (proposalId: string) => Promise<void>;
+  onDiscussMemory?: (memory: import('../types').CognitiveObject) => void;
+  pastEntries?: DiaryEntry[];
+  focusedObjectText?: string;
+  graph: Parameters<typeof AvatarMemoryLibrary>[0]['graph'];
+  onReviseMemory: Parameters<typeof AvatarMemoryLibrary>[0]['onRevise'];
+  candidateSummary: AvatarMemoryCandidateSummary | null;
+  chatError: string;
+  hasLocalModel: boolean;
+  hostedModelStatus?: import('../api/avatarModel').HostedModelStatus;
+  onRetryModelCheck?: () => void;
+  chatListRef: RefObject<HTMLElement | null>;
+  hiddenMessageCount: number;
+  chatPending: boolean;
+  companionSaving: boolean;
+  general: boolean;
+  generating: boolean;
+  input: string;
+  inputRef: RefObject<HTMLTextAreaElement | null>;
+  launchContext: AvatarLaunchContext;
+  libraryView: 'chat' | 'library';
+  memoryFacets: AvatarMemoryFacet[] | null;
+  memoryNature: AvatarMemoryNature;
+  candidateKind?: React.ComponentProps<typeof AvatarMemoryConfirm>['candidateKind'];
+  candidateCategory?: React.ComponentProps<typeof AvatarMemoryConfirm>['categoryOverride'];
+  candidateSourceCount?: number;
+  candidateSourceRefs?: AvatarMemorySourceRef[];
+  candidatePosition?: number;
+  candidateTotal?: number;
+  replacementStatement?: string | null;
+  visibleMessages: ChatMessage[];
+  mobileShell: boolean;
+  onAddMemory: () => void;
+  onBack: () => void;
+  onChangeInput: (value: string) => void;
+  onConfirmMemory: (
+    tags: string[],
+    category: Parameters<React.ComponentProps<typeof AvatarMemoryConfirm>['onConfirm']>[1],
+    nature: AvatarMemoryNature,
+    directionKind?: 'vision' | 'goal' | 'action',
+    aiVisibility?: 'private' | 'allowed',
+  ) => Promise<void>;
+  onDismissMemory: () => void;
+  onGenerateMemory: () => void;
+  onMemoryTextChange: (text: string) => void;
+  onSetLibraryView: (view: 'chat' | 'library') => void;
+  onOpenSettings: () => void;
+  onOpenModel?: () => void;
+  onOpenFuture?: () => void;
+  onShowEarlierMessages: () => void;
+  onJumpToLatest: () => void;
+  onRefreshKnowledge: () => void;
+  onRetry: () => void;
+  onStopGeneration: () => void;
+  streamDraft: string;
+  onSelectEntry?: (entryId: string) => void;
+  onSend: () => void;
+  onSubmitModeAction: () => void;
+  setChatError: Dispatch<SetStateAction<string>>;
+  showToast: (message: string) => void;
+  showJumpToLatest: boolean;
+  userMessageCount: number;
+  validRecallMemories: AvatarRecallMemory[];
+  liveInsight: AvatarStructuredInsight;
+  reliabilityTask: AvatarReliabilityTask | null;
+  onOpenDraft: () => void;
+}
+
+export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
+  sourceReview,
+  organizeControls,
+  pendingReviewCount = 0,
+  inboxProposals = [],
+  onConfirmInboxProposal,
+  onRejectInboxProposal,
+  onDiscussMemory,
+  pastEntries,
+  focusedObjectText,
+  graph,
+  onReviseMemory,
+  candidateSummary,
+  chatError,
+  hasLocalModel,
+  hostedModelStatus,
+  onRetryModelCheck,
+  chatListRef,
+  hiddenMessageCount,
+  chatPending,
+  companionSaving,
+  general,
+  generating,
+  input,
+  inputRef,
+  launchContext,
+  libraryView,
+  memoryFacets,
+  memoryNature,
+  candidateKind,
+  candidateCategory,
+  candidateSourceCount,
+  candidateSourceRefs,
+  candidatePosition,
+  candidateTotal,
+  replacementStatement,
+  visibleMessages,
+  mobileShell,
+  onAddMemory,
+  onBack,
+  onChangeInput,
+  onConfirmMemory,
+  onDismissMemory,
+  onGenerateMemory,
+  onMemoryTextChange,
+  onSetLibraryView,
+  onOpenSettings,
+  onOpenModel,
+  onOpenFuture,
+  onShowEarlierMessages,
+  onJumpToLatest,
+  onRefreshKnowledge,
+  onRetry,
+  onStopGeneration,
+  streamDraft,
+  onSelectEntry,
+  onSend,
+  onSubmitModeAction,
+  setChatError,
+  showToast,
+  showJumpToLatest,
+  userMessageCount,
+  validRecallMemories,
+  liveInsight,
+  reliabilityTask,
+  onOpenDraft,
+}) => {
+  const { language, t } = useAvatarLanguage();
+  const modeCopy = (language === 'en' ? EN_MODE_COPY : MODE_COPY)[launchContext.mode];
+  React.useLayoutEffect(() => {
+    const field = inputRef.current;
+    if (!field || globalThis.CSS?.supports?.('field-sizing', 'content')) return;
+    // Sending clears the controlled value without firing another input event.
+    field.style.height = 'auto';
+    if (input) field.style.height = field.scrollHeight + 'px';
+  }, [input, inputRef, libraryView]);
+  return (
+    <main
+      className={`now-page now-chat-page ${general ? 'avatar-guide-page' : ''}`}
+      data-testid="avatar-assist-page"
+    >
+      {general ? (
+        <header className="avatar-page-controls">
+          <div className="avatar-page-controls__left">
+            <button
+              type="button"
+              className="now-icon-button"
+              onClick={() => (libraryView !== 'chat' ? onSetLibraryView('chat') : onBack())}
+              aria-label={libraryView !== 'chat' ? t('返回聊天') : t('返回')}
+            >
+              <ArrowLeft size={20} />
+            </button>
+            <SilkSegmentedTabs
+              className="avatar-navigation"
+              label={t('记忆分身导航')}
+              value={libraryView}
+              tabs={
+                [
+                  { id: 'chat', label: t('对话') },
+                  {
+                    id: 'library',
+                    label: t('记忆档案'),
+                    badge:
+                      pendingReviewCount > 0 ? (
+                        <span
+                          className="avatar-memory-blue-dot"
+                          data-testid="avatar-pending-dot"
+                          aria-hidden="true"
+                        />
+                      ) : undefined,
+                  },
+                  { id: 'settings', label: t('设置与备份') },
+                ] as const
+              }
+              onChange={(view) => (view === 'settings' ? onOpenSettings() : onSetLibraryView(view))}
+            />
+          </div>
+        </header>
+      ) : (
+        <header className="now-header">
+          <button type="button" className="now-icon-button" onClick={onBack} aria-label={t('返回')}>
+            <ArrowLeft size={20} />
+          </button>
+          <div className="now-time">{modeCopy.title}</div>
+          {!mobileShell ? (
+            <button
+              type="button"
+              className="now-icon-button"
+              onClick={onBack}
+              aria-label={t('关闭')}
+            >
+              <X size={20} />
+            </button>
+          ) : (
+            <span className="now-header__badge">{t('协助')}</span>
+          )}
+        </header>
+      )}
+      {!general && (
+        <section className="now-avatar-mode-intro">
+          <div>
+            <span>VECTOR</span>
+            <p>
+              {focusedObjectText
+                ? `${t('当前讨论', 'Discussing')}: ${focusedObjectText}`
+                : modeCopy.title}
+            </p>
+            <small>{modeCopy.description}</small>
+          </div>
+        </section>
+      )}
+      {general && libraryView !== 'chat' && (
+        <AvatarMemoryLibrary
+          graph={graph}
+          inboxProposals={inboxProposals}
+          onConfirmInboxProposal={onConfirmInboxProposal}
+          onRejectInboxProposal={onRejectInboxProposal}
+          onDiscussMemory={onDiscussMemory}
+          onRevise={onReviseMemory}
+          entries={pastEntries}
+          onRefresh={onRefreshKnowledge}
+          showToast={showToast}
+          modelReady={hasLocalModel || hostedModelStatus === 'available'}
+          onAdd={onAddMemory}
+          onSelectEntry={onSelectEntry}
+        />
+      )}
+      <div className="avatar-chat-content" hidden={libraryView !== 'chat'}>
+        <section
+          ref={chatListRef}
+          className="now-chat-list"
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A scrollable message log needs keyboard access even when it has no buttons.
+          tabIndex={0}
+          aria-label={t('对话记录')}
+          aria-live="polite"
+        >
+          {hiddenMessageCount > 0 && (
+            <button type="button" className="avatar-load-earlier" onClick={onShowEarlierMessages}>
+              {t('查看更早消息', 'Earlier messages')} ({hiddenMessageCount})
+            </button>
+          )}
+          {visibleMessages.map((message) => (
+            <AvatarChatMessage
+              key={message.id}
+              message={message}
+              pastEntries={pastEntries}
+              launchContext={launchContext}
+              onSelectEntry={onSelectEntry}
+              onOpenFuture={onOpenFuture}
+            />
+          ))}
+          {streamDraft && (
+            <div className="now-chat-bubble" aria-live="polite" data-testid="avatar-stream-draft">
+              {streamDraft}
+              <span className="avatar-stream-cursor" aria-hidden="true">
+                ▍
+              </span>
+            </div>
+          )}
+          {general && reliabilityTask && reliabilityTask !== 'backup' && (
+            <AvatarReliabilityAssistant
+              task={reliabilityTask}
+              onOpenDraft={onOpenDraft}
+              showToast={showToast}
+            />
+          )}
+          {generating && <div className="now-chat-bubble">{t('正在整理…')}</div>}
+          {chatPending && (
+            <div role="status">
+              <span>{t('分身正在回复…')}</span>
+              <button type="button" onClick={onStopGeneration}>
+                {t('停止生成', 'Stop generating')}
+              </button>
+            </div>
+          )}
+          {chatError && (
+            <div role="alert" className="avatar-chat-alert">
+              <p>{chatError}</p>
+              <p className="avatar-chat-alert__sub">
+                {t(
+                  '你的原始提问和已生成内容仍在对话记录中，可以重试。',
+                  'Your question and any generated text remain in the conversation. You can retry.',
+                )}
+              </p>
+              <div className="avatar-chat-alert__actions">
+                <button
+                  type="button"
+                  className="avatar-chat-alert__secondary"
+                  disabled={chatPending}
+                  onClick={onOpenModel ?? onOpenSettings}
+                >
+                  {t('检查模型接入')}
+                </button>
+                <button
+                  type="button"
+                  className="avatar-chat-alert__primary"
+                  disabled={chatPending}
+                  onClick={onRetry}
+                >
+                  {t('重试回复')}
+                </button>
+              </div>
+            </div>
+          )}
+          {!chatError && <AvatarModelStatus
+            emptyConversation={general && !visibleMessages.length && !streamDraft && !chatPending && !generating && !reliabilityTask && !input.trim()}
+            entries={pastEntries}
+            onSelectEntry={onSelectEntry}
+            hasLocalModel={hasLocalModel}
+            hostedModelStatus={hostedModelStatus}
+            onRetryModelCheck={onRetryModelCheck}
+            onOpenSettings={onOpenModel ?? onOpenSettings}
+          />}
+        </section>
+        {showJumpToLatest && (
+          <button
+            type="button"
+            className="avatar-jump-latest"
+            onClick={onJumpToLatest}
+            aria-label={t('回到最新消息')}
+          >
+            {t('回到最新')}
+          </button>
+        )}
+        {(sourceReview || organizeControls) && (
+          <div className="avatar-input-meta-bar">
+            {sourceReview}
+            {organizeControls}
+          </div>
+        )}
+        <SilkFocusIsland className="now-chat-input">
+          <textarea
+            ref={inputRef}
+            className="avatar-chat-textarea"
+            rows={1}
+            value={input}
+            onChange={(event) => onChangeInput(event.target.value)}
+            aria-label={t('对话内容')}
+            onKeyDown={(event) => {
+              if (
+                event.key === 'Enter' &&
+                !event.shiftKey &&
+                !event.nativeEvent.isComposing &&
+                event.keyCode !== 229
+              ) {
+                event.preventDefault();
+                onSend();
+              }
+            }}
+            placeholder={general ? t('直接说，我在听') : modeCopy.placeholder}
+          />
+          <SilkButton type="button" onClick={onSend} disabled={!input.trim() || chatPending}>
+            {t('发送')}
+          </SilkButton>
+          {!general && (
+            <SilkButton
+              type="button"
+              variant="secondary"
+              onClick={onSubmitModeAction}
+              disabled={generating}
+            >
+              {modeCopy.action}
+            </SilkButton>
+          )}
+        </SilkFocusIsland>
+      </div>
+      {general && candidateSummary && (
+        <AvatarMemoryConfirm
+          text={candidateSummary.text}
+          nature={memoryNature}
+          candidateKind={candidateKind}
+          categoryOverride={candidateCategory}
+          sourceCount={candidateSourceCount}
+          sourceRefs={candidateSourceRefs}
+          candidatePosition={candidatePosition}
+          candidateTotal={candidateTotal}
+          replacementStatement={replacementStatement}
+          tags={candidateSummary.event_tags}
+          facets={memoryFacets ?? []}
+          onTextChange={onMemoryTextChange}
+          onCancel={onDismissMemory}
+          onConfirm={onConfirmMemory}
+          sending={companionSaving}
+        />
+      )}
+    </main>
+  );
+};

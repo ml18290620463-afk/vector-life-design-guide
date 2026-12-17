@@ -1,0 +1,371 @@
+@reference '../../index.css';
+
+/* From styles/app-global.css; preserve the original source order. */
+
+html.vector-force-mobile .cover-screen {
+  width: 390px;
+  height: 844px;
+  min-height: 844px;
+  justify-content: flex-start;
+  background:
+    radial-gradient(circle at 50% 20%, rgba(34, 211, 238, 0.14), transparent 34%),
+    radial-gradient(circle at 82% 46%, rgba(123, 109, 255, 0.12), transparent 40%),
+    linear-gradient(180deg, #0a1b2e 0%, #08182c 52%, #061323 100%) !important;
+}
+
+html.vector-force-mobile .cover-orbit-grain,
+html.vector-force-mobile .cover-orbit-violet,
+html.vector-force-mobile .cover-orbit-ticks,
+html.vector-force-mobile .cover-orbit-sweep,
+html.vector-force-mobile .cover-orbit-tail,
+html.vector-force-mobile .cover-orbit-primary,
+html.vector-force-mobile .cover-orbit-secondary,
+html.vector-force-mobile .cover-orbit-inner {
+  transform-origin: 50% 50% !important;
+}
+
+html.vector-force-mobile .cover-orbit-primary {
+  inset: 39px;
+}
+
+html.vector-force-mobile .cover-orbit-secondary.cover-orbit-spin-x {
+  inset: 59px;
+}
+
+html.vector-force-mobile .cover-orbit-secondary.cover-orbit-spin-y {
+  inset: 78px;
+}
+
+html.vector-force-mobile .cover-screen {
+  background:
+    radial-gradient(circle at 34% 31%, rgba(200, 214, 227, 0.06), transparent 30%),
+    radial-gradient(circle at 72% 34%, rgba(169, 212, 255, 0.18), transparent 42%),
+    radial-gradient(circle at 50% 76%, rgba(82, 122, 171, 0.12), transparent 44%),
+    linear-gradient(180deg, #0b2b55 0%, #071f40 48%, #06172e 100%) !important;
+}
+
+@media (max-width: 767px) {
+  .cover-screen {
+    width: 390px;
+    height: 844px;
+    min-height: 844px;
+    justify-content: flex-start;
+  }
+}
+
+html.vector-force-mobile .cover-screen {
+  background:
+    radial-gradient(ellipse 86% 38% at 50% 28%, rgba(157, 223, 242, 0.28), transparent 64%),
+    radial-gradient(ellipse 72% 48% at 18% 58%, rgba(133, 230, 196, 0.13), transparent 70%),
+    radial-gradient(ellipse 70% 52% at 88% 68%, rgba(155, 145, 201, 0.17), transparent 72%),
+    linear-gradient(180deg, #0b3447 0%, #092738 45%, #071a2a 100%) !important;
+}
+
+html.vector-force-mobile .cover-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.02),
+      transparent 18%,
+      transparent 82%,
+      rgba(143, 216, 255, 0.05)
+    ),
+    radial-gradient(ellipse 94% 76% at 50% 48%, transparent 54%, rgba(1, 8, 20, 0.38) 100%);
+  mix-blend-mode: screen;
+}
+
+html.vector-force-mobile .cover-screen::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 7px;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.44;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(143, 216, 255, 0.2) 0,
+      rgba(143, 216, 255, 0.2) 1px,
+      transparent 1px,
+      transparent 38px
+    ),
+    linear-gradient(90deg, transparent, rgba(143, 216, 255, 0.13));
+}
+
+html.vector-force-mobile .cover-screen {
+  width: 100vw;
+  height: 100dvh;
+  min-height: 100dvh;
+  max-width: none;
+}
+
+html.vector-force-mobile .cover-screen {
+  background-color: #071824 !important;
+  background-image: var(--vector-mobile-bg) !important;
+  color: var(--mobile-ink, var(--vector-mobile-ink)) !important;
+}
+
+html.vector-force-mobile .cover-screen {
+  background-color: #071824 !important;
+  background-image: var(--vector-mobile-bg) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+  background-attachment: fixed !important;
+  color: var(--mobile-ink, var(--vector-mobile-ink)) !important;
+}
+
+html.vector-force-mobile .cover-screen {
+  width: 100vw;
+  height: 100dvh;
+  min-height: 100dvh;
+  max-width: none;
+}
+
+html.vector-force-mobile .cover-screen {
+  background: var(--vector-mobile-bg) !important;
+  background-attachment: fixed !important;
+  color: var(--vector-mobile-ink);
+}
+
+html.vector-force-mobile .cover-screen::before {
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.38), transparent 42%),
+    radial-gradient(ellipse 96% 78% at 50% 48%, transparent 56%, rgba(54, 159, 157, 0.08) 100%) !important;
+  mix-blend-mode: normal;
+}
+
+html.vector-force-mobile .cover-screen::after {
+  opacity: 0.32;
+  background:
+    repeating-linear-gradient(to bottom, rgba(25, 117, 138, 0.22) 0 1px, transparent 1px 38px),
+    linear-gradient(90deg, transparent, rgba(25, 117, 138, 0.12)) !important;
+}
+
+html.vector-force-mobile .cover-nebula-floor,
+html.vector-force-mobile .cover-nebula-vignette {
+  display: none !important;
+}
+
+html.vector-force-mobile .cover-silk-ocean {
+  display: none !important;
+}
+
+html.vector-force-mobile .cover-nebula-a,
+html.vector-force-mobile .cover-nebula-b,
+html.vector-force-mobile .cover-nebula-c {
+  opacity: 0.12 !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-purple-aura {
+  background: radial-gradient(
+    circle,
+    rgba(238, 233, 255, 0.46) 0%,
+    rgba(203, 188, 255, 0.2) 42%,
+    transparent 72%
+  ) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-primary {
+  border-color: rgba(222, 213, 255, 0.92) !important;
+  box-shadow:
+    0 0 30px rgba(203, 188, 255, 0.42),
+    0 0 16px rgba(245, 242, 255, 0.82) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-secondary,
+html.vector-force-mobile.vector-force-mobile .cover-orbit-inner {
+  opacity: 1 !important;
+  border-style: solid !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-secondary.cover-orbit-spin-x {
+  border-color: rgba(190, 170, 250, 0.88) !important;
+  box-shadow:
+    0 0 2px rgba(103, 76, 174, 0.52),
+    0 0 14px rgba(203, 188, 255, 0.52) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-secondary.cover-orbit-spin-y {
+  border-color: rgba(171, 145, 235, 0.78) !important;
+  box-shadow:
+    0 0 2px rgba(92, 65, 163, 0.46),
+    0 0 12px rgba(203, 188, 255, 0.46) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-inner {
+  border: 1.5px solid rgba(218, 204, 255, 0.9) !important;
+  box-shadow:
+    inset 0 0 5px rgba(104, 75, 178, 0.32),
+    0 0 3px rgba(96, 68, 166, 0.46),
+    0 0 12px rgba(203, 188, 255, 0.5) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-ticks,
+html.vector-force-mobile.vector-force-mobile .cover-orbit-sweep,
+html.vector-force-mobile.vector-force-mobile .cover-orbit-violet {
+  opacity: 0.88 !important;
+  filter: contrast(1.18) drop-shadow(0 0 3px rgba(176, 149, 235, 0.48)) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-tail {
+  opacity: 0.92 !important;
+  border-color: rgba(179, 151, 240, 0.76) !important;
+  color: #b9a8f2 !important;
+  filter: drop-shadow(0 0 8px rgba(203, 188, 255, 0.46)) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-primary {
+  border-color: rgba(58, 57, 91, 0.9) !important;
+  box-shadow:
+    0 0 2px rgba(45, 46, 75, 0.46),
+    0 0 18px rgba(203, 188, 255, 0.34) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-secondary.cover-orbit-spin-x {
+  border-color: rgba(74, 65, 111, 0.84) !important;
+  box-shadow: 0 0 10px rgba(203, 188, 255, 0.3) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-secondary.cover-orbit-spin-y {
+  border-color: rgba(88, 75, 125, 0.8) !important;
+  box-shadow: 0 0 9px rgba(203, 188, 255, 0.26) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-inner {
+  border-color: rgba(66, 58, 99, 0.86) !important;
+  box-shadow:
+    inset 0 0 3px rgba(52, 52, 80, 0.2),
+    0 0 8px rgba(203, 188, 255, 0.28) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-primary > div,
+html.vector-force-mobile.vector-force-mobile .cover-orbit-secondary > div,
+html.vector-force-mobile.vector-force-mobile .cover-orbit-inner > div {
+  border-color: rgba(57, 56, 86, 0.72) !important;
+  box-shadow: none !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-ticks > div {
+  background-color: rgba(48, 68, 78, 0.7) !important;
+  box-shadow: none !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-sweep > div {
+  background: linear-gradient(90deg, transparent, rgba(59, 55, 91, 0.76)) !important;
+  box-shadow: none !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-tail {
+  background: conic-gradient(
+    from 18deg,
+    transparent 0deg,
+    transparent 248deg,
+    rgba(71, 63, 105, 0.08) 280deg,
+    rgba(63, 57, 94, 0.34) 320deg,
+    transparent 352deg
+  ) !important;
+  filter: none !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-screen {
+  background: radial-gradient(
+    ellipse 115% 72% at 50% 12%,
+    rgba(24, 65, 82, 0.94) 0%,
+    rgba(9, 30, 43, 0.98) 48%,
+    #030b13 100%
+  ) !important;
+  color: #e9f8fb !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-screen::before {
+  background:
+    radial-gradient(ellipse 76% 54% at 50% 35%, rgba(114, 97, 173, 0.14), transparent 70%),
+    linear-gradient(115deg, rgba(119, 225, 226, 0.05), transparent 46%) !important;
+  opacity: 1 !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-screen::after {
+  background:
+    repeating-linear-gradient(to bottom, rgba(127, 206, 216, 0.1) 0 1px, transparent 1px 38px),
+    linear-gradient(90deg, transparent, rgba(164, 145, 225, 0.08)) !important;
+  opacity: 0.34 !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-primary {
+  border-color: rgba(226, 218, 255, 0.94) !important;
+  box-shadow:
+    0 0 3px rgba(240, 236, 255, 0.7),
+    0 0 22px rgba(187, 165, 255, 0.48) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-secondary.cover-orbit-spin-x {
+  border-color: rgba(205, 191, 250, 0.9) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-secondary.cover-orbit-spin-y,
+html.vector-force-mobile.vector-force-mobile .cover-orbit-inner {
+  border-color: rgba(183, 162, 237, 0.84) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-primary > div,
+html.vector-force-mobile.vector-force-mobile .cover-orbit-secondary > div,
+html.vector-force-mobile.vector-force-mobile .cover-orbit-inner > div {
+  border-color: rgba(231, 223, 255, 0.68) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-ticks > div {
+  background-color: rgba(190, 222, 229, 0.7) !important;
+}
+
+html.vector-force-mobile .cover-screen {
+  width: 100vw;
+  height: 100dvh;
+  min-height: 100dvh;
+  max-width: none;
+}
+
+html.vector-force-mobile .cover-screen {
+  background-color: #071824 !important;
+  background-image: var(--vector-mobile-bg) !important;
+  color: var(--mobile-ink, var(--vector-mobile-ink)) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-primary {
+  inset: 40px !important;
+  border-width: 2.5px !important;
+  border-color: rgba(226, 218, 255, 0.9) !important;
+  opacity: 1 !important;
+  box-shadow:
+    0 0 3px rgba(240, 236, 255, 0.62),
+    0 0 20px rgba(187, 165, 255, 0.42) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-secondary.cover-orbit-spin-x {
+  inset: 60px !important;
+  border-width: 2px !important;
+  border-color: rgba(205, 191, 250, 0.34) !important;
+  opacity: 0.82 !important;
+  box-shadow: 0 0 9px rgba(187, 165, 255, 0.18) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-secondary.cover-orbit-spin-y {
+  inset: 80px !important;
+  border-width: 1.5px !important;
+  border-color: rgba(190, 171, 239, 0.3) !important;
+  opacity: 0.76 !important;
+  box-shadow: 0 0 8px rgba(187, 165, 255, 0.16) !important;
+}
+
+html.vector-force-mobile.vector-force-mobile .cover-orbit-inner {
+  opacity: 0.72 !important;
+  border-color: rgba(183, 162, 237, 0.38) !important;
+  box-shadow: 0 0 7px rgba(187, 165, 255, 0.16) !important;
+}
