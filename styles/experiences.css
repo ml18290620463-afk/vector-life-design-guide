@@ -343,6 +343,35 @@ html.vector-force-mobile .mobile-shell .now-flow--mobile-shell .now-editor__surf
   min-height: 0;
   padding: 12px;
 }
+/* Narrow split views need the same writing space and touch targets as a phone. */
+@media (max-width: 319px) {
+  html.vector-force-mobile .mobile-shell .now-page:not(.avatar-guide-page) .now-header {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 4px;
+  }
+  .mobile-shell .now-editor-container .now-header__spacer {
+    width: auto;
+  }
+}
+@media (max-width: 359px) {
+  .mobile-shell .now-editor-container .now-tool-row {
+    gap: 4px;
+  }
+  .mobile-shell .now-editor-container .now-anchor-point {
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 4px;
+    padding-inline: 2px;
+  }
+  .mobile-shell .now-editor-container .now-visibility-choice {
+    gap: 4px;
+  }
+}
+@media (min-width: 280px) {
+  .mobile-shell .now-editor-container .now-tool-row {
+    /* Let the existing tag summary truncate before the privacy control wraps. */
+    flex-wrap: nowrap;
+  }
+}
 @media (max-height: 440px) {
   html.vector-force-mobile .mobile-shell .now-editor-container .now-page .now-card {
     gap: 6px;

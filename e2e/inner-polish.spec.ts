@@ -190,6 +190,37 @@ for (const viewport of [
 test.describe('手机书写卡片', () => {
   test.use({ hasTouch: true, contextOptions: { reducedMotion: 'reduce' } });
 
+  test('窄窗口保留完整时间，选标签前后工具同排且书写区不跳动', async ({ page }) => {
+    await page.setViewportSize({ width: 290, height: 526 });
+    await page.clock.setFixedTime(new Date(2026, 11, 18, 12, 58));
+    await page.goto('/now?preview=mobile');
+    const editor = page.getByLabel('此刻发生了什么？');
+    const tags = page.getByLabel('心情与事件');
+    const time = page.locator('.now-time');
+    const checkTools = async () => {
+      expect(await time.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      const row = page.locator('.now-tool-row');
+      expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      const tools = await row
+        .locator(':scope > *')
+        .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+      expect(Math.max(...tools) - Math.min(...tools)).toBeLessThan(4);
+    };
+    await expect(editor).toBeEditable();
+    await page.evaluate(() => document.fonts.ready);
+    await checkTools();
+    const initial = await editor.boundingBox();
+    await editor.fill('清晨的河岸。');
+    await tags.tap();
+    await button(page, '学习探索').tap();
+    await button(page, '平静').tap();
+    await button(page, '返回').tap();
+    await expect(tags).toContainText('学习探索');
+    await checkTools();
+    expect(await editor.boundingBox()).toEqual(initial);
+    await expect(page.getByLabel('保存到过去')).toBeInViewport({ ratio: 1 });
+  });
+
   test('保留时间栏与上沿，正文向下填充，工具和保存不被底栏遮挡', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/now?preview=mobile');
@@ -222,6 +253,7 @@ test.describe('手机书写卡片', () => {
     await button(page, '收起素材').click();
     await editor.fill('沿着河岸慢慢走。'.repeat(140));
     for (const [width, height] of [
+      [290, 526],
       [320, 568],
       [390, 460],
       [430, 932],
