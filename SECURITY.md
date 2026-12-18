@@ -1,15 +1,16 @@
 # Security policy / 安全说明
 
-The current release protects selected local stores and encrypted backup/sync envelopes. It does not promise encryption of the entire browser profile or complete protection from malware, browser extensions, XSS, an unlocked device, or a compromised deployment. Read [PRIVACY.md](PRIVACY.md) for the data matrix.
+The default local build requires a private space before writing. A browser profile at a given origin has one randomly identified space. A display name grants no access. See [PRIVACY.md](PRIVACY.md) for scope and limitations. The optional cloud account build has its own authentication and storage path. It requires separate deployment review.
 
-当前版本提供指定本地数据的可选加密及备份/同步加密，不承诺整库静态加密，也不能抵御已控制设备或浏览器的攻击者。详见隐私矩阵。
+默认本机版通过口令保护私人空间。浏览器配置与站点决定资料存放位置。共用设备时请分开系统账户。已解锁的设备、恶意脚本、浏览器扩展和受控部署仍可能读到内容。当前实现尚未接受独立安全审计。
 
-## Cryptography
+## Cryptography and recovery / 加密与恢复
 
-- Password verification uses the configured Argon2id implementation, with legacy verification/migration where supported.
-- Data encryption uses AES-256-GCM; the current PBKDF2-SHA256 derivation uses 600,000 iterations. Argon2 password verification is separate from encryption key derivation.
-- Backup envelopes use random salts and IVs and authenticated metadata. Wrong-password and tamper cases have automated tests. These tests are not an independent cryptographic audit.
-- Forgotten encryption passwords cannot be bypassed by a UI reset. Verify restore using a test backup before relying on a new deployment.
+- A 256-bit random master key is wrapped separately with a passphrase and a random 192-bit recovery credential. Each slot uses PBKDF2-HMAC-SHA-256 with 600,000 iterations, a random 128-bit salt, AES-256-GCM with a 96-bit IV and authenticated space and slot metadata. Legacy password checks retain their original algorithms.
+- HKDF-SHA-256 separates record keys and internal compatibility material. IndexedDB values and private browser storage values use XChaCha20-Poly1305 with fresh random 192-bit nonces and associated data binding the space, storage domain and key. The synchronous library allows existing IndexedDB transactions to remain atomic. Media uses AES-GCM bound to the space, media ID, MIME type, size and creation time.
+- Backup payloads use AES-256-GCM with a fresh salt and IV and authenticated header. The wrapped key slots travel with the file. Store the file separately from recovery credentials. Losing both credentials removes access. A recovery key alone cannot reconstruct deleted records.
+- Changing the passphrase or recovering a space replaces both key slots. Previously exported files still require their original credentials. Rewrapping cannot revoke a previously copied key, header or snapshot. Authenticated encryption detects changes to individual values but does not protect against deletion or replay of earlier valid storage.
+- Regression tests use synthetic data. Before enabling cloud accounts, verify separate identities, authorization, deletion, quota errors and recovery in the target deployment. Use HTTPS outside localhost. No test suite substitutes for an independent security review.
 
 ## Reporting / 报告问题
 

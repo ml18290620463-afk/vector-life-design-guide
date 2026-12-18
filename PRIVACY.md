@@ -1,47 +1,43 @@
 # Privacy / 隐私说明
 
-Updated: 2026-12-18. This page describes the current implementation. It provides no security certification.
+Updated 2026-12-18 · 默认本机版 / Default local build
 
-VECTOR is local-first. New users can write immediately without a password or sample records. A screen lock and optional protection of selected data do **not** encrypt every local record. Anyone with access to your browser profile or an unlocked device may read unencrypted data.
+**正式记录前需要创建私人空间。** 同一站点、同一浏览器配置使用一个随机编号的空间，免注册。用相同昵称或打开同一个链接不会取得其他设备上的日记。获知口令或恢复密钥的人若同时拿到资料库或备份，可以解密。共用设备建议使用独立系统账户。
 
-VECTOR 以本地存储为主。首次使用直接进入记录页，无强制密码、引导或示例记录。主锁及局部数据保护**不等于整库静态加密**。可访问浏览器配置或已解锁设备的人可能读取未加密数据。
+**A private space is required before writing.** Each origin and browser profile uses one random space ID. A link or display name carries no permission. Anyone with a copy of the vault or backup and either matching credential can decrypt it. Use separate OS accounts on a shared device.
 
-For a vault with an existing password, choose **Lock now** in the avatar settings or use the command palette. The app also asks other open tabs for the same vault to lock when the browser supports it. Check suspended tabs separately. Each tab requires its own unlock. On shared devices, use separate OS accounts.
+## 数据与边界 / Scope
 
-已有密码的资料库可从 **分身 → 设置与备份 → 立即锁定** 或命令面板手动锁定。浏览器支持时，应用会通知同一资料库的其他活动标签页一起锁定。请单独检查休眠中的页面。各标签页需分别解锁。共用设备建议分开使用系统账户。
+| 数据 / Data                                                                                | 默认行为 / Default behavior                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 正文、标题、标签、补充、草稿、原则、定向、推进、分身记忆和索引 / Records and private state | 私人空间的 IndexedDB 和浏览器私有存储值加密。Private values are encrypted before storage.                                                                                                                                                                   |
+| 图片、视频和音频 / Local attachments                                                       | 本机媒体内容加密。编号、类型、大小、时间等元数据仍可见。Encrypted bytes, visible object metadata.                                                                                                                                                           |
+| 语言、动效、空间编号、密钥封装参数 / Preferences and key slots                             | 非私密偏好及密钥封装信息可见，解锁口令和恢复密钥不写入应用存储。Public preferences and wrapped keys remain visible.                                                                                                                                         |
+| 备份 / Backup                                                                              | 新私人空间生成加密文件，含受支持的资料和引用的本机媒体。外部网址、模型密钥、临时缓存和未保存的输入不保证可恢复。Encrypted exports include supported records and referenced media. Do not rely on them for external resources, credentials or unsaved input. |
+| 旧版副本 / Legacy copies                                                                   | 可能仍为明文。旧库确认归属后复制到新库，原件默认保留。升级前无口令时无法自动验证所有人。Legacy copies may contain readable data. They are retained until a separate verified cleanup.                                                                       |
+| 模型密钥 / Model API key                                                                   | 默认仅本次会话。主动选择记住后，私人空间加密保存。Session by default, encrypted persistent storage only by choice.                                                                                                                                          |
+| 演示 / Demo                                                                                | 使用示例和会话内临时内容，退出后清除演示状态。Temporary sample workspace outside the private vault.                                                                                                                                                         |
 
-Password-protected backups use AES-256-GCM with a key derived using 600,000 PBKDF2 iterations. AI visibility controls whether eligible content may be sent to a model; it does not encrypt the database.
+## 访问和恢复 / Access and recovery
 
-使用密码保护的备份采用 AES-256-GCM，并通过 600,000 次 PBKDF2 迭代派生密钥。AI 可见权限控制符合条件的内容是否可发往模型，并不等于整库加密。
-
-## Storage and access / 存储与访问矩阵
-
-| Data / 数据                                                                                                        | Local storage / 本地存储                                   | Encryption / 加密边界                                                                                                                               | AI use / AI 使用                                                            | Backup and sync / 备份与同步                                                |
-| ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Ordinary diary entries / 普通记录                                                                                  | IndexedDB; small collections also mirrored in localStorage | Plain unless individually sealed/encrypted / 非封存记录通常为明文                                                                                   | Explicit allow, accessible and unlocked sources only / 显式允许且来源可访问 | Included in backup and optional account snapshot                            |
-| Material metadata / 素材元信息                                                                                     | IndexedDB; embedded metadata may accompany records         | No blanket encryption guarantee / 不承诺统一加密                                                                                                    | Only eligible selected context; attachments depend on the enabled feature   | Included when supported by backup schema; not a guarantee for external URLs |
-| Principles, memories, patterns, chats / 原则、记忆、模式、聊天                                                     | IndexedDB and account-scoped localStorage                  | Generally plaintext / 通常为明文                                                                                                                    | Eligibility and source permissions checked; candidates require review       | Supported stores included in snapshots                                      |
-| NOW private draft, future draft, future plans, actions, restore job / 私有草稿、未来草稿、未来规划、行动、恢复任务 | IndexedDB                                                  | Encrypted for the selected protected keys when password protection is configured; plaintext without protection / 设置保护后指定键加密，未设置时明文 | Only after unlock and applicable explicit permission                        | Export decrypts internally before creating the backup envelope              |
-| Processing receipts / 处理回执                                                                                     | Account-scoped localStorage                                | Plain IDs, fingerprints and versions; not raw source text / 明文标识、指纹和版本                                                                    | Not an independent permission grant                                         | Supported receipts may be backed up                                         |
-| Semantic embeddings / 语义向量缓存                                                                                 | IndexedDB / worker cache                                   | No full-vault encryption guarantee; derived data can still be sensitive                                                                             | Local semantic retrieval                                                    | Excluded from vault backup; can be rebuilt                                  |
-| Exported backup / 导出备份                                                                                         | User-selected file / 用户保存的文件                        | **Without password: plain JSON. With password: encrypted envelope** / **无密码为明文 JSON，有密码为加密文件**                                       | Export itself does not call AI                                              | Handle plain files as sensitive data                                        |
-| Optional account snapshot / 可选账号快照                                                                           | Remote account service                                     | Encrypted snapshot; account ownership checked / 加密快照并校验归属                                                                                  | Sync is separate from AI authorization                                      | Requires configured account service and password                            |
-
-Locking restricts application access. It does not erase local plaintext, OS backups, screenshots, exported files, or already transmitted information. Browser/device loss and forgotten passwords may cause irreversible data loss; keep a recoverable backup. Sealed historical records and protected drafts have their own decryption requirements.
-
-锁定限制应用访问，不会擦除普通明文数据、系统备份、截图、导出文件或已发送内容。浏览器数据清理、设备丢失及忘记密码可能导致数据无法恢复；应自行保管可恢复备份。封存记录与受保护草稿各有解密要求。
+- 在「分身 → 设置与备份」手动锁定，或等待 5 分钟闲置锁定。切到后台先遮挡，可选立即锁定。手动锁定通知其他活动页。浏览器挂起、系统任务预览、剪贴板、截图及设备备份仍可能留痕。未保存的表单可能丢失。
+- Lock manually in Avatar settings or after five idle minutes. The app conceals background pages and offers immediate locking on hide. System previews, clipboard history, screenshots and device backups are outside its control. Unsaved forms may be lost.
+- 在清理网站数据或换机前，保存加密备份并验证恢复。备份文件与恢复密钥分开存放。新设备需要备份文件和导出时的口令或恢复密钥。两种凭据都丢失无法恢复。更新口令不会改变旧文件的解锁方式。
+- Verify a backup before clearing site data. Store the file and recovery key separately. A new device requires the file plus either credential valid when it was made. Old exports keep their original credentials. Loss of both credentials prevents recovery.
+- 浏览器可能回收本机存储。默认不启用云账号或云备份。已解锁设备、恶意扩展、脚本和受控部署超出本机加密的保护范围。详见[安全说明](SECURITY.md)。
+- Browser storage may be evicted. Cloud accounts and backup are off by default. Compromised devices, extensions, scripts and deployments can access unlocked data. See [security notes](SECURITY.md).
 
 ## AI consent / AI 授权
 
 Saving asks whether AI may access the record. Private, sampled, sealed/encrypted, inaccessible or time-locked sources are excluded from eligible context. Selected authorized content may be sent through the configured server to the chosen model provider. Check that provider's policy and your deployment configuration before sending sensitive information.
 
-Permission changes abort in-flight client requests and reject stale responses. **Cancellation cannot retract content already sent or guarantee the provider stopped processing.** Source previews re-check current permissions and hide unavailable evidence. A true quotation does not prove a model's interpretation is correct. Review candidate memories before accepting them; rejection does not delete the original experience.
+Permission changes abort in-flight client requests and reject stale responses. **Cancellation cannot retract content already sent or guarantee the provider stopped processing.** Source previews re-check current permissions and hide unavailable evidence. A true quotation does not prove a model's interpretation is correct. Review candidate memories before accepting them. Rejection leaves the original experience intact.
 
 保存时由你选择 AI 可见性。私有、示例、封存/加密、不可访问或尚未解锁的来源不得作为可用上下文。经选择且已授权的内容可能通过服务端发往模型提供方；请了解实际部署及提供方政策。撤权会中止客户端请求并拒绝过时响应，**无法收回已发送内容，也不能保证提供方停止处理**。引用原文存在不等于模型推论正确，候选记忆需经人工审核。
 
 ## Accounts, diagnostics and deletion / 账号、诊断与删除
 
-Accounts, billing, cloud snapshots and optional diagnostics exist in the codebase. Their availability and retention depend on the operator's configuration; local-first does not mean no network traffic or no central account. Sentry is optional. Operators must document enabled services, retention, subprocessors and a verified privacy contact before public deployment. This repository does not set an operator-wide retention promise.
+Accounts, billing, cloud snapshots and optional diagnostics exist in the codebase. Their availability and retention depend on the operator's configuration. Network traffic can include service availability checks. Sentry is optional. Operators must document enabled services, retention, subprocessors and a verified privacy contact before public deployment. This repository does not set an operator-wide retention promise.
 
 账号、支付、云快照及可选诊断均有实现；是否启用和保留时长取决于部署方。本地优先不等于无联网或无中心账号。部署方应在公开上线前提供实际启用服务、保留期限、处理方及可核实的隐私联系方式。
 

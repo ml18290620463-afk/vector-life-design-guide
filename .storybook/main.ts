@@ -12,6 +12,16 @@ const config: StorybookConfig = {
   stories: ['../components/**/*.stories.@(ts|tsx|mdx)'],
   staticDirs: ['../public'],
   addons: ['@storybook/addon-a11y'],
+  // The component explorer has its own iframe and must never install the
+  // journal service worker or publish a second copy of the app's cache.
+  viteFinal(config) {
+    config.plugins = config.plugins
+      ?.flat()
+      .filter(
+        (plugin) => !(plugin && 'name' in plugin && plugin.name.startsWith('vite-plugin-pwa')),
+      );
+    return config;
+  },
   framework: {
     name: '@storybook/react-vite',
     options: {},
