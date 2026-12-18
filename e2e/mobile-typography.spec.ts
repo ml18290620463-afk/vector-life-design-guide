@@ -30,6 +30,10 @@ for (const width of [390, 1440]) {
     ).toEqual([mobile ? '14px' : '18px', '400']);
     await expectType(page.locator('.now-time'), 12, 400);
     await expectType(page.locator('.now-anchor-point__summary'), 12, 400);
+    const consent = page.getByRole('checkbox', { name: '允许 AI 可见' });
+    await consent.check();
+    await expect(page.locator('.now-bottom-bar')).toHaveText('保存');
+    await consent.uncheck();
     await editor.fill('沿河走了十分钟。');
     await page.getByLabel('保存到过去').click();
     const record = page.locator('.mobile-past-timeline__content p').first();
@@ -76,12 +80,10 @@ for (const width of [390, 1280]) {
     await consent.check();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toHaveCount(0);
-    const note = page.getByText(/保存后分身可参考本条/);
-    await expectType(note, 12, 400);
-    await expect(consent).toHaveAccessibleDescription(/已发送内容无法撤回/);
+    await expect(page.locator('.now-bottom-bar')).toHaveText('保存');
     expect(Math.abs((await send.boundingBox())!.y - sendTop)).toBeLessThanOrEqual(1);
     await consent.uncheck();
-    await expect(note).toBeHidden();
+    await expect(page.locator('.now-bottom-bar')).toHaveText('保存');
     await send.click();
     await page.getByRole('button', { name: '补充', exact: true }).click();
     await expectType(dialog.getByRole('heading'), 16, 500);

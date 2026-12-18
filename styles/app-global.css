@@ -480,19 +480,6 @@
   font-size: 13px;
 }
 
-.now-visibility-note {
-  flex: 1 1 0;
-  min-width: 0;
-  color: var(--ink-2);
-  font-size: 12px;
-  line-height: 1.5;
-  text-wrap: balance;
-}
-
-.now-visibility-note > span {
-  display: inline-block;
-}
-
 @media (max-width: 359px) {
   html.vector-force-mobile .now-page .now-bottom-bar .silk-button.now-send-button {
     min-width: clamp(76px, 100vw - 216px, 120px);
