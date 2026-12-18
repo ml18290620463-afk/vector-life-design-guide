@@ -11,6 +11,7 @@ import { SilkModal } from './silk/SilkModal';
 import { SilkButton } from './silk/SilkButton';
 import { generateSecureId } from '../services/idGenerator';
 import { SecurityService } from '../services/securityService';
+import { useBeforeVaultLock } from '../hooks/useVaultLock';
 
 export function PastSupplements({
   entry,
@@ -220,6 +221,17 @@ export function PastSupplements({
   };
   const hasContent = content.trim().length > 0;
   const visibilityChanged = Boolean(onChangeAIVisibility && allowAI !== currentlyAllowed);
+  useBeforeVaultLock(async () => {
+    // A lock may arrive from another tab before the autosave timer fires.
+    // Save only text. A visibility change still requires explicit confirmation.
+    if (pending.current) return false;
+    if (draftDirty.current) {
+      if (!draftLoaded || !(await persistDraft(content, ++draftVersion.current))) return false;
+    } else {
+      await draftWrites.current;
+    }
+    return !visibilityChanged;
+  }, editor !== null);
   const canSave = appending
     ? Boolean((onAppend && draftLoaded && hasContent) || visibilityChanged)
     : visibilityChanged;

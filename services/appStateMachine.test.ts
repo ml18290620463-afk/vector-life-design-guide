@@ -23,6 +23,18 @@ describe('appStateMachine', () => {
     expect(canTransitionAppState(AppState.NOW_AVATAR_CHAT, AppState.PAST)).toBe(true);
   });
 
+  it.each([
+    AppState.NOW,
+    AppState.NOW_TAGS,
+    AppState.NOW_AVATAR_CHAT,
+    AppState.FUTURE,
+    AppState.PAST,
+    AppState.VIEWER,
+  ])('allows a protected screen to return to the gate from %s', (from) => {
+    expect(canTransitionAppState(from, AppState.LOGIN)).toBe(true);
+    expect(getAllowedAppStateTransitions(from)).toContain(AppState.LOGIN);
+  });
+
   it('blocks unsafe direct jumps', () => {
     expect(canTransitionAppState(AppState.COVER, AppState.VIEWER)).toBe(false);
     expect(canTransitionAppState(AppState.ONBOARDING, AppState.VIEWER)).toBe(false);

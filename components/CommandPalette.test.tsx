@@ -37,6 +37,7 @@ describe('CommandPalette', () => {
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
   });
 
   it('renders nothing when open is false', () => {
@@ -103,6 +104,23 @@ describe('CommandPalette', () => {
     rerender(<CommandPalette {...baseProps} onLockVault={vi.fn()} onWipeData={vi.fn()} />);
     expect(screen.queryByText('Lock vault')).not.toBeNull();
     expect(screen.queryByText('Wipe data')).not.toBeNull();
+  });
+
+  it('locks immediately and requires confirmation for the adjacent destructive action', () => {
+    const onLockVault = vi.fn();
+    const onWipeData = vi.fn();
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    render(<CommandPalette {...baseProps} onLockVault={onLockVault} onWipeData={onWipeData} />);
+    fireEvent.click(screen.getByText('Lock vault'));
+    expect(onLockVault).toHaveBeenCalledOnce();
+    expect(confirm).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Wipe data'));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(onWipeData).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByText('Wipe data'));
+    expect(onWipeData).toHaveBeenCalledOnce();
   });
 
   it('navigates into the language sub-page when "switch language" is selected', () => {

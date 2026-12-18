@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useBeforeVaultLock } from '../../../hooks/useVaultLock';
 import { loadNowDraft, saveNowDraft } from '../../../services/nowDraftRepository';
 import type { NowDraft } from '../types/now';
 import { createEmptyDraft } from '../state/nowRules';
@@ -96,6 +97,10 @@ export const useNowDraft = () => {
     },
     [persist, ready],
   );
+  useBeforeVaultLock(() => {
+    if (clearing.current) return queue.current;
+    return dirty.current ? saveDraft() : queue.current;
+  });
   useEffect(() => {
     if (!ready || !dirty.current) return;
     const timer = window.setTimeout(() => void saveDraft(), 350);

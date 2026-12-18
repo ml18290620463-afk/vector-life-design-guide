@@ -4,7 +4,7 @@ import type { MobileMainTab } from '../features/mobile/types';
 export const shouldUseMobileShell = (isMobile: boolean, mobileMainTab: MobileMainTab | null) =>
   isMobile && mobileMainTab !== null;
 
-export const shouldShowGlobalBackground = (appState: AppState) =>
+export const isWorkspaceState = (appState: AppState) =>
   [
     AppState.VIEWER,
     AppState.PAST,

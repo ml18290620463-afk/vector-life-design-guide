@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 
-export const useCommandPaletteToggle = () => {
+export const useCommandPaletteToggle = (enabled: boolean) => {
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
+    if (!enabled) {
+      setPaletteOpen(false);
+      return;
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -12,7 +16,7 @@ export const useCommandPaletteToggle = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [enabled]);
 
-  return { paletteOpen, setPaletteOpen };
+  return { paletteOpen: enabled && paletteOpen, setPaletteOpen };
 };

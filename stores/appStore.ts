@@ -26,22 +26,31 @@ interface AppStore {
   setAvatarLaunchContext: (context: AvatarLaunchContext | null) => void;
 }
 
+const lockedSession = {
+  masterPassword: null,
+  isUnlocked: false,
+  selectedEntry: null,
+  avatarLaunchContext: null,
+};
+
 export const useAppStore = create<AppStore>((set, get) => ({
   appState: AppState.COVER,
   language: normalizeLanguage(getStoredString(AppStorageKeys.language) || 'zh'),
   currentUser: '用户名',
   userId: currentAccountId() ?? 'local-user',
-  masterPassword: null,
-  isUnlocked: false,
-  selectedEntry: null,
-  avatarLaunchContext: null,
+  ...lockedSession,
   setAppState: (state) => {
     const currentState = get().appState;
     if (!canTransitionAppState(currentState, state)) {
       console.warn(`Blocked invalid app state transition: ${currentState} -> ${state}`);
       return;
     }
-    set({ appState: state });
+    // A gate transition must revoke the entire in-memory session together.
+    if (state === AppState.LOGIN || state === AppState.COVER) {
+      set({ ...lockedSession, appState: state });
+    } else {
+      set({ appState: state });
+    }
   },
   setLanguage: (lang) => {
     const language = normalizeLanguage(lang);
@@ -51,7 +60,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   setCurrentUser: (currentUser) => set({ currentUser }),
   setUserId: (userId) => set({ userId }),
   setMasterPassword: (masterPassword) => set({ masterPassword }),
-  setIsUnlocked: (isUnlocked) => set({ isUnlocked }),
+  setIsUnlocked: (isUnlocked) => set(isUnlocked ? { isUnlocked } : lockedSession),
   setSelectedEntry: (selectedEntry) => set({ selectedEntry }),
   setAvatarLaunchContext: (avatarLaunchContext) => set({ avatarLaunchContext }),
 }));

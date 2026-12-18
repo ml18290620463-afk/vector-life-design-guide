@@ -9,6 +9,8 @@ const MAIN_MOBILE_STATES = [
 ] as const;
 
 const MAIN_SURFACES = [
+  AppState.LOGIN,
+  AppState.COVER,
   AppState.VIEWER,
   AppState.PAST,
   AppState.FUTURE,
@@ -43,7 +45,13 @@ const ALLOWED_TRANSITIONS: Record<AppState, AppState[]> = {
     AppState.NOW_TAGS,
     AppState.NOW_AVATAR_CHAT,
   ],
-  [AppState.VIEWER]: [AppState.COVER, AppState.PAST, AppState.NOW, AppState.NOW_AVATAR_CHAT],
+  [AppState.VIEWER]: [
+    AppState.LOGIN,
+    AppState.COVER,
+    AppState.PAST,
+    AppState.NOW,
+    AppState.NOW_AVATAR_CHAT,
+  ],
   [AppState.PAST]: [...MAIN_SURFACES.filter((state) => state !== AppState.PAST)],
   [AppState.FUTURE]: [...MAIN_SURFACES.filter((state) => state !== AppState.FUTURE)],
   [AppState.NOW]: [...MAIN_SURFACES.filter((state) => state !== AppState.NOW)],

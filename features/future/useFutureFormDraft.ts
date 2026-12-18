@@ -1,3 +1,4 @@
+import { useBeforeVaultLock } from '../../hooks/useVaultLock';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTransientState } from '../../hooks/useTransientState';
 import { accountSessionStorage } from '../../services/accountScope';
@@ -37,6 +38,7 @@ export function useFutureFormDraft(
   const committed = useRef(false);
   const submitting = useRef(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
+  useBeforeVaultLock(() => queue.current);
   useEffect(() => {
     if (!editing) return;
     let active = true;

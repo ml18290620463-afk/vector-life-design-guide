@@ -1,7 +1,8 @@
 import '../../../styles/lazy/avatar.css';
 import './avatarGuidance.css';
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LockKeyhole } from 'lucide-react';
+import { useLockVaultAction } from '../../../hooks/useVaultLock';
 import { readAvatarModel, readAvatarModelPreference } from '../api/avatarModel';
 import { AvatarModelSettings } from './AvatarModelSettings';
 import { AvatarReliabilityAssistant } from './AvatarReliabilityAssistant';
@@ -27,6 +28,7 @@ export function AvatarDataModelCenter({
     target?.focus({ preventScroll: true });
   }, [initialModelOpen]);
   const { t } = useAvatarLanguage();
+  const lockVault = useLockVaultAction();
   const model = readAvatarModel();
   const preferred = readAvatarModelPreference();
   return (
@@ -67,6 +69,14 @@ export function AvatarDataModelCenter({
         </span>
         <ChevronRight aria-hidden="true" size={18} />
       </button>
+      {lockVault && (
+        <button type="button" className="avatar-settings-row" onClick={lockVault}>
+          <span className="avatar-settings-row__copy">
+            <strong>{t('立即锁定', 'Lock now')}</strong>
+          </span>
+          <LockKeyhole aria-hidden="true" size={18} />
+        </button>
+      )}
       {modelOpen && (
         <AvatarModelSettings
           onClose={() => setModelOpen(false)}

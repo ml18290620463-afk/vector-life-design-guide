@@ -3,7 +3,7 @@ import { AppState } from '../types';
 import {
   isNowSurfaceState,
   isPastSurfaceState,
-  shouldShowGlobalBackground,
+  isWorkspaceState,
   shouldShowLoadingOverlay,
   shouldUseMobileShell,
 } from './appShellRules';
@@ -15,11 +15,16 @@ describe('appShellRules', () => {
     expect(shouldUseMobileShell(false, 'past')).toBe(false);
   });
 
-  it('shows global background only behind main immersive surfaces', () => {
-    expect(shouldShowGlobalBackground(AppState.PAST)).toBe(true);
-    expect(shouldShowGlobalBackground(AppState.PAST)).toBe(true);
-    expect(shouldShowGlobalBackground(AppState.LOGIN)).toBe(false);
-    expect(shouldShowGlobalBackground(AppState.ONBOARDING)).toBe(false);
+  it('keeps the workspace separate from the entry gates', () => {
+    expect(isWorkspaceState(AppState.NOW)).toBe(true);
+    expect(isWorkspaceState(AppState.NOW_TAGS)).toBe(true);
+    expect(isWorkspaceState(AppState.NOW_AVATAR_CHAT)).toBe(true);
+    expect(isWorkspaceState(AppState.FUTURE)).toBe(true);
+    expect(isWorkspaceState(AppState.VIEWER)).toBe(true);
+    expect(isWorkspaceState(AppState.COVER)).toBe(false);
+    expect(isWorkspaceState(AppState.PAST)).toBe(true);
+    expect(isWorkspaceState(AppState.LOGIN)).toBe(false);
+    expect(isWorkspaceState(AppState.ONBOARDING)).toBe(false);
   });
 
   it('keeps every surface usable while background data loading completes', () => {

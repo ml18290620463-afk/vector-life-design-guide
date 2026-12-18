@@ -23,30 +23,40 @@ describe('appEntryRoutes', () => {
     expect(getPreviewScreenFromSearch('?preview=1')).toBeNull();
   });
 
-  it('routes locked mobile preview links back to the entry gate', () => {
-    expect(getPreviewScreenAction('now', { isMobile: true, isUnlocked: false })).toEqual({
-      kind: 'entry-gate',
-    });
-  });
+  it.each([
+    ['now', '/now'],
+    ['editor', '/now'],
+    ['archive', '/past'],
+    ['past', '/past'],
+    ['future', '/future'],
+  ] as const)(
+    'keeps the %s preview behind the gate and remembers only its destination',
+    (screen, requestedPath) => {
+      expect(getPreviewScreenAction(screen, { isUnlocked: false })).toEqual({
+        kind: 'entry-gate',
+        requestedPath,
+      });
+    },
+  );
 
   it('redirects legacy onboarding links through the normal entry gate', () => {
-    expect(getPreviewScreenAction('onboarding', { isMobile: true, isUnlocked: false })).toEqual({
+    expect(getPreviewScreenAction('onboarding', { isUnlocked: false })).toEqual({
       kind: 'entry-gate',
     });
   });
 
   it('maps preview screens to mobile-first states', () => {
-    expect(getPreviewScreenAction('past', { isMobile: true, isUnlocked: true })).toMatchObject({
+    expect(getPreviewScreenAction('past', { isUnlocked: true })).toMatchObject({
       kind: 'route',
       states: [AppState.PAST],
       replacePath: '/past',
     });
-    expect(getPreviewScreenAction('future', { isMobile: true, isUnlocked: true })).toMatchObject({
+    expect(getPreviewScreenAction('future', { isUnlocked: true })).toMatchObject({
       kind: 'route',
       states: [AppState.FUTURE],
       replacePath: '/future',
     });
-    expect(getPreviewScreenAction('now', { isMobile: true, isUnlocked: true })).toMatchObject({
+    expect(getPreviewScreenAction('now', { isUnlocked: true })).toMatchObject({
       kind: 'route',
       states: [AppState.NOW],
       nowRoute: 'now',
@@ -55,7 +65,7 @@ describe('appEntryRoutes', () => {
   });
 
   it('routes desktop past to the unified responsive Past surface', () => {
-    expect(getPreviewScreenAction('past', { isMobile: false, isUnlocked: true })).toMatchObject({
+    expect(getPreviewScreenAction('past', { isUnlocked: true })).toMatchObject({
       kind: 'route',
       states: [AppState.PAST],
       replacePath: '/past',

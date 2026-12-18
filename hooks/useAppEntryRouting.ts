@@ -12,7 +12,7 @@ import {
   getPreviewScreenAction,
   rememberMainRoute,
 } from '../lib/appEntryRoutes';
-import { isMobileExperience, replaceAppPath } from '../lib/previewMode';
+import { replaceAppPath } from '../lib/previewMode';
 
 type UseAppEntryRoutingOptions = {
   isUnlocked: boolean;
@@ -55,7 +55,7 @@ export const useAppEntryRouting = ({
         return;
       }
 
-      // Local use is available immediately; protection can be enabled in settings.
+      // Preserve direct entry for vaults that have never had a password.
       isUnlockedRef.current = true;
       setIsUnlocked(true);
       const action = getPostUnlockRouteAction(pendingPathAfterUnlockRef.current ?? '/now');
@@ -75,7 +75,7 @@ export const useAppEntryRouting = ({
   const applyEntryRouteAction = useCallback(
     (action: AppEntryRouteAction) => {
       if (action.kind === 'entry-gate') {
-        routeToEntryGate();
+        routeToEntryGate(action.requestedPath);
         return;
       }
 
@@ -139,21 +139,14 @@ export const useAppEntryRouting = ({
     [routeToEntryGate, setAppState],
   );
 
-  useEffect(() => {
-    if (loading) return;
-    const screen = getPreviewScreen();
-    if (!screen) return;
-    applyEntryRouteAction(
-      getPreviewScreenAction(screen, {
-        isMobile: isMobileExperience(),
-        isUnlocked: isUnlockedRef.current,
-      }),
-    );
-  }, [applyEntryRouteAction, loading]);
-
   const restoreCurrentOrStableRoute = useCallback(() => {
+    const screen = getPreviewScreen();
+    if (screen) {
+      applyEntryRouteAction(getPreviewScreenAction(screen, { isUnlocked: isUnlockedRef.current }));
+      return;
+    }
     // The public root always opens the cover; entering resumes the saved module.
-    if (window.location.pathname === '/' && !getPreviewScreen()) {
+    if (window.location.pathname === '/') {
       setAppState(AppState.COVER);
       return;
     }
@@ -188,16 +181,19 @@ export const useAppEntryRouting = ({
   }, [loading, restoreCurrentOrStableRoute]);
 
   useEffect(() => {
+    if (loading) return;
     const onPopState = () => {
       restoreCurrentOrStableRoute();
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [restoreCurrentOrStableRoute]);
+  }, [loading, restoreCurrentOrStableRoute]);
 
   const enterPendingOrPastMain = useCallback(
     (overridePath?: string) => {
-      const target = overridePath ?? pendingPathAfterUnlockRef.current;
+      // Another tab may have changed the last saved route while this one was locked.
+      const target =
+        overridePath ?? pendingPathAfterUnlockRef.current ?? getCurrentRestorablePathname();
       pendingPathAfterUnlockRef.current = null;
       applyEntryRouteAction(getPostUnlockRouteAction(target));
     },

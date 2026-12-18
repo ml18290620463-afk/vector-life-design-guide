@@ -200,14 +200,26 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                     <PaletteItem
                       icon={<LockKeyhole className="w-4 h-4 text-amber-500" />}
                       label={labels.lockVault}
-                      onSelect={() => run(onLockVault)}
+                      onSelect={() => {
+                        close();
+                        onLockVault();
+                      }}
                     />
                   )}
                   {onWipeData && (
                     <PaletteItem
                       icon={<Trash2 className="w-4 h-4 text-rose-500" />}
                       label={labels.wipeData}
-                      onSelect={() => run(onWipeData)}
+                      onSelect={() => {
+                        const prompt =
+                          language === 'zh'
+                            ? '确认清除此设备上的所有本地资料？此操作无法撤销。'
+                            : 'Clear all local data on this device? This cannot be undone.';
+                        if (window.confirm(prompt)) {
+                          close();
+                          onWipeData();
+                        }
+                      }}
                       danger
                     />
                   )}

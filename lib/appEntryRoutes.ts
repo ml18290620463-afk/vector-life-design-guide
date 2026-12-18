@@ -79,7 +79,7 @@ export const rememberMainRoute = (pathname: string) => {
 };
 
 export type AppEntryRouteAction =
-  | { kind: 'entry-gate' }
+  | { kind: 'entry-gate'; requestedPath?: string }
   | {
       kind: 'route';
       states: AppState[];
@@ -97,45 +97,14 @@ const getNowRouteState = (route: AppNowRoutePath): AppState => {
 
 export const getPreviewScreenAction = (
   screen: PreviewScreen,
-  options: { isMobile: boolean; isUnlocked: boolean },
+  options: { isUnlocked: boolean },
 ): AppEntryRouteAction => {
-  if (screen === 'onboarding') {
-    return { kind: 'entry-gate' };
-  }
-
-  if (options.isMobile && !options.isUnlocked) {
-    return { kind: 'entry-gate' };
-  }
-
-  if (screen === 'now') {
-    return {
-      kind: 'route',
-      states: [AppState.NOW],
-      nowRoute: 'now',
-      replacePath: getMainTabPathname('now'),
-      replaceState: { nowRoute: 'now' },
-    };
-  }
-
-  if (screen === 'editor') {
-    return {
-      kind: 'route',
-      states: [AppState.NOW],
-      nowRoute: 'now',
-      replacePath: getMainTabPathname('now'),
-      replaceState: { nowRoute: 'now' },
-    };
-  }
-
-  if (screen === 'archive' || screen === 'past') {
-    return { kind: 'route', states: [AppState.PAST], replacePath: getMainTabPathname('past') };
-  }
-
-  if (screen === 'future') {
-    return { kind: 'route', states: [AppState.FUTURE], replacePath: getMainTabPathname('future') };
-  }
-
-  return { kind: 'route', states: [AppState.PAST], replacePath: getMainTabPathname('past') };
+  if (screen === 'onboarding') return { kind: 'entry-gate' };
+  const tab =
+    screen === 'editor' || screen === 'now' ? 'now' : screen === 'future' ? 'future' : 'past';
+  const requestedPath = getMainTabPathname(tab);
+  if (!options.isUnlocked) return { kind: 'entry-gate', requestedPath };
+  return getPostUnlockRouteAction(requestedPath);
 };
 
 export const getPostUnlockRouteAction = (targetPathname: string | null): AppEntryRouteAction => {

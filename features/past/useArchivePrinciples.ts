@@ -1,3 +1,4 @@
+import { useBeforeVaultLock } from '../../hooks/useVaultLock';
 import type { ActionDraftContext } from '../../types/future';
 import { useEffect, useState, useRef } from 'react';
 import type { DiaryEntry, Language, Principle, PrincipleApplication } from '../../types';
@@ -105,6 +106,7 @@ export const useArchivePrinciples = ({
     annotation.action !== (editingPrinciple?.application?.action ?? '') ||
     (editingPrincipleId && editingPrincipleText !== editingPrinciple?.text),
   );
+  useBeforeVaultLock(() => !dirty && !busy);
   useEffect(() => {
     if (!dirty && !busy) return;
     const beforeUnload = (event: BeforeUnloadEvent) => {

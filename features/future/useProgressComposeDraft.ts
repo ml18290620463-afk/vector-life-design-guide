@@ -1,3 +1,4 @@
+import { useBeforeVaultLock } from '../../hooks/useVaultLock';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadFutureDrafts, saveFutureDraft } from '../../services/futureDraftRepository';
 
@@ -6,6 +7,10 @@ export function useProgressComposeDraft(draftKey: string, protectedVault: boolea
   const [failedKey, setFailedKey] = useState<string>();
   const failedWrite = useRef<string | undefined>(undefined);
   const draftQueue = useRef<Promise<unknown>>(Promise.resolve());
+  useBeforeVaultLock(async () => {
+    await draftQueue.current;
+    return !failedWrite.current;
+  });
   const [loadError, setLoadError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
 
