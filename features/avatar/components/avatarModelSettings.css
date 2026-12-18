@@ -606,13 +606,6 @@ html.vector-force-mobile .avatar-model-dialog .avatar-model-storage small {
   display: block;
   padding-left: 28px;
 }
-html:is(.vector-force-mobile, .vector-force-web) .avatar-model-dialog .avatar-model-dialog__body > .avatar-model-hint {
-  padding-top: 16px;
-  border-top: 1px solid var(--line-subtle);
-  border-radius: 0;
-  text-wrap: pretty;
-}
-
 html:is(.vector-force-mobile, .vector-force-web) .avatar-model-dialog > form > footer .avatar-model-primary {
   background: var(--task-action-fill) !important;
   color: var(--ds-accent-pressed) !important;

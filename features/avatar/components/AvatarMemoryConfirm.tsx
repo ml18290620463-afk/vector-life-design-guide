@@ -6,7 +6,6 @@ import type {
   AvatarMemoryNature,
   AvatarMemoryCategory,
   AvatarMemoryFacet,
-  AvatarMemorySourceRef,
 } from '../types';
 import { categoryForMemory } from '../../../services/avatarMemoryCategories';
 import { isDirectionCandidate } from '../../../services/avatarMemoryCategories';
@@ -19,8 +18,6 @@ export function AvatarMemoryConfirm({
   facets = [],
   candidateKind,
   categoryOverride,
-  sourceCount = 0,
-  sourceRefs = [],
   candidatePosition = 0,
   candidateTotal = 0,
   replacementStatement = null,
@@ -45,8 +42,6 @@ export function AvatarMemoryConfirm({
     | 'pattern_candidate'
     | null;
   categoryOverride?: AvatarMemoryCategory | null;
-  sourceCount?: number;
-  sourceRefs?: AvatarMemorySourceRef[];
   candidatePosition?: number;
   candidateTotal?: number;
   replacementStatement?: string | null;
@@ -69,14 +64,6 @@ export function AvatarMemoryConfirm({
   const category =
     categoryOverride ?? categoryForMemory({ nature: resolvedNature, statement: text, facets });
   const isDirection = isDirectionCandidate({ nature: resolvedNature, category, facets });
-  const records = sourceRefs.filter((ref) => ref.source === 'entry').length;
-  const messages = sourceRefs.filter((ref) => ref.source === 'message').length;
-  const other = (sourceRefs.length || sourceCount) - records - messages;
-  const sources = [
-    records && t(`${records} 条过往记录`, `${records} past ${records === 1 ? 'entry' : 'entries'}`),
-    messages && t(`${messages} 条聊天自述`, `${messages} chat ${messages === 1 ? 'message' : 'messages'}`),
-    other && t(`${other} 条资料`, `${other} ${other === 1 ? 'source' : 'sources'}`),
-  ].filter(Boolean).join(t('、', ', '));
   useEffect(() => {
     const previous = document.activeElement;
     const element = dialog.current;
@@ -125,14 +112,6 @@ export function AvatarMemoryConfirm({
         <p className="avatar-memory-dialog__hint">
           {t('本段对话中的第', 'Candidate')} {candidatePosition + 1} / {candidateTotal}
         </p>
-      )}
-      {sources && (
-        <details className="avatar-memory-dialog__context">
-          <summary>{t('提炼说明')}</summary>
-          <p className="avatar-memory-dialog__hint">
-            {t(`依据 ${sources}。确认后才会加入记忆库。`, `Based on ${sources}. Saved only after you confirm.`)}
-          </p>
-        </details>
       )}
       <label htmlFor="avatar-memory-candidate">
         {facets.includes('preference')

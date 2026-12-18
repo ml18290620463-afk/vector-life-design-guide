@@ -44,13 +44,9 @@ export function PrincipleEditorPanel({
   const sourceAccessId = useId();
   const zh = language === 'zh';
   const fields = [
-    ['trigger', zh ? '适用时刻' : 'When', zh ? '什么时候用得上？' : 'When would this help?'],
-    ['action', zh ? '具体做法' : 'Action', zh ? '先做哪一步？' : 'What’s the first step?'],
-    [
-      'exception',
-      zh ? '例外情况' : 'Exceptions',
-      zh ? '什么时候可以例外？' : 'When would you make an exception?',
-    ],
+    ['trigger', zh ? '适用时刻' : 'When'],
+    ['action', zh ? '具体做法' : 'Action'],
+    ['exception', zh ? '例外情况' : 'Exceptions'],
   ] as const;
   const [selectedNote, setSelectedNote] = useState(() =>
     Math.max(
@@ -58,7 +54,7 @@ export function PrincipleEditorPanel({
       fields.findIndex(([key]) => annotation[key]?.trim()),
     ),
   );
-  const [noteKey, noteLabel, notePrompt] = fields[selectedNote];
+  const [noteKey, noteLabel] = fields[selectedNote];
   const open = managementOpen && (displayFirst || selectedSection === 'extract');
   useLayoutEffect(() => {
     const field = editorTextareaRef.current;
@@ -297,7 +293,6 @@ export function PrincipleEditorPanel({
                 onKeyDown={onNoteKeyDown}
                 autoFocus
                 aria-label={noteLabel}
-                placeholder={notePrompt}
                 rows={1}
                 maxLength={240}
                 disabled={busy}
@@ -363,14 +358,12 @@ export function PrincipleEditorPanel({
             />
             {zh ? '允许 AI 可见' : 'Allow AI access'}
           </label>
+          {showSourceAccess && (
+            <span hidden id={sourceAccessId}>
+              {zh ? '还需关联来源的授权。' : 'Linked sources must also allow AI access.'}
+            </span>
+          )}
         </div>
-        {showSourceAccess && (
-          <p className="principle-writing__context" id={sourceAccessId} role="status">
-            {zh
-              ? '关联来源未授权时，AI 也不能读取这条原则。'
-              : 'AI access also requires permission for the linked sources.'}
-          </p>
-        )}
       </div>
     </div>
   );

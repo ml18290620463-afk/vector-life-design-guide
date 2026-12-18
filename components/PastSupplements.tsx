@@ -413,32 +413,25 @@ export function PastSupplements({
                 </div>
               ) : (
                 <div className="past-entry-editor__decision" lang={zh ? 'zh' : 'en'}>
-                  <div className="past-entry-editor__privacy">
-                    <label className="past-entry-editor__visibility-choice">
-                      <input
-                        type="checkbox"
-                        checked={allowAI}
-                        aria-describedby={scopeId}
-                        disabled={busy}
-                        onChange={(event) => setAllowAI(event.target.checked)}
-                      />
-                      {zh ? '允许 AI 可见' : 'Allow AI access'}
-                    </label>
-                    <p id={scopeId} aria-live="polite">
-                      {allowAI
-                        ? zh
-                          ? '保存后，分身可参考原文和全部补充。已发送给模型的内容无法撤回。'
-                          : 'AI may use the original and all supplements. Already sent content cannot be recalled.'
-                        : zh
-                          ? '保存后，原文和全部补充仅自己可见。'
-                          : 'Only you can see the original and all supplements.'}
-                      {currentlyAllowed &&
-                        !allowAI &&
-                        (zh
-                          ? '关闭后无法撤回已发送给 AI 的内容。'
-                          : 'This cannot recall content already sent to AI.')}
-                    </p>
-                  </div>
+                  <label className="past-entry-editor__visibility-choice">
+                    <input
+                      type="checkbox"
+                      checked={allowAI}
+                      aria-describedby={scopeId}
+                      disabled={busy}
+                      onChange={(event) => setAllowAI(event.target.checked)}
+                    />
+                    {zh ? '允许 AI 可见' : 'Allow AI access'}
+                  </label>
+                  <span id={scopeId} hidden>
+                    {allowAI || currentlyAllowed
+                      ? zh
+                        ? '适用于原文和全部补充。已发送的内容无法撤回。'
+                        : 'Applies to the original and all supplements. Sent content cannot be recalled.'
+                      : zh
+                        ? '原文和全部补充仅自己可见。'
+                        : 'Only you can see the original and all supplements.'}
+                  </span>
                   <div className="past-entry-editor__actions">
                     <SilkButton
                       variant="ghost"

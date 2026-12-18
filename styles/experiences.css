@@ -1017,7 +1017,7 @@ html.vector-force-mobile .mobile-shell :is(
 ),
 html.vector-force-mobile :is(
   .silk-modal .silk-button, .now-exit-dialog__actions button,
-  .past-action-dialog__actions button, .past-entry-editor__privacy button,
+  .past-action-dialog__actions button, .past-entry-editor__visibility-choice,
   .past-entry-editor__draft button, .avatar-model-dialog button,
   .avatar-memory-dialog button, .onboarding-simple-card .silk-button, .master-lock-card button
 ),
@@ -1040,7 +1040,7 @@ html.vector-force-mobile .mobile-shell .avatar-navigation .silk-tabs__tab {
   padding-inline: clamp(3px, 4vw - 10px, 12px);
 }
 html.vector-force-mobile :is(
-  .past-entry-editor__source time, .past-entry-editor__draft span, .past-entry-editor__privacy p,
+  .past-entry-editor__source time, .past-entry-editor__draft span,
   .avatar-model-dialog .avatar-model-hint, .avatar-model-required-hint,
   .avatar-memory-dialog .avatar-memory-detail__privacy, .now-chat-list [role='status'] span,
   .avatar-reliability-card__status p, .avatar-reliability-card__hint,

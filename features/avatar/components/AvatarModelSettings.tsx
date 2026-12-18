@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
-import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { ApiKeyVisibility, RememberApiKey } from './AvatarModelKeyControls';
 import { AvatarModelFooter } from './AvatarModelFooter';
 import {
@@ -30,7 +29,6 @@ export function AvatarModelSettings({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { t } = useAvatarLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const controller = useRef<AbortController | null>(null);
   const lastDiscovery = useRef('');
@@ -571,12 +569,6 @@ export function AvatarModelSettings({
               </div>
             </div>
           )}
-          <p className="avatar-model-hint" role="note">
-            {t(
-              '模型服务商按其政策处理你发送的内容。撤销授权只能阻止后续发送，无法撤回已发送的内容。',
-              'Your provider handles sent content under its own policies. Revoking access stops future sharing and cannot recall content already sent.',
-            )}
-          </p>
           {savedConfig && (
             <button type="button" disabled={busy} onClick={() => setDecision('clear')}>
               清除已保存的 API 配置

@@ -4,7 +4,7 @@
 }
 @media (min-width: 860px) {
   /* The common sidebar already sits inside the padded grid. A full-viewport
-     height here adds a second scrollbar when the drawer receives focus. */
+     height here adds a second scrollbar when the tag list receives focus. */
   html.vector-force-web .v-shell:has(.now-tags-page) > .v-sidebar {
     height: auto;
   }
@@ -105,22 +105,10 @@
 }
 .tag-select-options[data-group='event'] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  --hint-height: 20px;
-  --drawer-padding: 8px;
-}
-/* Label (22px) + borders + hint + padding. Keep the next row still on hover. */
-.tag-select-options[data-group='event']:has([role='tooltip']) {
-  grid-auto-rows: minmax(calc(24px + var(--hint-height) + 2 * var(--drawer-padding)), auto);
-}
-@container (max-width: 460px) {
-  .tag-select-options[data-group='event']:lang(en) {
-    --hint-height: 40px;
-  }
 }
 @container (max-width: 320px) {
   .tag-select-options[data-group='event']:lang(en) {
     grid-template-columns: minmax(0, 1fr);
-    --hint-height: 20px;
   }
 }
 @container (min-width: 492px) {
@@ -157,44 +145,17 @@
 .tag-select-label svg {
   flex-shrink: 0;
 }
-.tag-select-options button[aria-describedby] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 0fr;
-  align-items: stretch;
-  gap: 0;
-  /* Keep the padding constant while the hint closes so the row never grows for a frame. */
-  padding-block: var(--drawer-padding);
-  scroll-margin-block-end: var(--hint-height);
-}
-.tag-select-options button[data-preview] {
-  grid-template-rows: auto 1fr;
-  background: var(--surface-island);
-  border-color: var(--line-focus);
-  color: var(--ink-1);
+@media (hover: hover) {
+  .tag-select-options button:hover {
+    background: var(--surface-island);
+    border-color: var(--line-focus);
+    color: var(--ink-1);
+  }
 }
 .tag-select-options button[aria-pressed='true'] {
   background: var(--state-selected-start);
   color: var(--ink-1);
   border-color: var(--line-focus);
-}
-.tag-select-options [role='tooltip'] {
-  min-height: 0;
-  overflow: hidden;
-  color: var(--ink-2);
-  font-size: 12px;
-  line-height: 20px;
-  font-weight: 400;
-  text-wrap: balance;
-  visibility: hidden;
-  opacity: 0;
-}
-.mobile-shell .tag-select-options [role='tooltip'] {
-  font-size: var(--reading-meta);
-}
-.tag-select-options [data-preview] [role='tooltip'] {
-  visibility: visible;
-  opacity: 1;
 }
 .tag-select-form,
 .tag-select-confirm {
@@ -239,12 +200,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .tag-select-options button {
     transition:
-      grid-template-rows var(--dur-panel) var(--ease-silk),
       background-color var(--dur-base) var(--ease-silk),
       border-color var(--dur-base) var(--ease-silk);
-  }
-  .tag-select-options [role='tooltip'] {
-    transition: opacity var(--dur-base) var(--ease-silk);
   }
 }
 
@@ -268,8 +225,5 @@
 @media (max-height: 675px) {
   .mobile-shell .tag-select-options {
     row-gap: 6px;
-  }
-  .mobile-shell .tag-select-options[data-group='event'] {
-    --drawer-padding: 6px;
   }
 }

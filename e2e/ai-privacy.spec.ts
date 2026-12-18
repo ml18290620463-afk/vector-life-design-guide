@@ -70,7 +70,8 @@ for (const viewport of [
     const input = editor.getByRole('textbox', { name: '补充内容' });
     await expect(input).toBeFocused();
     await expect(toggle).toBeChecked();
-    await expect(editor).toContainText('原文和全部补充');
+    await expect(toggle).toHaveAccessibleDescription(/原文和全部补充.*无法撤回/);
+    await expect(editor.getByText(/原文和全部补充/)).toBeHidden();
     await expect(editor.getByRole('button', { name: '保存并允许 AI 可见' })).toBeDisabled();
     const initial = (await input.boundingBox())!.height;
     await input.fill(supplement.repeat(60));
@@ -78,6 +79,8 @@ for (const viewport of [
     await input.fill(supplement);
     expect((await input.boundingBox())!.height).toBeLessThanOrEqual(initial + 1);
     await toggle.click();
+    await expect(toggle).not.toBeChecked();
+    await expect(toggle).toHaveAccessibleDescription(/无法撤回/);
     expect(await editor.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('supplement-consent.png') });
     expect((await saved())?.aiVisibility).toBe('allowed');

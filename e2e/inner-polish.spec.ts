@@ -113,7 +113,8 @@ for (const viewport of [
       await expect(permission).not.toBeChecked();
       const before = await top(field);
       await permission.click();
-      await expect(page.getByRole('dialog')).toContainText('原文和全部补充');
+      await expect(permission).toHaveAccessibleDescription(/原文和全部补充/);
+      await expect(page.getByRole('dialog').getByText(/原文和全部补充/)).toBeHidden();
       await expect(button(page, '保存并允许 AI 可见')).toBeInViewport({ ratio: 1 });
       await expect.poll(() => actionColors(submit)).toEqual(reference);
       expect(Math.abs((await top(field)) - before)).toBeLessThanOrEqual(4);
@@ -531,9 +532,10 @@ test('跨过手机和桌面分界线不丢新输入、素材、选区和正在�
   await access.check();
   await expect(page.getByText(/关联来源未授权/)).toHaveCount(0);
   await page.getByLabel('来源记录').selectOption({ index: 1 });
-  await expect(access).toHaveAccessibleDescription(/关联来源未授权/);
-  await access.uncheck();
+  await expect(access).toHaveAccessibleDescription('还需关联来源的授权。');
   await expect(page.getByText(/关联来源未授权/)).toHaveCount(0);
+  await access.uncheck();
+  await expect(access).toHaveAccessibleDescription('');
   await button(page, '保存').click();
   await expect(principle).toBeHidden();
   await goTo(page, '未来');

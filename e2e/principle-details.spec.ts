@@ -54,22 +54,16 @@ for (const width of [320, 390, 430, 600, 1440]) {
     }
     await expect(page.getByLabel('适用时刻', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: /补充说明/ }).click();
-    await expect(page.getByLabel('适用时刻', { exact: true })).toHaveAttribute(
-      'placeholder',
-      '什么时候用得上？',
-    );
+    await expect(page.getByLabel('适用时刻', { exact: true })).not.toHaveAttribute('placeholder');
     await page.getByLabel('适用时刻', { exact: true }).fill('开始新项目时');
     await expect(page.locator('#principle-notes textarea')).toHaveCount(1);
     await page.getByRole('button', { name: '具体做法', exact: true }).click();
     const how = page.getByRole('textbox', { name: '具体做法', exact: true });
     await expect(how).toBeFocused();
-    await expect(how).toHaveAttribute('placeholder', '先做哪一步？');
+    await expect(how).not.toHaveAttribute('placeholder');
     await how.fill('写下预期结果');
     await page.getByRole('button', { name: '例外情况', exact: true }).click();
-    await expect(page.getByLabel('例外情况', { exact: true })).toHaveAttribute(
-      'placeholder',
-      '什么时候可以例外？',
-    );
+    await expect(page.getByLabel('例外情况', { exact: true })).not.toHaveAttribute('placeholder');
     await page.getByRole('textbox', { name: '例外情况', exact: true }).fill('需要立刻响应');
     await page.getByRole('button', { name: /适用时刻/ }).click();
     await page.keyboard.press('Escape');

@@ -281,8 +281,6 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
         memoryNature={memoryCapture.memoryNature}
         candidateKind={memoryCapture.candidateKind}
         candidateCategory={memoryCapture.candidateCategory}
-        candidateSourceCount={memoryCapture.candidateSources.length}
-        candidateSourceRefs={memoryCapture.candidateSources}
         candidatePosition={memoryCapture.candidatePosition}
         candidateTotal={memoryCapture.candidateTotal}
         replacementStatement={memoryCapture.replacementStatement}

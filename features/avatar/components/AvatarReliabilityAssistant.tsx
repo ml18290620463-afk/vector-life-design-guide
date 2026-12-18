@@ -278,14 +278,8 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
           {!collapsible && <span className="avatar-reliability-card__eyebrow">备份与恢复</span>}
           <p className="avatar-reliability-card__hint" id={backupHintId}>
             {masterPassword
-              ? t(
-                  '数据保存在本机。导出文件会用当前密令加密。',
-                  'Data is stored on this device. Your passphrase encrypts the backup.',
-                )
-              : t(
-                  '数据保存在本机。当前未设密令，导出文件未加密。',
-                  'Data is stored on this device. Without a passphrase, the backup is unencrypted.',
-                )}
+              ? t('导出文件将用密令加密', 'Backup encrypted with your passphrase')
+              : t('导出文件未加密', 'Unencrypted backup')}
           </p>
           <div className="avatar-reliability-card__actions">
             <SilkButton

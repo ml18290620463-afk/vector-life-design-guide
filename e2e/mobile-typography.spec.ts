@@ -39,10 +39,12 @@ for (const width of [390, 1280]) {
     const initial = (await field.boundingBox())!;
     const access = dialog.getByRole('checkbox', { name: '允许 AI 可见' });
     await expect(access).toHaveAccessibleDescription(/原文和全部补充仅自己可见/);
+    await expectType(dialog.locator('.past-entry-editor__visibility-choice'), 13, 500);
     await field.fill('回程看到了晚霞。');
     expect(Math.abs((await field.boundingBox())!.y - initial.y)).toBeLessThanOrEqual(1);
     await access.click();
-    await expect(dialog.getByText(/分身可参考原文和全部补充/)).toBeVisible();
+    await expect(access).toHaveAccessibleDescription(/原文和全部补充.*无法撤回/);
+    await expect(dialog.getByText(/原文和全部补充/)).toBeHidden();
     await expect(dialog.getByRole('button', { name: '保存并允许 AI 可见' })).toBeEnabled();
     await dialog.getByRole('button', { name: '关闭', exact: true }).click();
 
@@ -69,7 +71,7 @@ for (const width of [390, 1280]) {
     await backup.click();
     await page.getByRole('button', { name: '配置模型' }).click();
     await expectType(dialog.getByRole('heading', { name: '模型连接' }), 16, 500);
-    await expect(dialog.getByText(/模型服务商按其政策/)).toBeVisible();
+    await expect(dialog.getByText(/模型服务商按其政策/)).toHaveCount(0);
     for (const name of ['服务商', '模型']) {
       const select = dialog.getByRole('combobox', { name, exact: true });
       await expect(select).toBeVisible();

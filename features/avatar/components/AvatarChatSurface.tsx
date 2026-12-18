@@ -9,7 +9,6 @@ import type {
   AvatarLaunchContext,
   AvatarMemoryFacet,
   AvatarMemoryNature,
-  AvatarMemorySourceRef,
 } from '../types';
 import type { AvatarRecallMemory, AvatarStructuredInsight } from '../state/avatarInsightRules';
 import type { ChatMessage, AvatarMemoryCandidateSummary } from '../../../types/avatarChat';
@@ -56,8 +55,6 @@ interface AvatarChatSurfaceProps {
   memoryNature: AvatarMemoryNature;
   candidateKind?: React.ComponentProps<typeof AvatarMemoryConfirm>['candidateKind'];
   candidateCategory?: React.ComponentProps<typeof AvatarMemoryConfirm>['categoryOverride'];
-  candidateSourceCount?: number;
-  candidateSourceRefs?: AvatarMemorySourceRef[];
   candidatePosition?: number;
   candidateTotal?: number;
   replacementStatement?: string | null;
@@ -130,8 +127,6 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
   memoryNature,
   candidateKind,
   candidateCategory,
-  candidateSourceCount,
-  candidateSourceRefs,
   candidatePosition,
   candidateTotal,
   replacementStatement,
@@ -405,8 +400,6 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           nature={memoryNature}
           candidateKind={candidateKind}
           categoryOverride={candidateCategory}
-          sourceCount={candidateSourceCount}
-          sourceRefs={candidateSourceRefs}
           candidatePosition={candidatePosition}
           candidateTotal={candidateTotal}
           replacementStatement={replacementStatement}
