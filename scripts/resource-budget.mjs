@@ -31,6 +31,18 @@ const precache = [...new Set([...sw.matchAll(/\{url:"([^"]+)",revision:/g)].map(
 if (!precache.includes('index.html')) throw new Error('Cannot read generated precache manifest');
 if (precache.some((name) => /\.onnx$|\.wasm$|^models\//.test(name)))
   throw new Error('Lazy model was precached');
+// An incomplete precache can acknowledge a save and then fail to render Past.
+// Every emitted local route and its static imports must be available on first install.
+for (const item of Object.values(manifest)) {
+  for (const asset of [item.file, ...(item.css ?? [])]) {
+    if (!/\.(js|css)$/.test(asset) || /^assets\/(pdf|ort)-/.test(asset)) continue;
+    if (!precache.includes(asset)) throw new Error(`Offline dependency missing: ${asset}`);
+  }
+}
+for (const size of ['mobile', 'wide']) {
+  if (!precache.includes(`assets/vector-home/silk-flow-${size}.webp`))
+    throw new Error('Offline cover poster missing');
+}
 function files(directory) {
   if (!existsSync(directory)) return [];
   return readdirSync(directory, { withFileTypes: true }).flatMap((item) =>

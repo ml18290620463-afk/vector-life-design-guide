@@ -156,11 +156,20 @@ export const NowFlow: React.FC<NowFlowProps> = ({
       // Start cleanup before navigation so unmount cannot flush the submitted draft again.
       const cleanup = resetAfterSend().catch(() => false);
       retry.current = null;
-      if (onReviewSavedRecord) onReviewSavedRecord(persistedEntry);
-      else if (onRecordComplete) onRecordComplete();
-      else onExit();
+      try {
+        if (onReviewSavedRecord) await onReviewSavedRecord(persistedEntry);
+        else if (onRecordComplete) await onRecordComplete();
+        else onExit();
+        if (!onReviewSavedRecord) showToast(t('已保存', 'Saved'));
+      } catch {
+        showToast(
+          t(
+            '已保存到本机。回看暂时打不开，稍后可在过去查看。',
+            'Saved on this device. Open Past later to review.',
+          ),
+        );
+      }
       await cleanup;
-      if (!onReviewSavedRecord) showToast(t('已保存', 'Saved'));
       return true;
     } catch (error) {
       console.error('NowFlow: failed to persist local record', error);

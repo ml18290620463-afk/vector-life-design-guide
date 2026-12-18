@@ -1,8 +1,9 @@
 import { EVENT_TAGS, LEGACY_EVENT_TAGS } from './features/now/constants/tags';
 import express from 'express';
+import compression from 'compression';
 import type { Server } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
@@ -389,6 +390,25 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
+    // Mounted after the API routes. Only public application text is compressed.
+    app.use(
+      compression({
+        threshold: 1024,
+        filter(req, res) {
+          if (
+            !['GET', 'HEAD'].includes(req.method) ||
+            /^\/api(?:\/|$)/.test(req.path) ||
+            req.headers.range
+          )
+            return false;
+          return (
+            /^(text\/(html|css|javascript|plain)|application\/(javascript|json|manifest\+json)|image\/svg\+xml)\b/i.test(
+              String(res.getHeader('Content-Type') ?? ''),
+            ) && compression.filter(req, res)
+          );
+        },
+      }),
+    );
     // Long-cache hashed assets (filenames already include a content hash so
     // the browser can keep them indefinitely); never cache index.html so a
     // client always picks up the latest manifest after a deploy.
@@ -398,7 +418,10 @@ async function startServer() {
         immutable: true,
         maxAge: '1y',
         setHeaders: (res, filePath) => {
-          if (path.basename(filePath) === 'vector-icon.svg') {
+          if (
+            path.basename(filePath) === 'vector-icon.svg' ||
+            path.dirname(filePath).endsWith('vector-home')
+          ) {
             res.setHeader('Cache-Control', 'no-cache');
             return;
           }

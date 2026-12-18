@@ -16,7 +16,11 @@ import type { PastFilters } from '../features/mobile/pastSearch';
 import type { MobileMainTab } from '../features/mobile/types';
 import type { AppNowRoutePath } from '../lib/appPathRules';
 import { isNowSurfaceState, isPastSurfaceState } from '../lib/appShellRules';
-import { FuturePage, PastRepository } from '../features/mobile/mobileLazyComponents';
+import {
+  FuturePage,
+  PastRepository,
+  preloadPastRepository,
+} from '../features/mobile/mobileLazyComponents';
 import { NowModuleContent } from './DesktopNowFrame';
 import { AppPageFrame } from './AppPageFrame';
 import type { AvatarLaunchContext } from '../features/avatar/types';
@@ -151,7 +155,9 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
     setFutureActionContext(context);
     navigate('future');
   };
-  const reviewSavedRecord = () => {
+  const reviewSavedRecord = async () => {
+    // Keep the composer usable if the first installation was interrupted.
+    await preloadPastRepository();
     pastPosition.current = { principle: pastPosition.current.principle };
     setPastSection('timeline');
     setPastQuery('');

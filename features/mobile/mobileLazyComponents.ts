@@ -15,9 +15,14 @@ const loadFuturePage = () =>
     default: module.FuturePage,
   })));
 const loadPastRepository = () =>
-  (pastRepositoryModule ??= import('../past/PastRepository').then((module) => ({
-    default: module.PastRepository,
-  })));
+  (pastRepositoryModule ??= import('../past/PastRepository')
+    .then((module) => ({
+      default: module.PastRepository,
+    }))
+    .catch((error) => {
+      pastRepositoryModule = undefined;
+      throw error;
+    }));
 
 /** Start fetching a module before a navigation commits. Import caching makes this idempotent. */
 export const preloadFuturePage = () => loadFuturePage();

@@ -7,6 +7,7 @@ const draftControls = vi.hoisted(() => ({
   submissionId: undefined as string | undefined,
   visibility: 'private' as 'private' | 'allowed',
   reset: vi.fn().mockResolvedValue(true),
+  toast: vi.fn(),
 }));
 
 vi.mock('./hooks/useNowDraft', () => ({
@@ -31,7 +32,7 @@ vi.mock('./hooks/useNowDraft', () => ({
 }));
 
 vi.mock('./hooks/useToast', () => ({
-  useToast: () => ({ toastMessage: null, showToast: vi.fn() }),
+  useToast: () => ({ toastMessage: null, showToast: draftControls.toast }),
 }));
 
 vi.mock('./components/NowPage', () => ({
@@ -144,6 +145,26 @@ describe('NowFlow pure capture', () => {
     expect(onPersistRecord).toHaveBeenCalledOnce();
     finishCleanup(false);
     await waitFor(() => expect(draftControls.reset).toHaveBeenCalledOnce());
+  });
+  it('does not report a failed save when the review route is unavailable', async () => {
+    const persist = vi.fn().mockResolvedValue({ id: 'offline' });
+    render(
+      <NowFlow
+        route="now"
+        language="zh"
+        onRouteChange={vi.fn()}
+        onExit={vi.fn()}
+        onPersistRecord={persist}
+        onReviewSavedRecord={vi.fn().mockRejectedValue(new Error('Chunk unavailable'))}
+      />,
+    );
+    fireEvent.click(screen.getByText('save-result'));
+    await waitFor(() =>
+      expect(draftControls.toast).toHaveBeenLastCalledWith(expect.stringContaining('已保存到本机')),
+    );
+    expect(persist).toHaveBeenCalledOnce();
+    expect(draftControls.reset).toHaveBeenCalledOnce();
+    expect(screen.getByText('save-result').hasAttribute('disabled')).toBe(false);
   });
   it('preserves the draft after failure and retries with the same submission id', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});

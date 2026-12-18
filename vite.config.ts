@@ -135,22 +135,8 @@ export default defineConfig(({ mode }) => {
           );
         },
       },
-      // Phase 4 §W3.2 — PWA service worker via Workbox.
-      //
-      // Strategy: precache the app shell (every hashed JS/CSS asset
-      // emitted by Vite + the icons + manifest) and runtime-cache the
-      // OpenRouter / Gemini upstream responses with a network-first
-      // policy. The buffered + streaming Morning Star endpoints stay
-      // network-first because:
-      //   - The output is JSON the user reasonably expects to be fresh
-      //   - SSE responses must NOT be cached (would reread stale tokens)
-      //
-      // `registerType: 'prompt'` opens the door for an "update available"
-      // banner later without forcing every user to reload silently the
-      // moment a new build ships. We don't render that banner yet —
-      // Workbox calls `useRegisterSW` from the existing PWA install
-      // banner hook so adding the prompt is a one-liner when we're
-      // ready.
+      // Cache a version-consistent offline workspace, including dynamic route imports.
+      // Never cache journals, remote provider traffic or arbitrary user files.
       VitePWA({
         registerType: 'prompt',
         injectRegister: 'auto',
@@ -160,31 +146,22 @@ export default defineConfig(({ mode }) => {
         manifest: false,
         workbox: {
           importScripts: ['/sw-cache-cleanup.js'],
-          // First install only carries the shell. Lazy routes, fonts, media,
-          // PDF and the semantic engine enter the runtime cache on demand.
+          clientsClaim: true,
           globPatterns: [
             'index.html',
             'manifest.json',
             'assets/vector-icon.svg',
             'icon-192.png',
             'icon-512.png',
-            'assets/index-*.{js,css}',
-            'assets/react-*.js',
-            'assets/App-*.{js,css}',
-            'assets/NowFlow-*.{js,css}',
-            'assets/icons-*.js',
-            'assets/data-*.js',
-            'assets/motion-*.js',
-            'assets/virtual_pwa-register-*.js',
+            'assets/*.{js,css,woff2}',
+            'assets/vector-home/silk-flow-*.webp',
           ],
-          // Don't precache .map files (we already strip them post-build
-          // for production but local dev shouldn't pre-cache them either).
           globIgnores: [
             '**/*.map',
             '**/pdf-*.js',
             '**/pdf.worker*.mjs',
             '**/*.wasm',
-            '**/SpaceTimeBackground-*.js',
+            '**/ort-*.js',
           ],
           maximumFileSizeToCacheInBytes: 1 * 1024 * 1024,
           // SPA fallback: serve index.html for any in-app navigation
@@ -206,26 +183,17 @@ export default defineConfig(({ mode }) => {
             // inflate first-install precache, but once used it should remain
             // available offline without contacting a third-party CDN.
             {
-              urlPattern: /(?:\/models\/|\/assets\/ort-wasm-simd-threaded[^/]*\.(?:mjs|wasm)$)/,
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin &&
+                /^(?:\/models\/|\/assets\/ort-wasm-simd-threaded[^/]*\.(?:mjs|wasm)$)/.test(
+                  url.pathname,
+                ),
               handler: 'CacheFirst',
               options: {
                 cacheName: 'vector-local-semantic-model',
                 expiration: {
                   maxEntries: 16,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-              },
-            },
-            // Same-origin static assets the dev server / SSR might
-            // produce (the precache covers most production assets).
-            {
-              urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp|ico|woff2?|pdf)$/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'vector-static-assets',
-                expiration: {
-                  maxEntries: 64,
-                  maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
               },
             },

@@ -16,17 +16,17 @@ concurrency:
 jobs:
   verify:
     name: Lint, typecheck, test, build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -40,6 +40,8 @@ jobs:
 
       - name: Type check
         run: npm run typecheck
+
+      - run: npm run i18n:diff
 
       - name: Unit tests
         run: npm test
@@ -114,19 +116,19 @@ jobs:
 
   browser:
     name: Core browser regression
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Core flows, backup and accessibility
         run: npx playwright test e2e/first-run-bilingual.spec.ts e2e/now-functional.spec.ts e2e/future-functional.spec.ts e2e/contextual-pattern-review.spec.ts e2e/past-functional.spec.ts e2e/data-backup-functional.spec.ts e2e/a11y.spec.ts e2e/experience-layout.spec.ts e2e/ai-privacy.spec.ts e2e/ai-request-boundary.spec.ts --workers=1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: browser-failures
