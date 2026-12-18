@@ -37,16 +37,15 @@ import {
 
 import type { useAvatarChatState } from './useAvatarChatState';
 export function useAvatarReply(model: ReturnType<typeof useAvatarChatState>) {
-  const { pastEntries, principles, actions, future, launchContext, language, setLiveGraph, privacyToken, buildAssistantTextMessage, setChatPending, setStreamDraft, streamDraftRef, expandedScope, smallWindow, excludedSources, sendLatestOnly, setChatError, chatController, failedChat, setAssistantTurns, setMessages, references } = model;
+  const { pastEntries, principles, actions, future, launchContext, language, setLiveGraph, privacyToken, buildAssistantTextMessage, setChatPending, setStreamDraft, streamDraftRef, expandedScope, smallWindow, excludedSources, sendLatestOnly, setFailure, chatController, setAssistantTurns, setMessages, references } = model;
   const requestReply = async (conversation: ChatMessage[], expand = expandedScope) => {
     if (chatController.current) return;
     const controller = new AbortController();
     chatController.current = controller;
     setChatPending(true);
-    setChatError('');
+    setFailure(null);
     setStreamDraft('');
     streamDraftRef.current = '';
-    failedChat.current = conversation;
     try {
       // A local statistics reply may already follow the question in the transcript.
       const lastUserIndex = conversation.findLastIndex((message) => message.role === 'user');
@@ -211,7 +210,6 @@ export function useAvatarReply(model: ReturnType<typeof useAvatarChatState>) {
       });
       setMessages((current) => [...current, assistantMessage]);
       setAssistantTurns((value) => value + 1);
-      failedChat.current = null;
     } catch (error) {
       if (controller.signal.aborted) return;
       if (streamDraftRef.current.trim()) {
@@ -224,7 +222,12 @@ export function useAvatarReply(model: ReturnType<typeof useAvatarChatState>) {
         ]);
         streamDraftRef.current = '';
       }
-      setChatError(modelError(error instanceof Error ? error.message : '', language));
+      setFailure({
+        kind: 'reply',
+        message: modelError(error instanceof Error ? error.message : '', language),
+        privacyToken,
+        conversation,
+      });
     } finally {
       setChatPending(false);
       setStreamDraft('');

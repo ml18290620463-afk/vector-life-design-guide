@@ -1,6 +1,6 @@
 import { AvatarModelStatus } from './AvatarModelStatus';
 import type { DiaryEntry } from '../../../types';
-import React, { type Dispatch, type RefObject, type SetStateAction } from 'react';
+import React, { type RefObject } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import { SilkSegmentedTabs } from '../../../components/silk/SilkSegmentedTabs';
 import { SilkFocusIsland } from '../../../components/silk/SilkFocusIsland';
@@ -37,7 +37,7 @@ interface AvatarChatSurfaceProps {
   graph: Parameters<typeof AvatarMemoryLibrary>[0]['graph'];
   onReviseMemory: Parameters<typeof AvatarMemoryLibrary>[0]['onRevise'];
   candidateSummary: AvatarMemoryCandidateSummary | null;
-  chatError: string;
+  chatError?: string;
   hasLocalModel: boolean;
   hostedModelStatus?: import('../api/avatarModel').HostedModelStatus;
   onRetryModelCheck?: () => void;
@@ -80,13 +80,12 @@ interface AvatarChatSurfaceProps {
   onShowEarlierMessages: () => void;
   onJumpToLatest: () => void;
   onRefreshKnowledge: () => void;
-  onRetry: () => void;
+  onRetry?: () => void;
   onStopGeneration: () => void;
   streamDraft: string;
   onSelectEntry?: (entryId: string) => void;
   onSend: () => void;
   onSubmitModeAction: () => void;
-  setChatError: Dispatch<SetStateAction<string>>;
   showToast: (message: string) => void;
   showJumpToLatest: boolean;
   userMessageCount: number;
@@ -152,7 +151,6 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
   onSelectEntry,
   onSend,
   onSubmitModeAction,
-  setChatError,
   showToast,
   showJumpToLatest,
   userMessageCount,
@@ -312,24 +310,26 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           {chatError && (
             <div role="alert" className="avatar-chat-alert">
               <p>{chatError}</p>
-              <div className="avatar-chat-alert__actions">
-                <button
-                  type="button"
-                  className="avatar-chat-alert__secondary"
-                  disabled={chatPending}
-                  onClick={onOpenModel ?? onOpenSettings}
-                >
-                  {t('检查模型接入')}
-                </button>
-                <button
-                  type="button"
-                  className="avatar-chat-alert__primary"
-                  disabled={chatPending}
-                  onClick={onRetry}
-                >
-                  {t('重试回复')}
-                </button>
-              </div>
+              {onRetry && (
+                <div className="avatar-chat-alert__actions">
+                  <button
+                    type="button"
+                    className="avatar-chat-alert__secondary"
+                    disabled={chatPending}
+                    onClick={onOpenModel ?? onOpenSettings}
+                  >
+                    {t('检查模型接入')}
+                  </button>
+                  <button
+                    type="button"
+                    className="avatar-chat-alert__primary"
+                    disabled={chatPending}
+                    onClick={onRetry}
+                  >
+                    {t('重试回复')}
+                  </button>
+                </div>
+              )}
             </div>
           )}
           {!chatError && <AvatarModelStatus

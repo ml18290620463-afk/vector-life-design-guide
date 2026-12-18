@@ -40,7 +40,7 @@ import { selfMemoryVoice } from '../../../services/avatarMemoryVoice';
 export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: AvatarOntologySnapshot }) {
   const model = useAvatarChatState(props);
   const chatActions = useAvatarChatActions(model);
-  const { pastEntries, principles, actions, future, onNavigateModule, mobileShell, onBack, onOpenSettings, showToast, launchContext, onSelectEntry, t, liveGraph, buildUserTextMessage, sessionId, input, setInput, chatPending, streamDraft, expandedScope, setExpandedScope, smallWindow, setSmallWindow, excludedSources, setExcludedSources, sendLatestOnly, setSendLatestOnly, libraryView, setLibraryView, chatError, setChatError, reliabilityTask, chatController, failedChat, general, refreshAvatarKnowledge, guidanceSources, inputRef, chatListRef, understanding, setUnderstanding, storedMessages, messages, userMessages, chatViewport, validRecallMemories, liveInsight, references } = model;
+  const { pastEntries, principles, actions, future, onNavigateModule, mobileShell, onBack, onOpenSettings, showToast, launchContext, onSelectEntry, t, liveGraph, buildUserTextMessage, sessionId, input, setInput, chatPending, streamDraft, expandedScope, setExpandedScope, smallWindow, setSmallWindow, excludedSources, setExcludedSources, sendLatestOnly, setSendLatestOnly, libraryView, setLibraryView, chatError, reliabilityTask, chatController, general, refreshAvatarKnowledge, guidanceSources, inputRef, chatListRef, understanding, setUnderstanding, storedMessages, messages, userMessages, chatViewport, validRecallMemories, liveInsight, references } = model;
   const { formUnderstanding, continueRecall, sendMessage, memoryCapture, reviseMemory, requestReply } = chatActions;
   const [hasLocalModel, setHasLocalModel] = useState(() => Boolean(readAvatarModel()));
   useEffect(() => {
@@ -256,7 +256,7 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
         graph={liveGraph}
         onReviseMemory={reviseMemory}
         candidateSummary={memoryCapture.companionSummary}
-        chatError={chatError}
+        chatError={chatError?.message}
         chatListRef={chatListRef}
         hiddenMessageCount={chatViewport.hiddenMessageCount}
         chatPending={chatPending}
@@ -308,9 +308,9 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
         onShowEarlierMessages={chatViewport.showEarlier}
         onJumpToLatest={chatViewport.jumpToLatest}
         onRefreshKnowledge={refreshAvatarKnowledge}
-        onRetry={() => {
-          if (failedChat.current) void requestReply(failedChat.current);
-        }}
+        onRetry={
+          chatError?.kind === 'reply' ? () => void requestReply(chatError.conversation) : undefined
+        }
         onStopGeneration={() => chatController.current?.abort()}
         streamDraft={streamDraft}
         onSelectEntry={onSelectEntry}
@@ -319,7 +319,6 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
           if (launchContext.mode === 'recall') continueRecall();
           else formUnderstanding();
         }}
-        setChatError={setChatError}
         showToast={showToast}
         showJumpToLatest={chatViewport.showJumpToLatest}
         userMessageCount={userMessages.length}

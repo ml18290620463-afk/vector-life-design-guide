@@ -43,6 +43,11 @@ import {
 import { subscribeVault } from '../../../services/vaultTransaction';
 import { useAvatarChatViewport } from '../hooks/useAvatarChatViewport';
 import type { AvatarChatPageProps } from './avatarChatPageTypes';
+
+type ChatFailure =
+  | { kind: 'local'; message: string }
+  | { kind: 'reply'; message: string; privacyToken: string; conversation: ChatMessage[] };
+
 export function useAvatarChatState({
   initialGraph,
   pastEntries,
@@ -86,12 +91,15 @@ export function useAvatarChatState({
     if (!excludedSources.length) setSendLatestOnly(false);
   }, [excludedSources]);
   const [libraryView, setLibraryView] = useState<'chat' | 'library'>('chat');
-  const [chatError, setChatError] = useState('');
+  const [failure, setFailure] = useState<ChatFailure | null>(null);
+  // Do not expose the previous authorization's retry even for one render.
+  const chatError =
+    failure?.kind === 'reply' && failure.privacyToken !== privacyToken ? null : failure;
+  const setLocalError = (message: string) => setFailure({ kind: 'local', message });
   const [reliabilityTask, setReliabilityTask] = useState<
     import('../state/avatarReliabilityTasks').AvatarReliabilityTask | null
   >(null);
   const chatController = useRef<AbortController | null>(null);
-  const failedChat = useRef<ChatMessage[] | null>(null);
   useEffect(() => () => {
     chatController.current?.abort();
   }, [privacyToken]);
@@ -101,7 +109,7 @@ export function useAvatarChatState({
       .then(setLiveGraph)
       .catch(() => {
         chatController.current?.abort();
-        setChatError(
+        setLocalError(
           t('分身资料核验失败，请重新进入。', 'Avatar verification failed. Please reopen it.'),
         );
       });
@@ -117,7 +125,7 @@ export function useAvatarChatState({
       } catch {
         if (active && request === generation) {
           chatController.current?.abort();
-          setChatError(
+          setLocalError(
             t('分身资料核验失败，请重新进入。', 'Avatar verification failed. Please reopen it.'),
           );
         }
@@ -161,7 +169,7 @@ export function useAvatarChatState({
   useEffect(() => {
     if (lastPrivacyToken.current === privacyToken) return;
     lastPrivacyToken.current = privacyToken;
-    failedChat.current = null;
+    setFailure((current) => (current?.kind === 'reply' ? null : current));
     setUnderstanding(null);
     setChoosingCorrection(false);
     correctionIds.current = [];
@@ -243,12 +251,12 @@ export function useAvatarChatState({
     let active = true;
     void saveSession({ ...conversation, updatedAt: Date.now() }).catch(() => {
       if (active)
-        setChatError(t('聊天记录未能保存，请重试。', 'Could not save the chat. Please retry.'));
+        setLocalError(t('聊天记录未能保存，请重试。', 'Could not save the chat. Please retry.'));
     });
     return () => {
       active = false;
     };
   }, [conversationSnapshot, t, saveSession]);
 
-  return { initialGraph, pastEntries, principles, actions, future, onNavigateModule, mobileShell, onBack, onOpenSettings, showToast, launchContext, onSelectEntry, language, t, liveGraph, setLiveGraph, privacyToken, buildAssistantTextMessage, buildUserTextMessage, launchAllowed, restoredSession, sessionId, sessionCreatedAt, input, setInput, chatPending, setChatPending, streamDraft, setStreamDraft, streamDraftRef, expandedScope, setExpandedScope, smallWindow, setSmallWindow, excludedSources, setExcludedSources, sendLatestOnly, setSendLatestOnly, libraryView, setLibraryView, chatError, setChatError, reliabilityTask, setReliabilityTask, chatController, failedChat, general, refreshAvatarKnowledge, guidanceSources, inputRef, chatListRef, assistantTurns, setAssistantTurns, recallMemories, setRecallMemories, understanding, setUnderstanding, choosingCorrection, setChoosingCorrection, correctionIds, lastPrivacyToken, storedMessages, setMessages, messages, userMessages, chatViewport, validRecallMemories, liveInsight, references, saveSession, conversationSnapshot };
+  return { initialGraph, pastEntries, principles, actions, future, onNavigateModule, mobileShell, onBack, onOpenSettings, showToast, launchContext, onSelectEntry, language, t, liveGraph, setLiveGraph, privacyToken, buildAssistantTextMessage, buildUserTextMessage, launchAllowed, restoredSession, sessionId, sessionCreatedAt, input, setInput, chatPending, setChatPending, streamDraft, setStreamDraft, streamDraftRef, expandedScope, setExpandedScope, smallWindow, setSmallWindow, excludedSources, setExcludedSources, sendLatestOnly, setSendLatestOnly, libraryView, setLibraryView, chatError, setFailure, reliabilityTask, setReliabilityTask, chatController, general, refreshAvatarKnowledge, guidanceSources, inputRef, chatListRef, assistantTurns, setAssistantTurns, recallMemories, setRecallMemories, understanding, setUnderstanding, choosingCorrection, setChoosingCorrection, correctionIds, lastPrivacyToken, storedMessages, setMessages, messages, userMessages, chatViewport, validRecallMemories, liveInsight, references, saveSession, conversationSnapshot };
 }

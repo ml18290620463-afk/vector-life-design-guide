@@ -288,6 +288,51 @@ describe('AvatarChatPage', () => {
     );
   });
 
+  it('drops a failed reply on revocation without losing the local question or retrying it', async () => {
+    const allowed = entry();
+    const hidden = { ...allowed, aiVisibility: 'private' as const };
+    await set(DiaryStorageKeys.entries, [allowed]);
+    const chat = vi.fn()
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'model_not_configured' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ reply: '新的回复' }) });
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (url === '/api/v1/avatar/chat') return chat(JSON.parse(String(init?.body)));
+      if (url === '/api/v1/avatar/recall/expand') return new Response('{"terms":[]}');
+      throw new Error('Unexpected request');
+    });
+    const page = (record: DiaryEntry) => (
+      <AvatarChatPage
+        pastEntries={[record]}
+        onBack={vi.fn()}
+        onOpenSettings={vi.fn()}
+        showToast={vi.fn()}
+        launchContext={{ mode: 'general', source: 'global' }}
+      />
+    );
+    const view = await render(page(allowed));
+    const send = (value: string) => {
+      fireEvent.change(screen.getByRole('textbox', { name: '对话内容' }), { target: { value } });
+      fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    };
+    const question = '叶子为什么是绿色？';
+    send(question);
+    await screen.findByRole('button', { name: '重试回复' });
+    expect(chat).toHaveBeenCalledTimes(1);
+    await set(DiaryStorageKeys.entries, [hidden]);
+    view.rerender(page(hidden));
+    await waitFor(() => expect(screen.queryByRole('button', { name: '重试回复' })).toBeNull());
+    expect(screen.queryByText(/尚未连接语言模型/)).toBeNull();
+    expect(screen.getByText(question)).toBeTruthy();
+    expect(chat).toHaveBeenCalledTimes(1);
+    send('请解释一下光合作用。');
+    await screen.findByText('新的回复');
+    expect(chat).toHaveBeenCalledTimes(2);
+    const request = JSON.stringify(chat.mock.calls[1][0]);
+    expect(request).not.toContain(allowed.content);
+    expect(request).not.toContain(question);
+    expect(request).toContain('请解释一下光合作用。');
+  });
+
   it('keeps streamed partial text after a failure and retries the same user turn', async () => {
     const sse = (events: string[]) =>
       new Response(
