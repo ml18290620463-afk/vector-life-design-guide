@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { recordVideo } from './mediaHelpers';
 import { expect, test, type Page } from '@playwright/test';
 import { seedOnboardedApp } from './seedHelpers';
@@ -25,6 +26,7 @@ test('桌面端从分身管理备份，无需配置模型', async ({ page }) => 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await page.getByTestId('cover-initialize').click();
+  await enterPrivateSpace(page);
   const center = await openBackup(page);
   await expect(center.getByRole('button', { name: '生成备份', exact: true })).toBeEnabled();
   await expect(center.getByRole('button', { name: '恢复备份', exact: true })).toBeEnabled();
@@ -33,7 +35,7 @@ test('桌面端从分身管理备份，无需配置模型', async ({ page }) => 
   );
   await expect(
     center.getByRole('button', { name: '生成备份', exact: true }),
-  ).toHaveAccessibleDescription(/导出文件未加密/);
+  ).toHaveAccessibleDescription(/加密备份/);
 });
 
 // Exercise the actual downloaded encrypted file in a separate browser profile.

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seedOnboardedApp } from './seedHelpers';
+import { enterPrivateSpace, seedOnboardedApp } from './seedHelpers';
 
 const entries = [
   {
@@ -76,10 +76,8 @@ for (const width of [1440, 390]) {
     await expect(page.locator('.past-record')).toHaveCount(1);
     await search.fill('');
     await page.reload();
-    const password = page.locator('input[type="password"]:visible');
-    await expect(password).toHaveCount(1);
-    await password.fill('VectorVisual123!');
-    await password.press('Enter');
+    await enterPrivateSpace(page);
+    await expect(page.getByTestId('past-page')).toBeVisible();
     await page
       .getByRole('navigation', { name: '主页面导航' })
       .getByRole('button', { name: /^过去/ })

@@ -125,7 +125,7 @@ export const sanitizeDiaryEntry = (entry: unknown): DiaryEntry => {
         : undefined,
     aiSourceSessionId:
       typeof safeEntry.aiSourceSessionId === 'string' ? safeEntry.aiSourceSessionId : undefined,
-    title: safeEntry.title || safeEntry.name || 'Trace Record',
+    title: safeEntry.title || safeEntry.name || '原记录',
     content: safeEntry.content || safeEntry.text || safeEntry.body || '',
     createdAt:
       typeof safeEntry.createdAt === 'number' && !Number.isNaN(safeEntry.createdAt)

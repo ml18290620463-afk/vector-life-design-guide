@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { recordVideo } from './mediaHelpers';
 import { test, expect } from '@playwright/test';
 import { resetPersistentAppState, seedOnboardedApp } from './seedHelpers';
@@ -234,12 +235,15 @@ for (const width of [1440, 390])
   });
 
 for (const protectedVault of [false, true]) {
-  test(`大视频二进制存储与读回 ${protectedVault ? '加密' : '普通'}`, async ({ page }) => {
+  test(`大视频二进制存储与读回 ${protectedVault ? '加密 · 回看' : '加密 · 首次创建'}`, async ({
+    page,
+  }) => {
     test.setTimeout(90_000);
     if (protectedVault) await seedOnboardedApp(page);
     else {
       await resetPersistentAppState(page);
       await page.getByTestId('cover-initialize').click();
+      await enterPrivateSpace(page);
       await page.getByRole('navigation', { name: '主页面导航' }).waitFor();
     }
     const result = await page.evaluate(async () => {
@@ -262,8 +266,8 @@ for (const protectedVault of [false, true]) {
       };
     });
     expect(result).toEqual({
-      encrypted: protectedVault,
-      plain: !protectedVault,
+      encrypted: true,
+      plain: false,
       size: 132 * 1024 * 1024 + 3,
       tail: 'end',
       type: 'video/mp4',

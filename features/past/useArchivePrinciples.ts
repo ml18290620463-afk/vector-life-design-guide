@@ -1,6 +1,6 @@
 import { useBeforeVaultLock } from '../../hooks/useVaultLock';
 import type { ActionDraftContext } from '../../types/future';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import type { DiaryEntry, Language, Principle, PrincipleApplication } from '../../types';
 import type { PrincipleRevisionKind } from '../../services/principleRevision';
 import { currentPrinciples } from '../../services/principleRevision';
@@ -10,6 +10,7 @@ import type { PracticeReflectionContext } from '../../types/future';
 
 export interface ArchivePrinciplesViewProps {
   entries?: DiaryEntry[];
+  initialSourceId?: string;
   onOpenFutureAction?: (context: ActionDraftContext) => void;
   language?: Language;
   t: TranslationDictionary;
@@ -55,6 +56,7 @@ type PrincipleSection = 'extract' | typeof ALL_SECTION | string;
 
 export const useArchivePrinciples = ({
   entries = [],
+  initialSourceId,
   onOpenFutureAction,
   language = 'zh',
   t,
@@ -69,15 +71,17 @@ export const useArchivePrinciples = ({
   onPracticeReflectionContextDismiss,
   emptyReason,
 }: ArchivePrinciplesViewProps) => {
-  const [sourceId, setSourceId] = useState('');
-  const sources = managementSources(entries);
+  const sources = useMemo(() => managementSources(entries), [entries]);
+  const [sourceId, setSourceId] = useState(
+    () => sources.find((e) => e.id === initialSourceId)?.id ?? '',
+  );
   const [newPrincipleText, setNewPrincipleText] = useState('');
   const [annotationOpen, setAnnotationOpen] = useState(false);
   const [annotation, setAnnotation] = useState<PrincipleApplication>({ trigger: '', action: '' });
   const [selectedSection, setSelectedSection] = useState<PrincipleSection>(
     displayFirst ? ALL_SECTION : 'extract',
   );
-  const [managementOpen, setManagementOpen] = useState(!displayFirst);
+  const [managementOpen, setManagementOpen] = useState(!displayFirst || !!sourceId);
   const [editingPrincipleId, setEditingPrincipleId] = useState<string | null>(null);
   const [editingPrincipleText, setEditingPrincipleText] = useState('');
   const [revisionKind, setRevisionKind] = useState<PrincipleRevisionKind>('correction');
@@ -98,7 +102,7 @@ export const useArchivePrinciples = ({
   const existingVisibility = editingPrinciple?.aiVisibility === 'allowed' ? 'allowed' : 'private';
   const visibility = visibilityOverride ?? existingVisibility;
   const dirty = Boolean(
-    sourceId ||
+    (sourceId && sourceId !== initialSourceId) ||
     newPrincipleText.trim() ||
     visibility !== existingVisibility ||
     annotation.trigger !== (editingPrinciple?.application?.trigger ?? '') ||

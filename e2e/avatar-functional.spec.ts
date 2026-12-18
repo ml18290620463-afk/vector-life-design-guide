@@ -33,8 +33,10 @@ async function unlockAfterRefresh(page: import('@playwright/test').Page) {
  * intercepted below, so this never contacts an external service.
  */
 async function seedAvatarModel(page: import('@playwright/test').Page) {
-  await page.evaluate(() => {
-    sessionStorage.setItem(
+  await page.evaluate(async () => {
+    const path = '/services/accountScope.ts';
+    const { accountSessionStorage } = await import(/* @vite-ignore */ path);
+    accountSessionStorage.setItem(
       'vector.avatar.model.session.v1',
       JSON.stringify({
         baseUrl: 'https://api.example.test/v1',
@@ -69,9 +71,9 @@ test('分身模型设置会校验、保留服务商草稿并在解锁后恢复�
   await expect(page.getByLabel('API Key', { exact: true })).toHaveAttribute('aria-invalid', 'true');
 
   await page.getByLabel('API Key', { exact: true }).fill('test-openai-key');
-  // Keeping a verified key is the default, so users do not need to opt in
-  // again after each browser session.
-  await expect(page.getByLabel('在此浏览器记住 API Key', { exact: true })).toBeChecked();
+  const remember = page.getByLabel('在此浏览器记住 API Key', { exact: true });
+  await expect(remember).not.toBeChecked();
+  await remember.check();
   await page.getByLabel('服务商', { exact: true }).selectOption('1');
   await page.getByLabel('API Key', { exact: true }).fill('test-deepseek-key');
   await page.getByRole('button', { name: '手动输入', exact: true }).click();

@@ -124,7 +124,7 @@ export async function deleteSourceEntries(
         const removedMedia = mediaIdsFromEntries(entries.filter((entry) => deleted.has(entry.id)));
         v[K.entries] = entries.filter((e) => !deleted.has(e.id));
         v[K.backup] = v[K.entries];
-        detachFutureSources(v, deleted, retainProgress);
+        detachFutureSources(v, deleted, retainProgress, removedPrinciples);
         v[DELETION_JOURNAL] = [
           ...((v[DELETION_JOURNAL] as Deletion[] | undefined) ?? []),
           { id: generateSecureId('delete'), ids, retain: retainDerived },

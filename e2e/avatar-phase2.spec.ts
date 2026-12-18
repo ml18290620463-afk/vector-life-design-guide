@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { expect, test } from '@playwright/test';
 import { resetPersistentAppState } from './seedHelpers';
 
@@ -12,6 +13,7 @@ test('general chat payload respects quota and user exclusions after v2 permissio
   });
   await resetPersistentAppState(page);
   await page.getByTestId('cover-initialize').click();
+  await enterPrivateSpace(page);
   await page.evaluate(async () => {
     const privacyPath = '/services/aiPrivacy.ts';
     const apiPath = '/features/avatar/api/avatar.ts';
@@ -79,6 +81,7 @@ for (const boundary of ['lock', 'revoke'] as const) {
     });
     await resetPersistentAppState(page);
     await page.getByTestId('cover-initialize').click();
+    await enterPrivateSpace(page);
     await page
       .getByRole('navigation', { name: '主页面导航' })
       .getByRole('button', { name: /^现在/ })

@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { expect, test, type Locator } from '@playwright/test';
 
 const tagPositions = (tags: Locator) =>
@@ -11,6 +12,7 @@ const tagPositions = (tags: Locator) =>
 test('悬停和选择都不弹注解，标签位置和尺寸保持稳定', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/now/tags?preview=web');
+  await enterPrivateSpace(page);
   const events = page.getByRole('region', { name: '事件' });
   const tags = page.locator('.tag-select-options button');
   const learning = events.getByRole('button', { name: '学习探索' });
@@ -50,6 +52,7 @@ test('悬停和选择都不弹注解，标签位置和尺寸保持稳定', async
 
 test('键盘选中标签后按一次 Escape 返回并保留选择', async ({ page }) => {
   await page.goto('/now/tags?preview=web');
+  await enterPrivateSpace(page);
   await page.getByRole('button', { name: '为事件添加自定义锚点' }).focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: '工作事业' })).toBeFocused();
@@ -69,6 +72,7 @@ test.describe('触屏选标签', () => {
   test('短屏最后一排能轻点选中与取消，触摸其他区域不改变选择', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/now/tags?preview=mobile');
+    await enterPrivateSpace(page);
     const leisure = page.getByRole('button', { name: '兴趣休闲' });
     const hint = page.getByRole('tooltip');
     await expect(leisure).toBeInViewport({ ratio: 1 });
@@ -87,6 +91,7 @@ test.describe('触屏选标签', () => {
   test('窄屏英文标签可读、可点，选中后不溢出', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('vector_language', 'en'));
     await page.goto('/now/tags?preview=mobile');
+    await enterPrivateSpace(page);
     const last = page.getByRole('button', { name: 'Leisure', exact: true });
     await last.tap();
     await expect(page.getByRole('tooltip')).toHaveCount(0);

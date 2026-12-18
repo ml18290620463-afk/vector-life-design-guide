@@ -9,6 +9,7 @@ import { futureCopy } from './futureCopy';
 
 export function ProgressDetails({
   item,
+  principleSources,
   directions,
   language,
   busy,
@@ -26,6 +27,7 @@ export function ProgressDetails({
   send,
 }: {
   item: Progress;
+  principleSources?: React.ReactNode;
   directions: Direction[];
   language: 'zh' | 'en';
   busy: boolean;
@@ -99,6 +101,7 @@ export function ProgressDetails({
           )}
           <VisibilityButton target={item} language={language} busy={busy} open={visibility} />
         </div>
+        {principleSources}
         {directions.length > 0 && (
           <div className="future-links">
             {directions.map((d) => (

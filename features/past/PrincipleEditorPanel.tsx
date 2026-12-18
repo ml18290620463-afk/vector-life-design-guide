@@ -1,6 +1,6 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronUp, Plus, Link2 } from 'lucide-react';
-import { splitEntryContent } from '../../lib/entryContent';
+import { ArrowLeft, ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import { PrincipleSourcePicker } from './PrincipleSourcePicker';
 import type { useArchivePrinciples } from './useArchivePrinciples';
 
 export function PrincipleEditorPanel({
@@ -139,13 +139,6 @@ export function PrincipleEditorPanel({
       )
     : Boolean(source || practiceReflectionContext);
   const showSourceAccess = visibility === 'allowed' && hasSource;
-  const sourceLabel =
-    source &&
-    (
-      splitEntryContent(source.content).body ||
-      source.title ||
-      new Date(source.createdAt).toLocaleDateString(language)
-    ).slice(0, 32);
   return (
     <div className="principle-writing">
       <header className="principle-writing__heading">
@@ -325,26 +318,13 @@ export function PrincipleEditorPanel({
             {zh ? '补充说明' : 'Details'}
           </button>
           {!editingPrinciple && sources.length > 0 && (
-            <label className="principle-writing__source" data-linked={source ? true : undefined}>
-              <Link2 size={16} aria-hidden="true" />
-              <span aria-hidden="true" title={sourceLabel}>
-                {sourceLabel || (zh ? '关联经历' : 'Link entry')}
-              </span>
-              <select
-                aria-label={zh ? '来源记录' : 'Source record'}
-                value={sourceId}
-                disabled={busy}
-                onChange={(event) => setSourceId(event.target.value)}
-              >
-                <option value="">{zh ? '不关联经历' : 'No linked entry'}</option>
-                {sources.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {new Date(entry.createdAt).toLocaleString(language)} ·{' '}
-                    {(splitEntryContent(entry.content).body || entry.title).slice(0, 32)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <PrincipleSourcePicker
+              entries={sources}
+              selected={source}
+              choose={setSourceId}
+              language={language}
+              busy={busy}
+            />
           )}
           <label className="principle-writing__visibility">
             <input

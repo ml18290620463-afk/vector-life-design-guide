@@ -48,6 +48,8 @@ export interface Progress {
   id: string;
   title: string;
   directionIds: string[];
+  /** Direct references only, independent of directions and AI consent. */
+  principleIds?: string[];
   aiVisibility: Direction['aiVisibility'];
   aiConsentAt?: number;
   createdAt: number;

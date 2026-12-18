@@ -146,3 +146,51 @@ describe('avatar evidence metrics', () => {
     ).toBeNull();
   });
 });
+
+describe('手工核对的九条记录', () => {
+  const sample = [
+    entry('A', '今天上午头疼，下午又头疼了。'),
+    entry('B', '醒来后觉得头痛。'),
+    entry('C', '太阳穴抽痛，早点休息。'),
+    entry('D', '今天没有头疼。'),
+    entry('E', '朋友说他头疼。'),
+    entry('F', '今天晚上我头疼。', { aiVisibility: 'private' }),
+    entry('G', '今天晚上我头疼。', { isLocked: true }),
+    entry('H', '下班后头疼。', { createdAt: new Date(2024, 0, 2).getTime() }),
+    entry('I', '下午开会前不太舒服。', { tags: ['身体：头疼'] }),
+  ];
+  it('按记录去重，分列相近表达，明确回答背景是否充分', () => {
+    const metric = findAvatarEvidenceMetric(
+      '帮我统计一下过去十个月我头疼了多少次？每次之前都发生了什么？',
+      sample,
+      now,
+    )!;
+    expect(metric.matches.map((m) => m.entryId)).toEqual(['A', 'I']);
+    expect(metric.candidates.map((m) => m.entryId)).toEqual(['B', 'C']);
+    const reply = buildAvatarEvidenceMetricReply(metric);
+    expect(reply).toContain('原文 1 条，仅标签 1 条');
+    expect(reply).toContain('另有 2 条相近表达');
+    expect(reply).toContain('没有足够的原文');
+  });
+  it('倒过来查询时，标签与原文均不得冒充相同措辞', () => {
+    const metric = findAvatarEvidenceMetric('过去十个月我头痛了多少次？', sample, now)!;
+    expect(metric.matches.map((m) => m.entryId)).toEqual(['B']);
+    expect(metric.candidates.map((m) => m.entryId)).toEqual(['A', 'C']);
+  });
+  it('按复合问句说明证据边界，排除未来和加密补充', () => {
+    const metric = findAvatarEvidenceMetric(
+      '帮我分析一下过去十个月我头疼了多少次，为什么？',
+      [
+        ...sample,
+        entry('future', '我头疼', { createdAt: now + 100 }),
+        entry('other', '他头疼。', { tags: ['头疼'] }),
+        entry('sealed', '', {
+          supplements: [{ id: 'x', content: '我头疼', isEncrypted: true, createdAt: now - 100 }],
+        }),
+      ],
+      now,
+    )!;
+    expect(metric.matches).toHaveLength(2);
+    expect(buildAvatarEvidenceMetricReply(metric)).toContain('不足以判断原因');
+  });
+});

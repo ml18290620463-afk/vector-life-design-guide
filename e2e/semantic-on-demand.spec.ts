@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { expect, test } from '@playwright/test';
 import { resetPersistentAppState } from './seedHelpers';
 
@@ -13,6 +14,7 @@ test('demo enters the real recording flow without downloading a semantic model',
   await page.getByRole('button', { name: '体验演示数据' }).click();
   await page.getByRole('button', { name: '结束演示，开始记录我自己的第一条' }).click();
   await expect(page).toHaveURL(/\/now/);
+  await enterPrivateSpace(page);
   await expect(page.getByRole('textbox', { name: '此刻发生了什么？' })).toBeVisible();
   expect(modelRequests).toEqual([]);
 });
@@ -27,6 +29,7 @@ test('default navigation and local avatar do not download models', async ({ page
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await resetPersistentAppState(page);
   await page.getByTestId('cover-initialize').click();
+  await enterPrivateSpace(page);
   const nav = page.getByRole('navigation', { name: '主页面导航' });
   await nav.getByRole('button', { name: /^过去/ }).click();
   await page.getByRole('textbox', { name: '搜索记录' }).fill('关键词');
@@ -60,6 +63,7 @@ test('settings omits local semantic toggles and chat expands fuzzy queries witho
   });
   await resetPersistentAppState(page);
   await page.getByTestId('cover-initialize').click();
+  await enterPrivateSpace(page);
   const nav = page.getByRole('navigation', { name: '主页面导航' });
   await nav.getByRole('button', { name: /^现在/ }).click();
   await page.getByLabel('此刻发生了什么？').fill('周会时被临时加需求，整个人僵住了。');

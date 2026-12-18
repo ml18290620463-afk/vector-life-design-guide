@@ -66,23 +66,37 @@ test('legacy account upgrades through the real app navigation and returns to ava
 }) => {
   test.setTimeout(120000);
   await resetPersistentAppState(page);
+  await page.evaluate(({ legacy, key }) => localStorage.setItem(key, legacy), {
+    legacy: original,
+    key: AVATAR_V1_KEYS.atoms,
+  });
   await page.getByTestId('cover-initialize').click();
-  await page.getByRole('navigation', { name: '主页面导航' }).waitFor({ state: 'visible' });
-  await page.evaluate(
-    ({ legacy, key }) => {
-      localStorage.setItem(key, legacy);
-    },
-    { legacy: original, key: AVATAR_V1_KEYS.atoms },
-  );
+  await expect(page.getByRole('heading', { name: '保护本机旧资料' })).toBeVisible();
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+  const confirm = page.getByTestId('space-confirm');
+  const next = page.getByTestId('space-submit');
+  await expect(next).toBeDisabled();
+  await confirm.check();
+  await next.click();
+  await page.getByTestId('space-pass').fill('Phase1-private-123!');
+  await page.getByTestId('space-repeat').fill('Phase1-private-123!');
+  await next.click();
+  await confirm.check();
+  await next.click();
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: '保存加密备份' }).click();
+  const file = await saved;
+  const path = test.info().outputPath('legacy.json');
+  await file.saveAs(path);
+  await page.locator('input[type="file"]').setInputFiles(path);
+  await next.click();
   await page
     .getByRole('navigation', { name: '主页面导航' })
     .getByRole('button', { name: /^分身/ })
     .click();
-  await expect(page.getByRole('button', { name: '设置密码并升级' })).toBeVisible();
-  await page.getByRole('button', { name: '设置密码并升级' }).click();
-  await page.getByTestId('onboarding-password').fill('Phase1-private-123!');
-  await page.getByTestId('onboarding-password-confirm').fill('Phase1-private-123!');
-  await page.getByTestId('onboarding-protect').click();
+  expect(await page.evaluate((key) => localStorage.getItem(key), AVATAR_V1_KEYS.atoms)).toBe(
+    original,
+  );
   const avatarTabs = page.getByRole('tablist', { name: '记忆分身导航' });
   await expect(avatarTabs).toBeVisible({ timeout: 30000 });
   await expect(avatarTabs.getByRole('tab', { name: '对话' })).toHaveAttribute(

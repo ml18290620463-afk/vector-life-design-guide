@@ -1,3 +1,4 @@
+import { FutureSources } from './FutureSources';
 import '../../styles/lazy/future.css';
 import { SilkSegmentedTabs } from '../../components/silk/SilkSegmentedTabs';
 import { focusDialogTrigger } from '../../components/silk/focusDialogTrigger';
@@ -130,37 +131,19 @@ export function FuturePage({
     setView(tab);
     setNotice('');
   };
-  const sources = (d: Direction) => {
-    const principle = principles?.find((p) => p.id === d.sourcePrincipleId);
-    const originals = entries.filter(
-      (entry) =>
-        !entry.isLocked &&
-        d.sourceEntryIds?.includes(entry.id) &&
-        !(entry.unlockAt && entry.unlockAt > Date.now()),
-    );
-    if (!principle && !originals.length) return null;
-    return (
-      <div className="future-source">
-        {principle && (
-          <span>
-            {c.sourcePrinciple} · {principle.text}
-          </span>
-        )}
-        {originals.map((entry) => (
-          <button
-            disabled={busy}
-            key={entry.id}
-            onClick={() => {
-              setPanel(null);
-              onSelectEntry(entry);
-            }}
-          >
-            {c.original} · {new Date(entry.createdAt).toLocaleDateString(language)}
-          </button>
-        ))}
-      </div>
-    );
-  };
+  const sources = (d: Pick<Direction, 'sourcePrincipleId' | 'sourceEntryIds'>) => (
+    <FutureSources
+      target={d}
+      entries={entries}
+      principles={principles}
+      language={language}
+      busy={busy}
+      select={(entry) => {
+        setPanel(null);
+        onSelectEntry(entry);
+      }}
+    />
+  );
   const [notice, setNotice] = useState('');
   const saving = useRef(false);
   const handoff = useRef('');
@@ -517,6 +500,14 @@ export function FuturePage({
           <ProgressDetails
             key={item.id}
             item={item}
+            principleSources={item.principleIds?.map((id) => {
+              const p = principles?.find((row) => row.id === id);
+              return p ? (
+                <div key={id}>
+                  {sources({ sourcePrincipleId: id, sourceEntryIds: p.derivedFromEntryIds })}
+                </div>
+              ) : null;
+            })}
             directions={directions.filter((d) => item.directionIds.includes(d.id))}
             language={language}
             busy={busy}

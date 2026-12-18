@@ -1,7 +1,7 @@
 import { PastSupplements } from '../../components/PastSupplements';
 import { AIVisibleIcon } from '../../components/PrivateVisibilityIcon';
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronDown, Eye, PenLine } from 'lucide-react';
+import { Check, ChevronDown, Eye, PenLine, BookmarkPlus } from 'lucide-react';
 import type { DiaryEntry, Language } from '../../types';
 import { PastEntryMedia } from '../../components/PastEntryMedia';
 import { PastEntryBody, PastEntryTags, PastEntryTitle } from '../../components/PastEntryText';
@@ -26,6 +26,7 @@ interface MobilePastTimelineEntryProps {
   language: Language;
   selectionMode?: boolean;
   selected?: boolean;
+  onExtract?: () => void;
   onToggleSelection?: (id: string) => void;
 }
 
@@ -42,6 +43,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
   language,
   selectionMode = false,
   selected = false,
+  onExtract,
   onToggleSelection,
 }) => {
   const [expanded, setExpanded] = useState(initialExpanded);
@@ -175,6 +177,19 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
                   ) : (
                     <Eye size={15} strokeWidth={1.6} aria-hidden="true" />
                   )}
+                </button>
+              )}
+              {onExtract && !entry.isLocked && !(entry.unlockAt && entry.unlockAt > Date.now()) && (
+                <button
+                  type="button"
+                  className="past-record__append past-record__extract"
+                  aria-haspopup="dialog"
+                  aria-label={language === 'zh' ? '提炼原则' : 'Extract principle'}
+                  title={language === 'zh' ? '提炼原则' : 'Extract principle'}
+                  aria-describedby={contentId + '-time'}
+                  onClick={onExtract}
+                >
+                  <BookmarkPlus size={15} strokeWidth={1.6} aria-hidden />
                 </button>
               )}
             </span>

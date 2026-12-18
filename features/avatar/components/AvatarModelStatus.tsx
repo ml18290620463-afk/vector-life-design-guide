@@ -1,8 +1,11 @@
+import { canAIReadEntry } from '../../../services/aiEntryAccess';
 import type { DiaryEntry } from '../../../types';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import type { HostedModelStatus } from '../api/avatarModel';
 
 export function AvatarModelStatus({
+  entries,
+  onLocalQuestion,
   hasLocalModel,
   hostedModelStatus,
   onRetryModelCheck,
@@ -10,6 +13,7 @@ export function AvatarModelStatus({
   emptyConversation = false,
 }: {
   entries?: DiaryEntry[];
+  onLocalQuestion?: (question: string) => void;
   onSelectEntry?: (id: string) => void;
   hasLocalModel: boolean;
   hostedModelStatus?: HostedModelStatus;
@@ -32,19 +36,42 @@ export function AvatarModelStatus({
       </p>
     );
   }
+  const canLookUp =
+    onLocalQuestion &&
+    entries?.some((entry) => canAIReadEntry(entry) && entry.createdAt <= Date.now());
+  const question = t('我最近记录了什么？', 'What did I last record?');
+  if (canLookUp && !emptyConversation) return null;
   const retry = hostedModelStatus === 'unreachable' && onRetryModelCheck;
   return (
     <section className="avatar-local-records">
-      <p role="status">
-        {t('本机尚未连接模型', 'No model on this device')}
-        {hostedModelStatus === 'unreachable' && (
-          <>
-            <br />
-            {t('暂时无法确认服务端模型状态', 'Could not verify the server connection.')}
-          </>
-        )}
-      </p>
-      <button type="button" className="avatar-local-records__cta" onClick={retry || onOpenSettings}>
+      {canLookUp && (
+        <>
+          <p>{t('仅在本机查找已授权的记录', 'Search authorized entries on this device')}</p>
+          <button
+            type="button"
+            className="avatar-local-records__cta"
+            onClick={() => onLocalQuestion?.(question)}
+          >
+            {question}
+          </button>
+        </>
+      )}
+      {!canLookUp && (
+        <p role="status">
+          {t('本机尚未连接模型', 'No model on this device')}
+          {hostedModelStatus === 'unreachable' && (
+            <>
+              <br />
+              {t('暂时无法确认服务端模型状态', 'Could not verify the server connection.')}
+            </>
+          )}
+        </p>
+      )}
+      <button
+        type="button"
+        className={canLookUp ? '' : 'avatar-local-records__cta'}
+        onClick={retry || onOpenSettings}
+      >
         {retry
           ? t('重试连接检查', 'Retry connection check')
           : t('分身模型设置', 'Avatar model settings')}

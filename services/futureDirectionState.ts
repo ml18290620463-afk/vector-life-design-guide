@@ -100,6 +100,10 @@ export function directionStateFrom(value: unknown): DirectionState {
         (item.endedAt !== undefined && !time(item.endedAt)) ||
         !['private', 'allowed'].includes(item.aiVisibility) ||
         (item.aiConsentAt !== undefined && !time(item.aiConsentAt)) ||
+        (item.principleIds !== undefined &&
+          (!Array.isArray(item.principleIds) ||
+            item.principleIds.some((id) => !text(id)) ||
+            new Set(item.principleIds).size !== item.principleIds.length)) ||
         !Array.isArray(item.directionIds) ||
         new Set(item.directionIds).size !== item.directionIds.length ||
         !item.directionIds.every((id) => directionIds.has(id)) ||

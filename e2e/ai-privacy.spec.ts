@@ -1,26 +1,15 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { test, expect, type Page } from '@playwright/test';
 
 async function savedEntries(page: Page) {
   return page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('keyval-store');
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    try {
-      return await new Promise<
-        Array<{ content: string; aiVisibility?: string; supplements?: Array<{ content: string }> }>
-      >((resolve, reject) => {
-        const request = db
-          .transaction('keyval')
-          .objectStore('keyval')
-          .get('vector_master_vault_entries');
-        request.onsuccess = () => resolve(request.result ?? []);
-        request.onerror = () => reject(request.error);
-      });
-    } finally {
-      db.close();
-    }
+    const path = '/services/accountIdb.ts';
+    const { get } = await import(path);
+    return ((await get('vector_master_vault_entries')) ?? []) as Array<{
+      content: string;
+      aiVisibility?: string;
+      supplements?: Array<{ content: string }>;
+    }>;
   });
 }
 
@@ -35,6 +24,7 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await page.goto('/');
     await page.getByTestId('cover-initialize').click();
+    await enterPrivateSpace(page);
     await page
       .getByRole('navigation', { name: '主页面导航' })
       .getByRole('button', { name: /^现在/ })

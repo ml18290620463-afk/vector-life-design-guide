@@ -80,7 +80,7 @@ interface AvatarChatSurfaceProps {
   onStopGeneration: () => void;
   streamDraft: string;
   onSelectEntry?: (entryId: string) => void;
-  onSend: () => void;
+  onSend: (question?: string) => void;
   onSubmitModeAction: () => void;
   showToast: (message: string) => void;
   showJumpToLatest: boolean;
@@ -329,6 +329,7 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           )}
           {!chatError && (
             <AvatarModelStatus
+              onLocalQuestion={onSend}
               emptyConversation={
                 general &&
                 !visibleMessages.length &&
@@ -384,7 +385,11 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
             }}
             placeholder={general ? t('直接说，我在听') : modeCopy.placeholder}
           />
-          <SilkButton type="button" onClick={onSend} disabled={!input.trim() || chatPending}>
+          <SilkButton
+            type="button"
+            onClick={() => onSend()}
+            disabled={!input.trim() || chatPending}
+          >
             {t('发送')}
           </SilkButton>
           {!general && (

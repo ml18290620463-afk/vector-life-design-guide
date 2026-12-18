@@ -819,7 +819,7 @@ it('retains prior permissions when toggling and restoring inline checkbox before
   );
 });
 
-it('passes the source and principle to practice without opening management', () => {
+it('passes the source and principle to practice without opening management', async () => {
   const practice = vi.fn();
   const principle: Principle = {
     id: 'linked',
@@ -849,10 +849,12 @@ it('passes the source and principle to practice without opening management', () 
   expect(screen.queryByRole('button', { name: /实践这条原则|带到未来/ })).toBeNull();
   openActions('先确认');
   fireEvent.click(screen.getByRole('button', { name: '带到未来：先确认' }));
-  expect(practice).toHaveBeenCalledWith({
-    sourceEntryId: 'source',
-    evidenceEntryIds: ['source', 'other'],
-    principleId: 'linked',
-    rationale: '先确认',
-  });
+  await waitFor(() =>
+    expect(practice).toHaveBeenCalledWith({
+      sourceEntryId: 'source',
+      evidenceEntryIds: ['source', 'other'],
+      principleId: 'linked',
+      rationale: '先确认',
+    }),
+  );
 });

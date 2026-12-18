@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { expect, test, type Locator } from '@playwright/test';
 
 async function expectType(target: Locator, size: number, weight: 400 | 500) {
@@ -19,6 +20,7 @@ for (const width of [390, 1440]) {
       route.fulfill({ json: { configured: false } }),
     );
     await page.goto('/now?preview=' + (mobile ? 'mobile' : 'web'));
+    await enterPrivateSpace(page);
     const nav = page.getByRole('navigation', { name: '主页面导航' });
     const editor = page.getByPlaceholder('写下此刻');
     await expectType(editor, mobile ? 14 : 18, 400);
@@ -70,6 +72,7 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     const preview = width === 390 ? '' : '?preview=mobile';
     await page.goto('/now' + preview);
+    await enterPrivateSpace(page);
     const editor = page.getByLabel('此刻发生了什么？');
     await expectType(editor, 14, 400);
     await expectType(page.locator('.now-time'), 12, 400);
@@ -117,13 +120,13 @@ for (const width of [390, 1280]) {
     await backup.click();
     await expect(
       page.getByRole('button', { name: '生成备份', exact: true }),
-    ).toHaveAccessibleDescription(/导出文件未加密/);
+    ).toHaveAccessibleDescription(/加密备份/);
     const recovery = page.locator('.avatar-reliability-card__recovery summary');
     await expect(recovery).toBeVisible();
     expect((await recovery.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await recovery.click();
     await expect(page.getByRole('button', { name: '生成可抢救备份' })).toHaveAccessibleDescription(
-      /导出文件未加密/,
+      /加密备份/,
     );
     await backup.click();
     await page.getByRole('button', { name: '配置模型' }).click();
@@ -178,9 +181,10 @@ test('电脑预览手机演示可以切换栏目并进入正式记录', async ({
   const demo = page.getByTestId('demo-workspace');
   await expect(demo).toBeVisible();
   expect((await demo.boundingBox())!.width).toBeLessThanOrEqual(440);
-  await demo.getByRole('button', { name: '原则', exact: true }).click();
-  await expect(demo.getByRole('heading', { name: '沉淀下来的原则' })).toBeVisible();
+  await demo.getByRole('button', { name: '沉淀', exact: true }).click();
+  await expect(demo.getByRole('heading', { name: '先做小一步，再用真实反馈调整。' })).toBeVisible();
   await demo.getByRole('button', { name: '开始记录', exact: true }).click();
+  await enterPrivateSpace(page);
   await expect(page.getByLabel('此刻发生了什么？')).toBeEmpty();
   await expect(demo).toHaveCount(0);
 });

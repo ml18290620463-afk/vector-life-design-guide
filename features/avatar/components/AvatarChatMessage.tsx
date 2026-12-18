@@ -82,12 +82,18 @@ export const AvatarChatMessage = React.memo(function AvatarChatMessage({
                 <li key={`${reference.entryId}:${index}`}>
                   {entry ? (
                     <>
+                      {manifest?.scopeTier === 'local_deterministic' && reference.reason && (
+                        <small>{reference.reason}</small>
+                      )}
                       <button
                         type="button"
                         disabled={!onSelectEntry}
                         onClick={() => onSelectEntry?.(entry.id)}
                       >
-                        {entry.title || t('未命名记录', 'Untitled record')}
+                        {entry.title &&
+                        !['Trace Record', 'Legacy Record', '原记录'].includes(entry.title)
+                          ? entry.title
+                          : t('原记录', 'Original entry')}
                       </button>
                       <time>
                         {new Date(entry.createdAt).toLocaleDateString(

@@ -3,6 +3,7 @@ import {
   answerAvatarEvidence,
   resolvePatternCorrection,
 } from '../../../services/avatarEvidenceDialogue';
+import { canAIReadEntry } from '../../../services/aiEntryAccess';
 import { buildDeterministicEntryCountReply } from '../../../services/avatarQueryPlan';
 import {
   buildAvatarEvidenceMetricReply,
@@ -23,7 +24,10 @@ import { useAvatarMemoryCapture } from '../hooks/useAvatarMemoryCapture';
 import { buildAvatarMemoryReferences } from '../state/avatarMemoryReferences';
 import type { useAvatarChatState } from './useAvatarChatState';
 import { useAvatarReply } from './useAvatarReply';
-export function useAvatarChatActions(model: ReturnType<typeof useAvatarChatState>) {
+export function useAvatarChatActions(
+  model: ReturnType<typeof useAvatarChatState>,
+  adviceAvailable: boolean,
+) {
   const {
     pastEntries,
     principles,
@@ -74,8 +78,8 @@ export function useAvatarChatActions(model: ReturnType<typeof useAvatarChatState
     setRecallMemories(selectAvatarRecallMemories(pastEntries, query));
     sendMessage();
   };
-  const sendMessage = () => {
-    const content = input.trim();
+  const sendMessage = (question?: string) => {
+    const content = (question ?? input).trim();
     if (!content || chatController.current) return;
     const userMessage = buildUserTextMessage(content, {
       id: generateSecureId('msg'),
@@ -126,22 +130,57 @@ export function useAvatarChatActions(model: ReturnType<typeof useAvatarChatState
           ) + activePatterns.map((item, i) => `${i + 1}. ${item.statement}`).join('\n');
       } else setChoosingCorrection(false);
     }
+    if (/^(?:我最近记录了什么|What did I last record)[？?]?$/i.test(content)) {
+      const latest = pastEntries
+        .filter((entry) => canAIReadEntry(entry) && entry.createdAt <= Date.now())
+        .sort((a, b) => b.createdAt - a.createdAt)[0];
+      if (latest) {
+        const date = new Date(latest.createdAt).toLocaleDateString(
+          language === 'zh' ? 'zh-CN' : 'en-US',
+        );
+        const line = latest.content.replace(/\s+/g, ' ').trim();
+        const snippet = line.slice(0, 96) + (line.length > 96 ? '…' : '');
+        const title =
+          latest.title && !['Trace Record', 'Legacy Record', '原记录'].includes(latest.title)
+            ? latest.title
+            : t('原记录', 'Original entry');
+        localAnswer = date + ' · ' + (snippet || title);
+        localReferences = [
+          {
+            entryId: latest.id,
+            title,
+            date: latest.createdAt,
+            excerpt: snippet,
+            reason: t('最近的已授权记录', 'Latest authorized record'),
+          },
+        ];
+      } else
+        localAnswer = t('没有可供查找的已授权记录。', 'There are no authorized entries to search.');
+    }
     const metric = language === 'zh' ? findAvatarEvidenceMetric(content, pastEntries) : null;
     if (metric) {
       localAnswer = buildAvatarEvidenceMetricReply(metric);
-      localReferences = metric.matches.flatMap((match) => {
-        const entry = pastEntries.find((candidate) => candidate.id === match.entryId);
+      if (metric.asksAdvice && !adviceAvailable)
+        localAnswer += '\n本机只核对了记录，无法据此给出可靠建议。';
+      const byId = new Map(pastEntries.map((e) => [e.id, e]));
+      localReferences = [...metric.matches, ...metric.candidates].flatMap((match) => {
+        const entry = byId.get(match.entryId);
         if (!entry) return [];
         return [
           {
             entryId: entry.id,
-            title: entry.title || t('未命名记录', 'Untitled record'),
+            title:
+              entry.title && !['Trace Record', 'Legacy Record', '原记录'].includes(entry.title)
+                ? entry.title
+                : t('原记录', 'Original entry'),
             date: entry.createdAt,
             excerpt: entry.content.replace(/\s+/g, ' ').trim().slice(0, 120),
             reason:
-              match.reason === 'tag'
-                ? t('明确标签', 'Explicit tag')
-                : t('原文明确表达', 'Explicit statement in the record'),
+              match.reason === 'candidate'
+                ? '相近表达 · ' + match.matchedTerms.join('、') + '（未计入）'
+                : match.reason === 'tag'
+                  ? t('明确标签', 'Explicit tag')
+                  : t('原文明确表达', 'Explicit statement in the record'),
           },
         ];
       });
@@ -184,11 +223,7 @@ export function useAvatarChatActions(model: ReturnType<typeof useAvatarChatState
       ];
       setMessages((current) => [...current, ...answeredMessages.slice(-2)]);
       setInput('');
-      if (
-        metric &&
-        general &&
-        /(为什么|为何|怎么|建议|分析|总结|why|how|advice|analy[sz]e|summari[sz]e)/i.test(content)
-      ) {
+      if (metric?.asksAdvice && adviceAvailable && general) {
         void requestReply(answeredMessages);
       }
       return;

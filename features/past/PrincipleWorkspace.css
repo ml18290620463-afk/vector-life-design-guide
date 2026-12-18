@@ -601,3 +601,74 @@ html.vector-force-mobile #root .principle-reading__item :is(dl, .principle-readi
     background: color-mix(in srgb, var(--ds-accent) 8%, transparent);
   }
 }
+#root .principle-lookup {
+  order: 4;
+  flex: 0 0 100%;
+  padding-top: 4px;
+  min-width: 0;
+}
+.principle-lookup > div,
+.principle-choices small,
+.principle-new-direction {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#root .principle-lookup input,
+.principle-choices input {
+  background: var(--surface-stage, #fff);
+  border: 1px solid var(--ds-line, #cad4de);
+  border-radius: 10px;
+  color: var(--ds-text, #223a51);
+  padding: 8px 12px;
+  font-size: 16px;
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+}
+.principle-lookup ul,
+.principle-choices .principle-reading-actions__options {
+  max-height: min(35dvh, 310px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 4px 0;
+  list-style: none;
+  padding: 0;
+}
+#root .principle-lookup li button,
+.principle-choices .principle-reading-actions__options button {
+  width: 100%;
+  text-align: start;
+  gap: 12px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+#root .principle-lookup li button span {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.principle-lookup time,
+.principle-choices small {
+  font-size: 12px;
+  flex: none;
+  color: var(--principle-secondary, #455f78);
+}
+.principle-choices h3,
+.principle-saved {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--principle-secondary, #455f78);
+  overflow-wrap: anywhere;
+}
+.principle-choices .principle-reading-actions__options button {
+  justify-content: space-between;
+  white-space: normal;
+}
+.principle-new-direction {
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--principle-action, #31577b);
+  padding: 0 10px;
+}

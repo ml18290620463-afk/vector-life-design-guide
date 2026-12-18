@@ -84,6 +84,10 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
   onNavigateIntent,
 }) => {
   const direction = useMobileTransition(activeTab, mobileShell);
+  // Now and Avatar already supply a main element. Past and Future use this
+  // shared stage as their main landmark, with the title inside it.
+  const stageIsMain = activeTab === 'past' || activeTab === 'future';
+  const HeadingContainer = stageIsMain ? 'div' : 'header';
   const desktopClass = [
     'desktop-main-module-frame',
     'v-shell',
@@ -115,16 +119,17 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
       )}
       <div
         key={activeTab}
+        role={stageIsMain ? 'main' : undefined}
         className={mobileShell ? 'mobile-shell__stage' : 'desktop-workspace v-stage'}
         data-workspace={mobileShell ? undefined : activeTab}
       >
-        <h1
+        <HeadingContainer
           className={
             mobileShell ? 'mobile-shell__accessible-title' : 'desktop-workspace__accessible-title'
           }
         >
-          {getMainModules(language).find((item) => item.id === activeTab)?.title}
-        </h1>
+          <h1>{getMainModules(language).find((item) => item.id === activeTab)?.title}</h1>
+        </HeadingContainer>
         <div
           className={
             mobileShell

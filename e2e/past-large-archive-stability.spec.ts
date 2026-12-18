@@ -43,21 +43,9 @@ test('千条历史记录在浏览器中可稳定加载、检索、切换、展�
   const entries = makeEntries();
   await page.evaluate(
     async ({ key, values }) => {
-      await new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('keyval-store');
-        request.onerror = () => reject(request.error ?? new Error('无法打开 IndexedDB'));
-        request.onsuccess = () => {
-          const database = request.result;
-          const transaction = database.transaction('keyval', 'readwrite');
-          transaction.objectStore('keyval').put(values, key);
-          transaction.oncomplete = () => {
-            database.close();
-            resolve();
-          };
-          transaction.onerror = () => reject(transaction.error ?? new Error('无法写入记录'));
-          transaction.onabort = () => reject(transaction.error ?? new Error('写入记录已中止'));
-        };
-      });
+      const path = '/services/accountIdb.ts';
+      const { set } = await import(path);
+      await set(key, values);
     },
     { key: ENTRY_KEY, values: entries },
   );

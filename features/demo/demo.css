@@ -445,3 +445,74 @@ body:has(.demo-workspace--phone),
 .demo-workspace--phone .demo-main form .silk-button {
   flex-shrink: 0;
 }
+
+.demo-workspace {
+  --reading-title: 16px;
+  --reading-body: 14px;
+  --reading-section: 14px;
+  --reading-control: 13px;
+  --reading-meta: 12px;
+  --reading-support: 12px;
+  --writing-size: 16px;
+}
+.demo-workspace .demo-main .demo-past-tabs {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 44px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.demo-workspace .demo-past-tabs button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  color: #4c647b;
+  font: inherit;
+  cursor: pointer;
+}
+.demo-workspace .demo-past-tabs button[aria-pressed='true'] {
+  color: #153d65;
+  box-shadow: inset 0 -2px #7399bd;
+}
+.demo-write,
+.demo-extracted {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  width: 100%;
+  padding: 18px 0;
+  overflow-wrap: anywhere;
+}
+.demo-write label {
+  width: 100%;
+}
+.demo-write textarea {
+  display: block;
+  width: 100%;
+  min-height: 134px;
+  resize: vertical;
+  font-size: 16px;
+  line-height: 1.75;
+  color: #1d3954;
+  background: rgba(255, 255, 255, 0.65);
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid #d4dfea;
+}
+.demo-write p {
+  color: #47627d;
+  font-size: 14px;
+}
+.demo-workspace .demo-inline {
+  grid-column: 1/-1;
+  min-height: 44px;
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+  color: #31577b;
+}
+.demo-workspace :is(button, input, textarea):focus-visible {
+  outline: 2px solid #3c6591;
+  outline-offset: 2px;
+}

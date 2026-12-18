@@ -27,7 +27,12 @@ export function AvatarChatRuntime(
   props: AvatarChatPageProps & { initialGraph: AvatarOntologySnapshot },
 ) {
   const model = useAvatarChatState(props);
-  const chatActions = useAvatarChatActions(model);
+  const chatActions = useAvatarChatActions(
+    model,
+    Boolean(readAvatarModel()) ||
+      props.hostedModelStatus === 'available' ||
+      props.hostedModelStatus === undefined,
+  );
   const {
     pastEntries,
     principles,
@@ -276,7 +281,11 @@ export function AvatarChatRuntime(
                   </label>
                 </div>
               )}
-              <button type="button" disabled={!input.trim() || chatPending} onClick={sendMessage}>
+              <button
+                type="button"
+                disabled={!input.trim() || chatPending}
+                onClick={() => sendMessage()}
+              >
                 {t('确认资料并发送', 'Confirm sources and send')}
               </button>
               <button

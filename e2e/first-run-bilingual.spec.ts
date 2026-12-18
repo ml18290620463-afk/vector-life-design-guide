@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { test, expect } from '@playwright/test';
 import { resetPersistentAppState } from './seedHelpers';
 
@@ -9,6 +10,7 @@ for (const language of ['zh', 'en'] as const)
       await page.setViewportSize({ width, height: 900 });
       await resetPersistentAppState(page);
       await page.getByTestId('cover-initialize').click();
+      await enterPrivateSpace(page);
       await page
         .getByRole('navigation', { name: '主页面导航' })
         .getByRole('button', { name: /^现在/ })
@@ -31,6 +33,7 @@ for (const language of ['zh', 'en'] as const)
       await expect(page.getByTestId('past-page')).toBeVisible();
       await expect(page.getByText(marker, { exact: true })).toBeVisible();
       await page.reload();
+      await enterPrivateSpace(page);
       await expect(page.getByTestId('past-page')).toBeVisible();
       await expect(page.getByText(marker, { exact: true })).toBeVisible();
       expect(await page.evaluate(() => localStorage.getItem('vector_language'))).toBe(language);

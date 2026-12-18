@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ArrowUpRight, ChevronDown, Ellipsis, Pencil, Trash2 } from 'lucide-react';
+import { PrincipleTargetPicker } from './PrincipleTargetPicker';
 import { PastActionDialog } from '../../components/PastActionDialog';
 import { AIVisibleIcon } from '../../components/PrivateVisibilityIcon';
 import type { useArchivePrinciples } from './useArchivePrinciples';
@@ -33,6 +34,19 @@ export function PrincipleLibraryList({
   const [activeId, setActiveId] = useState<string | null>(null);
   const active = visiblePrinciples.find((p) => p.id === activeId);
   const zh = language === 'zh';
+  const [picking, setPicking] = useState(false);
+  const [notice, setNotice] = useState('');
+  const openNew = useCallback(() => {
+    if (!active || !onOpenFutureAction) return;
+    setActiveId(null);
+    setPicking(false);
+    onOpenFutureAction({
+      principleId: active.id,
+      sourceEntryId: active.derivedFromEntryIds?.[0],
+      evidenceEntryIds: active.derivedFromEntryIds,
+      rationale: active.text,
+    });
+  }, [active, onOpenFutureAction]);
   if (displayFirst ? managementOpen : selectedSection === 'extract') return null;
   if (displayFirst && !visiblePrinciples.length && !emptyReason) return null;
 
@@ -123,7 +137,25 @@ export function PrincipleLibraryList({
             })}
         </section>
       ))}
-      {active && (
+      {notice && (
+        <p className="principle-saved" role="status">
+          {notice}
+        </p>
+      )}
+      {active && picking && (
+        <PrincipleTargetPicker
+          zh={zh}
+          principle={active}
+          onNew={openNew}
+          onClose={() => setPicking(false)}
+          onSaved={(message) => {
+            setNotice(message);
+            setPicking(false);
+            setActiveId(null);
+          }}
+        />
+      )}
+      {active && !picking && (
         <PastActionDialog
           title={zh ? '原则操作' : 'Principle actions'}
           className="principle-reading-actions"
@@ -158,13 +190,8 @@ export function PrincipleLibraryList({
                 disabled={busy}
                 aria-label={zh ? `带到未来：${active.text}` : `Bring to Future: ${active.text}`}
                 onClick={() => {
-                  setActiveId(null);
-                  onOpenFutureAction({
-                    principleId: active.id,
-                    sourceEntryId: active.derivedFromEntryIds?.[0],
-                    evidenceEntryIds: active.derivedFromEntryIds,
-                    rationale: active.text,
-                  });
+                  setNotice('');
+                  setPicking(true);
                 }}
               >
                 <ArrowUpRight size={17} aria-hidden="true" />

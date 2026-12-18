@@ -6,7 +6,7 @@ test('one login allows future editing and all module navigation without another 
 }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  await seedOnboardedApp(page, { password: 'Vector123!' });
+  await seedOnboardedApp(page, { password: 'VectorSession123!' });
   const navigation = page.getByRole('navigation', { name: '主页面导航' });
   await expect(navigation).toBeVisible();
   await navigation.getByRole('button', { name: /未来/ }).click();
@@ -36,7 +36,7 @@ test('one login allows future editing and all module navigation without another 
   const password = page.locator('input[type="password"]:visible');
   await expect(password).toHaveCount(1);
   await expect(page.getByText('暂时无法打开资料库', { exact: true })).toHaveCount(0);
-  await password.fill('Vector123!');
+  await password.fill('VectorSession123!');
   await password.press('Enter');
   await expect(navigation).toBeVisible();
   const progress = tabs.getByRole('tab', { name: '推进' });

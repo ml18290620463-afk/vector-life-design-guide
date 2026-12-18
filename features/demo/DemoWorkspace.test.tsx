@@ -15,8 +15,10 @@ describe('Demo workspace isolation', () => {
     sessionStorage.setItem('vector-user-session', 'user-session');
     const onExit = vi.fn();
     const view = render(<DemoWorkspace language="zh" onExit={onExit} />);
-    fireEvent.click(screen.getByRole('button', { name: '未来 · 定向与推进' }));
+    fireEvent.click(screen.getByRole('button', { name: '未来' }));
     fireEvent.click(screen.getByRole('button', { name: /做一个帮助人回看选择的产品/ }));
+    expect(screen.queryByRole('textbox', { name: '记录推进' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /查看推进/ }));
     fireEvent.change(screen.getByRole('textbox', { name: '记录推进' }), {
       target: { value: '临时演示推进' },
     });
@@ -26,7 +28,7 @@ describe('Demo workspace isolation', () => {
     expect(screen.getByText('临时演示推进')).toBeVisible();
     expect(screen.queryByText('发出试用邀请')).toBeNull();
     expect(screen.getByText('连续三周保持每周两次')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: /重建可持续的工作节奏/ }));
+    fireEvent.click(screen.getByRole('button', { name: /连续三周保持每周两次/ }));
     expect(screen.getByText(/把目标拆成小步骤/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /全部推进/ }));
     fireEvent.click(screen.getByRole('button', { name: '定向' }));
@@ -36,7 +38,7 @@ describe('Demo workspace isolation', () => {
     expect(onExit).toHaveBeenCalledOnce();
     view.unmount();
     render(<DemoWorkspace language="zh" onExit={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: '未来 · 定向与推进' }));
+    fireEvent.click(screen.getByRole('button', { name: '未来' }));
     fireEvent.click(screen.getByRole('button', { name: /做一个帮助人回看选择的产品/ }));
     expect(screen.queryByText(/临时演示推进/)).toBeNull();
     expect(localStorage.getItem('vector-user-vault')).toBe('encrypted-user-payload');

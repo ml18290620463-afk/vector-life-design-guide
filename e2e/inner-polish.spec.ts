@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -28,6 +29,7 @@ for (const viewport of [
 
     test('添加素材保留书写状态，链接错误在原处恢复', async ({ page }) => {
       await page.goto('/now' + preview);
+      await enterPrivateSpace(page);
       const editor = page.getByLabel('此刻发生了什么？');
       const trigger = button(page, '添加素材');
       await editor.fill('沿着河岸跑步。');
@@ -70,6 +72,7 @@ for (const viewport of [
 
     test('先读短文，切换范围时正文和输入区不跳动', async ({ page }) => {
       await page.goto('/past' + preview);
+      await enterPrivateSpace(page);
       const start = button(page, '去记录此刻');
       const search = page.getByRole('textbox', { name: '搜索记录' });
       await expect(start).toBeInViewport({ ratio: 1 });
@@ -133,6 +136,7 @@ for (const viewport of [
 
     test('先有推进，首条和长列表都不移动输入框，取消放弃返回原草稿', async ({ page }) => {
       await page.goto('/future' + preview);
+      await enterPrivateSpace(page);
       await page.getByRole('tab', { name: '推进', exact: true }).click();
       await button(page, '新建推进').click();
       const title = '准备第一次半马';
@@ -196,6 +200,7 @@ for (const viewport of [
         route.fulfill({ json: { reply: '可以先走十分钟。' } }),
       );
       await page.goto('/avatar' + preview);
+      await enterPrivateSpace(page);
       const input = page.getByRole('textbox', { name: '对话内容' });
       const retry = button(page, '重试连接检查');
       await expect(retry).toBeVisible();
@@ -233,6 +238,7 @@ for (const [width, height] of [
       route.fulfill({ json: { configured: false } }),
     );
     await page.goto('/avatar?preview=' + (width < 860 ? 'mobile' : 'web'));
+    await enterPrivateSpace(page);
     const tab = (name: string) => page.getByRole('tab', { name, exact: true });
     const composer = page.locator('.now-chat-input');
     const search = page.getByRole('searchbox', { name: '搜索记忆' });
@@ -289,6 +295,7 @@ for (const width of [390, 1440]) {
       route.fulfill({ json: { configured: false } }),
     );
     await page.goto('/avatar');
+    await enterPrivateSpace(page);
     const open = button(page, '分身模型设置');
     await expect(open).toBeVisible();
     const frames = await page.evaluateHandle(() => {
@@ -322,7 +329,8 @@ for (const width of [390, 1440]) {
     const initial = await top(title);
     await title.fill('晨');
     const notice = page.getByRole('dialog').getByRole('status');
-    await expect(notice).toHaveText('本机草稿未加密');
+    await expect(page.getByText('本机草稿未加密')).toHaveCount(0);
+    await expect(title).toHaveValue('晨');
     expect(Math.abs((await top(title)) - initial)).toBeLessThanOrEqual(1);
     await expect(notice).toHaveCount(0);
     await expect(title).toBeFocused();
@@ -336,6 +344,7 @@ test.describe('手机书写卡片', () => {
   test('直接进入后横置手机，保留选区并能轻点保存', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/now');
+    await enterPrivateSpace(page);
     const editor = page.getByLabel('此刻发生了什么？');
     const save = page.getByLabel('保存到过去');
     const text = '准备去湖边散步。';
@@ -371,6 +380,7 @@ test.describe('手机书写卡片', () => {
     await page.setViewportSize({ width: 290, height: 526 });
     await page.clock.setFixedTime(new Date(2026, 11, 18, 12, 58));
     await page.goto('/now?preview=mobile');
+    await enterPrivateSpace(page);
     const editor = page.getByLabel('此刻发生了什么？');
     const tags = page.getByLabel('心情与事件');
     const time = page.locator('.now-time');
@@ -401,6 +411,7 @@ test.describe('手机书写卡片', () => {
   test('保留时间栏与上沿，正文向下填充，工具和保存不被底栏遮挡', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/now?preview=mobile');
+    await enterPrivateSpace(page);
     const editor = page.getByLabel('此刻发生了什么？');
     const save = page.getByLabel('保存到过去');
     const card = page.locator('.now-card');
@@ -448,6 +459,7 @@ test.describe('手机书写卡片', () => {
   test('窄屏点缩略图中心只打开原图，整理时不覆盖下一行', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/now?preview=mobile');
+    await enterPrivateSpace(page);
     await page.getByLabel('此刻发生了什么？').fill('清晨的三种颜色。');
     const data = await page.evaluate(
       () => document.createElement('canvas').toDataURL().split(',')[1],
@@ -491,6 +503,7 @@ for (const viewport of [
   test(`长文配九张图时仍能点到首行、选标签和保存 ${viewport.width}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/now');
+    await enterPrivateSpace(page);
     const editor = page.getByLabel('此刻发生了什么？');
     await editor.fill('沿着河岸散步。'.repeat(650));
     const data = await page.evaluate(
@@ -531,6 +544,7 @@ for (const viewport of [
 test('回看跨模块保留筛选、关键字和滚动位置', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/now?preview=mobile');
+  await enterPrivateSpace(page);
   for (let i = 0; i < 9; i++) {
     if (i) await goTo(page, '现在');
     await page.getByLabel('此刻发生了什么？').fill('清早小记 ' + i);
@@ -566,6 +580,7 @@ test('跨过手机和桌面分界线不丢新输入、素材、选区和正在�
   const resize = (width: number) => page.setViewportSize({ width, height: 844 });
   await resize(800);
   await page.goto('/now');
+  await enterPrivateSpace(page);
   const editor = page.getByLabel('此刻发生了什么？');
   const text = '清晨沿着湖边散步。';
   const data = await page.evaluate(

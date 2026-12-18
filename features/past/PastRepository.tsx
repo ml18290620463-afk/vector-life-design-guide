@@ -152,6 +152,7 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
   const sourceBack = useRef<HTMLButtonElement>(null);
   const sourceEntryId = source?.id;
   const previousSource = useRef<string | undefined>(undefined);
+  const [extractFrom, setExtractFrom] = useState<string>();
   const [principleActions, setPrincipleActions] = useState<HTMLDivElement | null>(null);
 
   const switchSection = (next: PastRepositorySection) => {
@@ -159,6 +160,7 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
     if (readingPosition && listBody.current) {
       readingPosition.current[section] = readingScroller(listBody.current).scrollTop;
     }
+    if (next !== 'principle') setExtractFrom(undefined);
     setSection(next);
   };
 
@@ -377,6 +379,14 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
                 onAppendSupplement={onAppendSupplement}
                 onChangeAIVisibility={onChangeAIVisibility}
                 entry={row.entry}
+                onExtract={
+                  source || isManaging || archiveMode
+                    ? undefined
+                    : () => {
+                        setExtractFrom(row.id);
+                        switchSection('principle');
+                      }
+                }
                 searchMatchKind={row.match}
                 highlight={!source && !isManaging && !hasTimelineQuery && index === 0}
                 language={language}
@@ -628,6 +638,10 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
         {section === 'principle' && (
           <div className="mobile-past-experience">
             <ArchivePrinciplesView
+              initialSourceId={extractFrom}
+              onManagementChange={(open) => {
+                if (!open) setExtractFrom(undefined);
+              }}
               actionsHost={principleActions}
               entries={safeEntries}
               onOpenFutureAction={onOpenFutureAction}

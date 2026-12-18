@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { test, expect } from '@playwright/test';
 import { resetPersistentAppState } from './seedHelpers';
 
@@ -11,6 +12,7 @@ test('real browser request excludes private, sealed, deleted and revoked referen
   });
   await resetPersistentAppState(page);
   await page.getByTestId('cover-initialize').click();
+  await enterPrivateSpace(page);
   await page
     .getByRole('navigation', { name: '主页面导航' })
     .getByRole('button', { name: /^现在/ })
@@ -88,6 +90,7 @@ test('permission revocation rejects an in-flight browser response', async ({ pag
   });
   await resetPersistentAppState(page);
   await page.getByTestId('cover-initialize').click();
+  await enterPrivateSpace(page);
   await page
     .getByRole('navigation', { name: '主页面导航' })
     .getByRole('button', { name: /^现在/ })

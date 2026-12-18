@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { test, expect } from '@playwright/test';
 import { recordVideo } from './mediaHelpers';
 
@@ -7,6 +8,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await page.getByTestId('cover-initialize').click();
+    await enterPrivateSpace(page);
     const nav = page.getByRole('navigation', { name: '主页面导航' });
     await nav.getByRole('button', { name: /^现在/ }).click();
     await page.getByLabel('此刻发生了什么？').fill('验证素材的原始比例');

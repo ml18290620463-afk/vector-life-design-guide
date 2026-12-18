@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { expect, test } from '@playwright/test';
 
 // An OS dark preference or a remembered selection from an old build must
@@ -39,6 +40,7 @@ for (const mode of ['web', 'mobile']) {
       '/og-silk.png',
     );
     await home.getByTestId('cover-initialize').click();
+    await enterPrivateSpace(page);
     await expect(page.locator('#now-record-text')).toBeVisible();
     await page.keyboard.press('Control+k');
     const palette = page.getByTestId('command-palette');
@@ -58,6 +60,7 @@ for (const mode of ['web', 'mobile']) {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await page.goto('/' + module + '?preview=' + mode);
+      await enterPrivateSpace(page);
       await expect(page.locator(desktop ? '.desktop-workspace' : '.mobile-shell')).toBeVisible();
       await expect(page.locator('h1').first()).toBeVisible();
       await expect(page.locator(selector)).toBeVisible();

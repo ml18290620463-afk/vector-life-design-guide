@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { expect, test, type Page } from '@playwright/test';
 import { seedOnboardedApp } from './seedHelpers';
 
@@ -31,7 +32,7 @@ async function storedDirectionDraft(page: Page) {
 
 async function reloadAndUnlock(page: Page) {
   await page.reload();
-  const password = page.getByPlaceholder('输入通行密令');
+  const password = page.getByTestId('space-pass');
   await password.waitFor({ state: 'visible' });
   await password.fill('VectorVisual123!');
   await page
@@ -143,10 +144,11 @@ for (const width of [390, 1440]) {
 }
 
 for (const width of [390, 1440]) {
-  test(`未加密定向草稿逐字输入、组合输入与刷新恢复 ${width}px`, async ({ page }) => {
+  test(`本机加密定向草稿逐字输入、组合输入与刷新恢复 ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await page.getByTestId('cover-initialize').click();
+    await enterPrivateSpace(page);
     await enterFuture(page);
     const create = page.getByRole('button', { name: '+ 新建定向' });
     await create.click();
@@ -157,7 +159,8 @@ for (const width of [390, 1440]) {
     const text = '让跑步成为生活的一部分';
     await expect(title).toBeFocused();
     await title.fill(text);
-    await expect(status).toHaveText('本机草稿未加密');
+    await expect.poll(async () => (await storedDirectionDraft(page))?.encrypted).toBe(true);
+    await expect(editor.getByText('本机草稿未加密')).toHaveCount(0);
     await step.click();
     await page.keyboard.type('ABC', { delay: 220 });
     await expect(step).toHaveValue('ABC');
@@ -181,7 +184,7 @@ for (const width of [390, 1440]) {
     await expect
       .poll(() => storedDirectionDraft(page))
       .toMatchObject({
-        encrypted: false,
+        encrypted: true,
         fields: { text, why: 'ABCpao' },
       });
     await expect(status).toHaveCount(0);
@@ -197,12 +200,13 @@ for (const width of [390, 1440]) {
     await expect
       .poll(() => storedDirectionDraft(page))
       .toMatchObject({
-        encrypted: false,
+        encrypted: true,
         fields: { text, why: 'ABC跑步' },
       });
     await expect(status).toHaveCount(0);
     await expect(title).toHaveValue(text);
     await page.reload();
+    await enterPrivateSpace(page);
     await enterFuture(page);
     await create.click();
     await expect(status).toHaveText('已恢复草稿');

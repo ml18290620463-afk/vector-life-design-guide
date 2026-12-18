@@ -7,7 +7,8 @@ import {
 
 export interface AvatarEvidenceMetricMatch {
   entryId: string;
-  reason: 'tag' | 'explicit_text';
+  reason: 'tag' | 'explicit_text' | 'candidate';
+  context?: string;
   matchedTerms: string[];
 }
 
@@ -15,6 +16,11 @@ export interface AvatarEvidenceMetric {
   term: string;
   range?: AvatarTimeRange;
   matches: AvatarEvidenceMetricMatch[];
+  candidates: AvatarEvidenceMetricMatch[];
+  asksContext: boolean;
+  asksCause: boolean;
+  asksAdvice: boolean;
+  available: number;
 }
 
 /**
@@ -51,7 +57,10 @@ const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\
 
 const extractDynamicCountTerm = (question: string): string | undefined => {
   if (isPlainEntryCountQuestion(question)) return undefined;
-  const primaryClause = question.split(/[，,。！？!?；;\n]/)[0] ?? question;
+  const primaryClause =
+    question
+      .split(/[，,。！？!?；;\n]/)
+      .find((part) => /(多少|几)(次|回|个)|次数|频率/.test(part)) ?? question;
   const cleaned = primaryClause
     .replace(/\d{4}\s*年\s*(?:至|到|-|和|与|、)\s*\d{4}\s*年/g, ' ')
     .replace(/\d{4}\s*年\s*\d{1,2}\s*月(?:\s*(?:至|到|-)\s*\d{1,2}\s*月|\s*\d{1,2}\s*日)?/g, ' ')
@@ -62,7 +71,7 @@ const extractDynamicCountTerm = (question: string): string | undefined => {
     )
     .replace(/今年|去年|本月|这个月|上月|上个月|本周|这周|这个星期|上周|上星期/g, ' ')
     .replace(
-      /请问|请|麻烦|你能不能|能不能|能否|可以|可不可以|帮我|给我|帮忙|统计一下|统计|查一下|查询|数一下|算一下|计算|一共|总共|大概|大约|一下/g,
+      /帮我分析一下|请分析一下|分析一下|帮我分析|请问|请|麻烦|你能不能|能不能|能否|可以|可不可以|帮我|给我|帮忙|统计一下|统计|查一下|查询|数一下|算一下|计算|一共|总共|大概|大约|一下/g,
       ' ',
     )
     .replace(/(?:的)?(?:次数|频率)|(?:了|过)?(?:多少|几)(?:次|回|个)|(?:了|过)?(?:吗|呢)/g, ' ')
@@ -78,8 +87,19 @@ const extractDynamicCountTerm = (question: string): string | undefined => {
   return cleaned;
 };
 
-const requestedTerm = (question: string) =>
-  COUNTABLE_TERMS.find((term) => question.includes(term)) ?? extractDynamicCountTerm(question);
+const alternatives: Record<string, string[]> = {
+  头疼: ['头痛', '太阳穴抽痛', '太阳穴疼', '脑袋疼'],
+  头痛: ['头疼', '太阳穴抽痛', '太阳穴疼', '脑袋疼'],
+  失眠: ['睡不着', '难以入睡', '辗转难眠'],
+  疲惫: ['精疲力尽', '筋疲力尽'],
+};
+const requestedTerm = (question: string) => {
+  const clause = question.split(/[。！？!?；;\n]/).find((part) => countQuestion(part)) ?? question;
+  return (
+    [...COUNTABLE_TERMS, ...Object.keys(alternatives)].find((term) => clause.includes(term)) ??
+    extractDynamicCountTerm(question)
+  );
+};
 
 const explicitTextMatch = (text: string, term: string) => {
   // A conservative lexical count, not a semantic count of real-world events.
@@ -88,10 +108,15 @@ const explicitTextMatch = (text: string, term: string) => {
   return unquoted.split(/[。！？!?；;\n]/).some((sentence) => {
     const compact = sentence.replace(/\s+/g, '');
     if (/(如果|假如|假设|要是|可能会|担心会|希望不会)/.test(compact)) return false;
-    if (/(他说|她说|朋友|同事|别人|他人|对方|妈妈|爸爸|母亲|父亲)/.test(compact)) return false;
+    if (
+      /(他|她|朋友|同事|别人|对方|妈妈|爸爸|母亲|父亲|家人|孩子|同学|室友|妹妹|弟弟|哥哥|姐姐|老师|爱人|伴侣|妻子|丈夫|女儿|儿子)/.test(
+        compact,
+      )
+    )
+      return false;
     return [...compact.matchAll(matcher)].some((hit) => {
       const prefix = compact.slice(Math.max(0, hit.index! - 10), hit.index);
-      return !/(?:不|没|无|并非|没有|毫无|不再|从未)(?:感到|觉得|感觉|那么|很|太|任何|什么|过|了)*$/.test(
+      return !/(?:不|没|无|并非|没有|毫无|不再|从未|否认)(?:出现|感到|觉得|感觉|那么|很|太|任何|什么|过|了|再|有|怎么|明显的)*$/.test(
         prefix,
       );
     });
@@ -108,9 +133,17 @@ export const findAvatarEvidenceMetric = (
   if (!term) return null;
   const range = parseAvatarTimeRange(question, now);
   const uniqueEntries = [...new Map(entries.map((entry) => [entry.id, entry])).values()];
+  const candidates: AvatarEvidenceMetricMatch[] = [];
+  let available = 0;
   const matches = uniqueEntries.flatMap((entry): AvatarEvidenceMetricMatch[] => {
-    if (!isAccessibleDiaryEntry(entry, now)) return [];
+    if (
+      !isAccessibleDiaryEntry(entry, now) ||
+      entry.createdAt > now ||
+      !Number.isFinite(entry.createdAt)
+    )
+      return [];
     if (range && (entry.createdAt < range.start || entry.createdAt >= range.end)) return [];
+    available++;
     const tagged = (entry.tags ?? []).some(
       (tag) =>
         tag.trim() === term ||
@@ -123,20 +156,96 @@ export const findAvatarEvidenceMetric = (
       ...(entry.supplements ?? [])
         .filter(
           (s) =>
+            !s.isEncrypted &&
             s.createdAt <= now &&
             (!range || (s.createdAt >= range.start && s.createdAt < range.end)),
         )
         .map((s) => s.content),
     ].join('\n');
     const inText = explicitTextMatch(text, term);
-    if (!tagged && !inText) return [];
-    return [{ entryId: entry.id, reason: tagged ? 'tag' : 'explicit_text', matchedTerms: [term] }];
+    if (tagged || inText) {
+      // Contradictory prose takes priority over a label. Never infer causality.
+      if (!inText && text.includes(term)) return [];
+      const sentence = text.split(/[。！？!?；;\n]/).find((part) => explicitTextMatch(part, term));
+      const before = sentence?.slice(0, sentence.indexOf(term)).trim();
+      const context = before?.match(
+        /.{1,45}(?:之后|以前|以后|刚刚|时|前|后)[，, ]?(?:我|又|开始|觉得|突然|感到|有点)*$/,
+      )?.[0];
+      return [
+        {
+          entryId: entry.id,
+          reason: inText ? 'explicit_text' : 'tag',
+          matchedTerms: [term],
+          ...(context ? { context } : {}),
+        },
+      ];
+    }
+    const similar = (Object.hasOwn(alternatives, term) ? alternatives[term] : [])?.find(
+      (word) => text.includes(word) && explicitTextMatch(text, word),
+    );
+    if (similar)
+      candidates.push({ entryId: entry.id, reason: 'candidate', matchedTerms: [similar] });
+    return [];
   });
-  return { term, range, matches };
+  return {
+    term,
+    range,
+    matches,
+    candidates,
+    available,
+    asksContext: /(之前|此前|当时|前后|背景|发生了什么|哪些事|什么情况)/.test(question),
+    asksCause: /(为什[么麽]|为何|原因|诱因|导致|怎么回事)/.test(question),
+    asksAdvice: /(建议|怎么办|怎么做|如何改善)/.test(question),
+  };
 };
 
 export const buildAvatarEvidenceMetricReply = (metric: AvatarEvidenceMetric) => {
-  const scope = metric.range?.label ?? '目前可访问的记录中';
-  const count = metric.matches.length;
-  return `在${scope}，按记录时间筛选，标签或原文明确表达“${metric.term}”的记录有 ${count} 条。同一条记录只计一次；这是保守的记录匹配数，不代表实际发生次数，含糊表达可能未计入。`;
+  const scope = metric.range?.label ?? '全部时间';
+  const total = metric.matches.length;
+  const explicit = metric.matches.filter((m) => m.reason === 'explicit_text').length;
+  const tag = total - explicit;
+  const lines = [
+    metric.available
+      ? scope +
+        '，有 ' +
+        total +
+        ' 条已授权记录提到“' +
+        metric.term +
+        '”。原文 ' +
+        explicit +
+        ' 条，仅标签 ' +
+        tag +
+        ' 条。每条只计一次，不代表实际发生次数。'
+      : scope + '，没有可供核对的已授权记录，无法统计实际发生次数。',
+  ];
+  if (metric.candidates.length) {
+    const words = [...new Set(metric.candidates.flatMap((m) => m.matchedTerms))];
+    lines.push(
+      '另有 ' +
+        metric.candidates.length +
+        ' 条相近表达（' +
+        words.join('、') +
+        '），未计入，可在出处中核对。',
+    );
+  }
+  if (metric.asksContext || metric.asksCause) {
+    const contexts = metric.matches.flatMap((m) => (m.context ? [m.context] : []));
+    if (contexts.length)
+      lines.push(
+        '原文提到的背景有' +
+          contexts
+            .slice(0, 3)
+            .map((c) => '“' + c + '”')
+            .join('、') +
+          '。',
+      );
+    if (metric.asksContext && (!total || total > contexts.length))
+      lines.push(
+        contexts.length
+          ? '其余记录没有写清之前发生的事。'
+          : '没有足够的原文说明每次之前发生了什么。',
+      );
+    if (metric.asksCause) lines.push('这些记录不足以判断原因。');
+  }
+  return lines.join('\n');
 };

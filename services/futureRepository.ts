@@ -1,5 +1,6 @@
 import type { AvatarMemorySourceRef } from '../features/avatar/types';
-import type { ActionItem } from '../types';
+import type { ActionItem, Principle } from '../types';
+import { currentPrinciples } from './principleRevision';
 import type { Direction, DirectionState, DirectionStatus } from '../types/futureDirection';
 import { emptyFutureState, localDate, stateFrom } from './futureDomain';
 import { isAuthoredNote, makeDirectionEvent, classifyDirectionNote } from './futureDirectionDomain';
@@ -136,6 +137,36 @@ export const createProgress = (
       );
     return addProgress(state, title, directionIds, first);
   });
+/** Link the current principle and an existing action atomically. Stale choices must not resurrect a deleted source. */
+export function setProgressPrinciple(
+  expected: Progress,
+  principle: Pick<Principle, 'id' | 'text'>,
+  link: boolean,
+) {
+  return vaultTransaction([...keys, K.principles], (values) => {
+    const state = read(values);
+    const item = independentProgress(state).find((p) => p.id === expected.id);
+    if (!item) throw new Error('推进已删除，请重新选择。');
+    const ids = new Set(item.principleIds ?? []);
+    if (ids.has(principle.id) === link) return item;
+    if (item.updatedAt !== expected.updatedAt) throw new Error('推进已变更，请重新选择。');
+    if (link) {
+      if (item.endedAt !== undefined) throw new Error('推进已结束。');
+      const sources = currentPrinciples(
+        storedArray<Principle>(values[K.principles], K.principles) ?? [],
+      );
+      if (!sources.some((p) => p.id === principle.id && p.text === principle.text))
+        throw new Error('原则已变更，请重新打开。');
+      ids.add(principle.id);
+    } else ids.delete(principle.id);
+    item.principleIds = Array.from(ids);
+    item.updatedAt = Math.max(Date.now(), item.updatedAt + 1);
+    state.revision++;
+    values[K.future] = stateFrom(state);
+    return item;
+  });
+}
+
 export const updateProgress = (item: Progress, change: ProgressChange) =>
   command((state) => changeProgress(state, item, change));
 export const setProgressDirections = (item: Progress, ids: string[], title?: string) =>
@@ -274,8 +305,17 @@ export function detachFutureSources(
   values: Record<string, unknown>,
   ids: Set<string>,
   retain: boolean,
+  removedPrinciples = new Set<string>(),
 ) {
   const state = read(values);
+  if (removedPrinciples.size) {
+    for (const item of state.progress ?? [])
+      if (item.principleIds)
+        item.principleIds = item.principleIds.filter((id) => !removedPrinciples.has(id));
+    for (const d of state.directions)
+      if (d.sourcePrincipleId && removedPrinciples.has(d.sourcePrincipleId))
+        delete d.sourcePrincipleId;
+  }
   state.events = state.events
     .filter((e) => retain || !e.sourceEntryId || !ids.has(e.sourceEntryId))
     .map((e) =>

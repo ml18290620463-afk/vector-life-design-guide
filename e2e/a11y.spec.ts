@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { resetPersistentAppState, seedOnboardedApp } from './seedHelpers';
@@ -23,6 +24,7 @@ test.describe('axe accessibility', () => {
   test('first-run NOW has no serious or critical violations', async ({ page }) => {
     await resetPersistentAppState(page);
     await page.getByTestId('cover-initialize').click();
+    await enterPrivateSpace(page);
     await page
       .getByRole('navigation', { name: '主页面导航' })
       .getByRole('button', { name: /^现在/ })

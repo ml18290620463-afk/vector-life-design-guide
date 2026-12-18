@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { expect, test } from '@playwright/test';
 
 test('serves the app shell and health endpoint', async ({ page, request }) => {
@@ -86,10 +87,11 @@ test('mobile cover respects reduced motion and releases a cancelled touch', asyn
 });
 
 for (const width of [390, 1440]) {
-  test(`first entry is available before password setup (${width})`, async ({ page }, testInfo) => {
+  test(`first entry is protected before writing (${width})`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await page.getByTestId('cover-initialize').click();
+    await enterPrivateSpace(page);
     const start = Date.now();
     await page
       .getByRole('navigation', { name: '主页面导航' })
@@ -107,6 +109,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByTestId('past-page')).toBeVisible();
     await expect(page.getByText('首次私密草稿', { exact: false }).first()).toBeVisible();
     await page.reload();
+    await enterPrivateSpace(page);
     await expect(page.getByTestId('past-page')).toBeVisible();
     await expect(page.getByText('首次私密草稿', { exact: false }).first()).toBeVisible();
   });

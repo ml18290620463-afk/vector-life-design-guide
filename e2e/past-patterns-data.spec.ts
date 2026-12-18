@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { expect, test } from '@playwright/test';
 import { cognition, evidenceGraph } from '../tests/fixtures/avatarOntology';
 import { AVATAR_ONTOLOGY_KEY } from '../services/avatarOntologyKey';
@@ -63,21 +64,21 @@ for (const mode of ['mobile', 'web'] as const) {
       mode === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 },
     );
     await page.goto('/avatar?preview=' + mode);
+    await enterPrivateSpace(page);
     const archive = page.getByRole('tab', { name: '记忆档案' });
     await archive.click();
     await page.getByRole('button', { name: '我的认识' }).waitFor();
     await page.evaluate(
       async ({ entries, graph, key }) => {
-        const url = '/node_modules/.vite/deps/idb-keyval.js';
-        const { setMany } = await import(url);
-        await setMany([
-          ['vector_master_vault_entries', entries],
-          [key, graph],
-        ]);
+        const path = '/services/accountIdb.ts';
+        const { set } = await import(path);
+        await set('vector_master_vault_entries', entries);
+        await set(key, graph);
       },
       { entries, graph, key: AVATAR_ONTOLOGY_KEY },
     );
     await page.reload();
+    await enterPrivateSpace(page);
     await archive.click();
     await page.getByRole('button', { name: '我的认识', exact: true }).click();
     const directory = page.getByRole('button', { name: /^理解与判断/ });

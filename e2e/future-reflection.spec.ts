@@ -1,3 +1,4 @@
+import { enterPrivateSpace } from './seedHelpers';
 import { expect, test } from '@playwright/test';
 
 for (const width of [390, 1440]) {
@@ -6,6 +7,7 @@ for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await page.goto('/');
       await page.getByTestId('cover-initialize').click();
+      await enterPrivateSpace(page);
       await page
         .getByRole('navigation', { name: '主页面导航' })
         .getByRole('button', { name: /^未来/ })
@@ -97,6 +99,7 @@ for (const width of [320, 390, 1440]) {
   test(`切换进展操作和调整关联时保留草稿与其他条目 · ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 844 });
     await page.goto('/future?preview=' + (width < 860 ? 'mobile' : 'web'));
+    await enterPrivateSpace(page);
     const button = (name: string) => page.getByRole('button', { name, exact: true });
     const work = '准备半马';
     const first = '跑了两公里';
