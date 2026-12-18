@@ -56,6 +56,8 @@ it('recovers a plain draft after remount and preserves it on failed save', async
     target: { value: '待补充的事实' },
   });
   await waitFor(async () => expect(await get(key)).toMatchObject({ content: '待补充的事实' }));
+  expect(screen.queryByRole('status')).toBeNull();
+  expect(screen.getByText('放弃草稿')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: '保存' }));
   await waitFor(() => expect(screen.getByRole('alert')).toHaveProperty('textContent', '保存失败'));
   first.unmount();
@@ -139,8 +141,17 @@ it('flushes a quick close, resets unsaved access and discards only after confirm
   expect(screen.getByRole('textbox')).toHaveProperty('value', '待补充');
   fireEvent.click(screen.getByRole('dialog').parentElement!);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  open();
-  expect(screen.getByRole('textbox')).toHaveProperty('value', '待补充');
+  vi.useFakeTimers();
+  try {
+    open();
+    expect(screen.getByRole('status')).toHaveProperty('textContent', '已恢复草稿');
+    act(() => vi.advanceTimersByTime(3000));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('textbox')).toHaveProperty('value', '待补充');
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
+  } finally {
+    vi.useRealTimers();
+  }
   fireEvent.click(screen.getByText('放弃草稿'));
   fireEvent.click(screen.getByText('确认放弃'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

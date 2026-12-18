@@ -46,7 +46,12 @@ export function PastSupplements({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [discarding, setDiscarding] = useState(false);
-  const [draftStatus, setDraftStatus] = useState<'idle' | 'restored' | 'dirty' | 'saved'>('idle');
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    if (!appending || !restored) return;
+    const timer = window.setTimeout(() => setRestored(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [appending, restored]);
   const [cleanupError, setCleanupError] = useState(false);
   const [showAll, setShowAll] = useState(false);
   useEffect(() => {
@@ -72,7 +77,7 @@ export function PastSupplements({
     setDraftBlocked(false);
     setContent('');
     submission.current = '';
-    setDraftStatus('idle');
+    setRestored(false);
     void get<{ content: string; encrypted?: boolean; supplementId?: string }>(draftKey)
       .then(async (draft) => {
         if (!active) return;
@@ -89,13 +94,13 @@ export function PastSupplements({
           return;
         }
         try {
-          const restored = draft.encrypted
+          const restoredText = draft.encrypted
             ? await SecurityService.decrypt(draft.content, draftPassword!)
             : draft.content;
           if (active) {
             submission.current = draft.supplementId ?? '';
-            setContent(restored);
-            setDraftStatus('restored');
+            setContent(restoredText);
+            setRestored(true);
           }
         } catch {
           if (active) setDraftBlocked(true);
@@ -131,10 +136,7 @@ export function PastSupplements({
               supplementId,
             });
           }
-          if (version === draftVersion.current) {
-            draftDirty.current = false;
-            setDraftStatus(text.trim() ? 'saved' : 'idle');
-          }
+          if (version === draftVersion.current) draftDirty.current = false;
         });
       draftWrites.current = write;
       try {
@@ -172,7 +174,7 @@ export function PastSupplements({
     if (pending.current) return;
     if (mode === 'supplement') {
       submission.current ||= generateSecureId('supplement');
-      if (content.trim()) setDraftStatus('restored');
+      if (content.trim()) setRestored(true);
     }
     setDiscarding(false);
     setAllowAI(currentlyAllowed);
@@ -206,7 +208,7 @@ export function PastSupplements({
       await del(draftKey);
       draftDirty.current = false;
       submission.current = '';
-      setDraftStatus('idle');
+      setRestored(false);
       setContent('');
       setEditor(null);
     } catch {
@@ -242,7 +244,7 @@ export function PastSupplements({
           setCleanupError(true);
         }
         submission.current = '';
-        setDraftStatus('idle');
+        setRestored(false);
         setContent('');
       } else if (onChangeAIVisibility) {
         await onChangeAIVisibility(entry.id, choice);
@@ -366,7 +368,7 @@ export function PastSupplements({
                       disabled={busy || !draftLoaded}
                       onChange={(event) => {
                         draftDirty.current = true;
-                        setDraftStatus('dirty');
+                        setRestored(false);
                         setError('');
                         setDiscarding(false);
                         setContent(event.target.value);
@@ -374,11 +376,8 @@ export function PastSupplements({
                     />
                     {draftLoaded && content.trim() && !discarding && (
                       <div className="past-entry-editor__draft">
-                        {draftStatus === 'restored' && (
+                        {restored && (
                           <span role="status">{zh ? '已恢复草稿' : 'Draft restored'}</span>
-                        )}
-                        {draftStatus === 'saved' && (
-                          <span role="status">{zh ? '草稿已存本机' : 'Draft saved locally'}</span>
                         )}
                         <button type="button" disabled={busy} onClick={() => setDiscarding(true)}>
                           {zh ? '放弃草稿' : 'Discard draft'}

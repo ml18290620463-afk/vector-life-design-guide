@@ -360,7 +360,6 @@ export function FutureEditor({
                 <textarea
                   rows={2}
                   name="why"
-                  placeholder={c.reasonPlaceholder}
                   defaultValue={
                     editor.direction?.why ??
                     (editor.context?.principleId ? '' : editor.context?.rationale)
@@ -430,9 +429,7 @@ export function FutureEditor({
                   {allowed ? c.allowed : c.private}
                 </span>
               )}
-              {draft.message && draft.message !== c.draftSaving && (
-                <span role="status">{draft.message}</span>
-              )}
+              {draft.message && <span role="status">{draft.message}</span>}
             </div>
           )}
           {draft.hasDraft &&

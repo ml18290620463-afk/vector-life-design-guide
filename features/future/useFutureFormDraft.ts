@@ -1,6 +1,20 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useTransientState } from '../../hooks/useTransientState';
+import { accountSessionStorage } from '../../services/accountScope';
 import { futureCopy } from './futureCopy';
 import { loadFutureDrafts, saveFutureDraft } from '../../services/futureDraftRepository';
+
+// A tab keeps only the acknowledgement flag, never draft content.
+function firstPlainDraftInTab() {
+  const key = 'vector:future:plain-draft-notice';
+  try {
+    if (accountSessionStorage.getItem(key)) return false;
+    accountSessionStorage.setItem(key, '1');
+  } catch {
+    // With session storage blocked, still limit the notice to once per editor.
+  }
+  return true;
+}
 
 export function useFutureFormDraft(
   key: string,
@@ -15,7 +29,9 @@ export function useFutureFormDraft(
   const [hasDraft, setHasDraft] = useState(false);
   const [saved, setSaved] = useState(false);
   const [ready, setReady] = useState(false);
-  const [message, setMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const { value: hint, showValue: showHint, setValue: setHint } = useTransientState('');
+  const plainDraftChecked = useRef(false);
   const revision = useRef(0);
   const latestEdit = useRef(0);
   const committed = useRef(false);
@@ -33,6 +49,7 @@ export function useFutureFormDraft(
       .then((row) => {
         if (!active) return;
         revision.current = row.revision;
+        setErrorMessage('');
         const draft = row.drafts[key];
         if (draft && form.current) {
           for (const [name, value] of Object.entries(draft.fields)) {
@@ -52,14 +69,19 @@ export function useFutureFormDraft(
             privacy.checked =
               (draft.fields.private ?? draft.fields.privacy ?? 'private') !== 'allowed';
           setHasDraft(true);
-          setMessage(row.encrypted ? copy.draftRestoredEncrypted : copy.draftRestored);
+          plainDraftChecked.current = !row.encrypted;
+          showHint(
+            !row.encrypted && firstPlainDraftInTab()
+              ? copy.draftRestoredUnencrypted
+              : copy.draftRestored,
+          );
         }
         setReady(true);
       })
       .catch((error) => {
         if (active) {
           setLoadFailed(true);
-          setMessage(String(error instanceof Error ? error.message : error));
+          setErrorMessage(String(error instanceof Error ? error.message : error));
         }
       });
     return () => {
@@ -71,7 +93,8 @@ export function useFutureFormDraft(
     form,
     attempt,
     copy.draftRestored,
-    copy.draftRestoredEncrypted,
+    copy.draftRestoredUnencrypted,
+    showHint,
     flushComposeDraft,
   ]);
   const changed = () => {
@@ -91,19 +114,23 @@ export function useFutureFormDraft(
     }
     const edit = ++latestEdit.current;
     setHasDraft(true);
-    setMessage(copy.draftSaving);
     // Retry transient failures with the same revision; conflicts still reject without overwriting.
     queue.current = queue.current
       .catch(() => undefined)
       .then(async () => {
         const row = await saveFutureDraft(key, { fields, updatedAt: Date.now() }, revision.current);
         revision.current = row.revision;
-        if (edit === latestEdit.current)
-          setMessage(row.encrypted ? copy.draftSavedEncrypted : copy.draftSaved);
+        if (edit !== latestEdit.current) return;
+        setErrorMessage('');
+        if (!row.encrypted && !plainDraftChecked.current && !submitting.current) {
+          plainDraftChecked.current = true;
+          if (firstPlainDraftInTab()) showHint(copy.draftUnencrypted);
+        }
       });
     void queue.current.catch((error) => {
-      if (edit === latestEdit.current)
-        setMessage(error instanceof Error ? error.message : copy.draftFailed);
+      if (edit !== latestEdit.current) return;
+      setHint('');
+      setErrorMessage(error instanceof Error ? error.message : copy.draftFailed);
     });
   };
   // Wait for queued writes before closing. Keep the editor visible if its latest draft failed.
@@ -116,7 +143,7 @@ export function useFutureFormDraft(
       if (discard) await saveFutureDraft(key, null, revision.current);
       return true;
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : copy.draftFailed);
+      setErrorMessage(error instanceof Error ? error.message : copy.draftFailed);
       return false;
     }
   };
@@ -135,7 +162,7 @@ export function useFutureFormDraft(
       }
       return false;
     } catch (error) {
-      setMessage(
+      setErrorMessage(
         committed.current
           ? copy.draftCleanupFailed
           : error instanceof Error
@@ -154,7 +181,7 @@ export function useFutureFormDraft(
     hasDraft,
     loadFailed,
     retry: () => setAttempt((value) => value + 1),
-    message,
+    message: errorMessage || hint,
     changed,
     finish,
   };

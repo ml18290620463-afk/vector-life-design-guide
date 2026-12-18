@@ -256,9 +256,11 @@ for (const width of [390, 1440]) {
     await expect(title).toBeFocused();
     const initial = await top(title);
     await title.fill('晨');
-    await expect(page.getByRole('dialog').getByRole('status')).toHaveText(
-      '草稿已保存在本机，未加密',
-    );
+    const notice = page.getByRole('dialog').getByRole('status');
+    await expect(notice).toHaveText('本机草稿未加密');
+    expect(Math.abs((await top(title)) - initial)).toBeLessThanOrEqual(1);
+    await expect(notice).toHaveCount(0);
+    await expect(title).toBeFocused();
     expect(Math.abs((await top(title)) - initial)).toBeLessThanOrEqual(1);
   });
 }

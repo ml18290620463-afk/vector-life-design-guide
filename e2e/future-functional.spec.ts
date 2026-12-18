@@ -7,6 +7,28 @@ async function enterFuture(page: Page) {
     .getByRole('button', { name: /^未来/ })
     .click();
 }
+// Check persistence itself, so a silent save cannot make this test pass too early.
+async function storedDirectionDraft(page: Page) {
+  return page.evaluate(async () => {
+    const path = '/services/futureDraftRepository.ts';
+    const { loadFutureDrafts } = (await import(
+      path
+    )) as typeof import('../services/futureDraftRepository');
+    const vaultPath = '/services/vaultTransaction.ts';
+    const { VaultConflictError } = (await import(
+      vaultPath
+    )) as typeof import('../services/vaultTransaction');
+    try {
+      const row = await loadFutureDrafts();
+      return { encrypted: row.encrypted, fields: row.drafts['v2:direction:new']?.fields };
+    } catch (error) {
+      // A newer keystroke may commit between the snapshot and its read check.
+      if (error instanceof VaultConflictError) return null;
+      throw error;
+    }
+  });
+}
+
 async function reloadAndUnlock(page: Page) {
   await page.reload();
   const password = page.getByPlaceholder('输入通行密令');
@@ -104,13 +126,17 @@ for (const width of [390, 1440]) {
     await enterFuture(page);
     await page.getByRole('button', { name: '+ 新建定向' }).click();
     await page.getByRole('textbox', { name: '定向' }).fill('刷新后继续的规划草稿');
-    await expect(
-      page.getByRole('status').filter({ hasText: '草稿已加密保存在本机' }),
-    ).toBeVisible();
+    await expect
+      .poll(() => storedDirectionDraft(page))
+      .toMatchObject({
+        encrypted: true,
+        fields: { text: '刷新后继续的规划草稿' },
+      });
+    await expect(page.getByRole('dialog').getByRole('status')).toHaveCount(0);
     await reloadAndUnlock(page);
     await page.getByRole('button', { name: '+ 新建定向' }).click();
     await expect(page.getByRole('textbox', { name: '定向' })).toHaveValue('刷新后继续的规划草稿');
-    await expect(page.getByRole('dialog').getByRole('status')).toContainText('已恢复本机加密草稿');
+    await expect(page.getByRole('dialog').getByRole('status')).toHaveText('已恢复草稿');
     await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
     await expect(page.getByText('刷新后继续的规划草稿')).toBeVisible();
   });
@@ -131,6 +157,7 @@ for (const width of [390, 1440]) {
     const text = '让跑步成为生活的一部分';
     await expect(title).toBeFocused();
     await title.fill(text);
+    await expect(status).toHaveText('本机草稿未加密');
     await step.click();
     await page.keyboard.type('ABC', { delay: 220 });
     await expect(step).toHaveValue('ABC');
@@ -151,7 +178,13 @@ for (const width of [390, 1440]) {
       selectionEnd: 3,
     });
     await expect(step).toHaveValue('ABCpao');
-    await expect(status).toHaveText('草稿已保存在本机，未加密');
+    await expect
+      .poll(() => storedDirectionDraft(page))
+      .toMatchObject({
+        encrypted: false,
+        fields: { text, why: 'ABCpao' },
+      });
+    await expect(status).toHaveCount(0);
     await client.send('Input.insertText', { text: '跑步' });
     await client.detach();
     await expect(step).toHaveValue('ABC跑步');
@@ -161,12 +194,18 @@ for (const width of [390, 1440]) {
     await expect(step).toHaveValue('ABC跑步一公里');
     await page.keyboard.press('ControlOrMeta+z');
     await expect(step).toHaveValue('ABC跑步');
-    await expect(status).toHaveText('草稿已保存在本机，未加密');
+    await expect
+      .poll(() => storedDirectionDraft(page))
+      .toMatchObject({
+        encrypted: false,
+        fields: { text, why: 'ABC跑步' },
+      });
+    await expect(status).toHaveCount(0);
     await expect(title).toHaveValue(text);
     await page.reload();
     await enterFuture(page);
     await create.click();
-    await expect(status).toContainText('已恢复本机草稿，未加密');
+    await expect(status).toHaveText('已恢复草稿');
     await expect(title).toHaveValue(text);
     await expect(step).toHaveValue('ABC跑步');
     await page.keyboard.press('Escape');

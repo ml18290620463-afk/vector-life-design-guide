@@ -1,12 +1,14 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { accountSessionStorage } from '../../services/accountScope';
 import * as drafts from '../../services/futureDraftRepository';
 import { clear } from 'idb-keyval';
 import { FutureEditor, type Editor } from './FutureEditor';
 beforeEach(async () => {
   await clear();
   localStorage.clear();
+  sessionStorage.clear();
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
@@ -16,6 +18,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 const mount = async (editor: Editor, succeeds = true) => {
@@ -44,6 +47,87 @@ it('defaults to private and submits a minimal direction without OKR fields', asy
   await waitFor(() => expect(close).toHaveBeenCalledOnce());
   expect(submit.mock.calls[0][0].get('text')).toBe('写一本书');
 });
+it('shows one brief unencrypted notice across editors, without restarting it on each keystroke', async () => {
+  const save = vi
+    .spyOn(drafts, 'saveFutureDraft')
+    .mockImplementation(async (_key, _value, revision) => ({
+      revision: revision + 1,
+      drafts: {},
+      encrypted: false,
+    }));
+  await mount({ kind: 'direction' });
+  vi.useFakeTimers();
+  const title = screen.getByLabelText('定向');
+  const edit = async (input: HTMLElement, value: string) => {
+    await act(async () => {
+      fireEvent.change(input, { target: { value } });
+    });
+  };
+  await edit(title, '散');
+  const notice = screen.getByRole('status');
+  expect(notice).toHaveTextContent('本机草稿未加密');
+  act(() => vi.advanceTimersByTime(2000));
+  await edit(title, '散步');
+  expect(screen.getByRole('status')).toBe(notice);
+  act(() => vi.advanceTimersByTime(1000));
+  expect(screen.queryByRole('status')).toBeNull();
+  await edit(title, '散步一小时');
+  expect(screen.queryByRole('status')).toBeNull();
+  expect(screen.getByRole('button', { name: '放弃修改' })).toBeEnabled();
+  vi.useRealTimers();
+  cleanup();
+  await mount({ kind: 'progress' });
+  await edit(screen.getByLabelText('推进名称'), '清晨散步');
+  expect(save).toHaveBeenCalledTimes(4);
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
+it('still saves and only checks the notice once when session storage is blocked', async () => {
+  const read = vi.spyOn(accountSessionStorage, 'getItem').mockImplementation(() => {
+    throw new DOMException('Storage access blocked', 'SecurityError');
+  });
+  const { close } = await mount({ kind: 'direction' });
+  const title = screen.getByLabelText('定向');
+  fireEvent.change(title, { target: { value: '散' } });
+  await screen.findByText('本机草稿未加密');
+  fireEvent.change(title, { target: { value: '散步' } });
+  fireEvent.click(screen.getByRole('button', { name: '关闭' }));
+  await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  expect(read).toHaveBeenCalledOnce();
+  expect((await drafts.loadFutureDrafts()).drafts['v2:direction:new'].fields.text).toBe('散步');
+});
+
+it('keeps encrypted autosaves silent and leaves errors visible beyond the notice timer', async () => {
+  vi.spyOn(drafts, 'saveFutureDraft')
+    .mockResolvedValueOnce({ revision: 1, drafts: {}, encrypted: true })
+    .mockResolvedValueOnce({ revision: 2, drafts: {}, encrypted: false })
+    .mockRejectedValueOnce(new Error('草稿写入失败'));
+  await mount({ kind: 'direction' });
+  vi.useFakeTimers();
+  const edit = async (value: string) => {
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('定向'), { target: { value } });
+    });
+  };
+  await edit('读');
+  expect(screen.queryByRole('status')).toBeNull();
+  await edit('读书');
+  expect(screen.getByRole('status')).toHaveTextContent('本机草稿未加密');
+  await edit('每天读书');
+  act(() => vi.advanceTimersByTime(10000));
+  expect(screen.getByRole('status')).toHaveTextContent('草稿写入失败');
+  expect(screen.getByLabelText('定向')).toHaveValue('每天读书');
+});
+
+it('combines restoration and the first privacy reminder without repeating it on later edits', async () => {
+  await drafts.saveFutureDraft('v2:direction:new', { fields: { text: '散步' }, updatedAt: 1 }, 0);
+  await mount({ kind: 'direction' });
+  expect(screen.getByRole('status')).toHaveTextContent('已恢复草稿，未加密');
+  cleanup();
+  await mount({ kind: 'direction' });
+  expect(screen.getByRole('status')).toHaveTextContent(/^已恢复草稿$/);
+});
+
 it('uses one progress field and keeps the editor open when persistence fails', async () => {
   const { submit, close } = await mount(
     {
