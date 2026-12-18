@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { enterPrivateSpace } from './seedHelpers';
 
 const modules = {
@@ -10,9 +10,21 @@ const modules = {
 type Workspace = keyof typeof modules;
 const routes: Workspace[] = ['past', 'future', 'avatar', 'now'];
 async function visit(p: Page, route: Workspace) {
-  await p.goto('/' + route, { waitUntil: 'domcontentloaded' });
+  const response = await p.goto('/' + route, { waitUntil: 'domcontentloaded' });
   await enterPrivateSpace(p);
   await expect(p.locator(modules[route]).first()).toBeVisible();
+  return response;
+}
+// Probe the network as well as the browser's online indicator.
+async function networkReachable(page: Page) {
+  return page.evaluate(async () => {
+    try {
+      const res = await fetch('/api/health?probe=' + crypto.randomUUID(), { cache: 'no-store' });
+      return res.ok && (await res.json()).status === 'ok';
+    } catch {
+      return false;
+    }
+  });
 }
 for (const width of [390, 1440]) {
   for (const warm of [false, true]) {
@@ -40,17 +52,15 @@ for (const width of [390, 1440]) {
           })
           .toBe('activated');
         if (warm) for (const route of routes) await visit(page, route);
+        expect(await networkReachable(page)).toBe(true);
+        // Headless Shell 147 can restore connectivity in fresh tabs.
+        // Block all outbound network requests, including the worker's own
+        // requests, while allowing local responses from its precache.
+        const disconnect = (route: Route) => route.abort('internetdisconnected');
+        await context.route('**/*', disconnect);
         await context.setOffline(true);
-        expect(
-          await page.evaluate(async () => {
-            try {
-              await fetch('/api/health?offline=1', { cache: 'no-store' });
-              return false;
-            } catch {
-              return !navigator.onLine;
-            }
-          }),
-        ).toBe(true);
+        expect(await networkReachable(page)).toBe(false);
+        expect(await page.evaluate(() => navigator.onLine)).toBe(false);
         const text = '离线步行记录·' + testInfo.repeatEachIndex;
         await page.locator(modules.now).fill(text);
         await page.getByLabel('保存到过去').click();
@@ -59,14 +69,18 @@ for (const width of [390, 1440]) {
         for (const route of routes) {
           const next = await context.newPage();
           await next.setViewportSize(page.viewportSize()!);
-          await visit(next, route);
-          expect(
-            await next.evaluate(() => !navigator.onLine && !!navigator.serviceWorker.controller),
-          ).toBe(true);
+          const response = await visit(next, route);
+          expect(response?.fromServiceWorker()).toBe(true);
+          expect(await next.evaluate(() => navigator.serviceWorker.controller?.state)).toBe(
+            'activated',
+          );
+          expect(await networkReachable(next)).toBe(false);
           if (route === 'past') await expect(next.locator('.past-record')).toContainText(text);
           await next.close();
         }
+        await context.unroute('**/*', disconnect);
         await context.setOffline(false);
+        expect(await networkReachable(page)).toBe(true);
         await visit(page, 'past');
         await expect(page.locator('.past-record')).toHaveCount(1);
         await expect(page.locator('.past-record')).toContainText(text);

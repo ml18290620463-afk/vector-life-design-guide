@@ -99,7 +99,11 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
         'application/json',
       );
       remember({ generatedAt: Date.now() });
-      showToast(isEncryptedVaultBackup(backup) ? '已生成加密备份文件' : '已生成备份文件');
+      showToast(
+        isEncryptedVaultBackup(backup)
+          ? t('已生成加密备份，请核对下载文件', 'Encrypted backup generated. Check your downloads.')
+          : t('已生成备份，请核对下载文件', 'Backup generated. Check your downloads.'),
+      );
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '生成备份失败，请重试');
     } finally {
@@ -256,7 +260,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
             <strong>{t('备份与恢复', 'Backup and restore')}</strong>
             <span id="avatar-backup-summary">
               {backupStatus.generatedAt
-                ? t('上次备份', 'Last backup') +
+                ? t('上次生成备份', 'Last backup generated') +
                   ' · ' +
                   new Date(backupStatus.generatedAt).toLocaleString()
                 : t('本机还没有生成过完整备份', 'No complete backup on this device')}
@@ -304,7 +308,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
               {!collapsible && (
                 <p>
                   {backupStatus.generatedAt
-                    ? `最近备份 · ${new Date(backupStatus.generatedAt).toLocaleString()}`
+                    ? `上次生成备份 · ${new Date(backupStatus.generatedAt).toLocaleString()}`
                     : '尚无本机完整备份生成记录。'}
                 </p>
               )}
@@ -315,7 +319,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
           )}
           <details className="avatar-reliability-card__recovery">
             <summary>换设备说明与抢救备份</summary>
-            <p>更换设备或浏览器前另存备份，在新设备上选择「合并恢复」。</p>
+            <p>更换设备前另存备份。空库选择「从备份恢复」，已有资料可选「合并恢复」。</p>
             <button
               type="button"
               className="avatar-reliability-card__text-action"

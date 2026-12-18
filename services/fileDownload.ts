@@ -9,20 +9,8 @@ export const sanitizeDownloadFilename = (filename: string) => {
 export const downloadBlob = async (blob: Blob, filename: string) => {
   const safeName = sanitizeDownloadFilename(filename);
 
-  if (typeof navigator !== 'undefined' && typeof File !== 'undefined') {
-    const file = new File([blob], safeName, { type: blob.type || 'application/octet-stream' });
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file] });
-        return;
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          return;
-        }
-      }
-    }
-  }
-
+  // A private backup is a local download. A share sheet can be dismissed
+  // without creating a file, and may suggest external recipients.
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
 
@@ -36,7 +24,8 @@ export const downloadBlob = async (blob: Blob, filename: string) => {
     link.click();
   } finally {
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    // WebKit resolves the blob asynchronously after the click.
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
   }
 };
 

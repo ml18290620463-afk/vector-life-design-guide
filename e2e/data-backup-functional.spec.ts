@@ -109,7 +109,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   const download = await downloadPromise;
   const backupPath = info.outputPath('encrypted-backup.json');
   await download.saveAs(backupPath);
-  await expect(panel).toContainText('上次备份 ·');
+  await expect(panel).toContainText('上次生成备份 ·');
   await page.screenshot({ path: info.outputPath('backup-mobile.png'), fullPage: true });
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
