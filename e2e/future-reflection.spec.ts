@@ -29,14 +29,18 @@ for (const width of [390, 1440]) {
       const conflict = scenario === '并发修改' || scenario === '原文已过期';
       await button('管理推进').click();
       await expect(button('沉淀至过去')).toHaveCount(0);
-      await button('取消').click();
+      await page.keyboard.press('Escape');
+      const entry = page.getByRole('listitem').filter({ has: button('进展操作') });
       await button('进展操作').click();
-      const dialog = page.getByRole('dialog', { name: change ? '修改进展' : '进展操作' });
-      const text = dialog.getByRole('textbox');
+      const tools = entry.getByRole('group', { name: '进展操作' });
+      await expect(tools).toHaveAccessibleDescription(original);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      const target = change ? page.getByRole('dialog', { name: '修改进展' }) : entry;
+      const text = target.getByRole('textbox');
       if (change) {
         await button('修改进展').click();
         await expect(text).toBeEditable();
-        await expect(dialog.getByRole('button', { name: /沉淀至过去/ })).toHaveCount(0);
+        await expect(target.getByRole('button', { name: /沉淀至过去/ })).toHaveCount(0);
         await text.fill(edited);
       }
       if (conflict)
@@ -46,14 +50,14 @@ for (const width of [390, 1440]) {
           const item = (await repo.readFutureSnapshot()).state.progress![0];
           await repo.updateProgress(item, { kind: 'edit', id: item.notes[0].id, text: content });
         }, concurrent);
-      const reflect = dialog.getByRole('button', {
+      const reflect = target.getByRole('button', {
         name: change ? '保存并沉淀至过去' : '沉淀至过去',
         exact: true,
       });
       if (conflict && !change) await expect(reflect).toBeDisabled();
       else await reflect.click();
       if (conflict) {
-        const error = dialog.getByRole('alert');
+        const error = target.getByRole('alert');
         await expect(error).toHaveText('推进已变更，请重新打开');
         await expect(error).toBeInViewport({ ratio: 1 });
         await expect(page).toHaveURL(/\/future/);
@@ -63,10 +67,12 @@ for (const width of [390, 1440]) {
           await button('取消').click();
           await expect(text).toHaveValue(edited);
         } else {
-          await expect(dialog).toContainText(original);
-          await button('取消').click();
+          await expect(tools).toHaveAccessibleDescription(original);
+          await expect(button('修改进展')).toBeDisabled();
+          await page.keyboard.press('Escape');
+          await expect(button('进展操作')).toBeFocused();
           await button('进展操作').click();
-          await expect(dialog).toContainText(concurrent);
+          await expect(tools).toHaveAccessibleDescription(concurrent);
           await expect(reflect).toBeEnabled();
         }
       } else {
@@ -85,4 +91,80 @@ for (const width of [390, 1440]) {
       });
     });
   }
+}
+
+for (const width of [320, 390, 1440]) {
+  test(`切换进展操作和调整关联时保留草稿与其他条目 · ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 844 });
+    await page.goto('/future?preview=' + (width < 860 ? 'mobile' : 'web'));
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const work = '准备半马';
+    const first = '跑了两公里';
+    const latest = '今天遇到困难';
+    await page.getByRole('tab', { name: '推进' }).waitFor();
+    const original = await page.evaluate(
+      async ([title, text, update]) => {
+        const path = '/services/futureRepository.ts';
+        const repo = (await import(path)) as typeof import('../services/futureRepository');
+        const a = await repo.saveDirection({ title: '坚持锻炼', aiVisibility: 'allowed' });
+        const b = await repo.saveDirection({ title: '规律生活', aiVisibility: 'private' });
+        const item = await repo.createProgress(title, [a.id], text);
+        const progress = await repo.updateProgress(item, { kind: 'append', text: update });
+        return { a, b, progress };
+      },
+      [work, first, latest],
+    );
+    await page.getByRole('tab', { name: '推进' }).click();
+    await button(work).click();
+    const draft = page.getByRole('textbox', { name: '更新进展' });
+    await draft.fill('下次尝试五公里');
+    const action = (description: string) =>
+      page
+        .getByRole('listitem')
+        .filter({ hasText: description })
+        .getByRole('button', { name: '进展操作' });
+    const tools = page.getByRole('group', { name: '进展操作' });
+    const before = await action(latest).boundingBox();
+    await action(latest).click();
+    await expect(action(latest)).toHaveAttribute('aria-expanded', 'true');
+    await expect(tools).toHaveAccessibleDescription(latest);
+    expect(await action(latest).boundingBox()).toEqual(before);
+    await action(first).click();
+    await expect(action(latest)).toHaveAttribute('aria-expanded', 'false');
+    await expect(tools).toHaveAccessibleDescription(first);
+    await page.keyboard.press('Tab');
+    await expect(button('修改进展')).toBeFocused();
+    await page.keyboard.press('Enter');
+    const editor = page.getByRole('dialog', { name: '修改进展' });
+    await expect(editor.getByRole('textbox')).toHaveValue(first);
+    await page.keyboard.press('Escape');
+    await expect(action(first)).toBeFocused();
+    await expect(tools).toHaveCount(0);
+    await action(latest).click();
+    await draft.click();
+    await expect(tools).toHaveCount(0);
+    await button('管理推进').click();
+    await expect(button('结束推进')).toBeDisabled();
+    await page.getByText(first, { exact: true }).click();
+    await expect(button('管理推进')).toHaveAttribute('aria-expanded', 'false');
+    await button('关联定向').click();
+    const links = page.getByRole('dialog', { name: '关联定向' });
+    await expect(links.getByRole('button', { name: '保存' })).toBeDisabled();
+    await links.getByLabel('坚持锻炼').uncheck();
+    await links.getByLabel('规律生活').check();
+    await links.getByRole('button', { name: '保存' }).click();
+    await expect(button('关联定向')).toBeFocused();
+    await expect(button('坚持锻炼')).toHaveCount(0);
+    await expect(button('规律生活')).toBeVisible();
+    await expect(draft).toHaveValue('下次尝试五公里');
+    const state = await page.evaluate(async () => {
+      const path = '/services/futureRepository.ts';
+      const repo = (await import(path)) as typeof import('../services/futureRepository');
+      return (await repo.readFutureSnapshot()).state;
+    });
+    expect(state.directions).toEqual(expect.arrayContaining([original.a, original.b]));
+    expect(state.progress).toEqual([
+      { ...original.progress, directionIds: [original.b.id], updatedAt: expect.any(Number) },
+    ]);
+  });
 }

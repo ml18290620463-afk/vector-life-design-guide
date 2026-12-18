@@ -10,6 +10,19 @@ import {
 } from './futureDirectionCommands';
 
 describe('direction commands', () => {
+  it('keeps the consent time on text edits and changes it on a visibility decision', () => {
+    const state: DirectionState = { schemaVersion: 2, revision: 0, directions: [], events: [] };
+    const initial = putDirection(state, { id: 'd', title: '运动', aiVisibility: 'private' }, 1);
+    const renamed = putDirection(state, { ...initial, title: '日常运动' }, 2);
+    expect(renamed).toMatchObject({ updatedAt: 2, aiConsentAt: 1, aiVisibility: 'private' });
+    const allowed = putDirection(state, { ...renamed, aiVisibility: 'allowed' }, 3);
+    expect(allowed.aiConsentAt).toBe(3);
+    const edited = putDirection(state, { ...allowed, why: '恢复体力' }, 4);
+    expect(edited).toMatchObject({ updatedAt: 4, aiConsentAt: 3, aiVisibility: 'allowed' });
+    const privateAgain = putDirection(state, { ...edited, aiVisibility: 'private' }, 5);
+    expect(privateAgain.aiConsentAt).toBe(5);
+  });
+
   it('preserves steps, records events and removes dependent events with a direction', () => {
     const state: DirectionState = { schemaVersion: 2, revision: 0, directions: [], events: [] };
     putDirection(state, { id: 'd', title: ' 方向 ', aiVisibility: 'private' }, 1);

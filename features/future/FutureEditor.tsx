@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, Lock, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Lock, Plus, Sparkles } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Direction, Progress, ProgressNote } from '../../types/futureDirection';
 import type { ActionDraftContext } from '../../types/future';
@@ -13,6 +13,28 @@ export type Editor =
   | { kind: 'note'; item: Progress; event: ProgressNote };
 
 type Choice = Pick<Direction, 'id' | 'title'> & { endedAt?: number };
+function NewLink({
+  title,
+  language,
+  focus,
+}: {
+  title: string;
+  language: 'zh' | 'en';
+  focus?: boolean;
+}) {
+  const c = futureCopy[language];
+  return (
+    <label>
+      {title}
+      <input
+        name="newLink"
+        autoFocus={focus}
+        placeholder={title === c.newDirection ? c.ask : c.progressPlaceholder}
+      />
+    </label>
+  );
+}
+
 export function LinkChoices({
   choices,
   selected = [],
@@ -40,15 +62,7 @@ export function LinkChoices({
           </span>
         </label>
       ))}
-      {create && (
-        <label>
-          {create}
-          <input
-            name="newLink"
-            placeholder={create === c.newDirection ? c.ask : c.progressPlaceholder}
-          />
-        </label>
-      )}
+      {create && <NewLink title={create} language={language} />}
     </div>
   );
 }
@@ -120,6 +134,8 @@ export function LinkEditor({
   const direction = target.kind === 'direction';
   const selected = direction ? target.selected : target.item.directionIds;
   const [changed, setChanged] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const create = direction ? c.newAction : c.newDirection;
   return (
     <FutureModal
       open
@@ -143,13 +159,18 @@ export function LinkEditor({
           if (!busy && changed) submit(new FormData(event.currentTarget));
         }}
       >
-        <fieldset disabled={busy}>
-          <LinkChoices
-            choices={choices}
-            selected={selected}
-            create={direction ? c.newAction : c.newDirection}
-            language={language}
-          />
+        <fieldset className="future-link-fields" disabled={busy}>
+          {choices.length > 0 && (
+            <LinkChoices choices={choices} selected={selected} language={language} />
+          )}
+          {choices.length === 0 || adding ? (
+            <NewLink title={create} language={language} focus={adding} />
+          ) : (
+            <button type="button" className="future-link-action" onClick={() => setAdding(true)}>
+              <Plus size={16} aria-hidden="true" />
+              {create}
+            </button>
+          )}
         </fieldset>
         {notice && (
           <p tabIndex={-1} role="alert">

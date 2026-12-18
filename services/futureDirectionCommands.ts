@@ -30,11 +30,14 @@ export function putDirection(
     title,
     why: input.why?.trim() || undefined,
     aiVisibility: input.aiVisibility,
-    aiConsentAt: Math.max(now, (previous?.aiConsentAt ?? 0) + 1),
+    aiConsentAt:
+      previous?.aiVisibility === input.aiVisibility
+        ? previous.aiConsentAt
+        : Math.max(now, (previous?.aiConsentAt ?? 0) + 1),
     status: previous?.status ?? 'active',
     currentStep: previous?.currentStep ?? null,
     createdAt: previous?.createdAt ?? now,
-    updatedAt: now,
+    updatedAt: previous ? Math.max(now, previous.updatedAt + 1) : now,
   };
   state.directions = [...state.directions.filter((direction) => direction.id !== input.id), next];
   return next;

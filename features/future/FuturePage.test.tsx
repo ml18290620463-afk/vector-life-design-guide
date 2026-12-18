@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { clear } from 'idb-keyval';
 import { loadFutureDrafts } from '../../services/futureDraftRepository';
 import { FuturePage } from './FuturePage';
+import { futureCopy } from './futureCopy';
 import {
   readFutureSnapshot,
   createProgress,
@@ -66,12 +67,12 @@ it('keeps direction and progress separate and restores a paused direction', asyn
   expect(screen.queryByRole('button', { name: '沉淀至过去' })).toBeNull();
   expect(screen.queryByRole('button', { name: '进展操作' })).toBeNull();
   expect(reflect).not.toHaveBeenCalled();
-  await click('取消');
+  await click('管理推进');
   await click('阅读');
   await click('管理定向');
   expect(button('编辑定向')).toBeVisible();
   expect(screen.queryByRole('button', { name: '暂停' })).toBeNull();
-  await click('取消');
+  await click('管理定向');
   await click('返回');
   await click('返回');
   await click('返回');
@@ -135,15 +136,83 @@ it('retains abandoned directions until permanent deletion is confirmed', async (
   expect((await readFutureSnapshot()).state.directions[0].status).toBe('abandoned');
   await click('写作');
   await click('管理定向');
-  await click('彻底删除');
+  await click('删除定向');
+  expect(screen.getByRole('dialog')).toHaveTextContent('定向「写作」');
   await click('取消');
   expect((await readFutureSnapshot()).state.directions).toHaveLength(1);
   await click('管理定向');
-  await click('彻底删除');
+  await click('删除定向');
   await click('彻底删除');
   await screen.findByText('你想往哪里走？');
   expect((await readFutureSnapshot()).state).toMatchObject({ directions: [], events: [] });
   expect(screen.queryByText('已放弃')).toBeNull();
+});
+it.each(['zh', 'en'] as const)(
+  'does not delete a direction renamed after confirmation opened (%s)',
+  async (language) => {
+    const c = futureCopy[language];
+    const d = await saveDirection({ title: '学游泳', aiVisibility: 'private' });
+    const item = await createProgress('换气', [d.id], '游了五十米');
+    render(
+      <FuturePage language={language} entries={[]} onSelectEntry={vi.fn()} initialGoalId={d.id} />,
+    );
+    await click(c.manageDirection);
+    await click(c.removeDirection);
+    await act(async () => {
+      await saveDirection({ ...d, title: '准备冬泳' }, d.updatedAt);
+    });
+    expect(screen.getByRole('dialog')).toHaveTextContent('学游泳');
+    await click(c.remove);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      language === 'zh' ? '定向已变更' : 'This direction changed',
+    );
+    await click(c.cancel);
+    await screen.findByRole('heading', { name: '准备冬泳' });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect((await readFutureSnapshot()).state.progress).toEqual([item]);
+  },
+);
+it('keeps both editors and links separate when moving between a direction and its work', async () => {
+  const d = await saveDirection({ title: '学游泳', aiVisibility: 'allowed' });
+  const item = await createProgress('练习换气', [d.id], '游了五十米');
+  render(<FuturePage entries={[]} onSelectEntry={vi.fn()} initialGoalId={d.id} />);
+  await click('管理定向');
+  expect(screen.getByRole('group', { name: '管理定向' })).toHaveAccessibleDescription('学游泳');
+  expect(screen.queryByRole('button', { name: '补充初衷' })).toBeNull();
+  await click('编辑定向');
+  const dialog = screen.getByRole('dialog');
+  expect(dialog.querySelectorAll('input, textarea')).toHaveLength(2);
+  const why = screen.getByLabelText('初衷（选填）');
+  await waitFor(() => expect(why).toBeEnabled());
+  change(why, '想在水里更放松');
+  await click('保存');
+  await screen.findByText('想在水里更放松');
+  await click('练习换气');
+  await click('管理推进');
+  await click('删除推进');
+  expect(screen.getByRole('dialog')).toHaveTextContent('「练习换气」和全部进展');
+  await click('取消');
+  expect(button('管理推进')).toHaveFocus();
+  await click('管理推进');
+  await click('结束推进');
+  const linked = await screen.findByRole('button', { name: /练习换气.*已结束/ });
+  await waitFor(() => expect(linked).toHaveFocus());
+  expect(screen.getByRole('heading')).toHaveTextContent('学游泳');
+  fireEvent.click(linked);
+  await click('管理推进');
+  await click('恢复推进');
+  await screen.findByRole('button', { name: '练习换气' });
+  await click('练习换气');
+  await click('管理推进');
+  await click('删除推进');
+  await click('彻底删除');
+  await screen.findByRole('heading', { name: '学游泳' });
+  await waitFor(() => expect(button('返回')).toHaveFocus());
+  const { state } = await readFutureSnapshot();
+  expect(state.directions).toEqual([
+    { ...d, why: '想在水里更放松', updatedAt: expect.any(Number) },
+  ]);
+  expect(state.progress?.some((p) => p.id === item.id)).toBe(false);
 });
 it('edits a free-form update in place and only previews the latest note', async () => {
   await saveDirection({ title: '阅读', aiVisibility: 'private', nextStep: '读第一章' });
@@ -226,7 +295,7 @@ it('reflects only the chosen update, including earlier updates on ended work', a
   await click('阅读计划');
   await click('管理推进');
   expect(screen.queryByRole('button', { name: '沉淀至过去' })).toBeNull();
-  await click('取消');
+  await click('管理推进');
   const choose = (description: string) =>
     fireEvent.click(screen.getByRole('button', { name: '进展操作', description }));
   choose('读完第二章');

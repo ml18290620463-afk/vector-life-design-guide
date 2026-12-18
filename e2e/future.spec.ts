@@ -105,10 +105,16 @@ for (const width of [320, 390, 1440]) {
       expect(bounds?.width).toBeGreaterThanOrEqual(44);
     }
     await btn('管理推进').click();
-    await btn('修改名称').click();
+    const options = page.getByRole('group', { name: '管理推进' });
+    await expect(options).toHaveAccessibleDescription('读第一章');
+    await expect(options.getByRole('button')).toHaveText(['修改推进名称', '结束推进', '删除推进']);
+    await options.getByRole('button', { name: '修改推进名称' }).click();
+    await expect(dialog.getByRole('checkbox')).toHaveCount(0);
     await dialog.getByRole('textbox').fill('读两页');
     await dialog.getByRole('button', { name: '保存' }).click();
     await expect(dialog).toHaveCount(0);
+    await expect(btn('管理推进')).toBeFocused();
+    await expect(btn('阅读计划')).toBeVisible();
     await btn('返回').click();
     const changed = page.getByRole('article', { name: '读两页' });
     await expect(changed).toContainText('改成读两页');
@@ -211,8 +217,13 @@ test('从行动开始，之后关联多个定向、修改和解除关联', async
     path: test.info().outputPath('vector-more.png'),
     animations: 'disabled',
   });
+  await expect(page.getByRole('group', { name: '管理推进' })).not.toContainText('关联定向');
+  await page.keyboard.press('Escape');
   await button('关联定向').click();
   await expect(editor.getByRole('checkbox')).toBeChecked();
+  await expect(editor.getByRole('textbox')).toHaveCount(0);
+  await editor.getByRole('button', { name: '新建定向' }).click();
+  await expect(editor.getByLabel('新建定向')).toBeFocused();
   await editor.getByLabel('新建定向').fill('多认识一些跑步的朋友');
   await save();
   await expect(button('多认识一些跑步的朋友')).toBeVisible();
@@ -223,7 +234,6 @@ test('从行动开始，之后关联多个定向、修改和解除关联', async
   });
   await button('让运动成为生活的一部分').click();
   await button('准备第一次半马').click();
-  await button('管理推进').click();
   await button('关联定向').click();
   await editor.getByRole('checkbox', { name: '让运动成为生活的一部分' }).uncheck();
   await save();

@@ -1,5 +1,13 @@
-import { createContext, useContext, useLayoutEffect, useRef, type RefObject } from 'react';
-import { ChevronDown, ChevronLeft } from 'lucide-react';
+import {
+  createContext,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { ChevronDown, ChevronLeft, MoreHorizontal, X } from 'lucide-react';
 import { futureCopy } from './futureCopy';
 import { useSystemClose } from '../../hooks/useSystemClose';
 import { SilkModal, type SilkModalProps } from '../../components/silk/SilkModal';
@@ -13,13 +21,15 @@ export function FutureDetailNav({
   onBack,
   manageLabel,
   onManage,
+  children,
 }: {
   previous: 'history' | 'direction' | 'action' | 'progress';
   language: 'zh' | 'en';
   busy: boolean;
   onBack: Close;
   manageLabel?: string;
-  onManage: () => void;
+  onManage: (open: boolean) => void;
+  children?: ReactNode;
 }) {
   const c = futureCopy[language];
   return (
@@ -29,10 +39,9 @@ export function FutureDetailNav({
         {previous === 'history' ? c.historyTitle : previous === 'direction' ? c.title : c.progress}
       </button>
       {manageLabel && (
-        <button disabled={busy} className="future-manage" aria-haspopup="dialog" onClick={onManage}>
-          {manageLabel}
-          <ChevronDown aria-hidden="true" size={15} />
-        </button>
+        <FutureActions label={manageLabel} busy={busy} open={!!children} onToggle={onManage}>
+          {children}
+        </FutureActions>
       )}
     </>
   );
@@ -54,7 +63,6 @@ export function useFutureBack(page: RefObject<HTMLElement | null>, active: boole
     const element = page.current;
     const onKey = (event: KeyboardEvent) => {
       if (
-        modal.current ||
         event.key !== 'Escape' ||
         event.isComposing ||
         event.keyCode === 229 ||
@@ -62,7 +70,7 @@ export function useFutureBack(page: RefObject<HTMLElement | null>, active: boole
       )
         return;
       event.preventDefault();
-      previous.current();
+      (modal.current ?? previous.current)();
     };
     element?.addEventListener('keydown', onKey);
     return () => {
@@ -72,16 +80,97 @@ export function useFutureBack(page: RefObject<HTMLElement | null>, active: boole
   return modal;
 }
 
-export function FutureModal(props: SilkModalProps) {
+function useFutureLayer(open: boolean, close: Close) {
   const modal = useContext(CloseContext);
   useLayoutEffect(() => {
-    if (!props.open || !modal) return;
-    modal.current = props.onClose;
+    if (!open || !modal) return;
+    modal.current = close;
     return () => {
-      modal.current = null;
+      if (modal.current === close) modal.current = null;
     };
-  }, [props.open, props.onClose, modal]);
+  }, [open, close, modal]);
+}
+
+export function FutureModal(props: SilkModalProps) {
+  useFutureLayer(props.open, props.onClose);
   return <SilkModal {...props} dismissOnBackdrop />;
+}
+
+// A disclosure keeps its subject in view. Only the editor or confirmation that
+// it opens is modal, and closing that dialog returns to the persistent trigger.
+export function FutureActions({
+  label,
+  noteId,
+  busy,
+  open,
+  onToggle,
+  children,
+}: {
+  label: string;
+  noteId?: string;
+  busy: boolean;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const focusTrigger = () => trigger.current?.focus({ preventScroll: true });
+  const dismiss = () => {
+    if (busy) return;
+    focusTrigger();
+    onToggle(false);
+  };
+  useFutureLayer(open, dismiss);
+  useLayoutEffect(() => {
+    if (!open || busy) return;
+    const outside = (event: Event) => {
+      if (!root.current?.contains(event.target as Node)) onToggle(false);
+    };
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('focusin', outside, true);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('focusin', outside, true);
+    };
+  }, [open, busy, onToggle]);
+  const ToggleIcon = noteId ? (open ? X : MoreHorizontal) : ChevronDown;
+  return (
+    <div ref={root} className={noteId ? 'future-note-actions' : 'future-management'}>
+      <button
+        type="button"
+        ref={trigger}
+        disabled={busy}
+        className={noteId ? 'future-icon' : 'future-manage'}
+        aria-label={noteId ? label : undefined}
+        aria-describedby={noteId ?? 'future-detail-title'}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => {
+          focusTrigger();
+          onToggle(!open);
+        }}
+      >
+        {!noteId && label}
+        <ToggleIcon aria-hidden="true" size={noteId ? 20 : 15} />
+      </button>
+      {open && (
+        <div
+          id={id}
+          role="group"
+          aria-label={label}
+          aria-describedby={noteId ?? 'future-detail-title'}
+          className={noteId ? 'future-note-tools' : 'future-options'}
+          onClickCapture={(event) => {
+            if ((event.target as Element).closest('button[aria-haspopup="dialog"]')) focusTrigger();
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
 }
 
 type ReturnPoint = { key: string; container?: Element | null; scroll?: number };
@@ -117,6 +206,9 @@ export function useFutureFocus(page: RefObject<HTMLElement | null>, ready: boole
     },
     back() {
       restore.current = stack.current.pop() ?? { key: 'home' };
+    },
+    stay(key: string) {
+      restore.current = { key, container: futureScrollContainer(page.current) };
     },
     reset(key: string) {
       stack.current = [];

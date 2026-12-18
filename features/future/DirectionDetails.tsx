@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Plus, ChevronRight } from 'lucide-react';
+import { ChevronRight, Link2, Pencil, Trash2 } from 'lucide-react';
 import { localDate } from '../../services/futureDomain';
 import type { Progress, Direction, DirectionStatus } from '../../types/futureDirection';
 import { DirectionStatusPicker } from './DirectionCard';
@@ -8,9 +8,8 @@ import { futureCopy } from './futureCopy';
 
 export function DirectionDetails({
   direction: d,
-  edit,
   items,
-  manage,
+  linkProgress,
   show,
   visibility,
   changeStatus,
@@ -18,9 +17,8 @@ export function DirectionDetails({
   language,
 }: {
   direction: Direction;
-  edit: () => void;
   items: Progress[];
-  manage: () => void;
+  linkProgress: () => void;
   show: (id: string) => void;
   visibility: () => void;
   changeStatus: (id: string, status: DirectionStatus) => void;
@@ -31,7 +29,7 @@ export function DirectionDetails({
   const date = localDate(new Date(d.createdAt));
   return (
     <div className="future-focus">
-      <h2>{d.title}</h2>
+      <h2 id="future-detail-title">{d.title}</h2>
       <div className="future-meta">
         <DirectionStatusPicker
           direction={d}
@@ -42,24 +40,26 @@ export function DirectionDetails({
         <time dateTime={date}>{date.replaceAll('-', '.')}</time>
         <VisibilityButton target={d} language={language} busy={busy} open={visibility} />
       </div>
-      {d.why ? (
-        <p className="future-intention">{d.why}</p>
-      ) : (
-        <button className="future-intention" onClick={edit} aria-haspopup="dialog">
-          <Plus size={15} aria-hidden="true" />
-          {c.addWhy}
-        </button>
-      )}
+      {d.why && <p className="future-intention">{d.why}</p>}
       <section className="future-related" aria-label={c.related}>
-        <div>
-          <h3>{c.related}</h3>
-          <button className="future-link-action" aria-haspopup="dialog" onClick={manage}>
-            <Plus size={16} aria-hidden="true" />
-            {c.linkProgress}
-          </button>
-        </div>
+        <button
+          className="future-link-action"
+          data-focus="links"
+          aria-haspopup="dialog"
+          disabled={busy}
+          onClick={linkProgress}
+        >
+          <Link2 size={16} aria-hidden="true" />
+          {c.linkProgress}
+        </button>
         {items.map((p) => (
-          <button className="future-owner" key={p.id} data-focus={p.id} onClick={() => show(p.id)}>
+          <button
+            className="future-owner"
+            key={p.id}
+            data-focus={p.id}
+            disabled={busy}
+            onClick={() => show(p.id)}
+          >
             <span>{p.title}</span>
             {p.endedAt !== undefined && <span className="future-status">{c.ended}</span>}
             <ChevronRight size={14} aria-hidden="true" />
@@ -86,12 +86,14 @@ export function DirectionOptions({
   const c = futureCopy[language];
   return (
     <>
-      <button disabled={busy} onClick={edit}>
+      <button disabled={busy} aria-haspopup="dialog" onClick={edit}>
+        <Pencil size={16} aria-hidden="true" />
         {c.edit}
       </button>
       {sources}
-      <button className="future-danger" disabled={busy} onClick={remove}>
-        {c.remove}
+      <button className="future-danger" disabled={busy} aria-haspopup="dialog" onClick={remove}>
+        <Trash2 size={16} aria-hidden="true" />
+        {c.removeDirection}
       </button>
     </>
   );

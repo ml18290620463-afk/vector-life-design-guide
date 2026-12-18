@@ -170,7 +170,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
       await expect(fresh.locator('.future-action-detail')).toContainText(item);
     await fresh.getByRole('button', { name: goal, exact: true }).click();
     await fresh.getByRole('button', { name: '管理定向' }).click();
-    await expect(fresh.getByRole('dialog')).toContainText(principle);
+    await expect(fresh.getByRole('group', { name: '管理定向' })).toContainText(principle);
     await fresh.getByText('查看原记录').click();
     await expect(fresh).toHaveURL(/\/past(?:\?|$)/);
     await expect(fresh.getByRole('heading', { name: '原记录' })).toBeVisible();

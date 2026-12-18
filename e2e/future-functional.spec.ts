@@ -101,7 +101,7 @@ for (const width of [390, 1440]) {
     );
     await completed.click();
     await button('管理定向').click();
-    await button('彻底删除').click();
+    await button('删除定向').click();
     await page
       .getByRole('dialog', { name: '彻底删除' })
       .getByRole('button', { name: '彻底删除' })

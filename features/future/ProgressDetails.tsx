@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUp, ChevronRight, MoreHorizontal } from 'lucide-react';
+import { ArrowUp, ChevronRight, CircleCheck, Link2, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { Direction, Progress, ProgressNote } from '../../types/futureDirection';
 
-import { FutureModal, futureScrollContainer } from './FutureNavigation';
+import { FutureActions, futureScrollContainer } from './FutureNavigation';
 import { VisibilityButton } from './FutureVisibility';
 import { eventDate } from './futureEventCopy';
 import { futureCopy } from './futureCopy';
@@ -15,6 +15,8 @@ export function ProgressDetails({
   text,
   setText,
   showDirection,
+  linkDirections,
+  clearNotice,
   notice,
   draftError,
   retryDraft,
@@ -30,6 +32,8 @@ export function ProgressDetails({
   text: string;
   setText: (value: string) => void;
   showDirection: (id: string) => void;
+  linkDirections: () => void;
+  clearNotice: () => void;
   notice: string;
   draftError: boolean;
   retryDraft: () => void;
@@ -42,8 +46,9 @@ export function ProgressDetails({
   const c = futureCopy[language];
   const [selection, setSelection] = useState<{ item: Progress; note: ProgressNote }>();
   const stale = selection && selection.item.updatedAt !== item.updatedAt;
-  const closeNoteMenu = () => {
-    if (!busy) setSelection(undefined);
+  const selectNote = (note?: ProgressNote) => {
+    clearNotice();
+    setSelection(note ? { item, note } : undefined);
   };
   const actionsLabel = language === 'zh' ? '进展操作' : 'Update actions';
   const input = useRef<HTMLTextAreaElement>(null);
@@ -75,19 +80,33 @@ export function ProgressDetails({
   return (
     <section className="future-action-detail">
       <div className="future-focus">
-        <h2>{item.title}</h2>
+        <h2 id="future-detail-title">{item.title}</h2>
         <div className="future-meta">
+          <button
+            className="future-link-action"
+            data-focus="links"
+            aria-haspopup="dialog"
+            disabled={busy}
+            onClick={linkDirections}
+          >
+            <Link2 size={16} aria-hidden="true" />
+            {c.linkDirections}
+          </button>
+          {item.endedAt !== undefined && (
+            <time dateTime={new Date(item.endedAt).toISOString()}>
+              {c.ended} · {eventDate({ createdAt: item.endedAt })}
+            </time>
+          )}
+          <VisibilityButton target={item} language={language} busy={busy} open={visibility} />
+        </div>
+        {directions.length > 0 && (
           <div className="future-links">
-            {item.endedAt !== undefined && (
-              <time dateTime={new Date(item.endedAt).toISOString()}>
-                {c.ended} · {eventDate({ createdAt: item.endedAt })}
-              </time>
-            )}
             {directions.map((d) => (
               <button
                 key={d.id}
                 data-focus={d.id}
                 className="future-owner"
+                disabled={busy}
                 onClick={() => showDirection(d.id)}
               >
                 <span>{d.title}</span>
@@ -95,79 +114,70 @@ export function ProgressDetails({
               </button>
             ))}
           </div>
-          <VisibilityButton target={item} language={language} busy={busy} open={visibility} />
-        </div>
+        )}
       </div>
       <ol ref={trail} className="future-trail" aria-label={c.history}>
-        {item.notes.map((note) => (
-          <li key={note.id}>
-            <div className="future-trail-meta">
-              <time dateTime={new Date(note.createdAt).toISOString()}>{eventDate(note)}</time>
-              {note.kind === 'obstacle' && (
-                <span className="future-note-tag" data-kind="obstacle">
-                  {c.obstacle}
-                </span>
+        {item.notes.map((entry) => {
+          const selected = selection?.note.id === entry.id;
+          // A concurrent edit must not change the subject of an open action.
+          const note = selected ? selection.note : entry;
+          const noteId = 'future-note-' + note.id;
+          return (
+            <li key={note.id}>
+              <div className="future-trail-meta">
+                <time dateTime={new Date(note.createdAt).toISOString()}>{eventDate(note)}</time>
+                {note.kind === 'obstacle' && (
+                  <span className="future-note-tag" data-kind="obstacle">
+                    {c.obstacle}
+                  </span>
+                )}
+                {note.effective && (
+                  <span className="future-note-tag" data-kind="effective">
+                    {effectiveLabel}
+                  </span>
+                )}
+                {(!done || onReflectNote) && (
+                  <FutureActions
+                    label={actionsLabel}
+                    noteId={noteId}
+                    busy={busy}
+                    open={selected}
+                    onToggle={(open) => selectNote(open ? note : undefined)}
+                  >
+                    {selected && !done && (
+                      <button
+                        aria-haspopup="dialog"
+                        disabled={busy || stale}
+                        onClick={() => {
+                          selectNote();
+                          editNote(note);
+                        }}
+                      >
+                        {c.editNote}
+                      </button>
+                    )}
+                    {selected && onReflectNote && (
+                      <button
+                        disabled={busy || stale}
+                        onClick={async () => {
+                          if (await onReflectNote(selection.item, selection.note))
+                            setSelection(undefined);
+                        }}
+                      >
+                        {c.reflect}
+                      </button>
+                    )}
+                  </FutureActions>
+                )}
+              </div>
+              {selected && (stale || notice) && (
+                <div role="alert">{stale ? c.progressChanged : notice}</div>
               )}
-              {note.effective && (
-                <span className="future-note-tag" data-kind="effective">
-                  {effectiveLabel}
-                </span>
-              )}
-              {(!done || onReflectNote) && (
-                <button
-                  className="future-icon"
-                  type="button"
-                  aria-label={actionsLabel}
-                  aria-describedby={'future-note-' + note.id}
-                  aria-haspopup="dialog"
-                  disabled={busy}
-                  onClick={() => setSelection({ item, note })}
-                >
-                  <MoreHorizontal size={20} aria-hidden="true" />
-                </button>
-              )}
-            </div>
-            <p id={'future-note-' + note.id}>{note.content}</p>
-          </li>
-        ))}
+              <p id={noteId}>{note.content}</p>
+            </li>
+          );
+        })}
       </ol>
-      {selection && (
-        <FutureModal
-          open
-          title={actionsLabel}
-          className="future-editor-modal future-menu"
-          onClose={closeNoteMenu}
-        >
-          <div className="future-options">
-            <p className="future-excerpt">{selection.note.content}</p>
-            {!done && (
-              <button
-                disabled={busy || stale}
-                onClick={() => {
-                  closeNoteMenu();
-                  editNote(selection.note);
-                }}
-              >
-                {c.editNote}
-              </button>
-            )}
-            {onReflectNote && (
-              <button
-                disabled={busy || stale}
-                onClick={async () => {
-                  if (await onReflectNote(selection.item, selection.note)) setSelection(undefined);
-                }}
-              >
-                {c.reflect}
-              </button>
-            )}
-            {(stale || notice) && <p role="alert">{stale ? c.progressChanged : notice}</p>}
-            <button data-cancel disabled={busy} onClick={closeNoteMenu}>
-              {c.cancel}
-            </button>
-          </div>
-        </FutureModal>
-      )}
       {!done && (
         <div className="future-compose">
           {!selection && notice && <div role="alert">{notice}</div>}
@@ -235,7 +245,6 @@ export function ProgressOptions({
   busy,
   hasUnsentDraft,
   onRename,
-  onLinkDirections,
   onToggleEnded,
   onRemove,
 }: {
@@ -244,25 +253,28 @@ export function ProgressOptions({
   busy: boolean;
   hasUnsentDraft: boolean;
   onRename: () => void;
-  onLinkDirections: () => void;
   onToggleEnded: () => void;
   onRemove: () => void;
 }) {
   const c = futureCopy[language];
   return (
     <>
-      <button disabled={busy} onClick={onRename}>
+      <button disabled={busy} aria-haspopup="dialog" onClick={onRename}>
+        <Pencil size={16} aria-hidden="true" />
         {c.rename}
       </button>
-      <button disabled={busy} onClick={onLinkDirections}>
-        {c.linkDirections}
-      </button>
       <button disabled={busy || hasUnsentDraft} onClick={onToggleEnded}>
+        {item.endedAt === undefined ? (
+          <CircleCheck size={16} aria-hidden="true" />
+        ) : (
+          <RotateCcw size={16} aria-hidden="true" />
+        )}
         {item.endedAt === undefined ? c.endProgress : c.resume}
       </button>
       {hasUnsentDraft && <p className="future-draft-status">{c.unsent}</p>}
-      <button className="future-danger" disabled={busy} onClick={onRemove}>
-        {c.remove}
+      <button className="future-danger" disabled={busy} aria-haspopup="dialog" onClick={onRemove}>
+        <Trash2 size={16} aria-hidden="true" />
+        {c.removeProgress}
       </button>
     </>
   );

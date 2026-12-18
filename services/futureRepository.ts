@@ -72,6 +72,16 @@ export async function migrateFuture() {
       values[K.future] = read(values);
     });
 }
+export class DirectionChangedError extends Error {
+  constructor() {
+    super('方向已更新，请重新打开');
+  }
+}
+function checkDirection(state: DirectionState, id: string, expectedUpdatedAt?: number) {
+  const current = state.directions.find((d) => d.id === id);
+  if (!current || (expectedUpdatedAt !== undefined && current.updatedAt !== expectedUpdatedAt))
+    throw new DirectionChangedError();
+}
 export const saveDirection = (
   input: Pick<Direction, 'title' | 'aiVisibility'> &
     Partial<Pick<Direction, 'id' | 'why' | 'sourceEntryIds' | 'sourcePrincipleId'>> & {
@@ -81,15 +91,7 @@ export const saveDirection = (
   expectedUpdatedAt?: number,
 ) =>
   command((state) => {
-    if (
-      input.id &&
-      !state.directions.some(
-        (d) =>
-          d.id === input.id &&
-          (expectedUpdatedAt === undefined || d.updatedAt === expectedUpdatedAt),
-      )
-    )
-      throw new Error('方向已更新，请重新打开');
+    if (input.id) checkDirection(state, input.id, expectedUpdatedAt);
     const result = commands.putDirection(
       state,
       { ...input, id: input.id ?? generateSecureId('direction') },
@@ -103,9 +105,10 @@ export const saveDirection = (
       commands.adjustCurrentStep(state, result.id, next, eventInput());
     return state.directions.find((d) => d.id === result.id)!;
   });
-export const deleteDirection = (id: string) =>
+export const deleteDirection = (id: string, expectedUpdatedAt?: number) =>
   vaultTransaction([...keys, FUTURE_DRAFT_KEY], (values) => {
     const state = read(values);
+    checkDirection(state, id, expectedUpdatedAt);
     const eventIds = state.events
       .filter((event) => event.directionId === id)
       .map((event) => event.id);

@@ -12,6 +12,7 @@ import { changeVisibility } from './FutureVisibility';
 import { FutureConfirmModal } from './FutureConfirmModal';
 import {
   readFutureSnapshot,
+  DirectionChangedError,
   saveDirection,
   deleteDirection,
   setDirectionStatus,
@@ -23,7 +24,6 @@ import {
 } from '../../services/futureRepository';
 import { History, Plus } from 'lucide-react';
 import {
-  FutureModal,
   FutureCloseProvider,
   FutureDetailNav,
   useFutureBack,
@@ -95,7 +95,6 @@ export function FuturePage({
   const item = screen?.kind === 'action' ? items.find((p) => p.id === screen.id) : undefined;
   const related = selected ? ordered.filter((p) => p.directionIds.includes(selected.id)) : [];
   const validDetail = selected || item;
-  const manageLabel = selected ? c.manageDirection : c.manageProgress;
   const draftKey = item?.id ?? '';
   const { drafts, writeDraft, draftError, retryDraft, flushComposeDraft } = useProgressComposeDraft(
     draftKey,
@@ -184,7 +183,8 @@ export function FuturePage({
       await refresh();
       return true;
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : c.failed);
+      if (cause instanceof DirectionChangedError) setNotice(c.directionChanged);
+      else setNotice(cause instanceof Error ? cause.message : c.failed);
       return false;
     } finally {
       saving.current = false;
@@ -289,6 +289,10 @@ export function FuturePage({
       setNotice('');
     }
   };
+  const openLinks = (target: LinkTarget) => {
+    setNotice('');
+    setPanel(target);
+  };
   const saveLinks = async (data: FormData) => {
     if (!panel || panel === 'more') return;
     const ids = linkedIds(data);
@@ -299,14 +303,61 @@ export function FuturePage({
           ? setDirectionProgress(panel.id, ids, panel.revision, title)
           : setProgressDirections(panel.item, ids, title),
       )
-    )
+    ) {
+      // The opener may still be disabled while the dialog unmounts.
+      focus.stay('links');
       setPanel(null);
+    }
   };
   const finishOption = async (task: () => Promise<unknown>, tab: typeof view, focus?: string) => {
     if (await run(task)) {
-      home(tab, focus);
+      const origin = stack.at(-2);
+      if (origin && origin.kind !== 'history') {
+        setPanel(null);
+        back();
+      } else home(tab, focus);
     }
   };
+  const management = panel === 'more' && (
+    <>
+      {selected && (
+        <DirectionOptions
+          language={language}
+          busy={busy}
+          sources={sources(selected)}
+          edit={() => open({ kind: 'direction', direction: selected })}
+          remove={() => {
+            setPanel(null);
+            setConfirmDelete({ kind: 'direction', direction: selected });
+          }}
+        />
+      )}
+      {item && (
+        <ProgressOptions
+          item={item}
+          language={language}
+          busy={busy}
+          hasUnsentDraft={!!drafts.get(item.id)?.trim()}
+          onRename={() => open({ kind: 'progress', item })}
+          onToggleEnded={() =>
+            void finishOption(
+              () =>
+                updateProgress(item, {
+                  kind: item.endedAt === undefined ? 'end' : 'restore',
+                }),
+              'progress',
+              item.id,
+            )
+          }
+          onRemove={() => {
+            setPanel(null);
+            setConfirmDelete({ kind: 'progress', item });
+          }}
+        />
+      )}
+      {notice && <p role="alert">{notice}</p>}
+    </>
+  );
   const showDirections = !screen && view === 'direction';
   const empty = !screen && !(showDirections ? state.directions : progress).length;
   const create = (
@@ -350,9 +401,14 @@ export function FuturePage({
               language={language}
               busy={busy}
               onBack={back}
-              manageLabel={validDetail ? manageLabel : undefined}
-              onManage={() => setPanel('more')}
-            />
+              manageLabel={selected ? c.manageDirection : item ? c.manageProgress : undefined}
+              onManage={(expanded) => {
+                setNotice('');
+                setPanel(expanded ? 'more' : null);
+              }}
+            >
+              {management}
+            </FutureDetailNav>
           ) : (
             <>
               <SilkSegmentedTabs<'direction' | 'progress'>
@@ -440,8 +496,8 @@ export function FuturePage({
             direction={selected}
             items={related}
             show={(id) => push({ kind: 'action', id }, id)}
-            manage={() =>
-              setPanel({
+            linkProgress={() =>
+              openLinks({
                 kind: 'direction',
                 id: selected.id,
                 revision: state.revision,
@@ -455,7 +511,6 @@ export function FuturePage({
             changeStatus={(id, status) => void run(() => setDirectionStatus(id, status))}
             busy={busy}
             language={language}
-            edit={() => open({ kind: 'direction', direction: selected })}
           />
         )}
         {item && (
@@ -468,6 +523,8 @@ export function FuturePage({
             text={drafts.get(draftKey) ?? ''}
             setText={writeDraft}
             showDirection={(id) => push({ kind: 'direction', id }, id)}
+            linkDirections={() => openLinks({ kind: 'progress', item })}
+            clearNotice={() => setNotice('')}
             notice={editor || panel || confirmDelete ? '' : notice}
             draftError={draftError}
             retryDraft={retryDraft}
@@ -491,70 +548,28 @@ export function FuturePage({
             submit={saveLinks}
           />
         )}
-        {panel === 'more' && (
-          <FutureModal
-            open
-            title={manageLabel}
-            className="future-editor-modal future-menu"
-            onClose={closePanel}
-          >
-            <div className="future-options">
-              <p className="future-excerpt">{validDetail?.title}</p>
-              {selected && (
-                <DirectionOptions
-                  language={language}
-                  busy={busy}
-                  sources={sources(selected)}
-                  edit={() => open({ kind: 'direction', direction: selected })}
-                  remove={() => {
-                    setPanel(null);
-                    setConfirmDelete({ kind: 'direction', direction: selected });
-                  }}
-                />
-              )}
-              {item && (
-                <ProgressOptions
-                  item={item}
-                  language={language}
-                  busy={busy}
-                  hasUnsentDraft={!!drafts.get(item.id)?.trim()}
-                  onRename={() => open({ kind: 'progress', item })}
-                  onLinkDirections={() => setPanel({ kind: 'progress', item })}
-                  onToggleEnded={() =>
-                    void finishOption(
-                      () =>
-                        updateProgress(item, {
-                          kind: item.endedAt === undefined ? 'end' : 'restore',
-                        }),
-                      'progress',
-                      item.id,
-                    )
-                  }
-                  onRemove={() => {
-                    setPanel(null);
-                    setConfirmDelete({ kind: 'progress', item });
-                  }}
-                />
-              )}
-              {notice && <p role="alert">{notice}</p>}
-              <button data-cancel disabled={busy} onClick={closePanel}>
-                {c.cancel}
-              </button>
-            </div>
-          </FutureModal>
-        )}
         <FutureConfirmModal
           open={!!confirmDelete}
-          message={confirmDelete?.kind === 'direction' ? c.deleteConfirm : c.deleteProgress}
+          message={
+            confirmDelete?.kind === 'direction'
+              ? c.deleteConfirm.replace('{title}', () => confirmDelete.direction.title)
+              : c.deleteProgress.replace('{title}', () => confirmDelete?.item.title ?? '')
+          }
           notice={notice}
           busy={busy}
           language={language}
-          onCancel={() => setConfirmDelete(null)}
+          onCancel={() => {
+            setConfirmDelete(null);
+            setNotice('');
+          }}
           onConfirm={() => {
             if (!confirmDelete) return;
             if (confirmDelete.kind === 'direction') {
               void finishOption(async () => {
-                await deleteDirection(confirmDelete.direction.id);
+                await deleteDirection(
+                  confirmDelete.direction.id,
+                  confirmDelete.direction.updatedAt,
+                );
                 setConfirmDelete(null);
               }, 'direction');
             } else {

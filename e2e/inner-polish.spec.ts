@@ -163,16 +163,20 @@ for (const viewport of [
       }
       const first = button(page, '进展操作').first();
       await first.click();
-      const menu = page.getByRole('dialog', { name: '进展操作' });
-      await expect(menu).toContainText('第4次练习');
-      await expect(menu.getByRole('button', { name: '彻底删除' })).toHaveCount(0);
+      const menu = page.getByRole('group', { name: '进展操作' });
+      await expect(menu).toHaveAccessibleDescription(/第4次练习/);
+      await expect(menu.getByRole('button')).toHaveText(['修改进展', '沉淀至过去']);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(input).toBeInViewport({ ratio: 1 });
+      expect(Math.abs((await top(input)) - before)).toBeLessThanOrEqual(2);
       await page.keyboard.press('Escape');
       await expect(first).toBeFocused();
       const manage = button(page, '管理推进');
       await manage.click();
-      await expect(page.getByRole('dialog', { name: '管理推进' })).toContainText(title);
-      await expect(page.getByRole('dialog')).not.toContainText('沉淀至过去');
-      await button(page, '修改名称').click();
+      const options = page.getByRole('group', { name: '管理推进' });
+      await expect(options).toHaveAccessibleDescription(title);
+      await expect(options).not.toContainText('沉淀至过去');
+      await button(page, '修改推进名称').click();
       const rename = page.getByRole('dialog').getByRole('textbox');
       await rename.fill('准备周末的比赛');
       await button(page, '放弃修改').click();
