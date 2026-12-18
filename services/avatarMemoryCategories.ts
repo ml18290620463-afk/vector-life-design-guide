@@ -50,5 +50,9 @@ export function categoryForMemory(
 }
 
 /** Explicitly reviewed commitments are handed to Future, never stored as cognition. */
-export const isDirectionCandidate = (memory: Pick<AvatarExtractionCandidate, 'nature' | 'category' | 'facets'>) =>
-  memory.nature === 'commitment' || memory.category === 'goals' || memory.facets.includes('aspirational_self');
+export const isDirectionCandidate = (
+  memory: Pick<AvatarExtractionCandidate, 'nature' | 'category' | 'facets'>,
+) =>
+  memory.nature === 'commitment' ||
+  memory.category === 'goals' ||
+  memory.facets.includes('aspirational_self');

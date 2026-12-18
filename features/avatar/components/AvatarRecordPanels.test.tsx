@@ -1,9 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  AvatarInsightPanel,
-  AvatarRecallPanel,
-} from './AvatarRecordPanels';
+import { AvatarInsightPanel, AvatarRecallPanel } from './AvatarRecordPanels';
 
 describe('AvatarRecordPanels', () => {
   it('renders structured insight rows and tags', () => {
@@ -112,5 +109,4 @@ describe('AvatarRecordPanels', () => {
     expect(screen.getByText('第二条')).not.toBeNull();
     expect(screen.queryByText('第三条')).toBeNull();
   });
-
 });

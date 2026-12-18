@@ -9,8 +9,13 @@ import { reviewArchiveBatch, reviewArchiveCognition } from './avatarOntologyArch
 import type { DiaryEntry } from '../types';
 
 const entries: DiaryEntry[] = [1, 2].map((day) => ({
-  id: `entry-${day}`, title: '', content: '我会提前准备', tags: [],
-  createdAt: Date.UTC(2026, 0, day), aiVisibility: 'allowed', isLocked: false,
+  id: `entry-${day}`,
+  title: '',
+  content: '我会提前准备',
+  tags: [],
+  createdAt: Date.UTC(2026, 0, day),
+  aiVisibility: 'allowed',
+  isLocked: false,
 }));
 beforeEach(async () => {
   await clear();
@@ -29,7 +34,8 @@ it('confirms with live independent evidence and the explicit visibility choice',
   const { graph, object } = await seed();
   await reviewArchiveCognition(graph, object, 'confirmed', false);
   expect((await readAvatarOntology()).objects[0]).toMatchObject({
-    status: 'confirmed', privacy: { aiVisible: false },
+    status: 'confirmed',
+    privacy: { aiVisible: false },
   });
 });
 it('does not confirm an inference with only one independent experience', async () => {
@@ -46,7 +52,10 @@ it('rejects a stale review without changing the updated graph', async () => {
 });
 it('rechecks source privacy before confirming', async () => {
   const { graph, object } = await seed();
-  await set(K.entries, entries.map((entry) => ({ ...entry, aiVisibility: 'private' })));
+  await set(
+    K.entries,
+    entries.map((entry) => ({ ...entry, aiVisibility: 'private' })),
+  );
   await expect(reviewArchiveCognition(graph, object, 'confirmed', true)).rejects.toThrow();
   expect(await readAvatarOntology()).toEqual(graph);
 });
@@ -60,16 +69,24 @@ it('rejection preserves original records and evidence while disabling use', asyn
 });
 it('confirms a staged revision through the review action and writes its lineage', async () => {
   const previous = cognition({
-    id: 'prior', lineageId: 'prior', statement: '我总是先行动',
+    id: 'prior',
+    lineageId: 'prior',
+    statement: '我总是先行动',
     evidenceGate: {
-      requiresMultiSourceGate: true, independentExperienceCount: 2,
-      distinctUserMessageCount: 0, distinctDateCount: 2,
-      distinctSessionCount: 0, isReadyForConfirmation: true,
+      requiresMultiSourceGate: true,
+      independentExperienceCount: 2,
+      distinctUserMessageCount: 0,
+      distinctDateCount: 2,
+      distinctSessionCount: 0,
+      isReadyForConfirmation: true,
     },
   });
   const candidate = cognition({
-    id: 'revised', lineageId: 'revised', statement: '我会提前准备',
-    status: 'candidate', confirmedAt: undefined,
+    id: 'revised',
+    lineageId: 'revised',
+    statement: '我会提前准备',
+    status: 'candidate',
+    confirmedAt: undefined,
     pendingRevision: { previousObjectId: 'prior', reason: '后来改变了做法' },
   });
   const graph = evidenceGraph([previous, candidate], entries);
@@ -84,10 +101,17 @@ it('confirms a staged revision through the review action and writes its lineage'
   const saved = await readAvatarOntology();
   expect(saved.objects.find((item) => item.id === 'prior')?.status).toBe('superseded');
   expect(saved.objects.find((item) => item.id === 'revised')).toMatchObject({
-    status: 'confirmed', lineageId: 'prior', version: 2,
+    status: 'confirmed',
+    lineageId: 'prior',
+    version: 2,
   });
   expect(saved.objects.find((item) => item.id === 'revised')?.pendingRevision).toBeUndefined();
-  expect(saved.edges).toContainEqual(expect.objectContaining({
-    type: 'SUPERSEDES', fromId: 'revised', toId: 'prior', revisionReason: '后来改变了做法',
-  }));
+  expect(saved.edges).toContainEqual(
+    expect.objectContaining({
+      type: 'SUPERSEDES',
+      fromId: 'revised',
+      toId: 'prior',
+      revisionReason: '后来改变了做法',
+    }),
+  );
 });

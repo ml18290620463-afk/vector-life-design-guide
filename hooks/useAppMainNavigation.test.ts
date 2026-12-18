@@ -22,7 +22,9 @@ vi.mock('../features/mobile/mobileLazyComponents', () => ({
 vi.mock('../features/now/nowLazyComponents', () => ({
   preloadNowFlow: vi.fn(() => Promise.resolve()),
 }));
-vi.mock('../features/avatar/avatarWorkspaceLazy', () => ({ preloadAvatarWorkspace: vi.fn(() => Promise.resolve()) }));
+vi.mock('../features/avatar/avatarWorkspaceLazy', () => ({
+  preloadAvatarWorkspace: vi.fn(() => Promise.resolve()),
+}));
 vi.mock('../features/avatar/avatarChatLazy', () => ({
   preloadAvatarChatPage: vi.fn(() => Promise.resolve()),
 }));

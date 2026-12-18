@@ -74,8 +74,14 @@ describe('hosted avatar model capability probe', () => {
   it('distinguishes available, unconfigured, and unreachable without sending private payloads', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ configured: true, provider: 'openrouter' }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ configured: false, provider: null }) })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ configured: true, provider: 'openrouter' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ configured: false, provider: null }),
+      })
       .mockRejectedValueOnce(new Error('network_down'));
     vi.stubGlobal('fetch', fetchMock);
 

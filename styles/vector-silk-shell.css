@@ -461,20 +461,28 @@ html.light .desktop-main-module-frame--now .desktop-workspace .now-page:not(.now
   margin-inline: auto !important;
   padding-inline: 0 !important;
 }
-html.light .desktop-workspace .future-page :is(
-  .future-direction-title > span,
-  .future-progress-owner,
-  .future-progress-action > :is(strong, .future-excerpt),
-  .future-completion strong,
-  .future-completion p
-),
+html.light
+  .desktop-workspace
+  .future-page
+  :is(
+    .future-direction-title > span,
+    .future-progress-owner,
+    .future-progress-action > :is(strong, .future-excerpt),
+    .future-completion strong,
+    .future-completion p
+  ),
 html.light .desktop-workspace .past-supplement p {
   max-width: min(100%, 760px);
 }
-html.light .mobile-shell:is([data-mobile-tab='past'], [data-mobile-tab='future'], [data-mobile-tab='now']) .mobile-shell__content {
+html.light
+  .mobile-shell:is([data-mobile-tab='past'], [data-mobile-tab='future'], [data-mobile-tab='now'])
+  .mobile-shell__content {
   padding: 16px 16px 0 !important;
 }
-html.light .mobile-shell .mobile-shell__content :is(.mobile-past-page,.future-page,.now-page:not(.now-chat-page)) {
+html.light
+  .mobile-shell
+  .mobile-shell__content
+  :is(.mobile-past-page, .future-page, .now-page:not(.now-chat-page)) {
   padding: 0 0 24px !important;
   min-height: 100%;
   max-width: 100%;
@@ -503,21 +511,29 @@ html.light .mobile-past-page .mobile-past-timeline__content {
   box-shadow: none !important;
   padding-inline: 0 !important;
 }
-html.light .mobile-past-page .past-supplements__open { min-width: 44px }
+html.light .mobile-past-page .past-supplements__open {
+  min-width: 44px;
+}
 html.light .mobile-past-page .past-supplements__open,
-html.light .avatar-local-records :is(summary,button) {
+html.light .avatar-local-records :is(summary, button) {
   min-height: 44px;
   align-content: center;
   cursor: pointer;
 }
-html.light .avatar-local-records > span { font-size: 13px; color: var(--ink-2) }
+html.light .avatar-local-records > span {
+  font-size: 13px;
+  color: var(--ink-2);
+}
 html.light .now-page .now-tool-row .now-anchor-point {
   flex: 0 1 auto !important;
   width: fit-content !important;
   min-height: 44px;
   min-width: 44px;
 }
-html.light .now-page .now-tool-row .now-visibility-choice { margin-left: auto; min-height: 44px }
+html.light .now-page .now-tool-row .now-visibility-choice {
+  margin-left: auto;
+  min-height: 44px;
+}
 /* Use a single surface for each writing task. The shell supplies the page colour. */
 html.light #root .now-page:not(.avatar-guide-page) .now-card,
 html.light #root .avatar-guide-page .now-chat-input {
@@ -534,7 +550,9 @@ html.light #root .avatar-guide-page .now-chat-input .avatar-chat-textarea {
 }
 html.light #root .now-page:not(.avatar-guide-page) .now-card:has(#now-record-text:focus),
 html.light #root .avatar-guide-page .now-chat-input:focus-within {
-  box-shadow: inset 0 0 0 2px var(--state-focus-ring), var(--ds-shadow-float) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--state-focus-ring),
+    var(--ds-shadow-float) !important;
 }
 html.light #root #now-record-text,
 html.light #root .principle-writing .principle-writing__text {
@@ -545,9 +563,16 @@ html.light #root :is(#now-record-text, .avatar-chat-textarea)::placeholder {
   -webkit-text-fill-color: currentColor !important;
   opacity: 1;
 }
-html.light #root .now-page :is(.now-header .now-icon-button, .avatar-page-controls .now-icon-button,
-  .now-tool-row .now-anchor-point,
-  .now-anchor-point__icon, .now-tool-button--add:not(.is-open)),
+html.light
+  #root
+  .now-page
+  :is(
+    .now-header .now-icon-button,
+    .avatar-page-controls .now-icon-button,
+    .now-tool-row .now-anchor-point,
+    .now-anchor-point__icon,
+    .now-tool-button--add:not(.is-open)
+  ),
 html.light #root .mobile-past-page .mobile-past-selection-toggle {
   border-color: transparent !important;
   background: transparent !important;
@@ -566,24 +591,42 @@ html.light #root .mobile-past-page .mobile-past-selection-toggle {
   font-size: 14px;
   font-weight: 500;
 }
-html.light #root :is(.mobile-past-page .mobile-past-search, .avatar-library__toolbar input[type='search']) {
+html.light
+  #root
+  :is(.mobile-past-page .mobile-past-search, .avatar-library__toolbar input[type='search']) {
   background: var(--ds-page-raised) !important;
   border: 1px solid transparent !important;
   box-shadow: none !important;
   border-radius: 14px;
   min-height: 48px;
 }
-html.light #root :is(.mobile-past-page .mobile-past-search:focus-within, .avatar-library__toolbar input[type='search']:focus) {
+html.light
+  #root
+  :is(
+    .mobile-past-page .mobile-past-search:focus-within,
+    .avatar-library__toolbar input[type='search']:focus
+  ) {
   border-color: var(--ds-accent) !important;
   background: var(--ds-surface) !important;
 }
-html.light #root :is(.mobile-past-page .mobile-past-search input, .avatar-library__toolbar input[type='search'])::placeholder {
+html.light
+  #root
+  :is(
+    .mobile-past-page .mobile-past-search input,
+    .avatar-library__toolbar input[type='search']
+  )::placeholder {
   color: var(--ds-text-muted) !important;
   -webkit-text-fill-color: currentColor !important;
 }
 @media (forced-colors: none) {
-  html.light #root :is(.mobile-past-search input, .avatar-library__toolbar input[type='search'],
-     #now-record-text, .avatar-guide-page .now-chat-input .avatar-chat-textarea):focus-visible {
+  html.light
+    #root
+    :is(
+      .mobile-past-search input,
+      .avatar-library__toolbar input[type='search'],
+      #now-record-text,
+      .avatar-guide-page .now-chat-input .avatar-chat-textarea
+    ):focus-visible {
     outline: none !important;
   }
 }
@@ -594,8 +637,15 @@ html.light #root .avatar-guide-page .now-chat-input .silk-button--primary {
 }
 /* The supplement sheet is portalled to body. Use the writing card's action
    colours there, including when the button also confirms AI access. */
-html.light :is(.past-entry-editor, .now-link-dialog, .avatar-memory-dialog,
-  .avatar-reliability-card, .demo-workspace) .silk-button--primary:enabled,
+html.light
+  :is(
+    .past-entry-editor,
+    .now-link-dialog,
+    .avatar-memory-dialog,
+    .avatar-reliability-card,
+    .demo-workspace
+  )
+  .silk-button--primary:enabled,
 html.light #root .avatar-guide-page .now-chat-input .silk-button--primary,
 html.light #root .now-page .now-bottom-bar .silk-button.now-send-button {
   background: var(--task-action-fill) !important;
@@ -611,15 +661,32 @@ html.light #root .now-page .now-bottom-bar .now-send-button[data-state='disabled
   background: var(--ds-page-raised) !important;
 }
 @media (hover: hover) {
-  html.light :is(.past-entry-editor, .now-link-dialog, .avatar-memory-dialog,
-    .avatar-reliability-card, .demo-workspace) .silk-button--primary:enabled:hover,
+  html.light
+    :is(
+      .past-entry-editor,
+      .now-link-dialog,
+      .avatar-memory-dialog,
+      .avatar-reliability-card,
+      .demo-workspace
+    )
+    .silk-button--primary:enabled:hover,
   html.light #root .avatar-guide-page .now-chat-input .silk-button--primary:enabled:hover,
-  html.light #root .now-page .now-bottom-bar .silk-button.now-send-button[data-state='enabled']:hover {
+  html.light
+    #root
+    .now-page
+    .now-bottom-bar
+    .silk-button.now-send-button[data-state='enabled']:hover {
     background: var(--task-action-hover) !important;
   }
-  html.light #root .now-page :is(.now-header .now-icon-button, .avatar-page-controls .now-icon-button,
-  .now-tool-row .now-anchor-point,
-    .now-tool-button--add:not(.is-open)):hover,
+  html.light
+    #root
+    .now-page
+    :is(
+      .now-header .now-icon-button,
+      .avatar-page-controls .now-icon-button,
+      .now-tool-row .now-anchor-point,
+      .now-tool-button--add:not(.is-open)
+    ):hover,
   html.light #root .mobile-past-page .mobile-past-selection-toggle:hover {
     background: var(--ds-hover) !important;
   }

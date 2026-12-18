@@ -43,11 +43,7 @@ describe('backup source password propagation', () => {
     'uses the same key through inspection, drill and restore (%s)',
     async (sourcePassword) => {
       const { container } = render(
-        <AvatarReliabilityAssistant
-          task="backup"
-          onOpenDraft={vi.fn()}
-          showToast={vi.fn()}
-        />,
+        <AvatarReliabilityAssistant task="backup" onOpenDraft={vi.fn()} showToast={vi.fn()} />,
       );
       const file = new File(['{}'], 'backup.json', { type: 'application/json' });
       fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [file] } });

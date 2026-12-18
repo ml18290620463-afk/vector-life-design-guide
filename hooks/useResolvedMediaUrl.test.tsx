@@ -17,7 +17,9 @@ beforeEach(() => {
   revoke.mockReset();
   vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }));
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('useResolvedMediaUrl', () => {
   it('resolves media without a password in an unprotected vault', async () => {
@@ -37,7 +39,9 @@ describe('useResolvedMediaUrl', () => {
   it('revokes the old URL on id change and on locking', async () => {
     read.mockResolvedValue(new Blob(['image']));
     create.mockReturnValueOnce('blob:a').mockReturnValueOnce('blob:b');
-    const { result, rerender } = renderHook(({ id }) => useResolvedMediaUrl({ blobId: id }), { initialProps: { id: 'a' } });
+    const { result, rerender } = renderHook(({ id }) => useResolvedMediaUrl({ blobId: id }), {
+      initialProps: { id: 'a' },
+    });
     await waitFor(() => expect(result.current).toBe('blob:a'));
     rerender({ id: 'b' });
     await waitFor(() => expect(result.current).toBe('blob:b'));
@@ -49,18 +53,27 @@ describe('useResolvedMediaUrl', () => {
 
   it('revokes a URL created after unmount', async () => {
     let finish!: (blob: Blob) => void;
-    read.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    read.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     const { unmount } = renderHook(() => useResolvedMediaUrl({ blobId: 'a' }));
     unmount();
-    await act(async () => { finish(new Blob(['late'])); });
+    await act(async () => {
+      finish(new Blob(['late']));
+    });
     expect(revoke).toHaveBeenCalledWith('blob:preview');
   });
 
-  it.each(['data:image/png;base64,AAAA', 'https://example.com/image.png'])('passes through legacy URL %s', (url) => {
-    const { result } = renderHook(() => useResolvedMediaUrl({ url }));
-    expect(result.current).toBe(url);
-    expect(read).not.toHaveBeenCalled();
-  });
+  it.each(['data:image/png;base64,AAAA', 'https://example.com/image.png'])(
+    'passes through legacy URL %s',
+    (url) => {
+      const { result } = renderHook(() => useResolvedMediaUrl({ url }));
+      expect(result.current).toBe(url);
+      expect(read).not.toHaveBeenCalled();
+    },
+  );
 
   it('gracefully handles read failure', async () => {
     read.mockRejectedValue(new Error('unavailable'));

@@ -38,7 +38,11 @@ const preferenceCandidate = (sourceIds: string[]) => ({
   status: 'candidate' as const,
   sensitivity: 'normal' as const,
   createdAt: 100,
-  sourceRefs: sourceIds.map((id) => ({ source: 'entry' as const, id, excerpt: '我喜欢简洁的表达。' })),
+  sourceRefs: sourceIds.map((id) => ({
+    source: 'entry' as const,
+    id,
+    excerpt: '我喜欢简洁的表达。',
+  })),
 });
 
 describe('proposeExperienceMemories', () => {
@@ -61,13 +65,18 @@ describe('proposeExperienceMemories', () => {
     );
 
     const graph = await readAvatarOntology();
-    expect(graph.objects).toEqual([expect.objectContaining({
-      status: 'candidate', domain: 'about_me', category: 'preferences_boundaries',
-      privacy: expect.objectContaining({ aiVisible: false }),
-      evidenceGate: expect.objectContaining({
-        requiresMultiSourceGate: false, isReadyForConfirmation: true,
+    expect(graph.objects).toEqual([
+      expect.objectContaining({
+        status: 'candidate',
+        domain: 'about_me',
+        category: 'preferences_boundaries',
+        privacy: expect.objectContaining({ aiVisible: false }),
+        evidenceGate: expect.objectContaining({
+          requiresMultiSourceGate: false,
+          isReadyForConfirmation: true,
+        }),
       }),
-    })]);
+    ]);
     expect(graph.edges).toHaveLength(1);
   });
 
@@ -82,41 +91,59 @@ describe('proposeExperienceMemories', () => {
     );
 
     const saved = await readAvatarOntology();
-    expect(saved.objects).toEqual([expect.objectContaining({
-      statement: '我偏好简洁表达', status: 'candidate', domain: 'about_me',
-      privacy: expect.objectContaining({ aiVisible: false }),
-    })]);
+    expect(saved.objects).toEqual([
+      expect.objectContaining({
+        statement: '我偏好简洁表达',
+        status: 'candidate',
+        domain: 'about_me',
+        privacy: expect.objectContaining({ aiVisible: false }),
+      }),
+    ]);
     expect(saved.edges.map((edge) => edge.toId).sort()).toEqual(['entry-a', 'entry-b']);
-    await proposeExperienceMemories(entry('entry-b'), { content: entry('entry-b').content, createdAt: 200 },
-      [entry('entry-a'), entry('entry-b')], () => false);
+    await proposeExperienceMemories(
+      entry('entry-b'),
+      { content: entry('entry-b').content, createdAt: 200 },
+      [entry('entry-a'), entry('entry-b')],
+      () => false,
+    );
     expect((await readAvatarOntology()).objects).toHaveLength(1);
   });
   it.each([
     { dates: [100], ready: false },
     { dates: [100, 200], ready: false },
     { dates: [100, 86400100], ready: true },
-  ])('keeps inferred candidates gated by independent evidence and dates: $dates', async ({ dates, ready }) => {
-    const originals = dates.map((createdAt, i) => ({ ...entry(`entry-${i}`), createdAt }));
-    await set(K.entries, originals);
-    await initializeAvatarOntology();
-    vi.mocked(previewAvatarGrowth).mockImplementation(async () => {
-      const candidate = {
-        ...preferenceCandidate(originals.map((item) => item.id)),
-        nature: 'inferred' as const,
-        facets: ['cognitive_pattern' as const],
-      };
-      attestExperienceCandidate(candidate, (await readAIPrivacy()).token);
-      return { ...(await buildAvatarGrowthPreview({ messages: [] })), atomicMemoryCandidates: [candidate] };
-    });
-    await proposeExperienceMemories(originals[0], originals[0], originals, () => false);
-    expect((await readAvatarOntology()).objects).toEqual([expect.objectContaining({
-      status: 'candidate', domain: 'my_understanding',
-      privacy: expect.objectContaining({ aiVisible: false }),
-      evidenceGate: expect.objectContaining({
-        requiresMultiSourceGate: true, isReadyForConfirmation: ready,
-      }),
-    })]);
-  });
+  ])(
+    'keeps inferred candidates gated by independent evidence and dates: $dates',
+    async ({ dates, ready }) => {
+      const originals = dates.map((createdAt, i) => ({ ...entry(`entry-${i}`), createdAt }));
+      await set(K.entries, originals);
+      await initializeAvatarOntology();
+      vi.mocked(previewAvatarGrowth).mockImplementation(async () => {
+        const candidate = {
+          ...preferenceCandidate(originals.map((item) => item.id)),
+          nature: 'inferred' as const,
+          facets: ['cognitive_pattern' as const],
+        };
+        attestExperienceCandidate(candidate, (await readAIPrivacy()).token);
+        return {
+          ...(await buildAvatarGrowthPreview({ messages: [] })),
+          atomicMemoryCandidates: [candidate],
+        };
+      });
+      await proposeExperienceMemories(originals[0], originals[0], originals, () => false);
+      expect((await readAvatarOntology()).objects).toEqual([
+        expect.objectContaining({
+          status: 'candidate',
+          domain: 'my_understanding',
+          privacy: expect.objectContaining({ aiVisible: false }),
+          evidenceGate: expect.objectContaining({
+            requiresMultiSourceGate: true,
+            isReadyForConfirmation: ready,
+          }),
+        }),
+      ]);
+    },
+  );
 
   it.each(['unsent', 'quote', 'supplement'])(
     'rejects %s evidence instead of saving an unsupported candidate',
@@ -141,34 +168,49 @@ describe('proposeExperienceMemories', () => {
           },
         ],
       });
-      await expect(proposeExperienceMemories(
-        entry('entry-a'),
-        { content: '我喜欢简洁的表达。', createdAt: 100 },
-        [entry('entry-a')],
-        () => false,
-      )).rejects.toThrow('核验');
+      await expect(
+        proposeExperienceMemories(
+          entry('entry-a'),
+          { content: '我喜欢简洁的表达。', createdAt: 100 },
+          [entry('entry-a')],
+          () => false,
+        ),
+      ).rejects.toThrow('核验');
       expect((await readAvatarOntology()).objects).toEqual([]);
     },
   );
 });
 
 async function prepare(ids: string[]) {
-  await set(K.entries, ids.map((id) => entry(id)));
+  await set(
+    K.entries,
+    ids.map((id) => entry(id)),
+  );
   await initializeAvatarOntology();
   vi.mocked(previewAvatarGrowth).mockImplementation(async () => {
     const candidate = preferenceCandidate(ids);
     attestExperienceCandidate(candidate, (await readAIPrivacy()).token);
-    return { ...(await buildAvatarGrowthPreview({ messages: [] })), atomicMemoryCandidates: [candidate] };
+    return {
+      ...(await buildAvatarGrowthPreview({ messages: [] })),
+      atomicMemoryCandidates: [candidate],
+    };
   });
 }
 it('pauses legacy accounts before extraction and preserves original bytes', async () => {
-  await clear(); localStorage.clear();
+  await clear();
+  localStorage.clear();
   useAppStore.setState({ masterPassword: null, isUnlocked: true });
   vi.mocked(previewAvatarGrowth).mockReset();
   const original = '[{"id":"old","statement":"原文"}]';
   localStorage.setItem(AVATAR_V1_KEYS.atoms, original);
-  await expect(proposeExperienceMemories(entry('entry-a'), { content: entry('entry-a').content, createdAt: 100 },
-    [entry('entry-a')], () => false)).rejects.toThrow();
+  await expect(
+    proposeExperienceMemories(
+      entry('entry-a'),
+      { content: entry('entry-a').content, createdAt: 100 },
+      [entry('entry-a')],
+      () => false,
+    ),
+  ).rejects.toThrow();
   expect(previewAvatarGrowth).not.toHaveBeenCalled();
   expect(localStorage.getItem(AVATAR_V1_KEYS.atoms)).toBe(original);
 });

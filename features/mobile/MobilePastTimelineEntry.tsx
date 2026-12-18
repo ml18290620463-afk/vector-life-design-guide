@@ -100,8 +100,12 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
 
   const interactive = !selectionMode && Boolean(onAppendSupplement || onChangeAIVisibility);
   const supplementLabel = onAppendSupplement
-    ? language === 'zh' ? '补充' : 'Add supplement'
-    : language === 'zh' ? '可见范围' : 'Visibility';
+    ? language === 'zh'
+      ? '补充'
+      : 'Add supplement'
+    : language === 'zh'
+      ? '可见范围'
+      : 'Visibility';
   const openSupplement = () => {
     // Safari does not focus buttons on tap. Give both entry points the same
     // return target without scrolling a long record back to its heading.
@@ -149,7 +153,10 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
               </time>
               {entry.aiVisibility === 'allowed' && (
                 <span className="past-record__ai-badge">
-                  <AIVisibleIcon label={language === 'zh' ? 'AI 可见' : 'Visible to AI'} size={12} />
+                  <AIVisibleIcon
+                    label={language === 'zh' ? 'AI 可见' : 'Visible to AI'}
+                    size={12}
+                  />
                 </span>
               )}
               {interactive && (

@@ -102,7 +102,9 @@ export function AvatarMemoryLibrary({
       library.scrollTop = 0;
       categoryBack.current?.focus({ preventScroll: true });
     } else {
-      const category = library.querySelector<HTMLButtonElement>(`[data-dimension="${position.id}"]`);
+      const category = library.querySelector<HTMLButtonElement>(
+        `[data-dimension="${position.id}"]`,
+      );
       // A query entered in a category continues across the library on return.
       library.scrollTop = category ? position.scrollTop : 0;
       (category ?? library.querySelector<HTMLInputElement>('input[type="search"]'))?.focus({
@@ -542,7 +544,10 @@ export function AvatarMemoryLibrary({
                     {memory.privacy.aiVisible ? (
                       <AIVisibleIcon label={t('AI 可见', 'Visible to AI')} />
                     ) : (
-                      <><PrivateVisibilityIcon />{t('仅自己可见')}</>
+                      <>
+                        <PrivateVisibilityIcon />
+                        {t('仅自己可见')}
+                      </>
                     )}
                   </small>
                   {memory.status === 'retained_after_source_delete' ? (

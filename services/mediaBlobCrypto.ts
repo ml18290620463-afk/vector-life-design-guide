@@ -27,7 +27,11 @@ export async function encryptMediaBytes(
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const iterations = SecurityService.getCurrentIterations();
   const key = await SecurityService.deriveKey(password, salt, iterations);
-  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, await mediaBuffer(data));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    await mediaBuffer(data),
+  );
   return { ciphertext: storedMediaBytes(ciphertext), salt, iv, iterations };
 }
 
@@ -43,5 +47,9 @@ export async function decryptMediaBytes(
     throw new Error('Invalid media encryption parameters');
   }
   const key = await SecurityService.deriveKey(password, value.salt, value.iterations);
-  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: value.iv }, key, await mediaBuffer(value.ciphertext));
+  return crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: value.iv },
+    key,
+    await mediaBuffer(value.ciphertext),
+  );
 }

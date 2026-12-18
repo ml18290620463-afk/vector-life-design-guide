@@ -8,10 +8,7 @@ import {
 } from '../../../services/avatarReviewInbox';
 import { subscribeVault } from '../../../services/vaultTransaction';
 import type { ChatMessage } from '../../../types/avatarChat';
-import {
-  extractAvatarFacts,
-  type AvatarMemoryExtractionReference,
-} from '../api/avatar';
+import { extractAvatarFacts, type AvatarMemoryExtractionReference } from '../api/avatar';
 import { modelError } from '../api/avatarModel';
 import { resolveCognitiveCategory } from '../hooks/useAvatarMemoryCapture';
 
@@ -99,9 +96,7 @@ export function useAvatarReviewInbox({
     } catch (error) {
       const code = error instanceof Error ? error.message : 'memory_extraction_failed';
       setErrorNotice(
-        code === 'memory_extraction_failed'
-          ? '暂时无法整理本段记忆，请稍后重试'
-          : modelError(code),
+        code === 'memory_extraction_failed' ? '暂时无法整理本段记忆，请稍后重试' : modelError(code),
       );
     } finally {
       setOrganizing(false);

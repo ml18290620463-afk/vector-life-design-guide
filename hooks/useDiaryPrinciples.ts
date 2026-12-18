@@ -1,5 +1,11 @@
 import { useCallback, type Dispatch, type SetStateAction, type MutableRefObject } from 'react';
-import type { PatternPrincipleLink, PatternPrincipleLinkStatus, PatternPrincipleRelation, Principle, PrincipleApplication } from '../types';
+import type {
+  PatternPrincipleLink,
+  PatternPrincipleLinkStatus,
+  PatternPrincipleRelation,
+  Principle,
+  PrincipleApplication,
+} from '../types';
 import { getDiaryStorageKeys } from '../services/diaryStorage';
 import { generateSecureId } from '../services/idGenerator';
 import { sanitizePatternPrincipleLink, sanitizePrinciple } from '../services/diaryDataRead';
@@ -19,7 +25,15 @@ type Options = {
   setPatternPrincipleLinks: Dispatch<SetStateAction<PatternPrincipleLink[]>>;
 };
 
-export function useDiaryPrinciples({ userId, principles, patternPrincipleLinks, principlesRef, linksRef, setPrinciples, setPatternPrincipleLinks }: Options) {
+export function useDiaryPrinciples({
+  userId,
+  principles,
+  patternPrincipleLinks,
+  principlesRef,
+  linksRef,
+  setPrinciples,
+  setPatternPrincipleLinks,
+}: Options) {
   const persistPrinciples = useCallback(
     async (next: Principle[]) => {
       const saved = await commitArrayDelta(
@@ -233,5 +247,13 @@ export function useDiaryPrinciples({ userId, principles, patternPrincipleLinks, 
     [userId, principlesRef, linksRef, setPrinciples, setPatternPrincipleLinks],
   );
 
-  return { addPrinciple, deletePrinciple, addPatternPrincipleLink, updatePatternPrincipleLink, removePatternPrincipleLink, updatePrinciple, revisePrinciple };
+  return {
+    addPrinciple,
+    deletePrinciple,
+    addPatternPrincipleLink,
+    updatePatternPrincipleLink,
+    removePatternPrincipleLink,
+    updatePrinciple,
+    revisePrinciple,
+  };
 }

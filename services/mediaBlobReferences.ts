@@ -31,16 +31,23 @@ function collect(items: unknown[]): Set<string> {
 /** Only remove candidates from deleted records after reading both surviving sources. */
 export async function cleanupDeletedEntryMedia(candidates: Set<string>): Promise<void> {
   if (!candidates.size) return;
-  const referenced = await vaultTransaction([K.entries, PRIVATE_DRAFT_KEY], (values) => {
-    const ids = mediaIdsFromEntries(storedArray<unknown>(values[K.entries], K.entries) ?? []);
-    const snapshot = values[PRIVATE_DRAFT_KEY];
-    if (snapshot !== undefined && (!snapshot || typeof snapshot !== 'object' || !('draft' in snapshot)))
-      throw new Error('草稿引用无法读取');
-    const draft = (snapshot as { draft?: unknown } | undefined)?.draft;
-    if (draft) for (const id of collect(materials(draft, 'materials'))) ids.add(id);
-    const legacy = accountLocalStorage.getItem('now_draft');
-    if (legacy) for (const id of collect(materials(JSON.parse(legacy), 'materials'))) ids.add(id);
-    return ids;
-  }, true);
+  const referenced = await vaultTransaction(
+    [K.entries, PRIVATE_DRAFT_KEY],
+    (values) => {
+      const ids = mediaIdsFromEntries(storedArray<unknown>(values[K.entries], K.entries) ?? []);
+      const snapshot = values[PRIVATE_DRAFT_KEY];
+      if (
+        snapshot !== undefined &&
+        (!snapshot || typeof snapshot !== 'object' || !('draft' in snapshot))
+      )
+        throw new Error('草稿引用无法读取');
+      const draft = (snapshot as { draft?: unknown } | undefined)?.draft;
+      if (draft) for (const id of collect(materials(draft, 'materials'))) ids.add(id);
+      const legacy = accountLocalStorage.getItem('now_draft');
+      if (legacy) for (const id of collect(materials(JSON.parse(legacy), 'materials'))) ids.add(id);
+      return ids;
+    },
+    true,
+  );
   await deleteMediaBlobs([...candidates].filter((id) => !referenced.has(id)));
 }

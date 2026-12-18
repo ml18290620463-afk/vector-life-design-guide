@@ -1,4 +1,9 @@
-import type { PatternPrincipleLink, PatternPrincipleLinkStatus, PatternPrincipleRelation, Principle } from '../types';
+import type {
+  PatternPrincipleLink,
+  PatternPrincipleLinkStatus,
+  PatternPrincipleRelation,
+  Principle,
+} from '../types';
 import { generateSecureId } from '../services/idGenerator';
 
 export const makePatternPrincipleLink = (
@@ -20,7 +25,9 @@ export const makePatternPrincipleLink = (
   };
 };
 
-export const linksFromLegacySourcePatternIds = (sourcePrinciples: Principle[]): PatternPrincipleLink[] =>
+export const linksFromLegacySourcePatternIds = (
+  sourcePrinciples: Principle[],
+): PatternPrincipleLink[] =>
   sourcePrinciples.flatMap((principle) =>
     [...new Set(principle.sourcePatternIds ?? [])]
       .filter((patternId) => patternId.trim().length > 0)

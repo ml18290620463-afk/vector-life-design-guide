@@ -37,7 +37,9 @@ export async function expandAvatarRecallTerms(
     if (!response.ok) return [];
     const data = (await response.json()) as { terms?: unknown };
     return Array.isArray(data.terms)
-      ? data.terms.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      ? data.terms.filter(
+          (item): item is string => typeof item === 'string' && item.trim().length > 0,
+        )
       : [];
   } catch {
     return [];

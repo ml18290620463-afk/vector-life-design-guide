@@ -54,12 +54,13 @@ export function applyCognitiveConfirmation(
   ) {
     const tags = next.edges
       .filter((edge) => edge.type === 'SCOPED_IN' && edge.fromId === candidate.id)
-      .map((edge) => edge.type === 'SCOPED_IN' ? edge.tagLabel : '');
+      .map((edge) => (edge.type === 'SCOPED_IN' ? edge.tagLabel : ''));
     candidate.guardrail = {
       enabled: false,
       triggerTags: [...new Set(tags)],
       conditionSummary: candidate.statement,
-      reminderDirective: '对照这条已确认的个人取舍，核对当前条件与过去结果；仅作提醒，不替用户决定。',
+      reminderDirective:
+        '对照这条已确认的个人取舍，核对当前条件与过去结果；仅作提醒，不替用户决定。',
     };
   }
   if (revision) {

@@ -80,9 +80,12 @@ export async function blockedOntologyRows(
     ...incoming.objects.map((row) => ({ ...row, entityKind: 'cognitive_object' as const })),
     ...incoming.edges.map((row) => ({ ...row, entityKind: 'ontology_edge' as const })),
   ];
-  const blocked = await Promise.all(rows.map(async (row) =>
-    tombstoneBlocksEntry(deleted.get(await hashDeletedId(row.id, row.entityKind)), row)
-      ? row.id : null,
-  ));
+  const blocked = await Promise.all(
+    rows.map(async (row) =>
+      tombstoneBlocksEntry(deleted.get(await hashDeletedId(row.id, row.entityKind)), row)
+        ? row.id
+        : null,
+    ),
+  );
   return blocked.filter((id): id is string => id !== null);
 }

@@ -176,11 +176,7 @@ export function AvatarInboxProposals({
                   </select>
                 </label>
                 <div className="avatar-library__candidate-actions">
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => setSendingFutureId(null)}
-                  >
+                  <button type="button" disabled={saving} onClick={() => setSendingFutureId(null)}>
                     {t('取消', 'Cancel')}
                   </button>
                   <button

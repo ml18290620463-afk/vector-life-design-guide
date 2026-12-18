@@ -44,7 +44,9 @@ export function AvatarMemoryChanges({
             </p>
           )}
           {graph.edges
-            .filter((edge) => edge.type === 'EVIDENCED_BY' && edge.fromId === change.currentObjectId)
+            .filter(
+              (edge) => edge.type === 'EVIDENCED_BY' && edge.fromId === change.currentObjectId,
+            )
             .map((edge) => {
               const entry = entries.find((item) => item.id === edge.toId);
               return entry ? (

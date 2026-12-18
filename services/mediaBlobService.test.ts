@@ -8,7 +8,13 @@ import { DiaryStorageKeys as K } from './diaryStorage';
 import { SecurityService } from './securityService';
 import { VaultLockedError } from './vaultTransaction';
 import { mediaBuffer } from './mediaBlobCrypto';
-import { deleteMediaBlobs, getMediaBlob, listMediaBlobRecords, putMediaBlob, replaceAllMediaBlobRecords } from './mediaBlobService';
+import {
+  deleteMediaBlobs,
+  getMediaBlob,
+  listMediaBlobRecords,
+  putMediaBlob,
+  replaceAllMediaBlobRecords,
+} from './mediaBlobService';
 
 const password = 'Media-test-password-123!';
 beforeEach(async () => {
@@ -27,7 +33,9 @@ it('encrypts on disk and restores binary content and MIME type', async () => {
   const [record] = await listMediaBlobRecords();
   expect(record.blobId).toBe('image');
   expect(record.size).toBe(blob.size);
-  expect(new TextDecoder().decode(await mediaBuffer(record.encryption!.ciphertext))).not.toContain('private image bytes');
+  expect(new TextDecoder().decode(await mediaBuffer(record.encryption!.ciphertext))).not.toContain(
+    'private image bytes',
+  );
   const result = await getMediaBlob('image');
   expect(result?.type).toBe('image/png');
   expect(await result?.text()).toBe('private image bytes');
@@ -77,7 +85,9 @@ it('uploads and previews an image through the real service without a vault passw
     const onAdd = vi.fn();
     const onError = vi.fn();
     const picker = renderHook(() => useMaterialPicker({ materials: [], onAdd, onError }));
-    await act(async () => picker.result.current.addFiles([new File(['image'], 'image.png', { type: 'image/png' })]));
+    await act(async () =>
+      picker.result.current.addFiles([new File(['image'], 'image.png', { type: 'image/png' })]),
+    );
     expect(onError).not.toHaveBeenCalled();
     const material = onAdd.mock.calls[0][0][0];
     expect(await (await getMediaBlob(material.blobId))?.text()).toBe('image');

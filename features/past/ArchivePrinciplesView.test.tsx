@@ -44,9 +44,7 @@ describe('ArchivePrinciplesView', () => {
   it('explains a source-deletion empty state without changing the normal empty state', () => {
     render(<ArchivePrinciplesView {...baseProps} displayFirst emptyReason="source-deletion" />);
 
-    expect(
-      screen.getByText('关联经历及其原则已删除。'),
-    ).toBeTruthy();
+    expect(screen.getByText('关联经历及其原则已删除。')).toBeTruthy();
     expect(screen.queryByText(t.noPrinciples)).toBeNull();
   });
 
@@ -78,7 +76,9 @@ describe('ArchivePrinciplesView', () => {
     openActions('先确认事实，再作判断');
     expect(screen.getByText('形成于 2026')).toBeTruthy();
     expect(screen.getByRole('button', { name: '编辑原则：先确认事实，再作判断' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /首页展示|在首页呈现|SHOW ON HOME|Hide on home/i })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /首页展示|在首页呈现|SHOW ON HOME|Hide on home/i }),
+    ).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: '编辑原则：先确认事实，再作判断' }));
 
@@ -154,12 +154,7 @@ describe('ArchivePrinciplesView', () => {
       showOnHome: false,
     };
     render(
-      <ArchivePrinciplesView
-        {...baseProps}
-        language="zh"
-        displayFirst
-        principles={[principle]}
-      />,
+      <ArchivePrinciplesView {...baseProps} language="zh" displayFirst principles={[principle]} />,
     );
 
     openActions(principle.text);
@@ -613,7 +608,9 @@ describe('ArchivePrinciplesView', () => {
     render(<ArchivePrinciplesView {...baseProps} principles={principles} />);
     fireEvent.click(screen.getByRole('button', { name: '未分类' }));
     openActions('Pin me');
-    expect(screen.queryByRole('button', { name: /SHOW ON HOME|Hide on home|首页展示|在首页呈现/i })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /SHOW ON HOME|Hide on home|首页展示|在首页呈现/i }),
+    ).toBeNull();
   });
 });
 

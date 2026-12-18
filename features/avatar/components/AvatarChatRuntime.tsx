@@ -8,26 +8,12 @@ import {
   resolveAvatarQueryScope,
 } from '../state/avatarGuidanceContext';
 
-
 import { AVATAR_MODEL_CHANGED_EVENT, readAvatarModel } from '../api/avatarModel';
 
-
-
-
 import React, { useEffect, useState } from 'react';
-import {
-  buildGuidanceSources,
-} from '../../../services/avatarGuidance';
+import { buildGuidanceSources } from '../../../services/avatarGuidance';
 
-
-
-
-
-
-import {
-  type AvatarOntologySnapshot,
-} from '../../../services/avatarOntologyStore';
-
+import { type AvatarOntologySnapshot } from '../../../services/avatarOntologyStore';
 
 import { AvatarChatSurface } from './AvatarChatSurface';
 import type { AvatarChatPageProps } from './avatarChatPageTypes';
@@ -37,11 +23,67 @@ import { useAvatarReviewInbox } from './useAvatarReviewInbox';
 import { AvatarMemoryPanel } from './AvatarMemoryPanel';
 import { buildAvatarMemoryReferences } from '../state/avatarMemoryReferences';
 import { selfMemoryVoice } from '../../../services/avatarMemoryVoice';
-export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: AvatarOntologySnapshot }) {
+export function AvatarChatRuntime(
+  props: AvatarChatPageProps & { initialGraph: AvatarOntologySnapshot },
+) {
   const model = useAvatarChatState(props);
   const chatActions = useAvatarChatActions(model);
-  const { pastEntries, principles, actions, future, onNavigateModule, mobileShell, onBack, onOpenSettings, showToast, launchContext, onSelectEntry, t, liveGraph, buildUserTextMessage, sessionId, input, setInput, chatPending, streamDraft, expandedScope, setExpandedScope, smallWindow, setSmallWindow, excludedSources, setExcludedSources, sendLatestOnly, setSendLatestOnly, libraryView, setLibraryView, chatError, reliabilityTask, chatController, general, refreshAvatarKnowledge, guidanceSources, inputRef, chatListRef, understanding, setUnderstanding, storedMessages, messages, userMessages, chatViewport, validRecallMemories, liveInsight, references } = model;
-  const { formUnderstanding, continueRecall, sendMessage, memoryCapture, reviseMemory, requestReply } = chatActions;
+  const {
+    pastEntries,
+    principles,
+    actions,
+    future,
+    onNavigateModule,
+    mobileShell,
+    onBack,
+    onOpenSettings,
+    showToast,
+    launchContext,
+    onSelectEntry,
+    t,
+    liveGraph,
+    buildUserTextMessage,
+    sessionId,
+    input,
+    setInput,
+    chatPending,
+    streamDraft,
+    expandedScope,
+    setExpandedScope,
+    smallWindow,
+    setSmallWindow,
+    excludedSources,
+    setExcludedSources,
+    sendLatestOnly,
+    setSendLatestOnly,
+    libraryView,
+    setLibraryView,
+    chatError,
+    reliabilityTask,
+    chatController,
+    general,
+    refreshAvatarKnowledge,
+    guidanceSources,
+    inputRef,
+    chatListRef,
+    understanding,
+    setUnderstanding,
+    storedMessages,
+    messages,
+    userMessages,
+    chatViewport,
+    validRecallMemories,
+    liveInsight,
+    references,
+  } = model;
+  const {
+    formUnderstanding,
+    continueRecall,
+    sendMessage,
+    memoryCapture,
+    reviseMemory,
+    requestReply,
+  } = chatActions;
   const [hasLocalModel, setHasLocalModel] = useState(() => Boolean(readAvatarModel()));
   useEffect(() => {
     const syncModel = () => setHasLocalModel(Boolean(readAvatarModel()));
@@ -180,7 +222,8 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
           )
         }
         sourceReview={
-          libraryView === 'chat' && (previewSources.length > 0 || historyHasExcludedSource) && (
+          libraryView === 'chat' &&
+          (previewSources.length > 0 || historyHasExcludedSource) && (
             <details className="avatar-message-references avatar-reference-capsule">
               <summary aria-label={t('本次携带资料快检', 'Review request sources')}>
                 {t(`参考 · ${activeReferenceCount} 条`, `Sources · ${activeReferenceCount}`)}
@@ -238,10 +281,7 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
               </button>
               <button
                 type="button"
-                disabled={
-                  chatPending ||
-                  !messages.some((message) => message.role === 'user')
-                }
+                disabled={chatPending || !messages.some((message) => message.role === 'user')}
                 onClick={() => {
                   setExpandedScope(true);
                   void requestReply(messages, true);

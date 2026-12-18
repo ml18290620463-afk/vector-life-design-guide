@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { resetPersistentAppState } from './seedHelpers';
 
-test('demo enters the real recording flow without downloading a semantic model', async ({ page }) => {
+test('demo enters the real recording flow without downloading a semantic model', async ({
+  page,
+}) => {
   const modelRequests: string[] = [];
-  page.on('request', request => {
-    if (request.url().includes('/models/') || /\.wasm(?:\?|$)/.test(request.url())) modelRequests.push(request.url());
+  page.on('request', (request) => {
+    if (request.url().includes('/models/') || /\.wasm(?:\?|$)/.test(request.url()))
+      modelRequests.push(request.url());
   });
   await resetPersistentAppState(page);
   await page.getByRole('button', { name: '体验演示数据' }).click();
@@ -17,10 +20,11 @@ test('demo enters the real recording flow without downloading a semantic model',
 test('default navigation and local avatar do not download models', async ({ page }) => {
   const modelRequests: string[] = [];
   const pageErrors: string[] = [];
-  page.on('request', request => {
-    if (request.url().includes('/models/') || /\.wasm(?:\?|$)/.test(request.url())) modelRequests.push(request.url());
+  page.on('request', (request) => {
+    if (request.url().includes('/models/') || /\.wasm(?:\?|$)/.test(request.url()))
+      modelRequests.push(request.url());
   });
-  page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('pageerror', (error) => pageErrors.push(error.message));
   await resetPersistentAppState(page);
   await page.getByTestId('cover-initialize').click();
   const nav = page.getByRole('navigation', { name: '主页面导航' });
@@ -33,20 +37,23 @@ test('default navigation and local avatar do not download models', async ({ page
   expect(modelRequests).toEqual([]);
 });
 
-test('settings omits local semantic toggles and chat expands fuzzy queries without downloading local models', async ({ page }) => {
+test('settings omits local semantic toggles and chat expands fuzzy queries without downloading local models', async ({
+  page,
+}) => {
   const modelRequests: string[] = [];
   const pageErrors: string[] = [];
   let expandBody: Record<string, unknown> | null = null;
   let chatMemoriesText = '';
-  page.on('request', request => {
-    if (request.url().includes('/models/') || /\.wasm(?:\?|$)/.test(request.url())) modelRequests.push(request.url());
+  page.on('request', (request) => {
+    if (request.url().includes('/models/') || /\.wasm(?:\?|$)/.test(request.url()))
+      modelRequests.push(request.url());
   });
-  page.on('pageerror', error => pageErrors.push(error.message));
-  await page.route('**/api/v1/avatar/recall/expand', route => {
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.route('**/api/v1/avatar/recall/expand', (route) => {
     expandBody = route.request().postDataJSON();
     return route.fulfill({ json: { terms: ['临时加需求', '僵住'] } });
   });
-  await page.route('**/api/v1/avatar/chat', route => {
+  await page.route('**/api/v1/avatar/chat', (route) => {
     const body = route.request().postDataJSON() as { memories?: unknown };
     chatMemoriesText = JSON.stringify(body.memories ?? []);
     return route.fulfill({ json: { reply: '你上次在周会被临时加需求时感到失控。' } });
@@ -68,7 +75,9 @@ test('settings omits local semantic toggles and chat expands fuzzy queries witho
   await page.getByRole('textbox', { name: '对话内容' }).fill('我在职场什么时候容易失去掌控感？');
   await page.getByRole('button', { name: /^发送$/ }).click();
   await expect(page.getByText('你上次在周会被临时加需求时感到失控。')).toBeVisible();
-  expect(expandBody).toEqual(expect.objectContaining({ question: '我在职场什么时候容易失去掌控感？' }));
+  expect(expandBody).toEqual(
+    expect.objectContaining({ question: '我在职场什么时候容易失去掌控感？' }),
+  );
   expect(JSON.stringify(expandBody)).not.toContain('临时加需求');
   expect(chatMemoriesText).toContain('临时加需求');
   expect(modelRequests).toEqual([]);

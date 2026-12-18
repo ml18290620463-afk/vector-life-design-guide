@@ -39,18 +39,25 @@ for (const width of [320, 393, 440]) {
     await expect(page.getByRole('region', { name: '对话记录' })).toBeVisible();
     const chatRegion = page.getByRole('region', { name: '对话记录' });
     expect((await chatRegion.boundingBox())?.height).toBeGreaterThan(100);
-    const visibleSidebars = await page.locator('.desktop-main-nav:visible, .avatar-side-nav:visible').count();
+    const visibleSidebars = await page
+      .locator('.desktop-main-nav:visible, .avatar-side-nav:visible')
+      .count();
     expect(visibleSidebars).toBe(0);
     const input = page.getByRole('textbox', { name: '对话内容' });
     await expect(input).toBeInViewport();
     const inputBounds = await input.boundingBox();
     const bottomNavBounds = await page.locator('.mobile-main-nav').boundingBox();
-    expect(inputBounds && bottomNavBounds && inputBounds.y + inputBounds.height <= bottomNavBounds.y, JSON.stringify({ inputBounds, bottomNavBounds })).toBe(true);
+    expect(
+      inputBounds && bottomNavBounds && inputBounds.y + inputBounds.height <= bottomNavBounds.y,
+      JSON.stringify({ inputBounds, bottomNavBounds }),
+    ).toBe(true);
     await input.focus();
     await expect(input).toBeInViewport();
     const focusedBox = await input.boundingBox();
     expect(focusedBox && focusedBox.x >= 0 && focusedBox.x + focusedBox.width <= width).toBe(true);
-    expect(await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+    expect(
+      await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+    ).toBeGreaterThanOrEqual(16);
     const sendBounds = await page.getByRole('button', { name: '发送', exact: true }).boundingBox();
     expect(sendBounds?.width).toBeGreaterThanOrEqual(44);
     expect(sendBounds?.height).toBeGreaterThanOrEqual(44);

@@ -14,8 +14,11 @@ beforeEach(async () => {
 
 it('keeps an unreviewed candidate after more than 24 hours without mutating its evidence', async () => {
   const candidate = cognition({
-    id: 'old-candidate', lineageId: 'old-candidate', status: 'candidate',
-    confirmedAt: undefined, createdAt: new Date(0).toISOString(),
+    id: 'old-candidate',
+    lineageId: 'old-candidate',
+    status: 'candidate',
+    confirmedAt: undefined,
+    createdAt: new Date(0).toISOString(),
   });
   const graph = { ontologySchemaVersion: 2 as const, revision: 0, objects: [candidate], edges: [] };
   await set(AVATAR_ONTOLOGY_KEY, graph);

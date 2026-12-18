@@ -108,7 +108,12 @@ export function ProtectionStep({
               ? '加密保存草稿'
               : 'Save encrypted draft'}
       </SilkButton>
-      <SilkButton variant="secondary" className="onboarding-secondary" disabled={busy} onClick={onBack}>
+      <SilkButton
+        variant="secondary"
+        className="onboarding-secondary"
+        disabled={busy}
+        onClick={onBack}
+      >
         {upgrade ? (zh ? '暂不升级' : 'Not now') : zh ? '返回编辑' : 'Back to writing'}
       </SilkButton>
     </form>

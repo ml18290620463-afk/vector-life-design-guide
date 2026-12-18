@@ -4,15 +4,17 @@ import { clear, set } from 'idb-keyval';
 import type { DiaryEntry, ActionItem, Principle } from '../types';
 import type { ChatMessage } from '../types/avatarChat';
 import { cognition, evidenceGraph } from '../tests/fixtures/avatarOntology';
-import { aiPrivacyToken, canAIReadEntry, isAIMessageAllowed, ontologyPrivacyToken } from './aiPrivacy';
+import {
+  aiPrivacyToken,
+  canAIReadEntry,
+  isAIMessageAllowed,
+  ontologyPrivacyToken,
+} from './aiPrivacy';
 import { selectAvatarOntologyContext } from './avatarOntologyContext';
 import { sanitizeDiaryEntry } from './diaryDataRead';
 import { DiaryStorageKeys } from './diaryStorage';
 import { buildGuidanceSources } from './avatarGuidanceSources';
-import {
-  chatWithAvatar,
-  extractAvatarFacts,
-} from '../features/avatar/api/avatar';
+import { chatWithAvatar, extractAvatarFacts } from '../features/avatar/api/avatar';
 
 const entry = (patch: Partial<DiaryEntry> = {}): DiaryEntry => ({
   id: 'entry',
@@ -401,7 +403,11 @@ it('retrieves a revised cognition B (and drops A) after superseding A, while blo
   };
 
   const tokenAfterRevision = ontologyPrivacyToken(graphWithB, baseEntries);
-  const activeAfterRevision = selectAvatarOntologyContext(graphWithB, baseEntries, tokenAfterRevision);
+  const activeAfterRevision = selectAvatarOntologyContext(
+    graphWithB,
+    baseEntries,
+    tokenAfterRevision,
+  );
   expect(activeAfterRevision.map(({ object }) => object.id)).toEqual(['obj-b']);
 
   // Non-revoking Future progress updates and Past typo fixes must not wipe out chat memories.
@@ -435,7 +441,11 @@ it('retrieves a revised cognition B (and drops A) after superseding A, while blo
     events: [],
   };
   const typoEditedEntries = [entry({ content: 'AUTHORIZED_SENTINEL_TYPO_FIXED', updatedAt: 999 })];
-  const tokenAfterCrossModuleEdits = ontologyPrivacyToken(graphWithB, typoEditedEntries, futureEdited);
+  const tokenAfterCrossModuleEdits = ontologyPrivacyToken(
+    graphWithB,
+    typoEditedEntries,
+    futureEdited,
+  );
   expect(
     selectAvatarOntologyContext(graphWithB, typoEditedEntries, tokenAfterCrossModuleEdits).map(
       ({ object }) => object.id,
@@ -445,17 +455,18 @@ it('retrieves a revised cognition B (and drops A) after superseding A, while blo
   // Revoking B (private or rejected) blocks both A and B and invalidates old messages that saw A.
   const graphWithPrivateB: AvatarOntologySnapshot = {
     ...graphWithB,
-    objects: [
-      graphWithB.objects[0],
-      { ...objB, privacy: { ...objB.privacy, aiVisible: false } },
-    ],
+    objects: [graphWithB.objects[0], { ...objB, privacy: { ...objB.privacy, aiVisible: false } }],
   };
   const tokenAfterPrivateB = ontologyPrivacyToken(graphWithPrivateB, baseEntries);
-  expect(selectAvatarOntologyContext(graphWithPrivateB, baseEntries, tokenAfterPrivateB)).toEqual([]);
+  expect(selectAvatarOntologyContext(graphWithPrivateB, baseEntries, tokenAfterPrivateB)).toEqual(
+    [],
+  );
   expect(isAIMessageAllowed(m2, baseEntries, tokenAfterPrivateB)).toBe(false);
 
   // Revoking the underlying diary record also blocks B.
   const revokedEntries = [entry({ aiVisibility: 'private', aiConsentAt: 2 })];
   const tokenAfterEntryRevoke = ontologyPrivacyToken(graphWithB, revokedEntries);
-  expect(selectAvatarOntologyContext(graphWithB, revokedEntries, tokenAfterEntryRevoke)).toEqual([]);
+  expect(selectAvatarOntologyContext(graphWithB, revokedEntries, tokenAfterEntryRevoke)).toEqual(
+    [],
+  );
 });

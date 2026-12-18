@@ -32,11 +32,7 @@ export function AvatarMemoryDetail({
   onSelectEntry?: (entryId: string) => void;
   onClose: () => void;
   busy?: boolean;
-  onSave: (
-    statement: string,
-    status: 'confirmed' | 'rejected',
-    aiVisible?: boolean,
-  ) => void;
+  onSave: (statement: string, status: 'confirmed' | 'rejected', aiVisible?: boolean) => void;
   onSupersede: (statement: string) => void;
   onToggleGuardrail?: (enabled: boolean) => void;
   /** Canonical past/future records are indexed here and edited in their owner module. */

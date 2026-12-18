@@ -528,7 +528,11 @@ export function AvatarModelSettings({
             <ChevronDown size={16} aria-hidden="true" />
           </button>
           {showAdvanced && (
-            <div ref={advancedPanel} id="avatar-advanced-panel" className="avatar-model-advanced-panel">
+            <div
+              ref={advancedPanel}
+              id="avatar-advanced-panel"
+              className="avatar-model-advanced-panel"
+            >
               {(manualModel || isCustom) && (
                 <label className="avatar-model-field">
                   接口协议

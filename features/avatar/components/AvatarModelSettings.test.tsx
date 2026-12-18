@@ -89,11 +89,7 @@ it('explains the device-local storage boundary before a key can be remembered', 
   render(<AvatarModelSettings onClose={vi.fn()} onSaved={vi.fn()} />);
   expect(screen.queryByText(/模型服务商按其政策/)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '高级设置（可选）' }));
-  expect(
-    screen.getByText(
-      '共用设备请关闭此项。',
-    ),
-  ).toBeTruthy();
+  expect(screen.getByText('共用设备请关闭此项。')).toBeTruthy();
 });
 
 it('remembers the API Key on this device by default', async () => {
@@ -459,10 +455,7 @@ it('restores remembered Gemini settings without revalidation or automatic model 
   expect((screen.getByLabelText('服务商') as HTMLSelectElement).value).toBe('3');
   expect((screen.getByLabelText('API Key') as HTMLInputElement).value).toBe(workingGemini.apiKey);
   expect((screen.getByLabelText('模型') as HTMLSelectElement).value).toBe(workingGemini.model);
-  expect(
-    (screen.getByLabelText('在此浏览器记住 API Key') as HTMLInputElement)
-      .checked,
-  ).toBe(true);
+  expect((screen.getByLabelText('在此浏览器记住 API Key') as HTMLInputElement).checked).toBe(true);
   expect(fetcher).not.toHaveBeenCalled();
 });
 
@@ -585,14 +578,14 @@ it('starts collapsed even for an existing custom provider', () => {
   );
 });
 
-it('keeps unverified credentials in the form until the user explicitly discards them',()=>{
-  const close=vi.fn();
-  render(<AvatarModelSettings onClose={close} onSaved={vi.fn()}/>);
-  fireEvent.change(screen.getByLabelText('API Key'),{target:{value:'sample-unsaved-key'}});
+it('keeps unverified credentials in the form until the user explicitly discards them', () => {
+  const close = vi.fn();
+  render(<AvatarModelSettings onClose={close} onSaved={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText('API Key'), { target: { value: 'sample-unsaved-key' } });
   fireEvent.click(screen.getByLabelText('返回设置与备份'));
   expect(close).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('继续填写'));
-  expect(screen.getByLabelText('API Key')).toHaveProperty('value','sample-unsaved-key');
+  expect(screen.getByLabelText('API Key')).toHaveProperty('value', 'sample-unsaved-key');
   fireEvent.click(screen.getByLabelText('返回设置与备份'));
   fireEvent.click(screen.getByText('放弃修改'));
   expect(close).toHaveBeenCalledOnce();

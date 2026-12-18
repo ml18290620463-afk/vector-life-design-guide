@@ -106,8 +106,17 @@ it('preserves legacy inline and linked media without adding a media block', asyn
 it('exports and restores unprotected blob media without a session password', async () => {
   useAppStore.setState({ masterPassword: null, isUnlocked: false });
   await putMediaBlob('plain', new Blob(['plain image'], { type: 'image/png' }));
-  await set(K.entries, [{ id: 'plain-entry', title: 'entry', content: 'text', tags: [], createdAt: 1, isLocked: false,
-    nowMaterials: [{ id: 'm', type: 'image', blobId: 'plain', url: '', sort_order: 0 }] }]);
+  await set(K.entries, [
+    {
+      id: 'plain-entry',
+      title: 'entry',
+      content: 'text',
+      tags: [],
+      createdAt: 1,
+      isLocked: false,
+      nowMaterials: [{ id: 'm', type: 'image', blobId: 'plain', url: '', sort_order: 0 }],
+    },
+  ]);
   const backup = await exportVaultBackup('test');
   await replaceAllMediaBlobRecords([]);
   await importVaultBackup(backup, 'replace');

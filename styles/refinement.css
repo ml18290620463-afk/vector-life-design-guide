@@ -525,7 +525,9 @@ html.light #root .principle-editor-canvas .principle-editor__writing > textarea 
   background: #fff !important;
   color: #304358;
   resize: vertical;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 html.light #root .principle-editor-canvas .principle-editor__writing > textarea:focus {
   border-color: #91b4d2;

@@ -28,9 +28,11 @@ export const AvatarChatMessage = React.memo(function AvatarChatMessage({
       <div>
         {message.role === 'assistant' ? formatAvatarReply(message.content) : message.content}
       </div>
-      {message.role === 'assistant' && launchContext.mode === 'review' && message.modelAssistance && (
-        <AvatarGrowthDraftCard suggestion={message.content} onOpenFuture={onOpenFuture} />
-      )}
+      {message.role === 'assistant' &&
+        launchContext.mode === 'review' &&
+        message.modelAssistance && (
+          <AvatarGrowthDraftCard suggestion={message.content} onOpenFuture={onOpenFuture} />
+        )}
       {manifest && manifest.matchedCount > 0 && (
         <details className="avatar-message-references">
           <summary>
@@ -38,10 +40,8 @@ export const AvatarChatMessage = React.memo(function AvatarChatMessage({
           </summary>
           <p>
             {t('关于我', 'About me')} {manifest.breakdown.aboutMeCount} ·{' '}
-            {t('我的认识', 'My understanding')}{' '}
-            {manifest.breakdown.understandingCount} ·{' '}
-            {t('原始记录', 'Original records')}{' '}
-            {manifest.breakdown.rawRecordCount}
+            {t('我的认识', 'My understanding')} {manifest.breakdown.understandingCount} ·{' '}
+            {t('原始记录', 'Original records')} {manifest.breakdown.rawRecordCount}
           </p>
           <p>
             {t('检索标签', 'Searched tags')}:{' '}
@@ -55,7 +55,10 @@ export const AvatarChatMessage = React.memo(function AvatarChatMessage({
           </p>
           {manifest.scopeTier === 'local_deterministic' && (
             <p>
-              {t('仅在本地处理，未向模型发送资料', 'Processed locally. No data was sent to a model.')}
+              {t(
+                '仅在本地处理，未向模型发送资料',
+                'Processed locally. No data was sent to a model.',
+              )}
             </p>
           )}
         </details>

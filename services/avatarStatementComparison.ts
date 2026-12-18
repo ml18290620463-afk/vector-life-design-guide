@@ -85,4 +85,3 @@ export const isSameDurableMemoryAssertion = (left: ComparableMemory, right: Comp
   const leftKey = durableMemoryAssertionKey(left.statement, left.facets);
   return leftKey !== null && leftKey === durableMemoryAssertionKey(right.statement, right.facets);
 };
-

@@ -57,16 +57,27 @@ describe('deletion tombstones', () => {
   it('blocks older cognitive rows and edges independently of source records', async () => {
     const occurredAt = '2025-02-01T00:00:00.000Z';
     const graph = {
-      objects: [{ id: 'old-object', createdAt: '2025-01-01T00:00:00.000Z', updatedAt: '2025-01-01T00:00:00.000Z' }],
+      objects: [
+        {
+          id: 'old-object',
+          createdAt: '2025-01-01T00:00:00.000Z',
+          updatedAt: '2025-01-01T00:00:00.000Z',
+        },
+      ],
       edges: [{ id: 'old-edge', createdAt: '2025-01-01T00:00:00.000Z' }],
     } as Parameters<typeof blockedOntologyRows>[0];
-    const tombstones = await Promise.all([
-      { id: 'old-object', entityKind: 'cognitive_object' as const },
-      { id: 'old-edge', entityKind: 'ontology_edge' as const },
-    ].map(async ({ id, entityKind }) => ({
-      entityIdHash: await hashDeletedId(id, entityKind), entityKind,
-      opType: 'deleted' as const, occurredAt, schemaVersion: 1 as const,
-    })));
+    const tombstones = await Promise.all(
+      [
+        { id: 'old-object', entityKind: 'cognitive_object' as const },
+        { id: 'old-edge', entityKind: 'ontology_edge' as const },
+      ].map(async ({ id, entityKind }) => ({
+        entityIdHash: await hashDeletedId(id, entityKind),
+        entityKind,
+        opType: 'deleted' as const,
+        occurredAt,
+        schemaVersion: 1 as const,
+      })),
+    );
     expect(await blockedOntologyRows(graph, tombstones)).toEqual(['old-object', 'old-edge']);
   });
 });

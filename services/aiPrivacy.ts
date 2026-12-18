@@ -149,10 +149,7 @@ export function isPrivacyContextCompatible(previous: string | undefined, current
         if (index === 1) {
           return afterRows.some(
             (next) =>
-              Array.isArray(next) &&
-              next[0] === row[0] &&
-              next[1] === true &&
-              next[2] === row[2],
+              Array.isArray(next) && next[0] === row[0] && next[1] === true && next[2] === row[2],
           );
         }
         if (index === 2) {
@@ -166,17 +163,11 @@ export function isPrivacyContextCompatible(previous: string | undefined, current
         if (index === 5) {
           const requiredCount = beforeRows.filter(
             (item) =>
-              Array.isArray(item) &&
-              item[0] === row[0] &&
-              item[1] === true &&
-              item[2] === row[2],
+              Array.isArray(item) && item[0] === row[0] && item[1] === true && item[2] === row[2],
           ).length;
           const survivingCount = afterRows.filter(
             (next) =>
-              Array.isArray(next) &&
-              next[0] === row[0] &&
-              next[1] === true &&
-              next[2] === row[2],
+              Array.isArray(next) && next[0] === row[0] && next[1] === true && next[2] === row[2],
           ).length;
           return survivingCount >= requiredCount;
         }

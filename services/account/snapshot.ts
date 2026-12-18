@@ -263,11 +263,15 @@ export async function applySnapshot(
     if (restored.some(Boolean))
       throw new Error('同步资料包含本机已删除的记录，已阻止旧版本复活；请先在恢复预览中明确确认');
     const blockedGraphRows = await blockedOntologyRows(
-      await decodeSnapshotOntology(normalized.data, sourcePassword, snapshot.owner) as import('../avatarOntologyStore').AvatarOntologySnapshot | undefined,
+      (await decodeSnapshotOntology(normalized.data, sourcePassword, snapshot.owner)) as
+        | import('../avatarOntologyStore').AvatarOntologySnapshot
+        | undefined,
       localTombstones,
     );
     if (blockedGraphRows.length)
-      throw new Error('同步资料包含本机已删除的认知资料，已阻止旧版本复活；请先在恢复预览中明确确认');
+      throw new Error(
+        '同步资料包含本机已删除的认知资料，已阻止旧版本复活；请先在恢复预览中明确确认',
+      );
     normalized.data[DELETION_TOMBSTONES_KEY] = mergeDeletionTombstones(
       localTombstones,
       remoteTombstones,

@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DemoWorkspace } from './DemoWorkspace';
 
-afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); });
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  sessionStorage.clear();
+});
 
 describe('Demo workspace isolation', () => {
   it('keeps local user storage intact and discards temporary changes on exit', () => {
@@ -13,7 +17,9 @@ describe('Demo workspace isolation', () => {
     const view = render(<DemoWorkspace language="zh" onExit={onExit} />);
     fireEvent.click(screen.getByRole('button', { name: '未来 · 定向与推进' }));
     fireEvent.click(screen.getByRole('button', { name: /做一个帮助人回看选择的产品/ }));
-    fireEvent.change(screen.getByRole('textbox', { name: '记录推进' }), { target: { value: '临时演示推进' } });
+    fireEvent.change(screen.getByRole('textbox', { name: '记录推进' }), {
+      target: { value: '临时演示推进' },
+    });
     fireEvent.click(screen.getByRole('button', { name: '记录' }));
     expect(screen.getByText(/临时演示推进/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '推进' }));

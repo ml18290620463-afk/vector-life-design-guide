@@ -41,7 +41,15 @@ const entry = (): DiaryEntry => ({
 describe('AvatarChatPage', () => {
   it('shows local model settings without an error dialog when no key is configured', async () => {
     const onOpenSettings = vi.fn();
-    await render(<AvatarChatPage pastEntries={[]} onBack={vi.fn()} onOpenSettings={onOpenSettings} showToast={vi.fn()} launchContext={{ mode: 'general', source: 'global' }} />);
+    await render(
+      <AvatarChatPage
+        pastEntries={[]}
+        onBack={vi.fn()}
+        onOpenSettings={onOpenSettings}
+        showToast={vi.fn()}
+        launchContext={{ mode: 'general', source: 'global' }}
+      />,
+    );
     expect(screen.getByText(/本机尚未连接模型/)).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '分身模型设置' }));
@@ -292,7 +300,8 @@ describe('AvatarChatPage', () => {
     const allowed = entry();
     const hidden = { ...allowed, aiVisibility: 'private' as const };
     await set(DiaryStorageKeys.entries, [allowed]);
-    const chat = vi.fn()
+    const chat = vi
+      .fn()
       .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'model_not_configured' }) })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ reply: '新的回复' }) });
     vi.mocked(fetch).mockImplementation(async (url, init) => {
@@ -368,9 +377,7 @@ describe('AvatarChatPage', () => {
       target: { value: '昨天会议让我很困扰，请解释一下' },
     });
     fireEvent.click(screen.getByText('发送'));
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalled(),
-    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByText('昨天会议让我很困扰，请解释一下')).toBeTruthy();
     fireEvent.click(screen.getByText('重试回复'));
@@ -382,7 +389,6 @@ describe('AvatarChatPage', () => {
   it.each([false, true])(
     'routes choices through the model and preserves follow-ups (history: %s)',
     async (withHistory) => {
-
       await set(DiaryStorageKeys.entries, withHistory ? [entry()] : []);
       await render(
         <AvatarChatPage
@@ -803,7 +809,6 @@ describe('AvatarChatPage', () => {
   });
 
   it('lets companion chat produce a summary candidate without auto-saving', async () => {
-
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
@@ -927,7 +932,6 @@ describe('AvatarChatPage', () => {
   );
 
   it('drops an invalid experience candidate from chat instead of opening a past-record path', async () => {
-
     const fetchMock = vi.fn().mockImplementation(async (url: string) => {
       if (!url.includes('/memory/extract'))
         return { ok: true, json: async () => ({ reply: '我听到了。' }) };
@@ -1065,8 +1069,6 @@ describe('AvatarChatPage', () => {
   });
 
   it('does not auto-record from the general avatar even when the user says record', async () => {
-
-
     await set(DiaryStorageKeys.entries, [entry()]);
     await render(
       <AvatarChatPage
@@ -1152,7 +1154,10 @@ describe('AvatarChatPage', () => {
     await set(DiaryStorageKeys.entries, [allowedEntry]);
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ reply: '上轮提到 UNIQUE_MARKER_X' }) })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ reply: '上轮提到 UNIQUE_MARKER_X' }),
+      })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ reply: '已仅按当前问题回答' }) });
     vi.stubGlobal('fetch', fetchMock);
     await render(

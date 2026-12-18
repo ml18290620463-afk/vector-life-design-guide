@@ -31,9 +31,9 @@ test('桌面端从分身管理备份，无需配置模型', async ({ page }) => 
   await expect(center.getByRole('button', { name: '备份与恢复' })).toHaveAccessibleDescription(
     '本机还没有生成过完整备份',
   );
-  await expect(center.getByRole('button', { name: '生成备份', exact: true })).toHaveAccessibleDescription(
-    /导出文件未加密/,
-  );
+  await expect(
+    center.getByRole('button', { name: '生成备份', exact: true }),
+  ).toHaveAccessibleDescription(/导出文件未加密/);
 });
 
 // Exercise the actual downloaded encrypted file in a separate browser profile.
@@ -95,7 +95,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   const input = page.getByRole('textbox', { name: '更新进展' });
   await input.fill(effect);
   await input.press('Enter');
-  await expect(page.getByText(effect, {exact:true})).toBeVisible();
+  await expect(page.getByText(effect, { exact: true })).toBeVisible();
   await button('管理推进').click();
   await button('结束推进').click();
   await button('行动历史').click();

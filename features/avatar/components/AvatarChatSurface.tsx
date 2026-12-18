@@ -5,11 +5,7 @@ import { ArrowLeft, X } from 'lucide-react';
 import { SilkSegmentedTabs } from '../../../components/silk/SilkSegmentedTabs';
 import { SilkFocusIsland } from '../../../components/silk/SilkFocusIsland';
 import { SilkButton } from '../../../components/silk/SilkButton';
-import type {
-  AvatarLaunchContext,
-  AvatarMemoryFacet,
-  AvatarMemoryNature,
-} from '../types';
+import type { AvatarLaunchContext, AvatarMemoryFacet, AvatarMemoryNature } from '../types';
 import type { AvatarRecallMemory, AvatarStructuredInsight } from '../state/avatarInsightRules';
 import type { ChatMessage, AvatarMemoryCandidateSummary } from '../../../types/avatarChat';
 import { AvatarMemoryConfirm } from './AvatarMemoryConfirm';
@@ -331,15 +327,25 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
               )}
             </div>
           )}
-          {!chatError && <AvatarModelStatus
-            emptyConversation={general && !visibleMessages.length && !streamDraft && !chatPending && !generating && !reliabilityTask && !input.trim()}
-            entries={pastEntries}
-            onSelectEntry={onSelectEntry}
-            hasLocalModel={hasLocalModel}
-            hostedModelStatus={hostedModelStatus}
-            onRetryModelCheck={onRetryModelCheck}
-            onOpenSettings={onOpenModel ?? onOpenSettings}
-          />}
+          {!chatError && (
+            <AvatarModelStatus
+              emptyConversation={
+                general &&
+                !visibleMessages.length &&
+                !streamDraft &&
+                !chatPending &&
+                !generating &&
+                !reliabilityTask &&
+                !input.trim()
+              }
+              entries={pastEntries}
+              onSelectEntry={onSelectEntry}
+              hasLocalModel={hasLocalModel}
+              hostedModelStatus={hostedModelStatus}
+              onRetryModelCheck={onRetryModelCheck}
+              onOpenSettings={onOpenModel ?? onOpenSettings}
+            />
+          )}
         </section>
         {showJumpToLatest && (
           <button

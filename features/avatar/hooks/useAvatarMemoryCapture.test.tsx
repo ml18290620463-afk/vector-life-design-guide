@@ -67,9 +67,16 @@ async function setup(kind = 'profile', allowReviewEdit = false) {
       sessionId: 'session',
       avatarMemoryReferences: [],
       showToast,
-      appendReviewMessage: allowReviewEdit ? (statement) => [source, {
-        ...source, id: 'edited-message', content: statement,
-      }] : undefined,
+      appendReviewMessage: allowReviewEdit
+        ? (statement) => [
+            source,
+            {
+              ...source,
+              id: 'edited-message',
+              content: statement,
+            },
+          ]
+        : undefined,
       refreshAvatarMemories: vi.fn(),
       prepareExtraction: (messages) =>
         saveSession({
@@ -134,37 +141,57 @@ it('does not save an edited statement without reverification', async () => {
   act(() =>
     result.current.setCompanionSummary((current) => ({ ...current!, text: '未经核验的新陈述' })),
   );
-  await act(async () => { await result.current.confirmMemory([], 'profile', 'explicit'); });
+  await act(async () => {
+    await result.current.confirmMemory([], 'profile', 'explicit');
+  });
   expect((await readAvatarOntology()).objects).toHaveLength(0);
   expect(showToast).toHaveBeenCalledWith('审核内容已修改，请重新核验用户原话');
 });
 
 it('revalidates edited user text and requires a second confirmation before writing', async () => {
   const { result, fetchMock } = await setup('profile', true);
-  fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ candidates: [{
-    kind: 'profile', statement: '以后叫你小明', sourceIndexes: [1], evidences: ['以后叫你小明'],
-  }] }) });
-  act(() => result.current.setCompanionSummary(current => ({ ...current!, text: '以后叫你小明' })));
-  await act(async () => { await result.current.confirmMemory([], 'profile', 'explicit'); });
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      candidates: [
+        {
+          kind: 'profile',
+          statement: '以后叫你小明',
+          sourceIndexes: [1],
+          evidences: ['以后叫你小明'],
+        },
+      ],
+    }),
+  });
+  act(() =>
+    result.current.setCompanionSummary((current) => ({ ...current!, text: '以后叫你小明' })),
+  );
+  await act(async () => {
+    await result.current.confirmMemory([], 'profile', 'explicit');
+  });
   expect(fetchMock).toHaveBeenCalledTimes(2);
   expect((await readAvatarOntology()).objects).toHaveLength(0);
   expect(result.current.companionSummary?.text).toBe('以后叫你小明');
   await confirm(result);
   const graph = await readAvatarOntology();
   expect(graph.objects).toHaveLength(1);
-  expect(graph.edges[0]).toMatchObject({ toId: 'edited-message', userMessageIndex: 1, verbatimQuote: '以后叫你小明' });
+  expect(graph.edges[0]).toMatchObject({
+    toId: 'edited-message',
+    userMessageIndex: 1,
+    verbatimQuote: '以后叫你小明',
+  });
 });
 
 it('maps candidates across all seven cognitive categories without crossing domain boundaries', () => {
-  expect(
-    resolveCognitiveCategory({ kind: 'profile', statement: '我目前在独立做产品' }),
-  ).toBe('foundation_situation');
-  expect(
-    resolveCognitiveCategory({ kind: 'value', statement: '我最在意长期真实诚实' }),
-  ).toBe('values_motivation');
-  expect(
-    resolveCognitiveCategory({ kind: 'preference', statement: '写作时我需要安静' }),
-  ).toBe('preferences_boundaries');
+  expect(resolveCognitiveCategory({ kind: 'profile', statement: '我目前在独立做产品' })).toBe(
+    'foundation_situation',
+  );
+  expect(resolveCognitiveCategory({ kind: 'value', statement: '我最在意长期真实诚实' })).toBe(
+    'values_motivation',
+  );
+  expect(resolveCognitiveCategory({ kind: 'preference', statement: '写作时我需要安静' })).toBe(
+    'preferences_boundaries',
+  );
   expect(
     resolveCognitiveCategory({ kind: 'profile', statement: '我的每日连续专注精力有限制' }),
   ).toBe('capabilities_conditions');
@@ -172,10 +199,16 @@ it('maps candidates across all seven cognitive categories without crossing domai
     resolveCognitiveCategory({ kind: 'pattern_candidate', statement: '我往往先验证事实再下判断' }),
   ).toBe('understanding_judgment');
   expect(
-    resolveCognitiveCategory({ kind: 'pattern_candidate', statement: '冲突时我往往优先保住睡眠节奏' }),
+    resolveCognitiveCategory({
+      kind: 'pattern_candidate',
+      statement: '冲突时我往往优先保住睡眠节奏',
+    }),
   ).toBe('choices_tradeoffs');
   expect(
-    resolveCognitiveCategory({ kind: 'pattern_candidate', statement: '压力下我可能会先独处再与同伴讨论' }),
+    resolveCognitiveCategory({
+      kind: 'pattern_candidate',
+      statement: '压力下我可能会先独处再与同伴讨论',
+    }),
   ).toBe('actions_relationships');
   // Cross-domain server category hint is ignored rather than breaking domain boundary.
   expect(

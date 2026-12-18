@@ -97,14 +97,18 @@ it('processes saved records in Past with source references, excluding locked and
   expect(mocks.preview.mock.calls[0][0].evidenceSources).toEqual([
     { entryId: 'saved', content: '会议先确认目标', createdAt: 1 },
   ]);
-  expect(mocks.write).toHaveBeenCalledWith([
-    {
-      id: 'candidate',
-      status: 'candidate',
-      facets: [],
-      sourceRefs: [{ source: 'entry', id: 'saved' }],
-    },
-  ], 0, expect.any(Function));
+  expect(mocks.write).toHaveBeenCalledWith(
+    [
+      {
+        id: 'candidate',
+        status: 'candidate',
+        facets: [],
+        sourceRefs: [{ source: 'entry', id: 'saved' }],
+      },
+    ],
+    0,
+    expect.any(Function),
+  );
 });
 it('submits only candidate status to the memory merge on re-entry', async () => {
   renderHook(() => usePastRecordProcessing([entry]));

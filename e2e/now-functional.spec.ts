@@ -23,7 +23,9 @@ for (const viewport of [
     await expect(page.getByTestId('now-page')).toBeVisible();
     const aiVisibility = page.getByRole('checkbox', { name: '允许 AI 可见' });
     await expect(aiVisibility).not.toBeChecked();
-    await expect(page.getByTestId('now-page').getByRole('button', { name: /分身|未来|生成记录/ })).toHaveCount(0);
+    await expect(
+      page.getByTestId('now-page').getByRole('button', { name: /分身|未来|生成记录/ }),
+    ).toHaveCount(0);
     const emptyCard = page.locator('.now-card');
     await expect(emptyCard).toHaveClass(/now-card--empty/);
     await expect(page.locator('#now-record-guide, #now-materials-hint')).toHaveCount(0);

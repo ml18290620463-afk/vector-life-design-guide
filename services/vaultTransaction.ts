@@ -249,7 +249,11 @@ export function preparedVaultTransaction<T>(
 }
 
 /** Rotate future/actions and credentials together; never require a second password. */
-export async function changeFutureProtection(password: string | null, hash?: string, salt?: string) {
+export async function changeFutureProtection(
+  password: string | null,
+  hash?: string,
+  salt?: string,
+) {
   return withReencryptedMedia(password, () => changeFutureProtectionMain(password, hash, salt));
 }
 
@@ -259,8 +263,10 @@ async function withReencryptedMedia(password: string | null, commit: () => Promi
   if (previousMedia.length) {
     const session = useAppStore.getState();
     const oldPassword = session.isUnlocked ? session.masterPassword : null;
-    if (previousMedia.some((record) => record.encryption) && !oldPassword) throw new VaultLockedError();
-    const { decryptMediaBytes, encryptMediaBytes, storedMediaBytes } = await import('./mediaBlobCrypto');
+    if (previousMedia.some((record) => record.encryption) && !oldPassword)
+      throw new VaultLockedError();
+    const { decryptMediaBytes, encryptMediaBytes, storedMediaBytes } =
+      await import('./mediaBlobCrypto');
     const nextMedia = [];
     for (const record of previousMedia) {
       const bytes = record.encryption
@@ -268,11 +274,16 @@ async function withReencryptedMedia(password: string | null, commit: () => Promi
         : record.data;
       if (!bytes) throw new Error('媒体数据损坏');
       const { encryption: _encryption, data: _data, ...metadata } = record;
-      nextMedia.push(password
-        ? { ...metadata, encryption: await encryptMediaBytes(bytes, password) }
-        : { ...metadata, data: storedMediaBytes(bytes) });
+      nextMedia.push(
+        password
+          ? { ...metadata, encryption: await encryptMediaBytes(bytes, password) }
+          : { ...metadata, data: storedMediaBytes(bytes) },
+      );
     }
-    if (useAppStore.getState().isUnlocked !== session.isUnlocked || useAppStore.getState().masterPassword !== session.masterPassword)
+    if (
+      useAppStore.getState().isUnlocked !== session.isUnlocked ||
+      useAppStore.getState().masterPassword !== session.masterPassword
+    )
       throw new VaultLockedError();
     await replaceAllMediaBlobRecords(nextMedia);
   }
@@ -333,16 +344,20 @@ export function initializeVaultWithDraft(
   salt: string,
   draft: import('../features/now/types/now').NowDraft,
 ) {
-  return withReencryptedMedia(password, () => privateTransaction(
-    privateKeys,
-    (values) => {
-      const current = values[PRIVATE_DRAFT_KEY] as { revision: number; draft: unknown } | undefined;
-      if (current?.draft) throw new Error('Existing draft detected; initialization cancelled.');
-      values[PRIVATE_DRAFT_KEY] = { revision: (current?.revision ?? 0) + 1, draft };
-    },
-    false,
-    { password, hash, salt, onlyIfUnprotected: true },
-  ));
+  return withReencryptedMedia(password, () =>
+    privateTransaction(
+      privateKeys,
+      (values) => {
+        const current = values[PRIVATE_DRAFT_KEY] as
+          | { revision: number; draft: unknown }
+          | undefined;
+        if (current?.draft) throw new Error('Existing draft detected; initialization cancelled.');
+        values[PRIVATE_DRAFT_KEY] = { revision: (current?.revision ?? 0) + 1, draft };
+      },
+      false,
+      { password, hash, salt, onlyIfUnprotected: true },
+    ),
+  );
 }
 
 /** Apply an editor's delta to latest storage; never overwrite unrelated concurrent rows. */

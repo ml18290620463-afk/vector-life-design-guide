@@ -101,13 +101,20 @@ function parseOneAvatarFact(
   const action = fact.action === undefined ? 'create_new' : fact.action;
   if (!['create_new', 'reinforce_existing', 'propose_supersede'].includes(action as string))
     throw new Error('invalid_memory_candidate');
-  const targetObjectId = typeof fact.targetObjectId === 'string' ? fact.targetObjectId.trim() : undefined;
-  if ((action === 'create_new' && fact.targetObjectId !== undefined) ||
-      (action !== 'create_new' && (!targetObjectId || targetObjectId.length > 160 || /[\r\n]/.test(targetObjectId))))
+  const targetObjectId =
+    typeof fact.targetObjectId === 'string' ? fact.targetObjectId.trim() : undefined;
+  if (
+    (action === 'create_new' && fact.targetObjectId !== undefined) ||
+    (action !== 'create_new' &&
+      (!targetObjectId || targetObjectId.length > 160 || /[\r\n]/.test(targetObjectId)))
+  )
     throw new Error('invalid_memory_candidate');
-  const revisionReason = typeof fact.revisionReason === 'string' ? fact.revisionReason.trim() : undefined;
-  if ((action === 'propose_supersede' && (!revisionReason || revisionReason.length > 240)) ||
-      (action !== 'propose_supersede' && fact.revisionReason !== undefined))
+  const revisionReason =
+    typeof fact.revisionReason === 'string' ? fact.revisionReason.trim() : undefined;
+  if (
+    (action === 'propose_supersede' && (!revisionReason || revisionReason.length > 240)) ||
+    (action !== 'propose_supersede' && fact.revisionReason !== undefined)
+  )
     throw new Error('invalid_memory_candidate');
   const replacesReferenceId =
     typeof fact.replacesReferenceId === 'string' ? fact.replacesReferenceId.trim() : undefined;
@@ -151,11 +158,20 @@ function parseOneAvatarFact(
 
 export interface AvatarFactDrop {
   index: number;
-  reason: 'invalid_role' | 'quote_mismatch' | 'forbidden_event_or_commitment' | 'invalid_candidate' | 'over_limit' | 'duplicate';
+  reason:
+    | 'invalid_role'
+    | 'quote_mismatch'
+    | 'forbidden_event_or_commitment'
+    | 'invalid_candidate'
+    | 'over_limit'
+    | 'duplicate';
 }
 
 const firstJsonObject = (raw: string): string | undefined => {
-  const unfenced = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const unfenced = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '');
   try {
     JSON.parse(unfenced);
     return unfenced;
@@ -205,7 +221,9 @@ export function parseAvatarFactsWithDiagnostics(
   }
   const values = Array.isArray(parsed.candidates)
     ? parsed.candidates
-    : parsed.candidate === null || parsed.candidate === undefined ? [] : [parsed.candidate];
+    : parsed.candidate === null || parsed.candidate === undefined
+      ? []
+      : [parsed.candidate];
   const allowedKinds = options.allowedKinds ?? AVATAR_FACT_KINDS;
   const droppedReasons: AvatarFactDrop[] = [];
   const candidates: ReturnType<typeof parseOneAvatarFact>[] = [];
@@ -227,13 +245,17 @@ export function parseAvatarFactsWithDiagnostics(
       candidates.push(fact);
       candidateIndexes.push(index);
     } catch (error) {
-      const candidate = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+      const candidate =
+        value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
       const indexes = Array.isArray(candidate.sourceIndexes) ? candidate.sourceIndexes : [];
-      const reason: AvatarFactDrop['reason'] = candidate.kind === 'experience' || candidate.kind === 'commitment'
-        ? 'forbidden_event_or_commitment'
-        : indexes.some((i) => messages[i as number]?.role !== 'user') ? 'invalid_role'
-        : error instanceof Error && error.message === 'unsupported_memory_candidate' ? 'quote_mismatch'
-        : 'invalid_candidate';
+      const reason: AvatarFactDrop['reason'] =
+        candidate.kind === 'experience' || candidate.kind === 'commitment'
+          ? 'forbidden_event_or_commitment'
+          : indexes.some((i) => messages[i as number]?.role !== 'user')
+            ? 'invalid_role'
+            : error instanceof Error && error.message === 'unsupported_memory_candidate'
+              ? 'quote_mismatch'
+              : 'invalid_candidate';
       droppedReasons.push({ index, reason });
     }
   });

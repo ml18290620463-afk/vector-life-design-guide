@@ -376,7 +376,6 @@ export async function commitAvatarOntology(
   );
 }
 
-
 /** Persist conversation turns without allowing an editor to rewrite an evidence anchor.
  * Capacity remains bounded; a referenced session cannot be silently evicted. */
 export async function persistAvatarOntologySession(
@@ -488,14 +487,7 @@ export async function confirmAvatarCognition(
           (values[K.actions] ?? []) as ActionItem[],
           (values[K.principles] ?? []) as Principle[],
         );
-        applyReviewedCandidateDecision(
-          next,
-          objectId,
-          entries,
-          privacyToken,
-          revision,
-          aiVisible,
-        );
+        applyReviewedCandidateDecision(next, objectId, entries, privacyToken, revision, aiVisible);
         next.revision++;
         validateAvatarOntology(next);
         values[AVATAR_ONTOLOGY_KEY] = next;
@@ -513,58 +505,74 @@ export async function confirmAvatarCognition(
 export async function reviewAvatarPendingBatch(
   expectedRevision: number,
   previewToken: string,
-  decisions: readonly ({ objectId: string; action: 'confirm'; aiVisible: boolean; revision?: { previousObjectId: string; reason?: string; triggerRecordId?: string } } | { objectId: string; action: 'ignore' })[],
-): Promise<AvatarOntologySnapshot> {
-  if (!previewToken.trim() || !decisions.length ||
-      new Set(decisions.map((decision) => decision.objectId)).size !== decisions.length)
-    fail('批次审核参数无效');
-  return withAvatarSession((assertCurrent) => avatarOntologyTransaction(
-    [AVATAR_ONTOLOGY_KEY, K.entries, K.future, K.actions, K.principles],
-    (values) => {
-      assertCurrent();
-      const stored = values[AVATAR_ONTOLOGY_KEY];
-      validateAvatarOntology(stored);
-      if (stored.revision !== expectedRevision) throw new Error('认知资料已更新，请刷新后重试');
-      if (previewToken !== avatarConfirmationToken(values)) fail('来源或权限已变化，请重新审核');
-      const next = structuredClone(stored);
-      const entries = (values[K.entries] ?? []) as DiaryEntry[];
-      const privacyToken = ontologyPrivacyToken(stored, entries,
-        values[K.future] as FutureState | undefined,
-        (values[K.actions] ?? []) as ActionItem[],
-        (values[K.principles] ?? []) as Principle[]);
-      for (const decision of decisions) {
-        const candidate = next.objects.find((item) => item.id === decision.objectId);
-        if (!candidate || candidate.status !== 'candidate') fail('仅可审核待确认候选');
-        if (decision.action === 'ignore') {
-          delete candidate.pendingRevision;
-          delete candidate.pendingReinforcement;
-          candidate.status = 'rejected';
-          candidate.privacy.aiVisible = false;
-          candidate.updatedAt = new Date().toISOString();
-          continue;
-        }
-        if (typeof decision.aiVisible !== 'boolean') fail('AI 可见性选择无效');
-        if (
-          !candidate.pendingRevision &&
-          decision.revision?.previousObjectId !== undefined
-        )
-          fail('修订候选必须由显式修订确认动作审核');
-        applyReviewedCandidateDecision(
-          next,
-          decision.objectId,
-          entries,
-          privacyToken,
-          decision.revision,
-          decision.aiVisible,
-        );
+  decisions: readonly (
+    | {
+        objectId: string;
+        action: 'confirm';
+        aiVisible: boolean;
+        revision?: { previousObjectId: string; reason?: string; triggerRecordId?: string };
       }
-      next.revision++;
-      validateAvatarOntology(next);
-      assertCurrent();
-      values[AVATAR_ONTOLOGY_KEY] = next;
-      return structuredClone(next);
-    }, false, undefined, assertCurrent,
-  ));
+    | { objectId: string; action: 'ignore' }
+  )[],
+): Promise<AvatarOntologySnapshot> {
+  if (
+    !previewToken.trim() ||
+    !decisions.length ||
+    new Set(decisions.map((decision) => decision.objectId)).size !== decisions.length
+  )
+    fail('批次审核参数无效');
+  return withAvatarSession((assertCurrent) =>
+    avatarOntologyTransaction(
+      [AVATAR_ONTOLOGY_KEY, K.entries, K.future, K.actions, K.principles],
+      (values) => {
+        assertCurrent();
+        const stored = values[AVATAR_ONTOLOGY_KEY];
+        validateAvatarOntology(stored);
+        if (stored.revision !== expectedRevision) throw new Error('认知资料已更新，请刷新后重试');
+        if (previewToken !== avatarConfirmationToken(values)) fail('来源或权限已变化，请重新审核');
+        const next = structuredClone(stored);
+        const entries = (values[K.entries] ?? []) as DiaryEntry[];
+        const privacyToken = ontologyPrivacyToken(
+          stored,
+          entries,
+          values[K.future] as FutureState | undefined,
+          (values[K.actions] ?? []) as ActionItem[],
+          (values[K.principles] ?? []) as Principle[],
+        );
+        for (const decision of decisions) {
+          const candidate = next.objects.find((item) => item.id === decision.objectId);
+          if (!candidate || candidate.status !== 'candidate') fail('仅可审核待确认候选');
+          if (decision.action === 'ignore') {
+            delete candidate.pendingRevision;
+            delete candidate.pendingReinforcement;
+            candidate.status = 'rejected';
+            candidate.privacy.aiVisible = false;
+            candidate.updatedAt = new Date().toISOString();
+            continue;
+          }
+          if (typeof decision.aiVisible !== 'boolean') fail('AI 可见性选择无效');
+          if (!candidate.pendingRevision && decision.revision?.previousObjectId !== undefined)
+            fail('修订候选必须由显式修订确认动作审核');
+          applyReviewedCandidateDecision(
+            next,
+            decision.objectId,
+            entries,
+            privacyToken,
+            decision.revision,
+            decision.aiVisible,
+          );
+        }
+        next.revision++;
+        validateAvatarOntology(next);
+        assertCurrent();
+        values[AVATAR_ONTOLOGY_KEY] = next;
+        return structuredClone(next);
+      },
+      false,
+      undefined,
+      assertCurrent,
+    ),
+  );
 }
 
 /** Explicit archive rejection disables use without deleting original evidence or lineage. */

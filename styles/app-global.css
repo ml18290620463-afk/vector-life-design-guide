@@ -2488,7 +2488,13 @@ html.light body {
 
 /* Scrollbar */
 .demo-workspace--phone .demo-main,
-html.vector-force-mobile :is(.avatar-model-dialog__body, .past-entry-editor--supplement textarea, .tag-select-body, .now-editor-container) {
+html.vector-force-mobile
+  :is(
+    .avatar-model-dialog__body,
+    .past-entry-editor--supplement textarea,
+    .tag-select-body,
+    .now-editor-container
+  ) {
   --scrollbar-size: 3px;
   --scrollbar-track: transparent;
   --scrollbar-thumb: var(--line-control);
@@ -4018,8 +4024,14 @@ textarea {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(96px, 31%)), 1fr));
   align-items: start;
 }
-.now-material:not(.now-material--image) { grid-column: 1 / -1; }
-.now-material--image { position: relative; display: block; padding: 0; }
+.now-material:not(.now-material--image) {
+  grid-column: 1 / -1;
+}
+.now-material--image {
+  position: relative;
+  display: block;
+  padding: 0;
+}
 .now-material--image > button:first-child {
   display: block;
   width: 100%;
@@ -4028,7 +4040,11 @@ textarea {
   border-radius: inherit;
   overflow: hidden;
 }
-.now-material--image img { width: 100%; height: 100%; object-fit: cover; }
+.now-material--image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .now-material--image > .now-material__manage,
 .now-material--image > .now-material__remove {
   position: absolute;
@@ -4042,8 +4058,14 @@ textarea {
   backdrop-filter: blur(8px);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
 }
-.now-material--image > .now-material__manage { left: 4px; color: #334155; }
-.now-material--image > .now-material__remove { right: 4px; color: #8c2d3f; }
+.now-material--image > .now-material__manage {
+  left: 4px;
+  color: #334155;
+}
+.now-material--image > .now-material__remove {
+  right: 4px;
+  color: #8c2d3f;
+}
 .mobile-shell .now-material--image > :is(.now-material__manage, .now-material__remove) {
   top: 0;
   width: 44px;
@@ -4052,17 +4074,33 @@ textarea {
   backdrop-filter: none;
   box-shadow: none;
 }
-.mobile-shell .now-material--image > .now-material__manage { left: 0; }
-.mobile-shell .now-material--image > .now-material__remove { right: 0; }
-.now-material--image .now-material__description { display: block; margin: 8px 4px 0; }
+.mobile-shell .now-material--image > .now-material__manage {
+  left: 0;
+}
+.mobile-shell .now-material--image > .now-material__remove {
+  right: 0;
+}
+.now-material--image .now-material__description {
+  display: block;
+  margin: 8px 4px 0;
+}
 .now-material .now-material__description ~ button:not(.now-material__replace-link) {
   color: var(--ds-accent, #335c85);
 }
-.now-materials[data-image-count="1"] .now-material--image img {
+.now-materials[data-image-count='1'] .now-material--image img {
   object-fit: contain;
   background: var(--ds-page-raised);
 }
-.now-material-add, .now-material-pending { aspect-ratio: 1; display: grid; place-items: center; border: 1px dashed var(--now-border); border-radius: 14px; background: var(--now-surface); font-size: 24px; }
+.now-material-add,
+.now-material-pending {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--now-border);
+  border-radius: 14px;
+  background: var(--now-surface);
+  font-size: 24px;
+}
 .now-undo-material {
   margin-top: 8px;
   min-height: 34px;
@@ -4074,12 +4112,41 @@ textarea {
   font-size: 13px;
   cursor: pointer;
 }
-.now-material--video { grid-template-columns: minmax(0, 1fr) 44px 44px; gap: 4px; }
-.now-material--video > button { margin: 0; }
-.now-material--video > button[aria-expanded] { color: inherit; }
-.now-material--video .now-material__description { grid-column: 1 / -1; }
-.now-video-card { grid-column: 1 / -1; min-width: 0; }
-.now-video-card video { display: block; width: auto; max-width: 100%; max-height: 240px; margin: auto; }
-.now-video-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.media-video-duration { flex: none; font-variant-numeric: tabular-nums; }
-.now-page--dragging { outline: 2px dashed currentColor; outline-offset: -4px; }
+.now-material--video {
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  gap: 4px;
+}
+.now-material--video > button {
+  margin: 0;
+}
+.now-material--video > button[aria-expanded] {
+  color: inherit;
+}
+.now-material--video .now-material__description {
+  grid-column: 1 / -1;
+}
+.now-video-card {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.now-video-card video {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 240px;
+  margin: auto;
+}
+.now-video-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.media-video-duration {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.now-page--dragging {
+  outline: 2px dashed currentColor;
+  outline-offset: -4px;
+}

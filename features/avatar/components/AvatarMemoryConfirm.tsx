@@ -2,11 +2,7 @@ import { SilkButton } from '../../../components/silk/SilkButton';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import type {
-  AvatarMemoryNature,
-  AvatarMemoryCategory,
-  AvatarMemoryFacet,
-} from '../types';
+import type { AvatarMemoryNature, AvatarMemoryCategory, AvatarMemoryFacet } from '../types';
 import { categoryForMemory } from '../../../services/avatarMemoryCategories';
 import { isDirectionCandidate } from '../../../services/avatarMemoryCategories';
 import { UnifiedArtifactCard } from './UnifiedArtifactCard';
@@ -101,91 +97,94 @@ export function AvatarMemoryConfirm({
               : t('记住这条关于你的信息？')}
         </h2>
       </header>
-      <UnifiedArtifactCard kind={replacementStatement ? 'revision' : 'memory'} className="avatar-memory-dialog__artifact">
-      {replacementStatement && (
-        <div className="avatar-memory-dialog__context">
-          <p className="avatar-memory-dialog__hint">{t('这会更新你已确认的理解：')}</p>
-          <p>「{replacementStatement}」</p>
-        </div>
-      )}
-      {candidateTotal > 1 && (
-        <p className="avatar-memory-dialog__hint">
-          {t('本段对话中的第', 'Candidate')} {candidatePosition + 1} / {candidateTotal}
-        </p>
-      )}
-      <label htmlFor="avatar-memory-candidate">
-        {facets.includes('preference')
-          ? t('你的喜好')
-          : facets.includes('boundary')
-            ? t('你的边界')
-            : facets.includes('habit')
-              ? t('你的习惯')
-              : facets.includes('value')
-                ? t('你的价值取向')
-                : candidateKind === 'goal'
-                  ? t('你正在追求的方向')
-                  : candidateKind === 'experience'
-                    ? t('一段重要经历')
-                    : candidateKind === 'expression'
-                      ? t('你的表达偏好')
-                      : candidateKind === 'pattern_candidate'
-                        ? t('基于多次表达的观察')
-                        : t('关于你')}
-      </label>
-      <textarea
-        id="avatar-memory-candidate"
-        aria-label={t('提炼的信息')}
-        rows={3}
-        value={text}
-        onChange={(event) => onTextChange(event.target.value)}
-      />
-      {isDirection && (
-        <label>
-          {t('保存为')}
-          <select
-            aria-label={t('保存类型')}
-            value={directionKind}
-            onChange={(e) => setDirectionKind(e.target.value as typeof directionKind)}
-          >
-            <option value="vision">{t('愿景')}</option>
-            <option value="goal">{t('目标')}</option>
-            <option value="action">{t('行动')}</option>
-          </select>
+      <UnifiedArtifactCard
+        kind={replacementStatement ? 'revision' : 'memory'}
+        className="avatar-memory-dialog__artifact"
+      >
+        {replacementStatement && (
+          <div className="avatar-memory-dialog__context">
+            <p className="avatar-memory-dialog__hint">{t('这会更新你已确认的理解：')}</p>
+            <p>「{replacementStatement}」</p>
+          </div>
+        )}
+        {candidateTotal > 1 && (
+          <p className="avatar-memory-dialog__hint">
+            {t('本段对话中的第', 'Candidate')} {candidatePosition + 1} / {candidateTotal}
+          </p>
+        )}
+        <label htmlFor="avatar-memory-candidate">
+          {facets.includes('preference')
+            ? t('你的喜好')
+            : facets.includes('boundary')
+              ? t('你的边界')
+              : facets.includes('habit')
+                ? t('你的习惯')
+                : facets.includes('value')
+                  ? t('你的价值取向')
+                  : candidateKind === 'goal'
+                    ? t('你正在追求的方向')
+                    : candidateKind === 'experience'
+                      ? t('一段重要经历')
+                      : candidateKind === 'expression'
+                        ? t('你的表达偏好')
+                        : candidateKind === 'pattern_candidate'
+                          ? t('基于多次表达的观察')
+                          : t('关于你')}
         </label>
-      )}
-      <label className="avatar-inbox-proposals__visibility">
-        <input
-          type="checkbox"
-          checked={allowAI}
-          disabled={sending}
-          onChange={(event) => setAllowAI(event.target.checked)}
+        <textarea
+          id="avatar-memory-candidate"
+          aria-label={t('提炼的信息')}
+          rows={3}
+          value={text}
+          onChange={(event) => onTextChange(event.target.value)}
         />
-        <span>{t('允许 AI 可见', 'Allow AI access')}</span>
-      </label>
-      <div className="avatar-memory-dialog__actions">
-        <button type="button" disabled={sending} onClick={onCancel}>
-          {t('暂不记住')}
-        </button>
-        <SilkButton
-          type="button"
-          disabled={sending || !text.trim()}
-          onClick={() =>
-            onConfirm(
-              tags,
-              category,
-              resolvedNature,
-              isDirection ? directionKind : undefined,
-              allowAI ? 'allowed' : 'private',
-            )
-          }
-        >
-          {replacementStatement
-            ? t('确认更新')
-            : candidateKind === 'pattern_candidate'
-              ? t('保留观察')
-              : t('确认记住')}
-        </SilkButton>
-      </div>
+        {isDirection && (
+          <label>
+            {t('保存为')}
+            <select
+              aria-label={t('保存类型')}
+              value={directionKind}
+              onChange={(e) => setDirectionKind(e.target.value as typeof directionKind)}
+            >
+              <option value="vision">{t('愿景')}</option>
+              <option value="goal">{t('目标')}</option>
+              <option value="action">{t('行动')}</option>
+            </select>
+          </label>
+        )}
+        <label className="avatar-inbox-proposals__visibility">
+          <input
+            type="checkbox"
+            checked={allowAI}
+            disabled={sending}
+            onChange={(event) => setAllowAI(event.target.checked)}
+          />
+          <span>{t('允许 AI 可见', 'Allow AI access')}</span>
+        </label>
+        <div className="avatar-memory-dialog__actions">
+          <button type="button" disabled={sending} onClick={onCancel}>
+            {t('暂不记住')}
+          </button>
+          <SilkButton
+            type="button"
+            disabled={sending || !text.trim()}
+            onClick={() =>
+              onConfirm(
+                tags,
+                category,
+                resolvedNature,
+                isDirection ? directionKind : undefined,
+                allowAI ? 'allowed' : 'private',
+              )
+            }
+          >
+            {replacementStatement
+              ? t('确认更新')
+              : candidateKind === 'pattern_candidate'
+                ? t('保留观察')
+                : t('确认记住')}
+          </SilkButton>
+        </div>
       </UnifiedArtifactCard>
     </dialog>
   );

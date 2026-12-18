@@ -7,50 +7,98 @@ import { AvatarMemoryLibrary } from './AvatarMemoryLibrary';
 import { cognition, evidenceGraph } from '../../../tests/fixtures/avatarOntology';
 import { AVATAR_ONTOLOGY_KEY } from '../../../services/avatarOntologyKey';
 import { DiaryStorageKeys as K } from '../../../services/diaryStorage';
-import { initializeAvatarOntology, readAvatarOntology, type AvatarOntologySnapshot } from '../../../services/avatarOntologyStore';
+import {
+  initializeAvatarOntology,
+  readAvatarOntology,
+  type AvatarOntologySnapshot,
+} from '../../../services/avatarOntologyStore';
 import { useAppStore } from '../../../stores/appStore';
 import type { CognitiveObject } from '../types';
 import type { DiaryEntry } from '../../../types';
 import * as archive from '../../../services/avatarOntologyArchive';
 
-const entries: DiaryEntry[] = [1, 2].map(day => ({
-  id: `e${day}`, title: '', content: '我喜欢安静，也会提前准备', tags: [],
-  createdAt: Date.UTC(2026, 0, day), aiVisibility: 'allowed', isLocked: false,
+const entries: DiaryEntry[] = [1, 2].map((day) => ({
+  id: `e${day}`,
+  title: '',
+  content: '我喜欢安静，也会提前准备',
+  tags: [],
+  createdAt: Date.UTC(2026, 0, day),
+  aiVisibility: 'allowed',
+  isLocked: false,
 }));
-const pending = (id = 'p', statement = '我喜欢安静') => cognition({
-  id, lineageId: id, domain: 'about_me', category: 'preferences_boundaries',
-  status: 'candidate', confirmedAt: undefined, statement,
-  evidenceGate: { requiresMultiSourceGate: false, independentExperienceCount: 0, distinctUserMessageCount: 0, distinctDateCount: 0, distinctSessionCount: 0, isReadyForConfirmation: false },
-});
-const confirmed = (overrides: Partial<CognitiveObject> = {}) => cognition({
-  ...pending(overrides.id ?? 'p'), status: 'confirmed', confirmedAt: new Date(0).toISOString(),
-  evidenceGate: { requiresMultiSourceGate: false, independentExperienceCount: 2,
-    distinctUserMessageCount: 0, distinctDateCount: 2, distinctSessionCount: 0,
-    isReadyForConfirmation: true }, ...overrides,
-});
+const pending = (id = 'p', statement = '我喜欢安静') =>
+  cognition({
+    id,
+    lineageId: id,
+    domain: 'about_me',
+    category: 'preferences_boundaries',
+    status: 'candidate',
+    confirmedAt: undefined,
+    statement,
+    evidenceGate: {
+      requiresMultiSourceGate: false,
+      independentExperienceCount: 0,
+      distinctUserMessageCount: 0,
+      distinctDateCount: 0,
+      distinctSessionCount: 0,
+      isReadyForConfirmation: false,
+    },
+  });
+const confirmed = (overrides: Partial<CognitiveObject> = {}) =>
+  cognition({
+    ...pending(overrides.id ?? 'p'),
+    status: 'confirmed',
+    confirmedAt: new Date(0).toISOString(),
+    evidenceGate: {
+      requiresMultiSourceGate: false,
+      independentExperienceCount: 2,
+      distinctUserMessageCount: 0,
+      distinctDateCount: 2,
+      distinctSessionCount: 0,
+      isReadyForConfirmation: true,
+    },
+    ...overrides,
+  });
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const openPending = (count = 1) => click(`待确认 · ${count}`);
-const search = (value: string) => fireEvent.change(screen.getByRole('searchbox'), { target: { value } });
+const search = (value: string) =>
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value } });
 
 beforeEach(async () => {
-  await clear(); localStorage.clear();
+  await clear();
+  localStorage.clear();
   useAppStore.setState({ masterPassword: null, isUnlocked: true });
   await initializeAvatarOntology();
 });
 afterEach(() => vi.restoreAllMocks());
-async function setup(objects: CognitiveObject[], customize?: (graph: AvatarOntologySnapshot) => void) {
+async function setup(
+  objects: CognitiveObject[],
+  customize?: (graph: AvatarOntologySnapshot) => void,
+) {
   const graph = evidenceGraph(objects, entries);
-  for (const object of graph.objects) object.evidenceGate.requiresMultiSourceGate = object.domain === 'my_understanding';
+  for (const object of graph.objects)
+    object.evidenceGate.requiresMultiSourceGate = object.domain === 'my_understanding';
   customize?.(graph);
   await set(K.entries, entries);
   await set(AVATAR_ONTOLOGY_KEY, graph);
-  const toast = vi.fn(); const revise = vi.fn().mockResolvedValue(undefined); const refresh = vi.fn();
+  const toast = vi.fn();
+  const revise = vi.fn().mockResolvedValue(undefined);
+  const refresh = vi.fn();
   function Harness() {
     const [current, update] = useState(graph);
-    return <AvatarMemoryLibrary graph={current} entries={entries} showToast={toast}
-      onAdd={vi.fn()} onRevise={revise} onRefresh={() => {
-        refresh(); void readAvatarOntology().then(update);
-      }} />;
+    return (
+      <AvatarMemoryLibrary
+        graph={current}
+        entries={entries}
+        showToast={toast}
+        onAdd={vi.fn()}
+        onRevise={revise}
+        onRefresh={() => {
+          refresh();
+          void readAvatarOntology().then(update);
+        }}
+      />
+    );
   }
   render(<Harness />);
   return { graph, toast, revise, refresh };
@@ -58,94 +106,192 @@ async function setup(objects: CognitiveObject[], customize?: (graph: AvatarOntol
 
 it('excludes candidates from confirmed search and keeps failed reviews retryable', async () => {
   const { toast, refresh } = await setup([pending()]);
-  search('安静'); expect(screen.queryByText('我喜欢安静')).toBeNull(); search('');
-  openPending(); click('我喜欢安静');
-  const failed = vi.spyOn(archive, 'reviewArchiveCognition').mockRejectedValueOnce(new Error('write failed'));
+  search('安静');
+  expect(screen.queryByText('我喜欢安静')).toBeNull();
+  search('');
+  openPending();
+  click('我喜欢安静');
+  const failed = vi
+    .spyOn(archive, 'reviewArchiveCognition')
+    .mockRejectedValueOnce(new Error('write failed'));
   click('确认记住');
   await waitFor(() => expect(toast).toHaveBeenCalledWith('保存失败，请重试'));
   expect(refresh).not.toHaveBeenCalled();
   expect(screen.getByRole('textbox', { name: '记忆内容' })).toHaveValue('我喜欢安静');
-  failed.mockRestore(); click('确认记住');
+  failed.mockRestore();
+  click('确认记住');
   await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
-  expect((await readAvatarOntology()).objects[0]).toMatchObject({ status: 'confirmed', privacy: { aiVisible: false } });
+  expect((await readAvatarOntology()).objects[0]).toMatchObject({
+    status: 'confirmed',
+    privacy: { aiVisible: false },
+  });
 });
 it('confirms cognition without mirroring it into Future or principles', async () => {
   await setup([pending()]);
-  const future = await get(K.future); const principles = await get(K.principles);
-  openPending(); click('确认记住');
-  await waitFor(async () => expect((await readAvatarOntology()).objects[0].status).toBe('confirmed'));
-  await waitFor(() => expect(screen.getByRole('button', {name: /偏好与边界/})).toHaveTextContent('1 条'));
+  const future = await get(K.future);
+  const principles = await get(K.principles);
+  openPending();
+  click('确认记住');
+  await waitFor(async () =>
+    expect((await readAvatarOntology()).objects[0].status).toBe('confirmed'),
+  );
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /偏好与边界/ })).toHaveTextContent('1 条'),
+  );
   click(/偏好与边界/);
   expect(screen.getByRole('button', { name: /我喜欢安静.*仅自己可见/ })).toBeInTheDocument();
-  expect(await get(K.future)).toEqual(future); expect(await get(K.principles)).toEqual(principles);
+  expect(await get(K.future)).toEqual(future);
+  expect(await get(K.principles)).toEqual(principles);
 });
 it('filters native about-me categories without duplicating or hiding pending items', async () => {
-  await setup([confirmed(), confirmed({ id: 'role', category: 'foundation_situation', statement: '我是一名设计师' }), pending('waiting', '待确认的偏好')]);
-  expect(within(screen.getByRole('region', { name: '已确认画像' })).getAllByRole('button')).toHaveLength(1);
+  await setup([
+    confirmed(),
+    confirmed({ id: 'role', category: 'foundation_situation', statement: '我是一名设计师' }),
+    pending('waiting', '待确认的偏好'),
+  ]);
+  expect(
+    within(screen.getByRole('region', { name: '已确认画像' })).getAllByRole('button'),
+  ).toHaveLength(1);
   const directory = within(screen.getByLabelText('关于我的内部维度'));
   expect(directory.queryByText('我喜欢安静')).toBeNull();
   expect(directory.queryByText('我是一名设计师')).toBeNull();
   click(/偏好与边界/);
   expect(screen.getByRole('button', { name: /我喜欢安静/ })).toBeInTheDocument();
   expect(screen.queryByText('我是一名设计师')).toBeNull();
-  click('返回'); click(/基础与处境/);
+  click('返回');
+  click(/基础与处境/);
   expect(screen.getByRole('button', { name: /我是一名设计师/ })).toBeInTheDocument();
-  openPending(); expect(screen.getByText('待确认的偏好')).toBeInTheDocument();
+  openPending();
+  expect(screen.getByText('待确认的偏好')).toBeInTheDocument();
 });
 it('searches across the whole library and keeps the query while switching scopes', async () => {
-  await setup([confirmed(), confirmed({ id: 'pattern', domain: 'my_understanding', category: 'understanding_judgment', statement: '我会提前准备' })]);
-  search('准备'); expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
-  click('我的认识'); expect(screen.getByRole('searchbox')).toHaveValue('准备');
+  await setup([
+    confirmed(),
+    confirmed({
+      id: 'pattern',
+      domain: 'my_understanding',
+      category: 'understanding_judgment',
+      statement: '我会提前准备',
+    }),
+  ]);
+  search('准备');
   expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
-  click('返回'); click(/理解与判断/); search('准备'); click('返回');
+  click('我的认识');
   expect(screen.getByRole('searchbox')).toHaveValue('准备');
-  expect(screen.getByRole('button',{name:/我会提前准备/})).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
+  click('返回');
+  click(/理解与判断/);
+  search('准备');
+  click('返回');
+  expect(screen.getByRole('searchbox')).toHaveValue('准备');
+  expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
   click('返回');
   expect(screen.getByRole('searchbox')).toHaveValue('');
 });
 it('filters confirmed cognition across domains by record tag', async () => {
-  await setup([confirmed({ id: 'self' }), confirmed({ id: 'pattern', domain: 'my_understanding', category: 'understanding_judgment', statement: '我会提前准备' })], graph => {
-    graph.edges.push({ id: 'tag-self', schemaVersion: 2, type: 'SCOPED_IN', fromId: 'self', toId: 'tag:工作', tagLabel: '工作', bindingSource: 'inherited_from_evidence', evidenceWeight: 1, createdAt: new Date().toISOString() });
-    graph.edges.push({ id: 'tag-pattern', schemaVersion: 2, type: 'SCOPED_IN', fromId: 'pattern', toId: 'tag:工作', tagLabel: '工作', bindingSource: 'inherited_from_evidence', evidenceWeight: 1, createdAt: new Date().toISOString() });
-  });
+  await setup(
+    [
+      confirmed({ id: 'self' }),
+      confirmed({
+        id: 'pattern',
+        domain: 'my_understanding',
+        category: 'understanding_judgment',
+        statement: '我会提前准备',
+      }),
+    ],
+    (graph) => {
+      graph.edges.push({
+        id: 'tag-self',
+        schemaVersion: 2,
+        type: 'SCOPED_IN',
+        fromId: 'self',
+        toId: 'tag:工作',
+        tagLabel: '工作',
+        bindingSource: 'inherited_from_evidence',
+        evidenceWeight: 1,
+        createdAt: new Date().toISOString(),
+      });
+      graph.edges.push({
+        id: 'tag-pattern',
+        schemaVersion: 2,
+        type: 'SCOPED_IN',
+        fromId: 'pattern',
+        toId: 'tag:工作',
+        tagLabel: '工作',
+        bindingSource: 'inherited_from_evidence',
+        evidenceWeight: 1,
+        createdAt: new Date().toISOString(),
+      });
+    },
+  );
   click('#工作');
   expect(screen.getByRole('button', { name: /我喜欢安静/ })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
 });
 it('does not offer reconfirmation or inflate evidence on confirmed cognition', async () => {
   const { graph } = await setup([confirmed()]);
-  click(/偏好与边界/); click(/我喜欢安静/);
+  click(/偏好与边界/);
+  click(/我喜欢安静/);
   expect(screen.queryByRole('button', { name: /准确|仍适用|确认记住/ })).toBeNull();
-  click('关闭'); expect(await readAvatarOntology()).toEqual(graph);
+  click('关闭');
+  expect(await readAvatarOntology()).toEqual(graph);
 });
 it('rejects cognition while preserving original records and evidence', async () => {
   const { graph } = await setup([confirmed()]);
-  click(/偏好与边界/); click(/我喜欢安静/); click('暂不采用'); click('暂不采用');
-  await waitFor(async () => expect((await readAvatarOntology()).objects[0].status).toBe('rejected'));
+  click(/偏好与边界/);
+  click(/我喜欢安静/);
+  click('暂不采用');
+  click('暂不采用');
+  await waitFor(async () =>
+    expect((await readAvatarOntology()).objects[0].status).toBe('rejected'),
+  );
   expect((await readAvatarOntology()).edges).toEqual(graph.edges);
   expect(await get(K.entries)).toEqual(entries);
 });
 it('routes confirmed edits through fresh extraction rather than direct mutation', async () => {
   const { graph, revise } = await setup([confirmed()]);
-  click(/偏好与边界/); click(/我喜欢安静/); click('调整表述');
+  click(/偏好与边界/);
+  click(/我喜欢安静/);
+  click('调整表述');
   fireEvent.change(screen.getByRole('textbox'), { target: { value: '我偏好独处' } });
-  click('保存修改'); await waitFor(() => expect(revise).toHaveBeenCalledWith(graph.objects[0], '我偏好独处'));
+  click('保存修改');
+  await waitFor(() => expect(revise).toHaveBeenCalledWith(graph.objects[0], '我偏好独处'));
   expect(await readAvatarOntology()).toEqual(graph);
 });
 it('routes candidate edits through re-verification and keeps failed edits available', async () => {
   const { graph, revise, toast } = await setup([pending()]);
   revise.mockRejectedValueOnce(new Error('verification failed'));
-  openPending(); click('我喜欢安静');
+  openPending();
+  click('我喜欢安静');
   fireEvent.change(screen.getByRole('textbox'), { target: { value: '我偏好独处' } });
-  click('确认记住'); await waitFor(() => expect(toast).toHaveBeenCalledWith('保存失败，请重试'));
+  click('确认记住');
+  await waitFor(() => expect(toast).toHaveBeenCalledWith('保存失败，请重试'));
   expect(screen.getByRole('textbox')).toHaveValue('我偏好独处');
   expect(await readAvatarOntology()).toEqual(graph);
 });
 it('shows confirmed revisions as revisions, never proof of growth or manual additions', async () => {
-  await setup([confirmed({ id: 'before', lineageId: 'before', status: 'superseded', statement: '以前偏好独处' }),
-    confirmed({ id: 'after', statement: '现在偏好协作', version: 2, lineageId: 'before' })], graph => {
-    graph.edges.push({ id: 'revision', schemaVersion: 2, type: 'SUPERSEDES', fromId: 'after', toId: 'before', confirmedByUserAt: new Date().toISOString(), createdAt: new Date().toISOString() });
-  });
+  await setup(
+    [
+      confirmed({
+        id: 'before',
+        lineageId: 'before',
+        status: 'superseded',
+        statement: '以前偏好独处',
+      }),
+      confirmed({ id: 'after', statement: '现在偏好协作', version: 2, lineageId: 'before' }),
+    ],
+    (graph) => {
+      graph.edges.push({
+        id: 'revision',
+        schemaVersion: 2,
+        type: 'SUPERSEDES',
+        fromId: 'after',
+        toId: 'before',
+        confirmedByUserAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+      });
+    },
+  );
   click('我的变化');
   const revisions = screen.getByRole('region', { name: '已确认的变化' });
   expect(within(revisions).getAllByRole('article')).toHaveLength(1);
@@ -157,18 +303,35 @@ it('shows confirmed revisions as revisions, never proof of growth or manual addi
   expect(screen.queryByRole('button', { name: '去对话中添加记忆' })).toBeNull();
 });
 it('retains deleted-source cognition without displaying unavailable evidence', async () => {
-  await setup([confirmed({ status: 'retained_after_source_delete', privacy: { sensitivity: 'normal', aiVisible: false, traceabilityDegraded: true } })], graph => { graph.edges = []; });
-  click(/偏好与边界/); click(/我喜欢安静/);
+  await setup(
+    [
+      confirmed({
+        status: 'retained_after_source_delete',
+        privacy: { sensitivity: 'normal', aiVisible: false, traceabilityDegraded: true },
+      }),
+    ],
+    (graph) => {
+      graph.edges = [];
+    },
+  );
+  click(/偏好与边界/);
+  click(/我喜欢安静/);
   expect(screen.getByText(/因此不再显示经历依据/)).toBeInTheDocument();
   expect(screen.queryByText('出处摘录')).toBeNull();
 });
 it('supports inline rejection with no consent dialog and no source deletion', async () => {
-  await setup([pending()]); openPending(); click('忽略');
-  await waitFor(async () => expect((await readAvatarOntology()).objects[0].status).toBe('rejected'));
-  expect(screen.queryByRole('dialog')).toBeNull(); expect(await get(K.entries)).toEqual(entries);
+  await setup([pending()]);
+  openPending();
+  click('忽略');
+  await waitFor(async () =>
+    expect((await readAvatarOntology()).objects[0].status).toBe('rejected'),
+  );
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(await get(K.entries)).toEqual(entries);
 });
 it('does not silently expire old candidates', async () => {
-  const { graph } = await setup([pending()]); openPending();
+  const { graph } = await setup([pending()]);
+  openPending();
   expect(screen.getByText('我喜欢安静')).toBeInTheDocument();
   expect(await readAvatarOntology()).toEqual(graph);
 });
@@ -176,20 +339,34 @@ it('confirms the visible pending batch directly with the inline AI visibility ch
   await setup([pending('first'), pending('second', '我会提前准备')]);
   openPending(2);
   click('一键确认 (2)');
-  await waitFor(async () => expect((await readAvatarOntology()).objects.map(object => object.status))
-    .toEqual(['confirmed', 'confirmed']));
-  expect((await readAvatarOntology()).objects.every(object => !object.privacy.aiVisible)).toBe(true);
-  await waitFor(() => expect(screen.getByRole('button', {name: /偏好与边界/})).toHaveTextContent('2 条'));
+  await waitFor(async () =>
+    expect((await readAvatarOntology()).objects.map((object) => object.status)).toEqual([
+      'confirmed',
+      'confirmed',
+    ]),
+  );
+  expect((await readAvatarOntology()).objects.every((object) => !object.privacy.aiVisible)).toBe(
+    true,
+  );
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /偏好与边界/ })).toHaveTextContent('2 条'),
+  );
 });
 it('reviews one candidate at a time using inline AI visibility and never adopts the remaining queue', async () => {
   await setup([pending('first'), pending('second', '我会提前准备')]);
-  openPending(2); click('逐条审核 (2)');
-  const checkbox = within(screen.getByRole('dialog')).getByRole('checkbox', { name: '允许 AI 可见' });
+  openPending(2);
+  click('逐条审核 (2)');
+  const checkbox = within(screen.getByRole('dialog')).getByRole('checkbox', {
+    name: '允许 AI 可见',
+  });
   expect(checkbox).not.toBeChecked();
   click('确认记住');
   await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('我会提前准备'));
   click('关闭');
-  expect((await readAvatarOntology()).objects.map(object => object.status)).toEqual(['confirmed', 'candidate']);
+  expect((await readAvatarOntology()).objects.map((object) => object.status)).toEqual([
+    'confirmed',
+    'candidate',
+  ]);
 });
 it('restricts batch confirm to visible non-revision candidates and requires side-by-side review for revisions', async () => {
   const prior = confirmed({ id: 'prior', lineageId: 'prior', statement: '以前喜欢独自做决定' });
@@ -299,7 +476,9 @@ it('shows top 6 tags with expand toggle, folds unready observations to bottom, a
     }
   });
   // Direct-read portrait shows confirmed sentence without needing to open a dimension folder first.
-  expect(screen.getByRole('region', { name: '已确认画像' }).textContent).toContain('写作时我需要安静');
+  expect(screen.getByRole('region', { name: '已确认画像' }).textContent).toContain(
+    '写作时我需要安静',
+  );
   // Unready observation is folded at the bottom and NOT counted in top pending button.
   expect(screen.queryByRole('button', { name: /待确认 ·/ })).toBeNull();
   expect(screen.getByText('还在观察中（1 条线索）')).toBeInTheDocument();

@@ -15,13 +15,24 @@ beforeEach(async () => {
   localStorage.clear();
   useAppStore.setState({ masterPassword: null, isUnlocked: true });
   const encryption = await encryptMediaBytes(new Uint8Array([1, 2, 3, 4, 5]).buffer, 'password');
-  await replaceAllMediaBlobRecords(['shared', 'draft', 'orphan', 'unrelated'].map((blobId) => ({
-    blobId, mimeType: 'image/png', size: 5, createdAt: 1, encryption,
-  })));
+  await replaceAllMediaBlobRecords(
+    ['shared', 'draft', 'orphan', 'unrelated'].map((blobId) => ({
+      blobId,
+      mimeType: 'image/png',
+      size: 5,
+      createdAt: 1,
+      encryption,
+    })),
+  );
 });
 
 it('retains media referenced by another entry or the draft and deletes only orphan candidates', async () => {
-  await set(K.entries, [entry('first', 'shared'), entry('second', 'shared'), entry('third', 'draft'), entry('fourth', 'orphan')]);
+  await set(K.entries, [
+    entry('first', 'shared'),
+    entry('second', 'shared'),
+    entry('third', 'draft'),
+    entry('fourth', 'orphan'),
+  ]);
   await set(PRIVATE_DRAFT_KEY, { revision: 1, draft: { materials: [{ blobId: 'draft' }] } });
   await deleteSourceEntries(['first', 'third', 'fourth'], false, false);
   expect(await ids()).toEqual(['draft', 'shared', 'unrelated']);

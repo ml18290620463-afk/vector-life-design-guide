@@ -143,7 +143,11 @@ describe('createAiProxyAuth', () => {
   });
 
   it('fails closed when token enforcement is enabled without a configured token', () => {
-    const middleware = createAiProxyAuth({ allowedOrigins: allowed, accessToken: '', requireToken: true });
+    const middleware = createAiProxyAuth({
+      allowedOrigins: allowed,
+      accessToken: '',
+      requireToken: true,
+    });
     const next = vi.fn();
     const res = buildRes();
     middleware(buildReq({ Origin: 'https://app.example' }), res as unknown as Response, next);

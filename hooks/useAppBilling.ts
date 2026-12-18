@@ -55,7 +55,9 @@ export const useAppBilling = (): UseAppBillingResult => {
   });
   const [showPricing, setShowPricing] = useState<boolean>(initialPricingFromQuery);
 
-  const openPricing = () => { if (ENABLE_BILLING) setShowPricing(true); };
+  const openPricing = () => {
+    if (ENABLE_BILLING) setShowPricing(true);
+  };
   return {
     license,
     checkoutReturn,

@@ -88,11 +88,14 @@ export function resolveOntologyEvidence(
     if (edge.sourceKind !== 'now_entry' && edge.sourceKind !== 'past_experience') return false;
     const entry = entries.find((item) => item.id === edge.toId);
     if (!entry || !isAccessibleDiaryEntry(entry, now)) return false;
-    return [entry.title, entry.content, entry.reflection,
-      ...(entry.supplements ?? []).filter((item) => !item.isEncrypted && item.createdAt <= now).map((item) => item.content),
-    ].some((text) =>
-      text?.includes(edge.verbatimQuote),
-    );
+    return [
+      entry.title,
+      entry.content,
+      entry.reflection,
+      ...(entry.supplements ?? [])
+        .filter((item) => !item.isEncrypted && item.createdAt <= now)
+        .map((item) => item.content),
+    ].some((text) => text?.includes(edge.verbatimQuote));
   });
 }
 

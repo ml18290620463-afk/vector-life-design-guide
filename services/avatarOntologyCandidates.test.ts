@@ -361,10 +361,16 @@ describe('single-source history preservation', () => {
   it('links a verified different-validity expression as tension without superseding history', async () => {
     const first = await extraction();
     const saved = await saveReviewedAvatarCognition({
-      ...choices, extraction: first, statement: first.statement,
+      ...choices,
+      extraction: first,
+      statement: first.statement,
     });
     const historical = await commitAvatarOntology(saved.graph.revision, (graph) => {
-      graph.objects[0].validity = { mode: 'staged', validFrom: '2026-01-01T00:00:00.000Z', validUntil: '2026-02-01T00:00:00.000Z' };
+      graph.objects[0].validity = {
+        mode: 'staged',
+        validFrom: '2026-01-01T00:00:00.000Z',
+        validUntil: '2026-02-01T00:00:00.000Z',
+      };
     });
     const candidate = attestAvatarExtraction({
       ...(await extraction()),
@@ -373,28 +379,42 @@ describe('single-source history preservation', () => {
       statement: '我喜欢热闹',
     });
     const result = await saveReviewedAvatarCognition({
-      ...choices, expectedRevision: historical.revision,
-      extraction: candidate, statement: candidate.statement,
+      ...choices,
+      expectedRevision: historical.revision,
+      extraction: candidate,
+      statement: candidate.statement,
     });
     expect(result.graph.objects).toHaveLength(2);
     expect(result.graph.objects[0].status).toBe('confirmed');
-    expect(result.graph.edges).toContainEqual(expect.objectContaining({
-      type: 'TENSION_WITH', fromId: result.objectId, toId: saved.objectId,
-    }));
+    expect(result.graph.edges).toContainEqual(
+      expect.objectContaining({
+        type: 'TENSION_WITH',
+        fromId: result.objectId,
+        toId: saved.objectId,
+      }),
+    );
     expect(result.graph.edges.some((edge) => edge.type === 'SUPERSEDES')).toBe(false);
   });
   it('requires explicit revision for a conflicting same-validity expression', async () => {
     const first = await extraction();
     const saved = await saveReviewedAvatarCognition({
-      ...choices, extraction: first, statement: first.statement,
+      ...choices,
+      extraction: first,
+      statement: first.statement,
     });
     const candidate = attestAvatarExtraction({
-      ...(await extraction()), action: 'create_new' as const,
-      replacesReferenceId: saved.objectId, statement: '我喜欢热闹',
+      ...(await extraction()),
+      action: 'create_new' as const,
+      replacesReferenceId: saved.objectId,
+      statement: '我喜欢热闹',
     });
-    await expect(stageAvatarCognition({
-      ...choices, expectedRevision: saved.graph.revision, extraction: candidate,
-    })).rejects.toThrow('显式修订');
+    await expect(
+      stageAvatarCognition({
+        ...choices,
+        expectedRevision: saved.graph.revision,
+        extraction: candidate,
+      }),
+    ).rejects.toThrow('显式修订');
     expect((await readAvatarOntology()).objects).toHaveLength(1);
   });
   it('fresh extraction cannot overwrite confirmed cognition or its evidence', async () => {
@@ -421,7 +441,9 @@ describe('single-source history preservation', () => {
   it('reinforces a narrow wording variant without creating a second object', async () => {
     const first = await extraction();
     const saved = await saveReviewedAvatarCognition({
-      ...choices, extraction: first, statement: first.statement,
+      ...choices,
+      extraction: first,
+      statement: first.statement,
     });
     const variant = attestAvatarExtraction({
       ...(await extraction()),
@@ -442,8 +464,16 @@ describe('single-source history preservation', () => {
   it('serializes two concurrent explicit confirmations of the same candidate', async () => {
     const candidate = await extraction();
     const results = await Promise.allSettled([
-      saveReviewedAvatarCognition({ ...choices, extraction: candidate, statement: candidate.statement }),
-      saveReviewedAvatarCognition({ ...choices, extraction: candidate, statement: candidate.statement }),
+      saveReviewedAvatarCognition({
+        ...choices,
+        extraction: candidate,
+        statement: candidate.statement,
+      }),
+      saveReviewedAvatarCognition({
+        ...choices,
+        extraction: candidate,
+        statement: candidate.statement,
+      }),
     ]);
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
@@ -527,8 +557,12 @@ describe('single-source history preservation', () => {
       extraction: synonymFromNewMsg,
     });
     // Confirmed object and its edges MUST remain untouched while proposal is unconfirmed!
-    expect(staged.graph.objects.find((item) => item.id === saved.objectId)).toEqual(beforeConfirmed);
-    expect(staged.graph.edges.filter((edge) => edge.fromId === saved.objectId)).toEqual(beforeEdges);
+    expect(staged.graph.objects.find((item) => item.id === saved.objectId)).toEqual(
+      beforeConfirmed,
+    );
+    expect(staged.graph.edges.filter((edge) => edge.fromId === saved.objectId)).toEqual(
+      beforeEdges,
+    );
     expect(staged.objectId).not.toBe(saved.objectId);
     expect(staged.graph.objects.find((item) => item.id === staged.objectId)).toMatchObject({
       status: 'candidate',

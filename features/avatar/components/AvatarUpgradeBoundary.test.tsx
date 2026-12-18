@@ -41,7 +41,12 @@ it('mounts consumers only after an empty new-user graph is verified', async () =
 it('waits for the startup expiry scan before mounting avatar consumers', async () => {
   let finishScan!: (value: typeof graph) => void;
   initialize.mockResolvedValue(graph);
-  settle.mockImplementation(() => new Promise((resolve) => { finishScan = resolve; }));
+  settle.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finishScan = resolve;
+      }),
+  );
   render(
     <AvatarUpgradeBoundary language="zh" onBack={vi.fn()}>
       <p>consumer</p>
@@ -62,7 +67,12 @@ it.each([
     settle.mockRejectedValueOnce(failure);
   } else initialize.mockRejectedValueOnce(failure);
   render(
-    <AvatarUpgradeBoundary language="zh" onBack={vi.fn()} onUnlock={vi.fn()} onSetPassword={vi.fn()}>
+    <AvatarUpgradeBoundary
+      language="zh"
+      onBack={vi.fn()}
+      onUnlock={vi.fn()}
+      onSetPassword={vi.fn()}
+    >
       <p>consumer</p>
     </AvatarUpgradeBoundary>,
   );

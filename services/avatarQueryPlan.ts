@@ -39,7 +39,8 @@ const parseCountToken = (raw: string): number | null => {
   return null;
 };
 
-const COUNT_TOKEN_SOURCE = '(?:\\d{1,3}|[一二两三四五六七八九]?十[一二三四五六七八九]?|[一二两三四五六七八九])';
+const COUNT_TOKEN_SOURCE =
+  '(?:\\d{1,3}|[一二两三四五六七八九]?十[一二三四五六七八九]?|[一二两三四五六七八九])';
 
 const localDay = (year: number, month: number, day = 1) => new Date(year, month, day).getTime();
 const localYear = (date: Date) => date.getFullYear();

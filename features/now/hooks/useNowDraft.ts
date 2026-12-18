@@ -48,7 +48,8 @@ export const useNowDraft = () => {
     const next = typeof updater === 'function' ? updater(current.current) : updater;
     const nextIds = new Set(next.materials.map((material) => material.blobId).filter(Boolean));
     for (const material of current.current.materials) {
-      if (material.blobId && !nextIds.has(material.blobId)) removedMedia.current.add(material.blobId);
+      if (material.blobId && !nextIds.has(material.blobId))
+        removedMedia.current.add(material.blobId);
     }
     for (const id of nextIds) if (id) removedMedia.current.delete(id);
     current.current = { ...next, updated_at: new Date().toISOString() };
@@ -128,10 +129,14 @@ export const useNowDraft = () => {
       document.removeEventListener('visibilitychange', hidden);
       const cleanup = () => {
         if (pendingRemovedMedia.current.size)
-          void cleanupDeletedEntryMedia(new Set(pendingRemovedMedia.current)).catch(() => undefined);
+          void cleanupDeletedEntryMedia(new Set(pendingRemovedMedia.current)).catch(
+            () => undefined,
+          );
       };
       if (dirty.current) {
-        void saveDraft().then((ok) => { if (ok) cleanup(); });
+        void saveDraft().then((ok) => {
+          if (ok) cleanup();
+        });
       } else {
         cleanup();
       }
@@ -141,7 +146,8 @@ export const useNowDraft = () => {
     if (!ready || clearing.current) return false;
     clearing.current = true;
     const candidates = new Set(removedMedia.current);
-    for (const material of current.current.materials) if (material.blobId) candidates.add(material.blobId);
+    for (const material of current.current.materials)
+      if (material.blobId) candidates.add(material.blobId);
     generation.current += 1;
     const cleared = await persist(null);
     clearing.current = false;

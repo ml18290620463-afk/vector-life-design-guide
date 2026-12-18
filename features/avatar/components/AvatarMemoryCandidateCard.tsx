@@ -47,11 +47,7 @@ export function AvatarMemoryCandidateCard({
           <small>{memory.pendingRevision!.reason}</small>
         </div>
       ) : (
-        <button
-          type="button"
-          className="avatar-library__candidate-statement"
-          onClick={onInspect}
-        >
+        <button type="button" className="avatar-library__candidate-statement" onClick={onInspect}>
           {selfMemoryVoice(memory.statement)}
         </button>
       )}

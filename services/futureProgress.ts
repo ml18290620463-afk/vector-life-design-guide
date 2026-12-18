@@ -185,7 +185,13 @@ export function addProgress(
 export type ProgressChange =
   | { kind: 'rename'; text: string }
   | { kind: 'append'; text: string; noteKind?: 'advance' | 'obstacle'; effective?: boolean }
-  | { kind: 'edit'; id: string; text: string; noteKind?: 'advance' | 'obstacle'; effective?: boolean }
+  | {
+      kind: 'edit';
+      id: string;
+      text: string;
+      noteKind?: 'advance' | 'obstacle';
+      effective?: boolean;
+    }
   | { kind: 'visibility' | 'end' | 'restore' }
   | { kind: 'links'; ids: string[] };
 

@@ -1,25 +1,7 @@
-
-
-
-
-
-
-
-
 import type { ActionItem, DiaryEntry, Principle } from '../../../types';
 import type { FutureState } from '../../../types/future';
 
-
-
-
-
-
-import type {
-  AvatarLaunchContext,
-} from '../types';
-
-
-
+import type { AvatarLaunchContext } from '../types';
 
 export interface AvatarChatPageProps {
   pastEntries: DiaryEntry[];

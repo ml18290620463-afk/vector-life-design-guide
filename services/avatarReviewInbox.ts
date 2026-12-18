@@ -197,14 +197,7 @@ export async function confirmAvatarReviewProposal(args: {
 }): Promise<{ inbox: AvatarReviewInboxSnapshot; objectId: string; becameConfirmed: boolean }> {
   return withAvatarSession((assertCurrent) =>
     avatarOntologyTransaction(
-      [
-        AVATAR_REVIEW_INBOX_KEY,
-        AVATAR_ONTOLOGY_KEY,
-        K.entries,
-        K.future,
-        K.actions,
-        K.principles,
-      ],
+      [AVATAR_REVIEW_INBOX_KEY, AVATAR_ONTOLOGY_KEY, K.entries, K.future, K.actions, K.principles],
       (values) => {
         assertCurrent();
         const inbox = parseInbox(values[AVATAR_REVIEW_INBOX_KEY]);

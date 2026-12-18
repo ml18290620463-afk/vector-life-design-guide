@@ -524,22 +524,30 @@ html.vector-force-mobile #root .principle-writing__notes textarea {
 html.vector-force-mobile #root .principle-writing__topics {
   column-gap: clamp(20px, 7vw, 32px);
 }
-html.vector-force-mobile #root :is(
-  .principle-writing__topics button, .principle-reading__practice, .principle-reading__item summary,
-  .principle-writing__tools button, .principle-writing__source, .principle-writing__visibility,
-  .principle-writing__heading .principle-writing__save,
-  .principle-write, .past-first-record button, .principle-writing__revision, .principle-reading-actions__options button
-) {
+html.vector-force-mobile
+  #root
+  :is(
+    .principle-writing__topics button,
+    .principle-reading__practice,
+    .principle-reading__item summary,
+    .principle-writing__tools button,
+    .principle-writing__source,
+    .principle-writing__visibility,
+    .principle-writing__heading .principle-writing__save,
+    .principle-write,
+    .past-first-record button,
+    .principle-writing__revision,
+    .principle-reading-actions__options button
+  ) {
   font-size: var(--reading-control);
 }
 html.vector-force-mobile #root :is(.past-start p, .principle-library-heading strong) {
   font-size: var(--reading-title);
   font-weight: 500;
 }
-html.vector-force-mobile #root :is(
-  .principle-reading__item dt,
-  .principle-writing__context, .principle-writing__counter
-) {
+html.vector-force-mobile
+  #root
+  :is(.principle-reading__item dt, .principle-writing__context, .principle-writing__counter) {
   font-size: var(--reading-meta);
 }
 html.vector-force-mobile #root .principle-reading__item :is(dl, .principle-reading__text) {
@@ -568,7 +576,6 @@ html.vector-force-mobile #root .principle-reading__item :is(dl, .principle-readi
   #root .principle-reading__row {
     gap: 8px;
   }
-
 }
 @media (hover: hover) {
   #root .principle-write:hover,

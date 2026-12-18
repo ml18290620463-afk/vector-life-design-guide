@@ -90,8 +90,14 @@ it('rejects a malformed ontology instead of issuing a permission token', async (
 });
 it('invalidates an in-flight token when an allowed source is revised, locked or revoked', async () => {
   const entry = {
-    id: 'source', title: '原题', content: '原文', tags: ['工作'], createdAt: 1,
-    aiVisibility: 'allowed' as const, aiConsentAt: 1, isLocked: false,
+    id: 'source',
+    title: '原题',
+    content: '原文',
+    tags: ['工作'],
+    createdAt: 1,
+    aiVisibility: 'allowed' as const,
+    aiConsentAt: 1,
+    isLocked: false,
   };
   for (const changed of [
     { ...entry, content: '修订后的原文' },

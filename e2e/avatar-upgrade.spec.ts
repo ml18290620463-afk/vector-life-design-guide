@@ -61,15 +61,23 @@ const inspect = (page: Page) =>
     mounted: number;
   }>;
 
-test('legacy account upgrades through the real app navigation and returns to avatar', async ({ page }) => {
+test('legacy account upgrades through the real app navigation and returns to avatar', async ({
+  page,
+}) => {
   test.setTimeout(120000);
   await resetPersistentAppState(page);
   await page.getByTestId('cover-initialize').click();
   await page.getByRole('navigation', { name: '主页面导航' }).waitFor({ state: 'visible' });
-  await page.evaluate(({ legacy, key }) => {
-    localStorage.setItem(key, legacy);
-  }, { legacy: original, key: AVATAR_V1_KEYS.atoms });
-  await page.getByRole('navigation', { name: '主页面导航' }).getByRole('button', { name: /^分身/ }).click();
+  await page.evaluate(
+    ({ legacy, key }) => {
+      localStorage.setItem(key, legacy);
+    },
+    { legacy: original, key: AVATAR_V1_KEYS.atoms },
+  );
+  await page
+    .getByRole('navigation', { name: '主页面导航' })
+    .getByRole('button', { name: /^分身/ })
+    .click();
   await expect(page.getByRole('button', { name: '设置密码并升级' })).toBeVisible();
   await page.getByRole('button', { name: '设置密码并升级' }).click();
   await page.getByTestId('onboarding-password').fill('Phase1-private-123!');
@@ -77,7 +85,10 @@ test('legacy account upgrades through the real app navigation and returns to ava
   await page.getByTestId('onboarding-protect').click();
   const avatarTabs = page.getByRole('tablist', { name: '记忆分身导航' });
   await expect(avatarTabs).toBeVisible({ timeout: 30000 });
-  await expect(avatarTabs.getByRole('tab', { name: '对话' })).toHaveAttribute('aria-selected', 'true');
+  await expect(avatarTabs.getByRole('tab', { name: '对话' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 });
 
 test('passwordless new account initializes one empty v2 graph', async ({ page }) => {

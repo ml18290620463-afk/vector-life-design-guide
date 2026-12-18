@@ -857,7 +857,8 @@ html.vector-force-web {
   --reading-meta: 12px;
 }
 :is(html.vector-force-web, html.vector-force-mobile)
-  :is(.desktop-workspace, .mobile-shell, .silk-modal) :is(h1, h2, h3) {
+  :is(.desktop-workspace, .mobile-shell, .silk-modal)
+  :is(h1, h2, h3) {
   font-weight: 500;
   letter-spacing: normal;
 }
@@ -879,7 +880,8 @@ html.vector-force-web {
   letter-spacing: 0;
 }
 :is(.desktop-main-module-frame, html.vector-force-mobile .mobile-shell)
-  .future-design-summary-header h2 {
+  .future-design-summary-header
+  h2 {
   font-size: var(--reading-section);
   font-weight: 500;
   line-height: 1.5;
@@ -953,7 +955,10 @@ html.vector-force-mobile,
   --reading-support: var(--reading-meta);
   --writing-size: var(--reading-body);
 }
-html.vector-force-mobile:is(.mobile-product-active, :has(.onboarding-simple-card, .master-lock-card)) {
+html.vector-force-mobile:is(
+    .mobile-product-active,
+    :has(.onboarding-simple-card, .master-lock-card)
+  ) {
   --reading-size: var(--reading-body);
   --ds-size-title: var(--reading-title);
   --ds-size-section: var(--reading-section);
@@ -980,79 +985,124 @@ html.vector-force-mobile .mobile-shell {
     --writing-size: max(16px, var(--reading-body));
   }
 }
-html.vector-force-mobile :is(#root .mobile-shell, .silk-modal, .onboarding-simple-card, .master-lock-card)
+html.vector-force-mobile
+  :is(#root .mobile-shell, .silk-modal, .onboarding-simple-card, .master-lock-card)
   :is(textarea, input:not([type='checkbox'], [type='radio'], [type='file']), select) {
   font-size: var(--writing-size) !important;
 }
-html.vector-force-mobile :is(#root .mobile-shell, .silk-modal, .onboarding-simple-card, .master-lock-card)
+html.vector-force-mobile
+  :is(#root .mobile-shell, .silk-modal, .onboarding-simple-card, .master-lock-card)
   :is(textarea, input)::placeholder {
   font-size: var(--reading-body);
 }
-html:is(.vector-force-web, .vector-force-mobile) :is(
-  .tag-select-head h1, .avatar-data-model-center__header h1,
-  .avatar-library__detail-heading h2, .past-bulk-editor-screen__header h2,
-  .silk-modal h2, .now-link-dialog h2, .avatar-model-dialog h2, .avatar-memory-dialog h2
-),
+html:is(.vector-force-web, .vector-force-mobile)
+  :is(
+    .tag-select-head h1,
+    .avatar-data-model-center__header h1,
+    .avatar-library__detail-heading h2,
+    .past-bulk-editor-screen__header h2,
+    .silk-modal h2,
+    .now-link-dialog h2,
+    .avatar-model-dialog h2,
+    .avatar-memory-dialog h2
+  ),
 html.vector-force-mobile :is(.onboarding-simple-card h1, .master-lock-card h2) {
   font-size: var(--reading-title);
   font-weight: 500;
   line-height: 1.45;
   letter-spacing: 0;
 }
-html.vector-force-mobile .master-lock-card :is(.master-unlock-title-block, .master-recovery-heading) p {
+html.vector-force-mobile
+  .master-lock-card
+  :is(.master-unlock-title-block, .master-recovery-heading)
+  p {
   font-size: var(--reading-body);
   line-height: 1.65;
 }
-html:is(.vector-force-web, .vector-force-mobile) :is(.desktop-workspace, .mobile-shell) :is(
-  .tag-select-heading h2,
-  .avatar-reliability-inspection__title, .avatar-reliability-restore__heading > span
-) {
+html:is(.vector-force-web, .vector-force-mobile)
+  :is(.desktop-workspace, .mobile-shell)
+  :is(
+    .tag-select-heading h2,
+    .avatar-reliability-inspection__title,
+    .avatar-reliability-restore__heading > span
+  ) {
   font-size: var(--reading-section);
   font-weight: 500;
   line-height: 1.5;
 }
-html.vector-force-mobile .mobile-shell :is(
-  .silk-tabs__tab, .now-tags-page button, .past-bulk-editor-screen__select-all,
-  .avatar-data-model-center__header button, .avatar-data-model-center .avatar-settings-search,
-  .avatar-memory-dialog__context summary, .avatar-library__toolbar button,
-  .now-chat-list :is([role='alert'], [role='status']) button,
-  .past-search-filters summary, .past-supplements__open
-),
-html.vector-force-mobile :is(
-  .silk-modal .silk-button, .now-exit-dialog__actions button,
-  .past-action-dialog__actions button, .past-entry-editor__visibility-choice,
-  .past-entry-editor__draft button, .avatar-model-dialog button,
-  .avatar-memory-dialog button, .onboarding-simple-card .silk-button, .master-lock-card button
-),
+html.vector-force-mobile
+  .mobile-shell
+  :is(
+    .silk-tabs__tab,
+    .now-tags-page button,
+    .past-bulk-editor-screen__select-all,
+    .avatar-data-model-center__header button,
+    .avatar-data-model-center .avatar-settings-search,
+    .avatar-memory-dialog__context summary,
+    .avatar-library__toolbar button,
+    .now-chat-list :is([role='alert'], [role='status']) button,
+    .past-search-filters summary,
+    .past-supplements__open
+  ),
+html.vector-force-mobile
+  :is(
+    .silk-modal .silk-button,
+    .now-exit-dialog__actions button,
+    .past-action-dialog__actions button,
+    .past-entry-editor__visibility-choice,
+    .past-entry-editor__draft button,
+    .avatar-model-dialog button,
+    .avatar-memory-dialog button,
+    .onboarding-simple-card .silk-button,
+    .master-lock-card button
+  ),
 html.vector-force-mobile .mobile-shell .now-page .now-bottom-bar .now-send-button,
 html.vector-force-mobile #root .avatar-guide-page .now-chat-input .silk-button--primary,
 html.vector-force-mobile #root .mobile-past-page .mobile-past-selection-toggle,
-html.vector-force-mobile .mobile-shell :is(.avatar-local-records__actions, .avatar-reliability-card,
-  .past-bulk-editor-screen__footer) button {
+html.vector-force-mobile
+  .mobile-shell
+  :is(.avatar-local-records__actions, .avatar-reliability-card, .past-bulk-editor-screen__footer)
+  button {
   font-size: var(--reading-control);
   line-height: 1.5;
 }
-html.vector-force-mobile .mobile-shell :is(
-  .avatar-local-records strong, .avatar-local-records__actions button,
-  .past-bulk-editor-screen__footer button, .avatar-organize-disclosure__confirm
-) {
+html.vector-force-mobile
+  .mobile-shell
+  :is(
+    .avatar-local-records strong,
+    .avatar-local-records__actions button,
+    .past-bulk-editor-screen__footer button,
+    .avatar-organize-disclosure__confirm
+  ) {
   font-weight: 500;
 }
 html.vector-force-mobile .mobile-shell .avatar-navigation .silk-tabs__tab {
   padding-inline: clamp(3px, 4vw - 10px, 12px);
 }
-html.vector-force-mobile :is(
-  .past-entry-editor__source time, .past-entry-editor__draft span,
-  .avatar-model-dialog .avatar-model-hint, .avatar-model-required-hint,
-  .avatar-memory-dialog .avatar-memory-detail__privacy, .now-chat-list [role='status'] span,
-  .avatar-reliability-card__status p, .avatar-reliability-card__hint,
-  .now-anchor-point__summary, .now-visibility-choice, .now-upload-status,
-  .mobile-past-empty, .mobile-past-search-result-count,
-  .past-search-filters__fields label,
-  .avatar-local-records__copy, .avatar-local-records__copy span,
-  .avatar-library__dimension-card-description, .avatar-data-model-center__note,
-  .avatar-settings-row__copy > span, .avatar-settings-search > span, .avatar-memory-dialog__hint
-) {
+html.vector-force-mobile
+  :is(
+    .past-entry-editor__source time,
+    .past-entry-editor__draft span,
+    .avatar-model-dialog .avatar-model-hint,
+    .avatar-model-required-hint,
+    .avatar-memory-dialog .avatar-memory-detail__privacy,
+    .now-chat-list [role='status'] span,
+    .avatar-reliability-card__status p,
+    .avatar-reliability-card__hint,
+    .now-anchor-point__summary,
+    .now-visibility-choice,
+    .now-upload-status,
+    .mobile-past-empty,
+    .mobile-past-search-result-count,
+    .past-search-filters__fields label,
+    .avatar-local-records__copy,
+    .avatar-local-records__copy span,
+    .avatar-library__dimension-card-description,
+    .avatar-data-model-center__note,
+    .avatar-settings-row__copy > span,
+    .avatar-settings-search > span,
+    .avatar-memory-dialog__hint
+  ) {
   font-size: var(--reading-meta);
   font-weight: 400;
   line-height: 1.5;
@@ -1808,14 +1858,20 @@ html:is(.vector-force-mobile, .vector-force-web) .ai-visibility-dialog :is(p, st
 /* Future feedback: one calm reading column, with history as a secondary list. */
 
 /* Keep the editor actions in two full-width rows in both shell layouts. */
-html.vector-force-web .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar) .now-card .now-actions {
+html.vector-force-web
+  .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+  .now-card
+  .now-actions {
   grid-column: 1 / -1;
   grid-row: 3;
   justify-self: stretch;
   padding: 0;
   border: 0;
 }
-html.vector-force-web .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar) .now-card .now-bottom-bar {
+html.vector-force-web
+  .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)
+  .now-card
+  .now-bottom-bar {
   grid-column: 1 / -1;
   grid-row: 4;
   justify-self: stretch;

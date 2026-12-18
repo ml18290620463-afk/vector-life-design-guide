@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useNowDraft } from './useNowDraft';
 import { loadNowDraft, saveNowDraft } from '../../../services/nowDraftRepository';
 import { cleanupDeletedEntryMedia } from '../../../services/mediaBlobReferences';
-vi.mock('../../../services/mediaBlobReferences', () => ({ cleanupDeletedEntryMedia: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('../../../services/mediaBlobReferences', () => ({
+  cleanupDeletedEntryMedia: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock('../../../services/nowDraftRepository', () => ({
   loadNowDraft: vi.fn(),
   saveNowDraft: vi.fn(),
@@ -73,12 +75,16 @@ describe('draft recovery lifecycle', () => {
   it('cleans removed media only after the draft is cleared successfully', async () => {
     const { result } = renderHook(useNowDraft);
     await waitFor(() => expect(result.current.ready).toBe(true));
-    act(() => result.current.setDraft((draft) => ({ ...draft, materials: [{ id: 'm', blobId: 'shared', type: 'image', url: '', sort_order: 0 }] })));
+    act(() =>
+      result.current.setDraft((draft) => ({
+        ...draft,
+        materials: [{ id: 'm', blobId: 'shared', type: 'image', url: '', sort_order: 0 }],
+      })),
+    );
     vi.mocked(saveNowDraft).mockRejectedValueOnce(new Error('failed'));
     await act(async () => expect(await result.current.discardDraft()).toBe(false));
     expect(cleanupDeletedEntryMedia).not.toHaveBeenCalled();
     await act(async () => expect(await result.current.discardDraft()).toBe(true));
     expect(cleanupDeletedEntryMedia).toHaveBeenCalledWith(new Set(['shared']));
   });
-
 });

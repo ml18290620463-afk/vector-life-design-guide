@@ -92,9 +92,9 @@ describe('avatar model conversation', () => {
     expect(configuredRes.status).toBe(200);
     expect(configuredRes.body).toEqual({ configured: true, provider: 'openrouter' });
 
-    const unconfiguredRes = await request(
-      app({ ...config, openrouterKey: '', geminiKey: '' }),
-    ).get('/api/v1/avatar/model/status');
+    const unconfiguredRes = await request(app({ ...config, openrouterKey: '', geminiKey: '' })).get(
+      '/api/v1/avatar/model/status',
+    );
     expect(unconfiguredRes.status).toBe(200);
     expect(unconfiguredRes.body).toEqual({ configured: false, provider: null });
     expect(callOpenRouter).not.toHaveBeenCalled();
@@ -200,7 +200,9 @@ describe('personal fact extraction', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.candidate).toBeNull();
-    expect(res.body.droppedReasons).toEqual([{ index: 0, reason: 'forbidden_event_or_commitment' }]);
+    expect(res.body.droppedReasons).toEqual([
+      { index: 0, reason: 'forbidden_event_or_commitment' },
+    ]);
   });
   it('returns up to three separately evidenced candidates from one dialogue', async () => {
     vi.mocked(callOpenRouter).mockResolvedValue(

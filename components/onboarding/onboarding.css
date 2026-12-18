@@ -9,7 +9,7 @@
   display: grid;
   gap: 20px;
   padding: 28px;
-  border: 1px solid #D8E2EE;
+  border: 1px solid #d8e2ee;
   border-radius: 20px;
   background: #fff;
   box-shadow: 0 18px 48px rgb(38 72 113 / 8%);
@@ -29,9 +29,9 @@
 .onboarding-simple-card input,
 .onboarding-simple-card select {
   padding: 12px;
-  border: 1px solid #C8DCF0;
+  border: 1px solid #c8dcf0;
   border-radius: 8px;
-  background: #F0F5FB;
+  background: #f0f5fb;
   color: inherit;
 }
 .onboarding-simple-card input {
@@ -46,12 +46,12 @@
   min-height: 44px;
 }
 .onboarding-simple-card .silk-button--primary {
-  background: linear-gradient(90deg, #B5D2EC, #9EC3E4);
+  background: linear-gradient(90deg, #b5d2ec, #9ec3e4);
   color: #182236;
 }
 .onboarding-simple-card .silk-button--secondary {
   background: #fff;
-  border: 1px solid #D8E2EE;
+  border: 1px solid #d8e2ee;
   color: #182236;
 }
 .onboarding-simple-card button:disabled {

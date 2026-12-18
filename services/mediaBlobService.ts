@@ -1,7 +1,12 @@
 import { useAppStore } from '../stores/appStore';
 import { currentAccountId } from './accountScope';
 import { DiaryStorageKeys as K, readDiaryString } from './diaryStorage';
-import { decryptMediaBytes, encryptMediaBytes, storedMediaBytes, type EncryptedMediaBytes } from './mediaBlobCrypto';
+import {
+  decryptMediaBytes,
+  encryptMediaBytes,
+  storedMediaBytes,
+  type EncryptedMediaBytes,
+} from './mediaBlobCrypto';
 import { MEDIA_BLOB_STORE, openMediaDatabase } from './mediaBlobDatabase';
 import { SecurityService } from './securityService';
 import { rawVaultTransaction, VaultLockedError } from './vaultTransaction';
@@ -40,7 +45,10 @@ async function session() {
     )
       throw new VaultLockedError();
   };
-  if (hash && (!password || !(await SecurityService.verifyPassword(password, String(salt), String(hash)))))
+  if (
+    hash &&
+    (!password || !(await SecurityService.verifyPassword(password, String(salt), String(hash))))
+  )
     throw new VaultLockedError();
   assertSession();
   return { password: hash ? password : null, assertSession };
@@ -58,7 +66,8 @@ async function transact<T>(
       tx.oncomplete = () => resolve(result);
       tx.onabort = () => reject(tx.error ?? new Error('媒体存储事务失败'));
       // The request error bubbles before tx.error is populated on abort.
-      tx.onerror = (event) => reject((event.target as IDBRequest).error ?? tx.error ?? new Error('媒体存储事务失败'));
+      tx.onerror = (event) =>
+        reject((event.target as IDBRequest).error ?? tx.error ?? new Error('媒体存储事务失败'));
       try {
         action(tx.objectStore(MEDIA_BLOB_STORE), (value) => {
           result = value;
@@ -73,7 +82,11 @@ async function transact<T>(
   }
 }
 
-async function prepareMediaRecord(blobId: string, blob: Blob, password?: string | null): Promise<MediaBlobRecord> {
+async function prepareMediaRecord(
+  blobId: string,
+  blob: Blob,
+  password?: string | null,
+): Promise<MediaBlobRecord> {
   return {
     blobId,
     mimeType: blob.type,

@@ -14,16 +14,29 @@
   line-height: 1.45;
   font-weight: 500;
 }
-html.vector-force-mobile .future-page :is(
-  .future-progress-action strong, .future-trail p, .future-result p, p.future-intention
-) {
+html.vector-force-mobile
+  .future-page
+  :is(.future-progress-action strong, .future-trail p, .future-result p, p.future-intention) {
   font-size: var(--future-body-size);
 }
-html.vector-force-mobile .future-page :is(
-  .future-back, .future-manage, .future-link-action, .future-editor-buttons button, .future-cta, .future-excerpt, .future-empty p,
-  .future-owner, .future-editor-form label, .future-earlier summary, .future-options button,
-  .future-note-reflect-action, .future-confirm-body button, .future-discard button
-) {
+html.vector-force-mobile
+  .future-page
+  :is(
+    .future-back,
+    .future-manage,
+    .future-link-action,
+    .future-editor-buttons button,
+    .future-cta,
+    .future-excerpt,
+    .future-empty p,
+    .future-owner,
+    .future-editor-form label,
+    .future-earlier summary,
+    .future-options button,
+    .future-note-reflect-action,
+    .future-confirm-body button,
+    .future-discard button
+  ) {
   font-size: var(--reading-control, 0.8125rem);
 }
 html.vector-force-mobile .future-page :is(.future-editor-context, .future-confirm-body p) {
@@ -34,10 +47,18 @@ html.vector-force-mobile .future-confirm-body strong {
   font-size: var(--reading-section);
   font-weight: 500;
 }
-html.vector-force-mobile .future-page :is(
-  .future-meta time, .future-trail-meta time, .future-privacy, .future-draft-status,
-  .future-draft-status small, .future-discard-trigger, .future-note-tag, .future-empty-archive
-) {
+html.vector-force-mobile
+  .future-page
+  :is(
+    .future-meta time,
+    .future-trail-meta time,
+    .future-privacy,
+    .future-draft-status,
+    .future-draft-status small,
+    .future-discard-trigger,
+    .future-note-tag,
+    .future-empty-archive
+  ) {
   font-size: var(--future-meta-size);
 }
 .future-page :where(button:not([role='tab']), summary) {
@@ -569,8 +590,19 @@ html.vector-force-web .future-page:has(.future-compose) {
 }
 @media (prefers-reduced-motion: no-preference) {
   .future-compose form,
-  .future-page :is(.future-row, .future-send, .future-manage, .future-options button, .future-link-action, .future-cta) {
-    transition: background-color 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+  .future-page
+    :is(
+      .future-row,
+      .future-send,
+      .future-manage,
+      .future-options button,
+      .future-link-action,
+      .future-cta
+    ) {
+    transition:
+      background-color 160ms ease-out,
+      border-color 160ms ease-out,
+      box-shadow 160ms ease-out;
   }
 }
 .future-editor-context {

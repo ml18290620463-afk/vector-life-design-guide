@@ -44,11 +44,7 @@ export function AvatarModelStatus({
           </>
         )}
       </p>
-      <button
-        type="button"
-        className="avatar-local-records__cta"
-        onClick={retry || onOpenSettings}
-      >
+      <button type="button" className="avatar-local-records__cta" onClick={retry || onOpenSettings}>
         {retry
           ? t('重试连接检查', 'Retry connection check')
           : t('分身模型设置', 'Avatar model settings')}

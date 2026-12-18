@@ -14,7 +14,10 @@ import { durableMemoryAssertionKey, memoryStatementKey } from './avatarStatement
 import { isAccessibleDiaryEntry } from './avatarQueryPlan';
 
 function inheritEvidenceTags(
-  graph: { sessions?: import('../features/avatar/types').AvatarSession[]; edges: import('../features/avatar/types').OntologyEdge[] },
+  graph: {
+    sessions?: import('../features/avatar/types').AvatarSession[];
+    edges: import('../features/avatar/types').OntologyEdge[];
+  },
   objectId: string,
   evidence: EvidencedByEdge[],
   entries: DiaryEntry[],
@@ -23,9 +26,15 @@ function inheritEvidenceTags(
   const counts = new Map<string, number>();
   for (const edge of evidence) {
     const session = graph.sessions?.find((item) => item.id === edge.sessionId);
-    const sourceIds = edge.sourceKind === 'chat_user_message'
-      ? [session?.context.entryId, ...(session?.messages[edge.userMessageIndex ?? -1]?.references ?? []).map((ref) => ref.entryId)]
-      : [edge.toId];
+    const sourceIds =
+      edge.sourceKind === 'chat_user_message'
+        ? [
+            session?.context.entryId,
+            ...(session?.messages[edge.userMessageIndex ?? -1]?.references ?? []).map(
+              (ref) => ref.entryId,
+            ),
+          ]
+        : [edge.toId];
     for (const sourceId of new Set(sourceIds.filter((id): id is string => !!id))) {
       const entry = entries.find((item) => item.id === sourceId);
       if (!entry || !isAccessibleDiaryEntry(entry)) continue;
@@ -34,23 +43,44 @@ function inheritEvidenceTags(
     }
   }
   for (const [tagLabel, evidenceWeight] of counts) {
-    const existing = graph.edges.find((edge): edge is ScopedInEdge =>
-      edge.type === 'SCOPED_IN' && edge.fromId === objectId && edge.tagLabel === tagLabel &&
-      edge.bindingSource === 'inherited_from_evidence');
+    const existing = graph.edges.find(
+      (edge): edge is ScopedInEdge =>
+        edge.type === 'SCOPED_IN' &&
+        edge.fromId === objectId &&
+        edge.tagLabel === tagLabel &&
+        edge.bindingSource === 'inherited_from_evidence',
+    );
     if (existing) existing.evidenceWeight += evidenceWeight;
-    else graph.edges.push({ id: crypto.randomUUID(), schemaVersion: 2, type: 'SCOPED_IN',
-      fromId: objectId, toId: tagLabel, createdAt: now, tagLabel,
-      bindingSource: 'inherited_from_evidence', evidenceWeight });
+    else
+      graph.edges.push({
+        id: crypto.randomUUID(),
+        schemaVersion: 2,
+        type: 'SCOPED_IN',
+        fromId: objectId,
+        toId: tagLabel,
+        createdAt: now,
+        tagLabel,
+        bindingSource: 'inherited_from_evidence',
+        evidenceWeight,
+      });
   }
 }
 
-function inheritedScope(graph: { edges: import('../features/avatar/types').OntologyEdge[] }, objectId: string) {
-  return graph.edges.filter((edge): edge is ScopedInEdge =>
-    edge.type === 'SCOPED_IN' && edge.fromId === objectId)
-    .map((edge) => edge.tagLabel).sort().join('|');
+function inheritedScope(
+  graph: { edges: import('../features/avatar/types').OntologyEdge[] },
+  objectId: string,
+) {
+  return graph.edges
+    .filter((edge): edge is ScopedInEdge => edge.type === 'SCOPED_IN' && edge.fromId === objectId)
+    .map((edge) => edge.tagLabel)
+    .sort()
+    .join('|');
 }
 
-function sameAssertion(left: CognitiveObject, right: { statement: string; category: CognitiveObject['category'] }) {
+function sameAssertion(
+  left: CognitiveObject,
+  right: { statement: string; category: CognitiveObject['category'] },
+) {
   if (memoryStatementKey(left.statement) === memoryStatementKey(right.statement)) return true;
   if (left.category !== 'preferences_boundaries' || right.category !== left.category) return false;
   const facets = ['preference'];
@@ -58,18 +88,16 @@ function sameAssertion(left: CognitiveObject, right: { statement: string; catego
   return a !== null && a === durableMemoryAssertionKey(right.statement, facets);
 }
 
-const DOMAIN_CATEGORIES: Record<
-  CognitiveObject['domain'],
-  readonly CognitiveObject['category'][]
-> = {
-  about_me: [
-    'foundation_situation',
-    'values_motivation',
-    'preferences_boundaries',
-    'capabilities_conditions',
-  ],
-  my_understanding: ['understanding_judgment', 'choices_tradeoffs', 'actions_relationships'],
-};
+const DOMAIN_CATEGORIES: Record<CognitiveObject['domain'], readonly CognitiveObject['category'][]> =
+  {
+    about_me: [
+      'foundation_situation',
+      'values_motivation',
+      'preferences_boundaries',
+      'capabilities_conditions',
+    ],
+    my_understanding: ['understanding_judgment', 'choices_tradeoffs', 'actions_relationships'],
+  };
 
 export interface AvatarCognitionSelection {
   extraction: object;
@@ -100,13 +128,18 @@ async function persistSelectedCognitions(args: {
   const selections = args.selections.map((selection) => {
     const input = { ...selection };
     const receipt = readAvatarExtractionReceipt(input.extraction);
-    if (receipt.kind === 'goal')
-      throw new Error('目标与经历必须通过各自的显式保存流程');
+    if (receipt.kind === 'goal') throw new Error('目标与经历必须通过各自的显式保存流程');
     if (review && review.statement.trim() !== receipt.statement.trim())
       throw new Error('审核内容已修改，请重新核验用户原话');
-    if (receipt.action === 'propose_supersede' && review?.revision?.previousObjectId !== receipt.targetObjectId)
+    if (
+      receipt.action === 'propose_supersede' &&
+      review?.revision?.previousObjectId !== receipt.targetObjectId
+    )
       throw new Error('修订目标已变化，请重新提炼');
-    if (receipt.action === 'propose_supersede' && review?.revision?.reason !== receipt.revisionReason)
+    if (
+      receipt.action === 'propose_supersede' &&
+      review?.revision?.reason !== receipt.revisionReason
+    )
       throw new Error('修订理由已变化，请重新提炼');
     if (receipt.action === 'reinforce_existing' && review?.revision)
       throw new Error('证据强化不能同时修订观点');
@@ -139,9 +172,15 @@ async function persistSelectedCognitions(args: {
             throw new Error('抽取证据数量无效');
           const now = new Date().toISOString();
           const replacedCandidate = review?.replacesCandidateId
-            ? next.objects.find((item) => item.id === review.replacesCandidateId) : undefined;
-          if (review?.replacesCandidateId && (!replacedCandidate || replacedCandidate.status !== 'candidate' ||
-              replacedCandidate.domain !== input.domain || replacedCandidate.category !== input.category))
+            ? next.objects.find((item) => item.id === review.replacesCandidateId)
+            : undefined;
+          if (
+            review?.replacesCandidateId &&
+            (!replacedCandidate ||
+              replacedCandidate.status !== 'candidate' ||
+              replacedCandidate.domain !== input.domain ||
+              replacedCandidate.category !== input.category)
+          )
             throw new Error('待审核认知已变化，请重新审核');
           const id = replacedCandidate?.id ?? crypto.randomUUID();
           const edges: EvidencedByEdge[] = receipt.evidenceAnchors.map((anchor) => ({
@@ -172,37 +211,54 @@ async function persistSelectedCognitions(args: {
             inheritEvidenceTags(tagged, id, edges, entries, now);
             return inheritedScope(tagged, id);
           })();
-          const existing = !review?.revision && !replacedCandidate
-            ? next.objects.find((item) =>
-                item.domain === input.domain && item.category === input.category &&
-                item.validity.mode === 'long_term' &&
-                ['candidate', 'confirmed'].includes(item.status) &&
-                inheritedScope(next, item.id) === candidateScope &&
-                sameAssertion(item, { statement: receipt.statement, category: input.category }))
-            : undefined;
+          const existing =
+            !review?.revision && !replacedCandidate
+              ? next.objects.find(
+                  (item) =>
+                    item.domain === input.domain &&
+                    item.category === input.category &&
+                    item.validity.mode === 'long_term' &&
+                    ['candidate', 'confirmed'].includes(item.status) &&
+                    inheritedScope(next, item.id) === candidateScope &&
+                    sameAssertion(item, { statement: receipt.statement, category: input.category }),
+                )
+              : undefined;
           if (receipt.action === 'reinforce_existing' && existing?.id !== receipt.targetObjectId)
             throw new Error('同义目标已变化，请重新提炼');
           if (receipt.action === 'reinforce_existing' && existing?.status !== 'confirmed')
             throw new Error('证据强化仅可指向已确认认知');
           if (receipt.action === 'propose_supersede') {
             const target = next.objects.find((item) => item.id === receipt.targetObjectId);
-            if (!target || target.status !== 'confirmed' || target.domain !== input.domain ||
-                target.category !== input.category || target.validity.mode !== 'long_term' ||
-                memoryStatementKey(target.statement) === memoryStatementKey(receipt.statement))
+            if (
+              !target ||
+              target.status !== 'confirmed' ||
+              target.domain !== input.domain ||
+              target.category !== input.category ||
+              target.validity.mode !== 'long_term' ||
+              memoryStatementKey(target.statement) === memoryStatementKey(receipt.statement)
+            )
               throw new Error('修订目标已变化，请重新提炼');
             const priorScope = inheritedScope(next, target.id).split('|').filter(Boolean);
             const currentScope = candidateScope.split('|').filter(Boolean);
-            if (priorScope.length && currentScope.length &&
-                !currentScope.some((tag) => priorScope.includes(tag)))
+            if (
+              priorScope.length &&
+              currentScope.length &&
+              !currentScope.some((tag) => priorScope.includes(tag))
+            )
               throw new Error('不同场域的观点不能直接替代，请保留为并存候选');
           }
-          const tensionTarget = receipt.action === 'create_new' && receipt.replacesReferenceId
-            ? next.objects.find((item) => item.id === receipt.replacesReferenceId)
-            : undefined;
+          const tensionTarget =
+            receipt.action === 'create_new' && receipt.replacesReferenceId
+              ? next.objects.find((item) => item.id === receipt.replacesReferenceId)
+              : undefined;
           if (receipt.replacesReferenceId && receipt.action === 'create_new') {
-            if (!tensionTarget || tensionTarget.status !== 'confirmed' ||
-                tensionTarget.domain !== input.domain || tensionTarget.category !== input.category ||
-                memoryStatementKey(tensionTarget.statement) === memoryStatementKey(receipt.statement))
+            if (
+              !tensionTarget ||
+              tensionTarget.status !== 'confirmed' ||
+              tensionTarget.domain !== input.domain ||
+              tensionTarget.category !== input.category ||
+              memoryStatementKey(tensionTarget.statement) === memoryStatementKey(receipt.statement)
+            )
               throw new Error('张力目标已变化，请重新提炼');
             const priorScope = inheritedScope(next, tensionTarget.id);
             if (priorScope === candidateScope && tensionTarget.validity.mode === 'long_term')
@@ -211,9 +267,16 @@ async function persistSelectedCognitions(args: {
           let pendingReinforcementTargetId: string | undefined;
           let stagedEdges = edges;
           if (existing) {
-            const fresh = edges.filter((edge) => !next.edges.some((old) =>
-              old.type === 'EVIDENCED_BY' && old.fromId === existing.id &&
-              old.toId === edge.toId && old.verbatimQuote === edge.verbatimQuote));
+            const fresh = edges.filter(
+              (edge) =>
+                !next.edges.some(
+                  (old) =>
+                    old.type === 'EVIDENCED_BY' &&
+                    old.fromId === existing.id &&
+                    old.toId === edge.toId &&
+                    old.verbatimQuote === edge.verbatimQuote,
+                ),
+            );
             if (existing.status === 'confirmed' && !review) {
               // Staging never mutates an already-confirmed cognition or its evidence.
               if (!fresh.length) {
@@ -233,13 +296,22 @@ async function persistSelectedCognitions(args: {
                 if (existing.status === 'confirmed') existing.validity.lastVerifiedAt = now;
                 existing.evidenceGate = computeOntologyEvidenceGate(
                   existing,
-                  next.edges.filter((edge): edge is EvidencedByEdge =>
-                    edge.type === 'EVIDENCED_BY' && edge.fromId === existing.id),
-                  entries, stored.sessions ?? [], Date.now(), token,
+                  next.edges.filter(
+                    (edge): edge is EvidencedByEdge =>
+                      edge.type === 'EVIDENCED_BY' && edge.fromId === existing.id,
+                  ),
+                  entries,
+                  stored.sessions ?? [],
+                  Date.now(),
+                  token,
                 );
               }
               objectIds.push(existing.id);
-              if (review && existing.status === 'candidate' && existing.evidenceGate.isReadyForConfirmation)
+              if (
+                review &&
+                existing.status === 'candidate' &&
+                existing.evidenceGate.isReadyForConfirmation
+              )
                 applyCognitiveConfirmation(next, existing.id, entries, token);
               continue;
             }
@@ -270,12 +342,19 @@ async function persistSelectedCognitions(args: {
             version: replacedCandidate?.version ?? 1,
             lineageId: replacedCandidate?.lineageId ?? id,
             origin: 'extracted_from_chat',
-            ...(receipt.action === 'propose_supersede' ? {
-              pendingRevision: { previousObjectId: receipt.targetObjectId!, reason: receipt.revisionReason! },
-            } : {}),
-            ...(pendingReinforcementTargetId ? {
-              pendingReinforcement: { targetObjectId: pendingReinforcementTargetId },
-            } : {}),
+            ...(receipt.action === 'propose_supersede'
+              ? {
+                  pendingRevision: {
+                    previousObjectId: receipt.targetObjectId!,
+                    reason: receipt.revisionReason!,
+                  },
+                }
+              : {}),
+            ...(pendingReinforcementTargetId
+              ? {
+                  pendingReinforcement: { targetObjectId: pendingReinforcementTargetId },
+                }
+              : {}),
             createdAt: replacedCandidate?.createdAt ?? now,
             updatedAt: now,
           };
@@ -283,15 +362,23 @@ async function persistSelectedCognitions(args: {
             next.objects = next.objects.filter((item) => item.id !== id);
             // An edited candidate is not a confirmed viewpoint revision. Replace
             // its evidence only after validating the freshly attested user edit.
-            next.edges = next.edges.filter((edge) => edge.fromId !== id || edge.type !== 'EVIDENCED_BY');
+            next.edges = next.edges.filter(
+              (edge) => edge.fromId !== id || edge.type !== 'EVIDENCED_BY',
+            );
           }
           next.objects.push(object);
           next.edges.push(...stagedEdges);
           inheritEvidenceTags(next, id, stagedEdges, entries, now);
           if (tensionTarget) {
-            next.edges.push({ id: crypto.randomUUID(), schemaVersion: 2,
-              type: 'TENSION_WITH', fromId: id, toId: tensionTarget.id, createdAt: now,
-              targetKind: 'cognitive_object', status: 'active',
+            next.edges.push({
+              id: crypto.randomUUID(),
+              schemaVersion: 2,
+              type: 'TENSION_WITH',
+              fromId: id,
+              toId: tensionTarget.id,
+              createdAt: now,
+              targetKind: 'cognitive_object',
+              status: 'active',
               tensionSummary: '不同场域或时效的表达并存，等待用户核验',
             });
           }
@@ -340,7 +427,11 @@ export async function saveReviewedAvatarCognition(
   const result = await persistSelectedCognitions({
     expectedRevision: args.expectedRevision,
     selections: [args],
-    review: { statement: args.statement, revision: args.revision, replacesCandidateId: args.replacesCandidateId },
+    review: {
+      statement: args.statement,
+      revision: args.revision,
+      replacesCandidateId: args.replacesCandidateId,
+    },
   });
   return { graph: result.graph, objectId: result.objectIds[0] };
 }

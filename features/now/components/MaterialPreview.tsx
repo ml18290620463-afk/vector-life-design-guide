@@ -2,12 +2,7 @@ import { useResolvedMediaUrl } from '../../../hooks/useResolvedMediaUrl';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import React, { useRef, useState } from 'react';
 import { MaterialImageViewer } from '../../../components/MaterialImageViewer';
-import {
-  Link as LinkIcon,
-  Paperclip,
-  Trash2,
-  MoreHorizontal,
-} from 'lucide-react';
+import { Link as LinkIcon, Paperclip, Trash2, MoreHorizontal } from 'lucide-react';
 import type { Material } from '../types/now';
 import { getAudioPlayLabel, getMaterialAlt, getMaterialTitle } from '../../../lib/materialDisplay';
 
@@ -51,34 +46,39 @@ export const MaterialPreview: React.FC<MaterialPreviewProps> = ({
     <div className="now-materials" data-image-count={images.length}>
       {materials.map((material, index) => (
         <div key={material.id} className={`now-material now-material--${material.type}`}>
-          <ResolvedPreview material={material}>{(url) => material.type === 'image' && url ? (
-            <button
-              type="button"
-              onClick={(event) => {
-                previousFocus.current = event.currentTarget;
-                setViewing(material.id);
-              }}
-              aria-haspopup="dialog"
-              aria-label={`${t('查看图片', 'View image')}: ${getMaterialTitle(material, language)}`}
-            >
-              <img src={url} alt={getMaterialAlt(material, language)} />
-            </button>
-          ) : material.type === 'audio' && material.url ? (
-            <AudioPreview material={material} />
-          ) : material.type === 'video' && url ? (
-            <div className="now-video-card">
-              {/* eslint-disable-next-line jsx-a11y/media-has-caption -- user-uploaded video has no caption track */}
-              <video controls playsInline preload="metadata" src={url} />
-            </div>
-          ) : (
-            <Paperclip size={18} />
-          )}</ResolvedPreview>
+          <ResolvedPreview material={material}>
+            {(url) =>
+              material.type === 'image' && url ? (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    previousFocus.current = event.currentTarget;
+                    setViewing(material.id);
+                  }}
+                  aria-haspopup="dialog"
+                  aria-label={`${t('查看图片', 'View image')}: ${getMaterialTitle(material, language)}`}
+                >
+                  <img src={url} alt={getMaterialAlt(material, language)} />
+                </button>
+              ) : material.type === 'audio' && material.url ? (
+                <AudioPreview material={material} />
+              ) : material.type === 'video' && url ? (
+                <div className="now-video-card">
+                  {/* eslint-disable-next-line jsx-a11y/media-has-caption -- user-uploaded video has no caption track */}
+                  <video controls playsInline preload="metadata" src={url} />
+                </div>
+              ) : (
+                <Paperclip size={18} />
+              )
+            }
+          </ResolvedPreview>
           {material.type === 'video' ? (
             <div className="now-video-meta">
               <span>{getMaterialTitle(material, language)}</span>
               {material.durationSec != null && (
                 <span className="media-video-duration">
-                  {Math.floor(material.durationSec / 60)}:{String(Math.floor(material.durationSec % 60)).padStart(2, '0')}
+                  {Math.floor(material.durationSec / 60)}:
+                  {String(Math.floor(material.durationSec % 60)).padStart(2, '0')}
                 </span>
               )}
             </div>
@@ -140,10 +140,30 @@ export const MaterialPreview: React.FC<MaterialPreviewProps> = ({
           )}
         </div>
       ))}
-      {Array.from({ length: pendingUploads }, (_, index) => <div key={`pending-${index}`} className="now-material-pending" role="status" aria-label={t('素材处理中', 'Processing attachment')}>…</div>)}
-      {onAddImage && images.length > 0 && images.length < 9 && !materials.some((item) => item.type === 'video') && !pendingUploads && (
-        <button type="button" className="now-material-add" onClick={onAddImage} aria-label={t('添加图片', 'Add image')}>+</button>
-      )}
+      {Array.from({ length: pendingUploads }, (_, index) => (
+        <div
+          key={`pending-${index}`}
+          className="now-material-pending"
+          role="status"
+          aria-label={t('素材处理中', 'Processing attachment')}
+        >
+          …
+        </div>
+      ))}
+      {onAddImage &&
+        images.length > 0 &&
+        images.length < 9 &&
+        !materials.some((item) => item.type === 'video') &&
+        !pendingUploads && (
+          <button
+            type="button"
+            className="now-material-add"
+            onClick={onAddImage}
+            aria-label={t('添加图片', 'Add image')}
+          >
+            +
+          </button>
+        )}
       {activeIndex >= 0 && (
         <MaterialImageViewer
           language={language}
@@ -154,7 +174,9 @@ export const MaterialPreview: React.FC<MaterialPreviewProps> = ({
           onClose={() => setViewing(null)}
         >
           <ResolvedPreview material={images[activeIndex]}>
-            {(url) => url ? <img src={url} alt={getMaterialAlt(images[activeIndex], language)} /> : null}
+            {(url) =>
+              url ? <img src={url} alt={getMaterialAlt(images[activeIndex], language)} /> : null
+            }
           </ResolvedPreview>
         </MaterialImageViewer>
       )}
@@ -186,7 +208,12 @@ const AudioPreview: React.FC<{ material: Material }> = ({ material }) => {
   );
 };
 
-const ResolvedPreview: React.FC<{ material: Material; children: (url: string | undefined) => React.ReactNode }> = ({ material, children }) => {
-  const url = useResolvedMediaUrl(material.type === 'image' || material.type === 'video' ? material : {});
+const ResolvedPreview: React.FC<{
+  material: Material;
+  children: (url: string | undefined) => React.ReactNode;
+}> = ({ material, children }) => {
+  const url = useResolvedMediaUrl(
+    material.type === 'image' || material.type === 'video' ? material : {},
+  );
   return <>{children(url)}</>;
 };

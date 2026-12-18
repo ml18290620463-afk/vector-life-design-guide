@@ -82,7 +82,13 @@ registerVectorServiceWorker();
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    {ENABLE_CLOUD_SYNC ? <AccountBoundary /> : <Suspense fallback={null}><App /></Suspense>}
+    {ENABLE_CLOUD_SYNC ? (
+      <AccountBoundary />
+    ) : (
+      <Suspense fallback={null}>
+        <App />
+      </Suspense>
+    )}
     <AppUpdateNotice />
   </React.StrictMode>,
 );

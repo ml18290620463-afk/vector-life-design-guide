@@ -127,5 +127,4 @@ describe('avatar guidance fixed evaluation set', () => {
       }),
     ).toBe(false);
   });
-
 });

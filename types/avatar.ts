@@ -277,7 +277,6 @@ export interface RevisionTrajectoryItem {
 // Contracts for subsequent phases; no retrieval or extraction behavior is activated here.
 /** 底层保留 6 种任务协议以复用现有上下文与提示词能力 */
 
-
 /** 前台收敛为 3 大自然意图入口 */
 export type AvatarUserIntent =
   | 'ask_self' // 问问我自己 -> 路由至 本地确定性检索 / recall / general
@@ -299,8 +298,6 @@ export interface GuidanceQuotaPolicy {
   allowEmptySlotOverflow: boolean;
   minRelevanceScore: number;
 }
-
-
 
 /** 统一对话产物确认卡片（收口原 4 条割裂审核链） */
 export type ArtifactCardKind =

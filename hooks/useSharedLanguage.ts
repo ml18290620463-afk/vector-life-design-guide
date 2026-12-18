@@ -9,7 +9,8 @@ const EN: Record<string, string> = {
   '图片处理后不能超过 10MB': 'Processed image must be 10 MB or smaller.',
   '存储空间已满，请清理空间后重试': 'Storage is full. Free up space and try again.',
   '资料库未解锁，请先解锁': 'Unlock your vault first.',
-  '当前环境不是安全上下文，无法加密上传，请使用 HTTPS 或 localhost': 'Use HTTPS or localhost for encrypted uploads.',
+  '当前环境不是安全上下文，无法加密上传，请使用 HTTPS 或 localhost':
+    'Use HTTPS or localhost for encrypted uploads.',
   '素材读取或写入失败，请重试': 'Could not read or save the attachment. Try again.',
   请先输入内容或添加素材: 'Write something or add an attachment first.',
   '草稿尚未安全保存，请重试': 'The draft has not been saved. Please retry.',

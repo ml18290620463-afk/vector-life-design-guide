@@ -327,7 +327,7 @@ html.light.light body .master-lock-refined input::placeholder {
   opacity: 1;
 }
 html body .master-lock-refined .master-connect-button {
-  background: linear-gradient(180deg, #B5D2EC, #9EC3E4) !important;
+  background: linear-gradient(180deg, #b5d2ec, #9ec3e4) !important;
   border-color: var(--accent-silk-border) !important;
   color: #182236 !important;
   box-shadow: var(--shadow-btn-silk) !important;

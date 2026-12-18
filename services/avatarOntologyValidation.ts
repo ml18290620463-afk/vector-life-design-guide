@@ -125,9 +125,13 @@ export function validateAvatarOntology(value: unknown): asserts value is AvatarO
       !count(o.reinforcementCount)
     )
       fail('认知分类');
-    if (o.pendingRevision &&
-        (o.status !== 'candidate' || !text(o.pendingRevision.previousObjectId) ||
-         !text(o.pendingRevision.reason))) fail('待审核修订');
+    if (
+      o.pendingRevision &&
+      (o.status !== 'candidate' ||
+        !text(o.pendingRevision.previousObjectId) ||
+        !text(o.pendingRevision.reason))
+    )
+      fail('待审核修订');
     if (
       o.pendingReinforcement &&
       (o.status !== 'candidate' ||

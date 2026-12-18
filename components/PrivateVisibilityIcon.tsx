@@ -14,13 +14,7 @@ export function PrivateVisibilityIcon() {
 }
 
 /** Minimal four-point star indicating the item is visible to AI. */
-export function AIVisibleIcon({
-  label,
-  size = 13,
-}: {
-  label?: string;
-  size?: number;
-}) {
+export function AIVisibleIcon({ label, size = 13 }: { label?: string; size?: number }) {
   return (
     <svg
       width={size}

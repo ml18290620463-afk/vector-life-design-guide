@@ -1,11 +1,35 @@
-import { useEffect, useRef, type Dispatch, type SetStateAction, type MutableRefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  type Dispatch,
+  type SetStateAction,
+  type MutableRefObject,
+} from 'react';
 import { get, set } from '../services/accountIdb';
-import type { Attachment, Container, DiaryEntry, Language, PatternPrincipleLink, Principle } from '../types';
+import type {
+  Attachment,
+  Container,
+  DiaryEntry,
+  Language,
+  PatternPrincipleLink,
+  Principle,
+} from '../types';
 import { AppError, reportError } from '../lib/error';
 import { getStoredString } from '../services/browserStorage';
 import { getDiaryStorageKeys, readDiaryString, removeDiaryMirror } from '../services/diaryStorage';
-import { mergeMigrationEntries, persistMigrationResult, scanLegacyDiaryData } from '../services/diaryMigration';
-import { readStoredArray, readStoredOptionalArray, readStoredScalar, sanitizeDiaryEntry, sanitizePatternPrincipleLink, sanitizePrinciple } from '../services/diaryDataRead';
+import {
+  mergeMigrationEntries,
+  persistMigrationResult,
+  scanLegacyDiaryData,
+} from '../services/diaryMigration';
+import {
+  readStoredArray,
+  readStoredOptionalArray,
+  readStoredScalar,
+  sanitizeDiaryEntry,
+  sanitizePatternPrincipleLink,
+  sanitizePrinciple,
+} from '../services/diaryDataRead';
 import { subscribeVault, vaultTransaction } from '../services/vaultTransaction';
 import { recoverSourceDeletion } from '../services/sourceDeletion';
 import { recoverBackupRestore } from '../services/vaultBackup';
@@ -16,20 +40,40 @@ import { linksFromLegacySourcePatternIds, mergePatternPrincipleLinks } from './d
 type Setter<T> = Dispatch<SetStateAction<T>>;
 type Protection = ReturnType<typeof useDiaryProtection>;
 interface DiaryLoadingOptions {
-  userId: string | undefined; language: Language;
+  userId: string | undefined;
+  language: Language;
   entriesRef: MutableRefObject<DiaryEntry[]>;
-  setEntries: Setter<DiaryEntry[]>; setPrinciples: Setter<Principle[]>;
+  setEntries: Setter<DiaryEntry[]>;
+  setPrinciples: Setter<Principle[]>;
   setPatternPrincipleLinks: Setter<PatternPrincipleLink[]>;
-  setLoading: Setter<boolean>; setLoadError: Setter<string | null>;
-  setPasswordHash: Protection['setPasswordHash']; setPasswordSalt: Protection['setPasswordSalt'];
+  setLoading: Setter<boolean>;
+  setLoadError: Setter<string | null>;
+  setPasswordHash: Protection['setPasswordHash'];
+  setPasswordSalt: Protection['setPasswordSalt'];
   setSyncStatus: Protection['setSyncStatus'];
-  setGuidingStars: Setter<string[]>; setSelectedStars: Setter<string[]>;
-  setMaterials: Setter<Attachment[]>; setContainers: Setter<Container[]>;
+  setGuidingStars: Setter<string[]>;
+  setSelectedStars: Setter<string[]>;
+  setMaterials: Setter<Attachment[]>;
+  setContainers: Setter<Container[]>;
 }
 
-export const useDiaryLoading = ({ userId, language, entriesRef, setEntries, setPrinciples,
-  setPatternPrincipleLinks, setLoading, setLoadError, setPasswordHash, setPasswordSalt,
-  setSyncStatus, setGuidingStars, setSelectedStars, setMaterials, setContainers }: DiaryLoadingOptions) => {
+export const useDiaryLoading = ({
+  userId,
+  language,
+  entriesRef,
+  setEntries,
+  setPrinciples,
+  setPatternPrincipleLinks,
+  setLoading,
+  setLoadError,
+  setPasswordHash,
+  setPasswordSalt,
+  setSyncStatus,
+  setGuidingStars,
+  setSelectedStars,
+  setMaterials,
+  setContainers,
+}: DiaryLoadingOptions) => {
   const activeLoadIdRef = useRef(0);
   useEffect(() => {
     let cancelled = false;
@@ -235,6 +279,16 @@ export const useDiaryLoading = ({ userId, language, entriesRef, setEntries, setP
       live = false;
       unsubscribe();
     };
-  }, [entriesRef, setEntries, setPatternPrincipleLinks, setPrinciples, setContainers, setGuidingStars, setMaterials, setSelectedStars, setSyncStatus, userId]);
-
+  }, [
+    entriesRef,
+    setEntries,
+    setPatternPrincipleLinks,
+    setPrinciples,
+    setContainers,
+    setGuidingStars,
+    setMaterials,
+    setSelectedStars,
+    setSyncStatus,
+    userId,
+  ]);
 };

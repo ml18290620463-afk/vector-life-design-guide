@@ -260,7 +260,7 @@ describe('Now simulated input integration', () => {
         />,
       );
       fireEvent.click(screen.getByLabelText('为事件添加自定义锚点'));
-      fireEvent.change(screen.getByLabelText('自定义标签'),{target:{value}});
+      fireEvent.change(screen.getByLabelText('自定义标签'), { target: { value } });
       fireEvent.click(screen.getByText('添加'));
       expect(screen.getByRole('alert')).toHaveTextContent('2～12');
       expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.customAnchors) || '[]')).toEqual([]);
@@ -275,15 +275,13 @@ describe('Now simulated input integration', () => {
         showToast={vi.fn()}
       />,
     );
-    for (let i=0;i<2;i++){
+    for (let i = 0; i < 2; i++) {
       fireEvent.click(screen.getByLabelText('为事件添加自定义锚点'));
-      fireEvent.change(screen.getByLabelText('自定义标签'),{target:{value:'  深度学习  '}});
+      fireEvent.change(screen.getByLabelText('自定义标签'), { target: { value: '  深度学习  ' } });
       fireEvent.click(screen.getByText('添加'));
     }
     expect(screen.getByRole('alert')).toHaveTextContent('已存在');
-    expect(readCustomAnchors()).toEqual([
-      '深度学习',
-    ]);
+    expect(readCustomAnchors()).toEqual(['深度学习']);
   });
   it('rejects whitespace content and exits an empty editor without a prompt', async () => {
     const persist = vi.fn(saved),

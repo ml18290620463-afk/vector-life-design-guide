@@ -6,7 +6,11 @@ import {
   parseExpandedRecallTerms,
 } from './avatarQueryExpansion';
 
-const makeEntry = (id: string, content: string, overrides: Partial<DiaryEntry> = {}): DiaryEntry => ({
+const makeEntry = (
+  id: string,
+  content: string,
+  overrides: Partial<DiaryEntry> = {},
+): DiaryEntry => ({
   id,
   title: '',
   content,
@@ -35,10 +39,11 @@ describe('avatarQueryExpansion', () => {
     });
     const unrelated = makeEntry('other', '今天去公园拍了夕阳。', { createdAt: 4_000 });
 
-    const localIds = findExpandedRecallEntryIds(
-      '我最近为什么总提不起劲？',
-      [sofa, privateEntry, unrelated],
-    );
+    const localIds = findExpandedRecallEntryIds('我最近为什么总提不起劲？', [
+      sofa,
+      privateEntry,
+      unrelated,
+    ]);
     expect(localIds).toEqual(['sofa']);
 
     const llmEntry = makeEntry('meeting', '周会时被临时加需求，整个人僵住了。', {

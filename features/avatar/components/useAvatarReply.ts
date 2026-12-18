@@ -5,12 +5,8 @@ import {
   resolveAvatarQueryScope,
 } from '../state/avatarGuidanceContext';
 
-
 import { modelError } from '../api/avatarModel';
-import {
-  isAccessibleDiaryEntry,
-  parseAvatarQueryPlan,
-} from '../../../services/avatarQueryPlan';
+import { isAccessibleDiaryEntry, parseAvatarQueryPlan } from '../../../services/avatarQueryPlan';
 import {
   buildAvatarEvidenceMetricReply,
   findAvatarEvidenceMetric,
@@ -24,20 +20,35 @@ import {
 import { generateSecureId } from '../../../services/idGenerator';
 import { chatWithAvatar, expandAvatarRecallTerms } from '../api/avatar';
 
-
-
-
 import type { ChatMessage } from '../../../types/avatarChat';
 
-
-import {
-  settleExpiredAvatarOntology,
-} from '../../../services/avatarOntologyStore';
-
+import { settleExpiredAvatarOntology } from '../../../services/avatarOntologyStore';
 
 import type { useAvatarChatState } from './useAvatarChatState';
 export function useAvatarReply(model: ReturnType<typeof useAvatarChatState>) {
-  const { pastEntries, principles, actions, future, launchContext, language, setLiveGraph, privacyToken, buildAssistantTextMessage, setChatPending, setStreamDraft, streamDraftRef, expandedScope, smallWindow, excludedSources, sendLatestOnly, setFailure, chatController, setAssistantTurns, setMessages, references } = model;
+  const {
+    pastEntries,
+    principles,
+    actions,
+    future,
+    launchContext,
+    language,
+    setLiveGraph,
+    privacyToken,
+    buildAssistantTextMessage,
+    setChatPending,
+    setStreamDraft,
+    streamDraftRef,
+    expandedScope,
+    smallWindow,
+    excludedSources,
+    sendLatestOnly,
+    setFailure,
+    chatController,
+    setAssistantTurns,
+    setMessages,
+    references,
+  } = model;
   const requestReply = async (conversation: ChatMessage[], expand = expandedScope) => {
     if (chatController.current) return;
     const controller = new AbortController();
@@ -126,19 +137,20 @@ export function useAvatarReply(model: ReturnType<typeof useAvatarChatState>) {
           ? [conversation[lastUserIndex]]
           : conversation
         : conversation;
-      const modelConversation = metric && !sendLatestOnly
-        ? [
-            ...baseConversation,
-            {
-              id: 'verified-count',
-              aiPrivacyToken: privacyToken,
-              role: 'user' as const,
-              type: 'text' as const,
-              created_at: new Date().toISOString(),
-              content: `已核验统计：${buildAvatarEvidenceMetricReply(metric)} 请只回答用户的分析或建议部分。不得改写统计数量、将记录数解释为实际发生次数，或将推测当作事实。`,
-            },
-          ]
-        : baseConversation;
+      const modelConversation =
+        metric && !sendLatestOnly
+          ? [
+              ...baseConversation,
+              {
+                id: 'verified-count',
+                aiPrivacyToken: privacyToken,
+                role: 'user' as const,
+                type: 'text' as const,
+                created_at: new Date().toISOString(),
+                content: `已核验统计：${buildAvatarEvidenceMetricReply(metric)} 请只回答用户的分析或建议部分。不得改写统计数量、将记录数解释为实际发生次数，或将推测当作事实。`,
+              },
+            ]
+          : baseConversation;
       const reply = await chatWithAvatar(
         modelConversation,
         context,

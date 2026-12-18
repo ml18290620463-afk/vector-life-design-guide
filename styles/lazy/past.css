@@ -2801,36 +2801,64 @@ html.mobile-product-active .mobile-shell .mobile-past-page {
   min-width: 88px;
   padding-inline: 18px;
 }
-.past-entry-editor.silk-modal h2 {font:500 18px/1.4 var(--font-sans)}
-.past-entry-editor__source time {font-size:13px;color:var(--ink-3)}
-.past-entry-editor__writing textarea {display:block}
+.past-entry-editor.silk-modal h2 {
+  font: 500 18px/1.4 var(--font-sans);
+}
+.past-entry-editor__source time {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.past-entry-editor__writing textarea {
+  display: block;
+}
 .past-entry-editor__writing {
   /* Reserve the draft row without moving the textarea on the first keystroke. */
   min-height: calc(78px + 36px);
 }
 .past-entry-editor__draft {
-  display:flex;
-  align-items:center;
-  gap:8px;
-  min-height:44px;
-  margin-bottom:-8px;
-  font-size:13px;
-  line-height:1.55;
-  color:var(--ink-3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: -8px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-3);
 }
-.past-entry-editor__draft button {color:var(--ink-2);min-height:44px;flex-shrink:0;margin-left:auto;}
-.past-entry-editor__discard p {margin-bottom:14px;font-size:15px;}
-.past-bulk-editor-screen__count small {display:block;font-size:13px;color:var(--ink-2);font-weight:400;margin-top:3px;}
-@media (max-width:640px) {
-  .silk-modal-backdrop:has(> .past-entry-editor--supplement) {padding:0;align-items:end;}
-  .silk-modal.past-entry-editor--supplement {
-    width:100%;
-    max-height:calc(100dvh - 24px);
-    border-radius:22px 22px 0 0;
-    padding:20px 18px max(16px,env(safe-area-inset-bottom));
+.past-entry-editor__draft button {
+  color: var(--ink-2);
+  min-height: 44px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.past-entry-editor__discard p {
+  margin-bottom: 14px;
+  font-size: 15px;
+}
+.past-bulk-editor-screen__count small {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-2);
+  font-weight: 400;
+  margin-top: 3px;
+}
+@media (max-width: 640px) {
+  .silk-modal-backdrop:has(> .past-entry-editor--supplement) {
+    padding: 0;
+    align-items: end;
   }
-  .past-entry-editor--supplement form {gap:12px;}
-  .past-entry-editor__actions .silk-button {padding-inline:12px;}
+  .silk-modal.past-entry-editor--supplement {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    border-radius: 22px 22px 0 0;
+    padding: 20px 18px max(16px, env(safe-area-inset-bottom));
+  }
+  .past-entry-editor--supplement form {
+    gap: 12px;
+  }
+  .past-entry-editor__actions .silk-button {
+    padding-inline: 12px;
+  }
 }
 .past-entry-editor__close svg {
   display: none;
@@ -2991,7 +3019,10 @@ html.vector-force-web .desktop-workspace .past-source-heading h2,
 html.vector-force-mobile .past-source-heading h2 {
   font-size: var(--reading-title);
 }
-:is(.mobile-shell, .desktop-workspace) .past-source-heading + .mobile-past-page__body .mobile-past-timeline {
+:is(.mobile-shell, .desktop-workspace)
+  .past-source-heading
+  + .mobile-past-page__body
+  .mobile-past-timeline {
   padding-top: 4px;
 }
 .past-search-filters {
@@ -3787,12 +3818,16 @@ html:is(.vector-force-mobile, .vector-force-web)
 }
 /* The divider belongs to the daybook, not the record. A short note or portrait
    video occupies only its own measure; folded text keeps a stable reading column. */
-:is(.desktop-workspace, .mobile-shell) .mobile-past-timeline > .mobile-past-timeline__list
+:is(.desktop-workspace, .mobile-shell)
+  .mobile-past-timeline
+  > .mobile-past-timeline__list
   .past-record:not(:has(.mobile-past-timeline__fold)) {
   width: fit-content;
   max-width: 100%;
 }
-:is(.desktop-workspace, .mobile-shell) .mobile-past-timeline > .mobile-past-timeline__list
+:is(.desktop-workspace, .mobile-shell)
+  .mobile-past-timeline
+  > .mobile-past-timeline__list
   .past-record:has(.mobile-past-image-gallery:not([data-count='1'])) {
   min-width: min(320px, 100%);
 }

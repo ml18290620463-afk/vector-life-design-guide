@@ -41,20 +41,10 @@ export const ArchiveVaultEntries: React.FC<ArchiveVaultEntriesProps> = ({
 
   if (groupKeys.length === 0) {
     return (
-      <div
-        className="flex flex-col items-center justify-center py-20 rounded-xl bg-white/70"
-      >
-        <Binary
-          className="w-16 h-16 mb-4 text-vector-slate-soft/20"
-        />
-        <p className="text-lg text-vector-slate-soft">
-          {t.archiveEmpty}
-        </p>
-        <p
-          className="text-sm text-vector-slate-soft/60"
-        >
-          {t.waitingForData}
-        </p>
+      <div className="flex flex-col items-center justify-center py-20 rounded-xl bg-white/70">
+        <Binary className="w-16 h-16 mb-4 text-vector-slate-soft/20" />
+        <p className="text-lg text-vector-slate-soft">{t.archiveEmpty}</p>
+        <p className="text-sm text-vector-slate-soft/60">{t.waitingForData}</p>
       </div>
     );
   }
@@ -69,9 +59,7 @@ export const ArchiveVaultEntries: React.FC<ArchiveVaultEntriesProps> = ({
         return (
           <div key={key} className="archive-past-group relative">
             {/* Header Line */}
-            <div
-              className="absolute left-[19px] top-10 bottom-0 w-[2px] z-0 bg-slate-100"
-            />
+            <div className="absolute left-[19px] top-10 bottom-0 w-[2px] z-0 bg-slate-100" />
 
             <button
               type="button"
@@ -80,7 +68,7 @@ export const ArchiveVaultEntries: React.FC<ArchiveVaultEntriesProps> = ({
               className="archive-past-group-toggle relative z-10 flex items-center gap-4 w-full text-left group mb-4"
             >
               <div
-                className={`w-10 h-10 flex items-center justify-center border transition-all duration-300 ${isExpanded ? ('bg-vector-cyan-brand/5 border-vector-cyan-brand text-vector-cyan-brand') : 'bg-white border-vector-cyan-brand/10 text-vector-slate-soft/40 group-hover:border-vector-cyan-brand'}`}
+                className={`w-10 h-10 flex items-center justify-center border transition-all duration-300 ${isExpanded ? 'bg-vector-cyan-brand/5 border-vector-cyan-brand text-vector-cyan-brand' : 'bg-white border-vector-cyan-brand/10 text-vector-slate-soft/40 group-hover:border-vector-cyan-brand'}`}
               >
                 {isExpanded ? (
                   <ChevronDown className="w-5 h-5" />
@@ -90,20 +78,14 @@ export const ArchiveVaultEntries: React.FC<ArchiveVaultEntriesProps> = ({
               </div>
               <div className="flex-1 pb-2 transition-colors flex items-end justify-between">
                 <div className="flex flex-col">
-                  <span
-                    className="text-[10px] font-mono opacity-40 uppercase tracking-widest text-slate-500"
-                  >
+                  <span className="text-[10px] font-mono opacity-40 uppercase tracking-widest text-slate-500">
                     {groupingMode === 'year' ? t.year : groupingMode === 'month' ? t.month : t.day}
                   </span>
-                  <span
-                    className="text-4xl font-bold transition-colors text-vector-ink-strong/80 group-hover:text-vector-cyan-brand"
-                  >
+                  <span className="text-4xl font-bold transition-colors text-vector-ink-strong/80 group-hover:text-vector-cyan-brand">
                     {key}
                   </span>
                 </div>
-                <span
-                  className="text-xs font-mono mb-1 text-vector-slate-soft"
-                >
+                <span className="text-xs font-mono mb-1 text-vector-slate-soft">
                   {bucket.length} {t.dataSamples}
                 </span>
               </div>

@@ -999,17 +999,11 @@ html.vector-force-web
   max-width: none;
   margin-inline: 0;
 }
-html.vector-force-web
-  .desktop-main-module-frame--avatar
-  .avatar-guide-page
-  > .avatar-chat-content {
+html.vector-force-web .desktop-main-module-frame--avatar .avatar-guide-page > .avatar-chat-content {
   padding: 12px 0 0;
   gap: 12px;
 }
-html.vector-force-web
-  .desktop-main-module-frame--avatar
-  .avatar-guide-page
-  > .avatar-library {
+html.vector-force-web .desktop-main-module-frame--avatar .avatar-guide-page > .avatar-library {
   padding: 12px 0 24px;
 }
 html.vector-force-web .desktop-main-module-frame--avatar .avatar-guide-page .now-chat-list {

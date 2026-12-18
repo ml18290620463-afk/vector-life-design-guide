@@ -497,7 +497,8 @@ html:is(.vector-force-mobile, .vector-force-web)
     padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
   }
 }
-html:is(.vector-force-mobile, .vector-force-web) .avatar-model-dialog
+html:is(.vector-force-mobile, .vector-force-web)
+  .avatar-model-dialog
   :is(.avatar-model-storage small, .avatar-model-required-hint, .avatar-model-hint) {
   font-size: var(--reading-support);
   font-weight: 400;
@@ -606,13 +607,21 @@ html.vector-force-mobile .avatar-model-dialog .avatar-model-storage small {
   display: block;
   padding-left: 28px;
 }
-html:is(.vector-force-mobile, .vector-force-web) .avatar-model-dialog > form > footer .avatar-model-primary {
+html:is(.vector-force-mobile, .vector-force-web)
+  .avatar-model-dialog
+  > form
+  > footer
+  .avatar-model-primary {
   background: var(--task-action-fill) !important;
   color: var(--ds-accent-pressed) !important;
   border-color: transparent !important;
   box-shadow: none !important;
 }
-html:is(.vector-force-mobile, .vector-force-web) .avatar-model-dialog > form > footer .avatar-model-primary:enabled:hover {
+html:is(.vector-force-mobile, .vector-force-web)
+  .avatar-model-dialog
+  > form
+  > footer
+  .avatar-model-primary:enabled:hover {
   background: var(--task-action-hover) !important;
 }
 html.vector-force-web .avatar-model-dialog .avatar-model-dialog__back {

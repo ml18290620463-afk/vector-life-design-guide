@@ -4,13 +4,24 @@ import { AvatarMemoryDetail } from './AvatarMemoryDetail';
 import type { useAvatarChatState } from './useAvatarChatState';
 import type { useAvatarChatActions } from './useAvatarChatActions';
 
-export function AvatarMemoryPanel({ model, chatActions }: {
+export function AvatarMemoryPanel({
+  model,
+  chatActions,
+}: {
   model: ReturnType<typeof useAvatarChatState>;
   chatActions: ReturnType<typeof useAvatarChatActions>;
 }) {
-  const { understanding, pastEntries, setUnderstanding, liveGraph, refreshAvatarKnowledge, showToast } = model;
+  const {
+    understanding,
+    pastEntries,
+    setUnderstanding,
+    liveGraph,
+    refreshAvatarKnowledge,
+    showToast,
+  } = model;
   const { memoryCapture, reviseMemory } = chatActions;
-  return <>
+  return (
+    <>
       {memoryCapture.dialog}
       {understanding && (
         <AvatarMemoryDetail
@@ -34,5 +45,6 @@ export function AvatarMemoryPanel({ model, chatActions }: {
           }}
         />
       )}
-  </>;
+    </>
+  );
 }

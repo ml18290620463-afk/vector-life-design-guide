@@ -34,7 +34,12 @@ export function AvatarDataModelCenter({
   return (
     <main className="avatar-data-model-center" data-testid="avatar-data-model-center">
       <header className="avatar-data-model-center__header">
-        <button ref={backButton} type="button" onClick={onBack} aria-label={t('返回分身', 'Back to companion')}>
+        <button
+          ref={backButton}
+          type="button"
+          onClick={onBack}
+          aria-label={t('返回分身', 'Back to companion')}
+        >
           <ChevronLeft size={18} aria-hidden="true" />
           {t('分身', 'Companion')}
         </button>

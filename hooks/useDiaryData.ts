@@ -4,28 +4,16 @@ import { useDiaryEntries } from './useDiaryEntries';
 import { useDiaryLoading } from './useDiaryLoading';
 import { assertEntryUnchanged } from '../services/entryIntegrity';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import type {
-  DiaryEntry,
-  Language,
-  PatternPrincipleLink,
-  Principle,
-} from '../types';
+import type { DiaryEntry, Language, PatternPrincipleLink, Principle } from '../types';
 import { AppError, reportError } from '../lib/error';
-import {
-  getDiaryStorageKeys,
-  mirrorDiaryValue,
-  removeDiaryMirror,
-} from '../services/diaryStorage';
+import { getDiaryStorageKeys, mirrorDiaryValue, removeDiaryMirror } from '../services/diaryStorage';
 import {
   mergeMigrationEntries,
   persistMigrationResult,
   scanLegacyDiaryData,
   delayMigrationStep,
 } from '../services/diaryMigration';
-import {
-  sanitizeDiaryEntry,
-  sanitizePrinciple,
-} from '../services/diaryDataRead';
+import { sanitizeDiaryEntry, sanitizePrinciple } from '../services/diaryDataRead';
 import { useActionItems } from './useActionItems';
 import { commitArrayDelta } from '../services/vaultTransaction';
 import { wipeVault } from '../services/vaultWipe';
@@ -125,22 +113,66 @@ export const useDiaryData = (userId: string | undefined, language: Language = 'z
     deleteContainer,
   } = useDiaryCollections(userId, persistEntries, setEntries, entriesRef);
 
-  useDiaryLoading({ userId, language, entriesRef, setEntries, setPrinciples,
-    setPatternPrincipleLinks, setLoading, setLoadError, setPasswordHash, setPasswordSalt,
-    setSyncStatus, setGuidingStars, setSelectedStars, setMaterials, setContainers });
+  useDiaryLoading({
+    userId,
+    language,
+    entriesRef,
+    setEntries,
+    setPrinciples,
+    setPatternPrincipleLinks,
+    setLoading,
+    setLoadError,
+    setPasswordHash,
+    setPasswordSalt,
+    setSyncStatus,
+    setGuidingStars,
+    setSelectedStars,
+    setMaterials,
+    setContainers,
+  });
 
-  const { addEntry, updateEntry, appendSupplement,
-    bulkUpdateEntries, deleteEntries, deleteEntry, archiveEntry, unarchiveEntry } = useDiaryEntries({
-    userId, entries, entriesRef, setEntries, setPrinciples, setPatternPrincipleLinks, persistEntries,
+  const {
+    addEntry,
+    updateEntry,
+    appendSupplement,
+    bulkUpdateEntries,
+    deleteEntries,
+    deleteEntry,
+    archiveEntry,
+    unarchiveEntry,
+  } = useDiaryEntries({
+    userId,
+    entries,
+    entriesRef,
+    setEntries,
+    setPrinciples,
+    setPatternPrincipleLinks,
+    persistEntries,
   });
 
   const { changeAIVisibility, updateEntryRelatedIds } = useDiaryEntryPermissions({
-    userId, entriesRef, setEntries, persistEntries,
+    userId,
+    entriesRef,
+    setEntries,
+    persistEntries,
   });
 
-  const { addPrinciple, deletePrinciple, addPatternPrincipleLink, updatePatternPrincipleLink,
-    removePatternPrincipleLink, updatePrinciple, revisePrinciple } = useDiaryPrinciples({
-    userId, principles, patternPrincipleLinks, principlesRef, linksRef, setPrinciples, setPatternPrincipleLinks,
+  const {
+    addPrinciple,
+    deletePrinciple,
+    addPatternPrincipleLink,
+    updatePatternPrincipleLink,
+    removePatternPrincipleLink,
+    updatePrinciple,
+    revisePrinciple,
+  } = useDiaryPrinciples({
+    userId,
+    principles,
+    patternPrincipleLinks,
+    principlesRef,
+    linksRef,
+    setPrinciples,
+    setPatternPrincipleLinks,
   });
 
   const triggerScan = useCallback(async (): Promise<ScanSummary> => {

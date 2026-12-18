@@ -5,59 +5,60 @@
 
 :root {
   /* === 1. 云白珍珠丝缎色彩体系 === */
-  --silk-canvas: #EEF1F7;                         /* L0 视口环境底色 */
-  --silk-fold-valley: #CFD9EA;                    /* 3D 素缎暗谷（云雾灰蓝，零紫调） */
-  --silk-fold-mid: #E9EEF7;                       /* 3D 素缎缎面 */
-  --silk-fold-crest: #FFFFFF;                     /* 3D 素缎柔白高光脊线 */
+  --silk-canvas: #eef1f7; /* L0 视口环境底色 */
+  --silk-fold-valley: #cfd9ea; /* 3D 素缎暗谷（云雾灰蓝，零紫调） */
+  --silk-fold-mid: #e9eef7; /* 3D 素缎缎面 */
+  --silk-fold-crest: #ffffff; /* 3D 素缎柔白高光脊线 */
 
-  --surface-nav: rgba(242, 245, 251, 0.78);       /* L1 退让型侧边栏 / 移动底栏 */
-  --surface-stage: rgba(252, 253, 255, 0.94);     /* L2 珍珠白主舞台 */
-  --surface-island: #FFFFFF;                      /* L3 焦点操作岛 / 弹窗 */
-  --surface-subtle: #F4F7FB;                      /* 次级轻底（提示胶囊、私钥框底） */
+  --surface-nav: rgba(242, 245, 251, 0.78); /* L1 退让型侧边栏 / 移动底栏 */
+  --surface-stage: rgba(252, 253, 255, 0.94); /* L2 珍珠白主舞台 */
+  --surface-island: #ffffff; /* L3 焦点操作岛 / 弹窗 */
+  --surface-subtle: #f4f7fb; /* 次级轻底（提示胶囊、私钥框底） */
 
-  --state-hover: rgba(232, 240, 249, 0.65);       /* 列表与菜单悬停 */
-  --state-selected-start: #DCEAF7;                /* 侧边栏选中态左起柔冰蓝 */
-  --state-selected-end: rgba(226, 237, 249, 0.48);/* 侧边栏选中态右渐淡 */
-  --state-focus-ring: rgba(158, 195, 228, 0.40);  /* 3px 柔光焦点环 */
+  --state-hover: rgba(232, 240, 249, 0.65); /* 列表与菜单悬停 */
+  --state-selected-start: #dceaf7; /* 侧边栏选中态左起柔冰蓝 */
+  --state-selected-end: rgba(226, 237, 249, 0.48); /* 侧边栏选中态右渐淡 */
+  --state-focus-ring: rgba(158, 195, 228, 0.4); /* 3px 柔光焦点环 */
 
   /* 签名级柔和浅钴蓝丝绸主按钮（严禁使用深藏青底白字） */
-  --accent-silk-top: #B5D2EC;
-  --accent-silk-bottom: #9EC3E4;
-  --accent-silk-hover-top: #A7C9E8;
-  --accent-silk-hover-bottom: #8FB9DF;
+  --accent-silk-top: #b5d2ec;
+  --accent-silk-bottom: #9ec3e4;
+  --accent-silk-hover-top: #a7c9e8;
+  --accent-silk-hover-bottom: #8fb9df;
   --accent-silk-border: rgba(146, 184, 220, 0.48);
-  --accent-link: #3B6E9C;                         /* 纯文字操作链 / 激活细图标 */
+  --accent-link: #3b6e9c; /* 纯文字操作链 / 激活细图标 */
 
   /* 禁用态 */
-  --state-disabled-bg: #ECEFF7;
-  --state-disabled-ink: #9BA6BC;
+  --state-disabled-bg: #eceff7;
+  --state-disabled-ink: #9ba6bc;
 
   /* 克制哑光危险色（仅删除/清空确认使用） */
-  --danger-ink: #9E3A3A;
-  --danger-bg: #FDF4F4;
-  --danger-border: #F2D4D4;
-  --danger-solid: #B64242;
-  --danger-solid-hover: #A13838;
+  --danger-ink: #9e3a3a;
+  --danger-bg: #fdf4f4;
+  --danger-border: #f2d4d4;
+  --danger-solid: #b64242;
+  --danger-solid-hover: #a13838;
 
   /* 描边与云雾弥散阴影（零紫调、零脏灰黑影） */
-  --line-subtle: #E6ECF4;                         /* 全站默认 1px 丝线分割 */
-  --line-control: #D8E2EE;                        /* 输入框 / 次级按钮描边 */
-  --line-island: #DFEAFA;                         /* L3 焦点岛柔光边框 */
-  --line-focus: #9EC3E4;                          /* 聚焦边框 */
+  --line-subtle: #e6ecf4; /* 全站默认 1px 丝线分割 */
+  --line-control: #d8e2ee; /* 输入框 / 次级按钮描边 */
+  --line-island: #dfeafa; /* L3 焦点岛柔光边框 */
+  --line-focus: #9ec3e4; /* 聚焦边框 */
 
   --shadow-shell: 0 20px 48px -14px rgba(164, 182, 206, 0.34);
   --shadow-island: 0 10px 28px -10px rgba(164, 182, 206, 0.28);
-  --shadow-float: 0 22px 54px -12px rgba(148, 168, 196, 0.40);
+  --shadow-float: 0 22px 54px -12px rgba(148, 168, 196, 0.4);
   --shadow-btn-silk: 0 3px 10px -2px rgba(156, 194, 227, 0.38);
 
   /* === 2. 三阶沉静墨蓝文字体系 === */
-  --ink-1: #182236;                               /* 标题、核心正文、主按钮文字 */
-  --ink-2: #526075;                               /* 次级文本、未选中导航、表单标签 */
-  --ink-3: #626F84;                               /* 时间戳、占位符、弱辅助提示；浅色底上至少 4.5:1 */
+  --ink-1: #182236; /* 标题、核心正文、主按钮文字 */
+  --ink-2: #526075; /* 次级文本、未选中导航、表单标签 */
+  --ink-3: #626f84; /* 时间戳、占位符、弱辅助提示；浅色底上至少 4.5:1 */
 
   /* === 3. 排版与物理动效 === */
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+  --font-sans:
+    'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
   --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 120ms;
   --dur-base: 160ms;
@@ -73,20 +74,20 @@
   --space-8: 32px;
   --space-10: 40px;
 
-  --shell-pad: 24px;                              /* 外围丝缎呼吸画框 */
-  --shell-gap: 18px;                              /* 侧边栏与主舞台中缝 */
-  --sidebar-width: 212px;                         /* 固定左侧导航宽度 */
-  --topbar-height: 54px;                          /* 主舞台顶栏高度 */
+  --shell-pad: 24px; /* 外围丝缎呼吸画框 */
+  --shell-gap: 18px; /* 侧边栏与主舞台中缝 */
+  --sidebar-width: 212px; /* 固定左侧导航宽度 */
+  --topbar-height: 54px; /* 主舞台顶栏高度 */
 
-  --radius-shell: 18px;                           /* 外壳大圆角 */
-  --radius-card: 12px;                            /* 焦点岛 / 总览卡片 */
-  --radius-track: 10px;                           /* 分段切换器底座 */
-  --radius-control: 8px;                          /* 按钮 / 输入框 */
+  --radius-shell: 18px; /* 外壳大圆角 */
+  --radius-card: 12px; /* 焦点岛 / 总览卡片 */
+  --radius-track: 10px; /* 分段切换器底座 */
+  --radius-control: 8px; /* 按钮 / 输入框 */
 
-  --col-focus: 740px;                             /* 单栏写作 / 列表 / 对话黄金宽 */
-  --col-form: 560px;                              /* 设置 / 表单 / 记忆编辑宽 */
-  --col-wide: 980px;                              /* 未来三列总览宽 */
-  --col-modal: 380px;                             /* 弹窗 / 安全锁屏宽 */
+  --col-focus: 740px; /* 单栏写作 / 列表 / 对话黄金宽 */
+  --col-form: 560px; /* 设置 / 表单 / 记忆编辑宽 */
+  --col-wide: 980px; /* 未来三列总览宽 */
+  --col-modal: 380px; /* 弹窗 / 安全锁屏宽 */
 
   --text-h1: 20px;
   --text-h2: 15px;
@@ -108,19 +109,23 @@
 
     --text-h1: 19px;
     --text-h2: 15px;
-    --text-body: 16px;                            /* 强制 >= 16px 杜绝 iOS 自动缩放 */
+    --text-body: 16px; /* 强制 >= 16px 杜绝 iOS 自动缩放 */
     --text-dense: 14px;
     --text-caption: 12px;
-    --control-h: 44px;                            /* 严格满足 >= 44px 单手触控热区 */
+    --control-h: 44px; /* 严格满足 >= 44px 单手触控热区 */
   }
 }
 
 /* === 6. 全局基线清理 === */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-html, body, #root {
+html,
+body,
+#root {
   margin: 0;
   min-height: 100dvh;
   font-family: var(--font-sans);
@@ -134,8 +139,8 @@ html, body, #root {
 }
 
 /* 彻底根治搜索框双 × 与原生丑陋拖拽柄 */
-input[type="search"]::-webkit-search-cancel-button,
-input[type="search"]::-webkit-search-decoration {
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
   -webkit-appearance: none;
   appearance: none;
 }
@@ -152,16 +157,18 @@ textarea {
 @media (max-width: 859px) {
   body {
     background:
-      radial-gradient(120% 34% at 22% 0%, #FFFFFF 0%, rgba(242, 244, 250, 0) 70%),
-      radial-gradient(110% 36% at 82% 100%, #FFFFFF 0%, rgba(231, 238, 247, 0) 68%),
-      linear-gradient(160deg, #F2F4FA 0%, #FAFBFF 50%, #E7EEF7 100%);
+      radial-gradient(120% 34% at 22% 0%, #ffffff 0%, rgba(242, 244, 250, 0) 70%),
+      radial-gradient(110% 36% at 82% 100%, #ffffff 0%, rgba(231, 238, 247, 0) 68%),
+      linear-gradient(160deg, #f2f4fa 0%, #fafbff 50%, #e7eef7 100%);
     background-attachment: fixed;
   }
 }
 
 /* 遵循系统减少动画偏好 */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

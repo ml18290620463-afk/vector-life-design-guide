@@ -2,9 +2,7 @@ import { selectRevisionCandidates } from '../../../services/avatarRevisionSelect
 import { saveReviewedAvatarCognition } from '../../../services/avatarOntologyCandidates';
 import { readAvatarOntology } from '../../../services/avatarOntologyStore';
 import { assertAIPrivacyUnchanged } from '../../../services/aiPrivacy';
-import {
-  memoryStatementKey,
-} from '../../../services/avatarStatementComparison';
+import { memoryStatementKey } from '../../../services/avatarStatementComparison';
 import { useEffect, useRef, useState } from 'react';
 import { saveArchiveDirection } from '../../../services/futureRepository';
 import { generateSecureId } from '../../../services/idGenerator';
@@ -84,9 +82,7 @@ export const resolveCognitiveCategory = (
     return 'preferences_boundaries';
   }
   if (
-    /(?:能力|擅长|技能|经验|条件|限制|精力|体力|时间有限|资源|带宽|受限)/.test(
-      candidate.statement,
-    )
+    /(?:能力|擅长|技能|经验|条件|限制|精力|体力|时间有限|资源|带宽|受限)/.test(candidate.statement)
   ) {
     return 'capabilities_conditions';
   }
@@ -127,7 +123,9 @@ export const useAvatarMemoryCapture = ({
   prepareExtraction,
   appendReviewMessage,
 }: UseAvatarMemoryCaptureOptions) => {
-  const [companionSummary, setCompanionSummary] = useState<AvatarMemoryCandidateSummary | null>(null);
+  const [companionSummary, setCompanionSummary] = useState<AvatarMemoryCandidateSummary | null>(
+    null,
+  );
   const [memoryNature, setMemoryNature] = useState<AvatarMemoryNature>('inferred');
   const [candidateKind, setCandidateKind] = useState<AvatarFactCandidate['kind'] | null>(null);
   const [candidateCategory, setCandidateCategory] = useState<AvatarMemoryCategory | null>(null);
@@ -174,8 +172,12 @@ export const useAvatarMemoryCapture = ({
     setMemoryNature(metadata.nature);
     setCandidateKind(candidate.kind);
     setCandidateCategory(metadata.category);
-    setCandidateReplacementId((revisionTarget.current?.status === 'confirmed' ? revisionTarget.current.id : null) ??
-      (candidate.action === 'propose_supersede' ? candidate.targetObjectId : null) ?? candidate.replacesReferenceId ?? null);
+    setCandidateReplacementId(
+      (revisionTarget.current?.status === 'confirmed' ? revisionTarget.current.id : null) ??
+        (candidate.action === 'propose_supersede' ? candidate.targetObjectId : null) ??
+        candidate.replacesReferenceId ??
+        null,
+    );
     setExtractedFacets(metadata.facets);
     setCandidateSources(
       candidate.evidenceAnchors.map((anchor) => ({
@@ -215,7 +217,12 @@ export const useAvatarMemoryCapture = ({
     showToast('对话中暂无可提炼的信息');
   };
 
-  const generateCompanionSummary = async (sourceMessages: ChatMessage[], automatic = false, revision?: CognitiveObject, revalidation = false) => {
+  const generateCompanionSummary = async (
+    sourceMessages: ChatMessage[],
+    automatic = false,
+    revision?: CognitiveObject,
+    revalidation = false,
+  ) => {
     if (extractionBusy.current || (summaryOpen.current && !revalidation)) return;
     if (!sourceMessages.some((message) => message.role === 'user')) {
       showToast('暂无可整理的对话');
@@ -232,9 +239,11 @@ export const useAvatarMemoryCapture = ({
         ? selectRevisionCandidates(candidates, sourceMessages, revision)
         : candidates;
       const uniqueCandidates = eligibleCandidates.filter(
-        (candidate, index) => eligibleCandidates.findIndex(
-          (item) => memoryStatementKey(item.statement) === memoryStatementKey(candidate.statement),
-        ) === index,
+        (candidate, index) =>
+          eligibleCandidates.findIndex(
+            (item) =>
+              memoryStatementKey(item.statement) === memoryStatementKey(candidate.statement),
+          ) === index,
       );
       if (!uniqueCandidates.length) {
         if (!automatic) showToast('未发现新的长期记忆');
@@ -279,7 +288,11 @@ export const useAvatarMemoryCapture = ({
     setMemorySaving(true);
     try {
       const reviewedCandidate = candidateQueue[candidatePosition];
-      if (!directionKind && reviewedCandidate && companionSummary.text !== reviewedCandidate.statement) {
+      if (
+        !directionKind &&
+        reviewedCandidate &&
+        companionSummary.text !== reviewedCandidate.statement
+      ) {
         if (!appendReviewMessage) {
           showToast('审核内容已修改，请重新核验用户原话');
           return;
@@ -330,11 +343,17 @@ export const useAvatarMemoryCapture = ({
         domain: candidate.kind === 'pattern_candidate' ? 'my_understanding' : 'about_me',
         category: revisionTarget.current?.category ?? resolveCognitiveCategory(candidate, category),
         ...(revisionTarget.current?.status === 'candidate'
-          ? { replacesCandidateId: revisionTarget.current.id } : {}),
+          ? { replacesCandidateId: revisionTarget.current.id }
+          : {}),
         aiVisible: aiVisibility === 'allowed',
         statement: companionSummary.text,
         ...(candidateReplacementId
-          ? { revision: { previousObjectId: candidateReplacementId, reason: candidate.revisionReason } }
+          ? {
+              revision: {
+                previousObjectId: candidateReplacementId,
+                reason: candidate.revisionReason,
+              },
+            }
           : {}),
       });
       refreshAvatarMemories();

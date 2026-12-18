@@ -1,29 +1,15 @@
 import '../../../styles/lazy/avatar.css';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 
-
-
-
-
-
-
-
 import React, { useEffect, useState } from 'react';
 
-
 import './avatarGuidance.css';
-
-
-
-
-
 
 import {
   initializeAvatarOntology,
   settleExpiredAvatarOntology,
   type AvatarOntologySnapshot,
 } from '../../../services/avatarOntologyStore';
-
 
 import type { AvatarChatPageProps } from './avatarChatPageTypes';
 import { AvatarChatRuntime } from './AvatarChatRuntime';

@@ -43,7 +43,13 @@ describe('PastEntryMedia', () => {
           entry={makeEntry({
             content: '本地视频',
             nowMaterials: [
-              { id: 'stored-video', type: 'video', url: '', blobId: 'missing-video', sort_order: 0 },
+              {
+                id: 'stored-video',
+                type: 'video',
+                url: '',
+                blobId: 'missing-video',
+                sort_order: 0,
+              },
               { id: 'link', type: 'link', url: 'https://example.com', sort_order: 1 },
             ],
           })}
@@ -154,9 +160,7 @@ describe('PastEntryMedia', () => {
   });
 
   it('renders archive media with the archive class contract', () => {
-    const { container } = render(
-      <PastEntryMedia entry={makeEntry()} variant="archive" />,
-    );
+    const { container } = render(<PastEntryMedia entry={makeEntry()} variant="archive" />);
 
     expect(container.querySelector('.archive-entry-media')).not.toBeNull();
     expect(screen.getByAltText('图片素材')).toBeTruthy();
@@ -188,9 +192,7 @@ describe('PastEntryMedia', () => {
         mimeType: 'image/png',
       },
     });
-    const { container, rerender } = render(
-      <PastEntryMedia entry={entry} variant="archive" />,
-    );
+    const { container, rerender } = render(<PastEntryMedia entry={entry} variant="archive" />);
 
     expect(screen.getByAltText('photo.png')).toBeTruthy();
     expect(container.querySelector('.archive-entry-media')).toBeNull();

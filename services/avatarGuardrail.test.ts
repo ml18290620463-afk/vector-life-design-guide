@@ -3,7 +3,11 @@ import { clear, set } from 'idb-keyval';
 import { useAppStore } from '../stores/appStore';
 import { DiaryStorageKeys as K } from './diaryStorage';
 import { SecurityService } from './securityService';
-import { commitAvatarOntology, initializeAvatarOntology, readAvatarOntology } from './avatarOntologyStore';
+import {
+  commitAvatarOntology,
+  initializeAvatarOntology,
+  readAvatarOntology,
+} from './avatarOntologyStore';
 import { setAvatarGuardrailEnabled } from './avatarGuardrail';
 
 beforeEach(async () => {

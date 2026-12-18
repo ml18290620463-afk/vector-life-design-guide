@@ -209,10 +209,20 @@ describe('useDiaryData', () => {
     const { result } = renderHook(() => useDiaryData(userId));
     await waitFor(() => expect(result.current.loading).toBe(false));
     const sourceEntryId = result.current.entries[0].id;
-    await idb.set(AVATAR_ONTOLOGY_KEY, evidenceGraph(
-      [cognition({ id: 'pattern-from-entry', statement: '由该记录提取的模式', status: 'candidate', confirmedAt: undefined })],
-      [result.current.entries[0]],
-    ));
+    await idb.set(
+      AVATAR_ONTOLOGY_KEY,
+      evidenceGraph(
+        [
+          cognition({
+            id: 'pattern-from-entry',
+            statement: '由该记录提取的模式',
+            status: 'candidate',
+            confirmedAt: undefined,
+          }),
+        ],
+        [result.current.entries[0]],
+      ),
+    );
 
     await act(async () => {
       await result.current.addPrinciple(
@@ -262,10 +272,20 @@ describe('useDiaryData', () => {
     const { result } = renderHook(() => useDiaryData(userId));
     await waitFor(() => expect(result.current.loading).toBe(false));
     const sourceEntryId = result.current.entries[0].id;
-    await idb.set(AVATAR_ONTOLOGY_KEY, evidenceGraph(
-      [cognition({ id: 'retained-pattern', statement: '需要继续保留的模式', status: 'candidate', confirmedAt: undefined })],
-      [result.current.entries[0]],
-    ));
+    await idb.set(
+      AVATAR_ONTOLOGY_KEY,
+      evidenceGraph(
+        [
+          cognition({
+            id: 'retained-pattern',
+            statement: '需要继续保留的模式',
+            status: 'candidate',
+            confirmedAt: undefined,
+          }),
+        ],
+        [result.current.entries[0]],
+      ),
+    );
 
     await act(async () => {
       await result.current.addPrinciple(
@@ -440,13 +460,18 @@ describe('useDiaryData', () => {
   it('keeps legacy knowledge without interpreting missing sources as consent to delete', async () => {
     const keys = getDiaryStorageKeys(userId);
     localStorage.setItem(keys.initializedFlag, 'true');
-    localStorage.setItem(AVATAR_V1_KEYS.understandings, JSON.stringify([{
-      id: 'legacy-pattern',
-      statement: '已失去来源的模式',
-      status: 'confirmed',
-      sourceEntryIds: ['deleted-entry'],
-      createdAt: 1,
-    }]));
+    localStorage.setItem(
+      AVATAR_V1_KEYS.understandings,
+      JSON.stringify([
+        {
+          id: 'legacy-pattern',
+          statement: '已失去来源的模式',
+          status: 'confirmed',
+          sourceEntryIds: ['deleted-entry'],
+          createdAt: 1,
+        },
+      ]),
+    );
     await idb.set(keys.entries, []);
     await idb.set(keys.principles, [
       {
@@ -464,7 +489,9 @@ describe('useDiaryData', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(JSON.parse(localStorage.getItem(AVATAR_V1_KEYS.understandings)!)).toEqual([expect.objectContaining({ id: 'legacy-pattern' })]);
+    expect(JSON.parse(localStorage.getItem(AVATAR_V1_KEYS.understandings)!)).toEqual([
+      expect.objectContaining({ id: 'legacy-pattern' }),
+    ]);
     expect(await idb.get(AVATAR_ONTOLOGY_KEY)).toBeUndefined();
     expect(result.current.principles).toEqual([
       expect.objectContaining({ id: 'legacy-principle' }),

@@ -70,7 +70,8 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
   const settingsOpener = useRef<HTMLElement | null>(null);
   const [startWithModel, setStartWithModel] = useState(false);
   const openSettings = (model: boolean) => {
-    settingsOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    settingsOpener.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setStartWithModel(model);
     onRouteChange('avatar-settings');
   };
@@ -78,7 +79,9 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
     if (route !== 'avatar-chat' || !settingsOpener.current) return;
     const opener = settingsOpener.current;
     settingsOpener.current = null;
-    const target = opener.isConnected ? opener : chatSession.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    const target = opener.isConnected
+      ? opener
+      : chatSession.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     target?.focus({ preventScroll: true });
   }, [route]);
 
@@ -95,7 +98,8 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
       if (!retry) return;
       requestAnimationFrame(() => {
         if (controller.signal.aborted || document.activeElement !== document.body) return;
-        const selector = status === 'available' ? '.avatar-chat-textarea' : '.avatar-local-records__cta';
+        const selector =
+          status === 'available' ? '.avatar-chat-textarea' : '.avatar-local-records__cta';
         chatSession.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
       });
     });
@@ -113,11 +117,7 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
   const keepChatMounted = route === 'avatar-chat' || mountedSessionKey === sessionKey;
   const hideChat = route !== 'avatar-chat';
   return (
-    <div
-      className={`now-shell now-shell--light ${
-        mobileShell ? 'now-flow--mobile-shell' : ''
-      }`}
-    >
+    <div className={`now-shell now-shell--light ${mobileShell ? 'now-flow--mobile-shell' : ''}`}>
       {keepChatMounted && (
         <div
           ref={chatSession}

@@ -63,25 +63,27 @@ export function AvatarUpgradeBoundary({
   useEffect(() => {
     let active = true;
     setSettingPassword(false);
-    void initializeAvatarOntology().then(() => settleExpiredAvatarOntology()).then(
-      () => {
-        if (active && generation === readProtectionGeneration())
-          setResult({ identity, kind: 'ready' });
-      },
-      (error: unknown) => {
-        if (!active) return;
-        setResult({
-          identity,
-          kind:
-            error instanceof AvatarUpgradeRequiredError
-              ? 'upgrade'
-              : error instanceof VaultLockedError
-                ? 'locked'
-                : 'error',
-          message: error instanceof Error ? error.message : undefined,
-        });
-      },
-    );
+    void initializeAvatarOntology()
+      .then(() => settleExpiredAvatarOntology())
+      .then(
+        () => {
+          if (active && generation === readProtectionGeneration())
+            setResult({ identity, kind: 'ready' });
+        },
+        (error: unknown) => {
+          if (!active) return;
+          setResult({
+            identity,
+            kind:
+              error instanceof AvatarUpgradeRequiredError
+                ? 'upgrade'
+                : error instanceof VaultLockedError
+                  ? 'locked'
+                  : 'error',
+            message: error instanceof Error ? error.message : undefined,
+          });
+        },
+      );
     return () => {
       active = false;
     };

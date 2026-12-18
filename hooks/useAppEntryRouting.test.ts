@@ -12,7 +12,15 @@ describe('entry route restoration', () => {
     window.history.replaceState({}, '', '/');
     const setAppState = vi.fn();
     const setIsUnlocked = vi.fn();
-    renderHook(() => useAppEntryRouting({ loading: false, passwordHash: 'existing-hash', isUnlocked: false, setAppState, setIsUnlocked }));
+    renderHook(() =>
+      useAppEntryRouting({
+        loading: false,
+        passwordHash: 'existing-hash',
+        isUnlocked: false,
+        setAppState,
+        setIsUnlocked,
+      }),
+    );
     expect(setAppState).toHaveBeenCalledExactlyOnceWith(AppState.COVER);
     expect(setIsUnlocked).not.toHaveBeenCalled();
   });

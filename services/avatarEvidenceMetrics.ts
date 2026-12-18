@@ -67,7 +67,10 @@ const extractDynamicCountTerm = (question: string): string | undefined => {
     )
     .replace(/(?:的)?(?:次数|频率)|(?:了|过)?(?:多少|几)(?:次|回|个)|(?:了|过)?(?:吗|呢)/g, ' ')
     .replace(/(?:我|自己)(?:的)?/g, ' ')
-    .replace(/^(?:\s*(?:在|里|中|内|期间|关于|提到|提及|写到|记录过|记录了|记录|出现过|出现|发生过|发生|有过|有|的))+/g, '')
+    .replace(
+      /^(?:\s*(?:在|里|中|内|期间|关于|提到|提及|写到|记录过|记录了|记录|出现过|出现|发生过|发生|有过|有|的))+/g,
+      '',
+    )
     .replace(/(?:的|了|过|\s)+$/g, '')
     .replace(/\s+/g, '');
   if (!cleaned || cleaned.length > 12 || GENERIC_NON_EVENT_TERMS.has(cleaned)) return undefined;

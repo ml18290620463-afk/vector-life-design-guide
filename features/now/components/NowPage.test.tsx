@@ -303,7 +303,9 @@ describe('NowPage', () => {
         const [draft, setDraft] = useState(
           makeDraft({
             text: '配图记录',
-            materials: [{ id: 'img-1', type: 'image', url: 'data:image/png;base64,AA==', sort_order: 0 }],
+            materials: [
+              { id: 'img-1', type: 'image', url: 'data:image/png;base64,AA==', sort_order: 0 },
+            ],
           }),
         );
         return (
@@ -335,9 +337,12 @@ describe('NowPage', () => {
 
 it('protects pending files and saves mixed pasted, dropped and linked materials', async () => {
   const pending: { resolve: () => void; reject: (error: Error) => void }[] = [];
-  vi.spyOn(mediaBlobService, 'putMediaBlob').mockImplementation(() => new Promise<void>((resolve, reject) => {
-    pending.push({ resolve, reject });
-  }));
+  vi.spyOn(mediaBlobService, 'putMediaBlob').mockImplementation(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        pending.push({ resolve, reject });
+      }),
+  );
   const onSend = vi.fn();
   const onExit = vi.fn();
   function Editor() {
@@ -401,9 +406,12 @@ it('protects pending files and saves mixed pasted, dropped and linked materials'
 
 it('blocks incomplete saving until a failed material is explicitly removed', async () => {
   const pending: { resolve: () => void; reject: (error: Error) => void }[] = [];
-  vi.spyOn(mediaBlobService, 'putMediaBlob').mockImplementation(() => new Promise<void>((resolve, reject) => {
-    pending.push({ resolve, reject });
-  }));
+  vi.spyOn(mediaBlobService, 'putMediaBlob').mockImplementation(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        pending.push({ resolve, reject });
+      }),
+  );
   const onSend = vi.fn();
   render(
     <NowPage

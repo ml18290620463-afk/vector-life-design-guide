@@ -147,7 +147,7 @@ body {
   text-shadow: none;
 }
 :where(
-      .future-primary,
+    .future-primary,
     .principle-editor__save-button,
     .master-connect-button,
     .master-recovery-submit,
@@ -157,7 +157,7 @@ body {
   background: var(--ds-accent-hover) !important;
 }
 :where(
-      .future-primary,
+    .future-primary,
     .principle-editor__save-button,
     .master-connect-button,
     .master-recovery-submit,

@@ -1,13 +1,9 @@
-import {
-  detectAvatarRetrievalIntent,
-} from '../state/avatarGuidanceContext';
+import { detectAvatarRetrievalIntent } from '../state/avatarGuidanceContext';
 import {
   answerAvatarEvidence,
   resolvePatternCorrection,
 } from '../../../services/avatarEvidenceDialogue';
-import {
-  buildDeterministicEntryCountReply,
-} from '../../../services/avatarQueryPlan';
+import { buildDeterministicEntryCountReply } from '../../../services/avatarQueryPlan';
 import {
   buildAvatarEvidenceMetricReply,
   findAvatarEvidenceMetric,
@@ -18,15 +14,9 @@ import {
   selectAvatarRecallMemories,
 } from '../state/avatarInsightRules';
 
-
 import type { ChatMessage } from '../../../types/avatarChat';
-import type {
-  CognitiveObject,
-} from '../types';
-import {
-  readAvatarOntology,
-} from '../../../services/avatarOntologyStore';
-
+import type { CognitiveObject } from '../types';
+import { readAvatarOntology } from '../../../services/avatarOntologyStore';
 
 import { detectAvatarReliabilityTask, reliabilityReply } from '../state/avatarReliabilityTasks';
 import { useAvatarMemoryCapture } from '../hooks/useAvatarMemoryCapture';
@@ -34,7 +24,43 @@ import { buildAvatarMemoryReferences } from '../state/avatarMemoryReferences';
 import type { useAvatarChatState } from './useAvatarChatState';
 import { useAvatarReply } from './useAvatarReply';
 export function useAvatarChatActions(model: ReturnType<typeof useAvatarChatState>) {
-  const { pastEntries, principles, showToast, launchContext, language, t, liveGraph, setLiveGraph, privacyToken, buildAssistantTextMessage, buildUserTextMessage, restoredSession, sessionId, sessionCreatedAt, input, setInput, setLibraryView, setReliabilityTask, chatController, general, guidanceSources, assistantTurns, setAssistantTurns, setRecallMemories, understanding, setUnderstanding, choosingCorrection, setChoosingCorrection, correctionIds, storedMessages, setMessages, messages, userMessages, references, saveSession } = model;
+  const {
+    pastEntries,
+    principles,
+    showToast,
+    launchContext,
+    language,
+    t,
+    liveGraph,
+    setLiveGraph,
+    privacyToken,
+    buildAssistantTextMessage,
+    buildUserTextMessage,
+    restoredSession,
+    sessionId,
+    sessionCreatedAt,
+    input,
+    setInput,
+    setLibraryView,
+    setReliabilityTask,
+    chatController,
+    general,
+    guidanceSources,
+    assistantTurns,
+    setAssistantTurns,
+    setRecallMemories,
+    understanding,
+    setUnderstanding,
+    choosingCorrection,
+    setChoosingCorrection,
+    correctionIds,
+    storedMessages,
+    setMessages,
+    messages,
+    userMessages,
+    references,
+    saveSession,
+  } = model;
   const requestReply = useAvatarReply(model);
   const formUnderstanding = () => {
     void memoryCapture.generateCompanionSummary(storedMessages);
@@ -234,5 +260,12 @@ export function useAvatarChatActions(model: ReturnType<typeof useAvatarChatState
     await memoryCapture.generateCompanionSummary(next, false, object);
   };
 
-  return { formUnderstanding, continueRecall, sendMessage, memoryCapture, reviseMemory, requestReply };
+  return {
+    formUnderstanding,
+    continueRecall,
+    sendMessage,
+    memoryCapture,
+    reviseMemory,
+    requestReply,
+  };
 }

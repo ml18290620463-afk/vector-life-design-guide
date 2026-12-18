@@ -201,8 +201,10 @@ describe('v2 authoritative confirmation gate', () => {
       { ...entry, aiVisibility: 'private' as const },
     ]) {
       expect(resolveOntologyEvidence([edge], [original], [], now)).toEqual([]);
-      expect(computeOntologyEvidenceGate({ id: 'c', domain: 'about_me' }, [edge], [original], [], now)
-        .isReadyForConfirmation).toBe(false);
+      expect(
+        computeOntologyEvidenceGate({ id: 'c', domain: 'about_me' }, [edge], [original], [], now)
+          .isReadyForConfirmation,
+      ).toBe(false);
     }
   });
   it('requires a live verified original even for an explicit expression', () => {

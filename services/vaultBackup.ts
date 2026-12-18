@@ -63,7 +63,13 @@ import {
 import { storedArray, withLegacyValue } from './vaultLegacyRead';
 import { decodeEntries, type UnreadableEntry } from './readableEntries';
 import { materialReferencesForBackup, summarizeVaultBackupContent } from './vaultBackupSummary';
-import { validateBackupMedia, attachBackupMedia, decodeBackupMedia, stageBackupMediaRestore, rollbackBackupMediaRestore } from './vaultBackupMedia';
+import {
+  validateBackupMedia,
+  attachBackupMedia,
+  decodeBackupMedia,
+  stageBackupMediaRestore,
+  rollbackBackupMediaRestore,
+} from './vaultBackupMedia';
 
 const domainsFor = (userId?: string) => ({
   entries: K.entries,
@@ -399,7 +405,12 @@ export async function importVaultBackup(
             };
           })()
         : undefined;
-    const previousMedia = await stageBackupMediaRestore(media, mode, assertCurrent, protection?.password);
+    const previousMedia = await stageBackupMediaRestore(
+      media,
+      mode,
+      assertCurrent,
+      protection?.password,
+    );
     let summary;
     try {
       summary = await preparedVaultTransaction(

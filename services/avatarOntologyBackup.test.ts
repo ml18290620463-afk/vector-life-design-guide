@@ -92,7 +92,11 @@ describe('v2 ontology backup boundary', () => {
     backup.vault.caches[AVATAR_V1_KEYS.atoms] = [{ id: 'legacy', statement: '保留原文' }];
     const password = 'locked-import-password-123';
     const salt = 'locked-import-salt';
-    await changeFutureProtection(password, await SecurityService.hashPassword(password, salt), salt);
+    await changeFutureProtection(
+      password,
+      await SecurityService.hashPassword(password, salt),
+      salt,
+    );
     useAppStore.setState({ masterPassword: null, isUnlocked: false });
     const before = await get(K.passwordHash);
     await expect(importVaultBackup(backup, 'replace', undefined, password)).rejects.toThrow();
