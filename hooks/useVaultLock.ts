@@ -7,8 +7,18 @@ import {
   useRef,
   useState,
 } from 'react';
-import { accountChannelName } from '../services/accountScope';
+import {
+  accountChannelName,
+  accountLocalStorage,
+  accountSessionStorage,
+} from '../services/accountScope';
 import { AppState } from '../types';
+import {
+  activeSpace,
+  announceSpaceLock,
+  spaceLockSignal,
+  spaceDatabase,
+} from '../services/spaceSession';
 
 type Flush = () => unknown | Promise<unknown>;
 type Register = (flush: Flush) => () => void;
@@ -48,6 +58,8 @@ export function useVaultLock(active: boolean, setAppState: (state: AppState) => 
       // Let pending encrypted writes use the current session for a bounded time.
       setLocking(true);
       if (broadcast) {
+        const session = activeSpace();
+        if (session) announceSpaceLock(session.slots.id);
         try {
           channel.current?.postMessage('lock');
         } catch {
@@ -63,7 +75,9 @@ export function useVaultLock(active: boolean, setAppState: (state: AppState) => 
         const limit = new Promise<boolean>((resolve) => {
           timeout = window.setTimeout(() => resolve(false), 5000);
         });
-        setDraftWarning(!(await Promise.race([completed, limit])));
+        const failed = !(await Promise.race([completed, limit]));
+        setDraftWarning(failed);
+        if (failed) window.dispatchEvent(new Event('vector:lock-write-warning'));
       } finally {
         window.clearTimeout(timeout);
         setAppState(AppState.LOGIN);
@@ -91,6 +105,122 @@ export function useVaultLock(active: boolean, setAppState: (state: AppState) => 
       channel.current = null;
     };
   }, [active, lock]);
+
+  useEffect(() => {
+    if (!active) return;
+    const timeout = 5 * 60_000;
+    let last = Date.now();
+    let timer = 0;
+    const root = document.documentElement;
+    const session = activeSpace();
+    const signal = session && spaceLockSignal(session.slots.id);
+    const readSignal = () => {
+      try {
+        return signal ? window.localStorage.getItem(signal) : null;
+      } catch {
+        return null;
+      }
+    };
+    const initialSignal = readSignal();
+    const onStorage = (event: StorageEvent) => {
+      if (session && event.key === spaceDatabase(session.slots.id) + '-erase') {
+        try {
+          accountSessionStorage.clear();
+        } finally {
+          setAppState(AppState.LOGIN);
+        }
+        return;
+      }
+      if (signal && (event.key === signal || event.key === null)) void lock(false);
+    };
+    let checking = 0;
+    const reveal = async () => {
+      const check = ++checking;
+      try {
+        if (
+          session &&
+          (readSignal() !== initialSignal ||
+            !(await (await import('../services/spaceDirectory')).directoryMatches(session)))
+        ) {
+          if (check === checking) void lock(false);
+          return;
+        }
+        if (check === checking && !document.hidden && !inFlight.current && !expire()) {
+          delete root.dataset.privateHidden;
+          schedule();
+        }
+      } catch {
+        if (check === checking) void lock(false);
+      }
+    };
+    const hide = () => {
+      root.dataset.privateHidden = 'true';
+    };
+    const expire = () => {
+      const elapsed = Date.now() - last;
+      if (elapsed >= timeout || elapsed < 0) {
+        hide();
+        void lock(false);
+        return true;
+      }
+      return false;
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(
+        () => {
+          if (!expire()) schedule();
+        },
+        Math.max(100, timeout - (Date.now() - last)),
+      );
+    };
+    const activity = () => {
+      if (document.hidden || inFlight.current || expire()) return;
+      last = Date.now();
+      schedule();
+    };
+    const visibility = () => {
+      if (document.hidden) {
+        hide();
+        try {
+          if (accountLocalStorage.getItem('vector:lock-on-hide') === '1') void lock(true);
+        } catch {
+          void lock(false);
+        }
+      } else if (!inFlight.current && !expire()) {
+        void reveal();
+      }
+    };
+    const leave = () => {
+      hide();
+      void lock(false);
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) leave();
+      else visibility();
+    };
+    const inputs = ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'];
+    for (const input of inputs)
+      document.addEventListener(input, activity, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pagehide', leave);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', restore);
+    window.addEventListener('focus', visibility);
+    schedule();
+    visibility();
+    return () => {
+      checking++;
+      clearTimeout(timer);
+      delete root.dataset.privateHidden;
+      window.removeEventListener('storage', onStorage);
+      for (const input of inputs) document.removeEventListener(input, activity, true);
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', leave);
+      window.removeEventListener('pageshow', restore);
+      window.removeEventListener('focus', visibility);
+    };
+  }, [active, lock, setAppState]);
 
   const controls = useMemo(
     () => ({

@@ -22,13 +22,14 @@ export async function mediaBuffer(data: ArrayBuffer | Blob): Promise<ArrayBuffer
 export async function encryptMediaBytes(
   data: ArrayBuffer | Blob,
   password: string,
+  additionalData?: Uint8Array<ArrayBuffer>,
 ): Promise<EncryptedMediaBytes> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const iterations = SecurityService.getCurrentIterations();
   const key = await SecurityService.deriveKey(password, salt, iterations);
   const ciphertext = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv },
+    { name: 'AES-GCM', iv, ...(additionalData ? { additionalData } : {}) },
     key,
     await mediaBuffer(data),
   );
@@ -38,6 +39,7 @@ export async function encryptMediaBytes(
 export async function decryptMediaBytes(
   value: EncryptedMediaBytes,
   password: string,
+  additionalData?: Uint8Array<ArrayBuffer>,
 ): Promise<ArrayBuffer> {
   if (
     !Number.isInteger(value.iterations) ||
@@ -48,7 +50,7 @@ export async function decryptMediaBytes(
   }
   const key = await SecurityService.deriveKey(password, value.salt, value.iterations);
   return crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: value.iv },
+    { name: 'AES-GCM', iv: value.iv, ...(additionalData ? { additionalData } : {}) },
     key,
     await mediaBuffer(value.ciphertext),
   );

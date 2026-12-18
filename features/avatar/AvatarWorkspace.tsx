@@ -1,4 +1,12 @@
-import React, { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, {
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { ActionItem, DiaryEntry, Language, Principle } from '../../types';
 import type { AppNowRoutePath } from '../../lib/appPathRules';
 import { useFuture } from '../../hooks/useFuture';
@@ -50,10 +58,13 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
   const isUnlocked = useAppStore((s) => s.isUnlocked);
   const masterPassword = useAppStore((s) => s.masterPassword);
   const userId = useAppStore((s) => s.userId);
-  const sessionKey = `${userId ?? ''}:${isUnlocked ? 'unlocked' : 'locked'}:${masterPassword ?? ''}`;
+  const sessionKey = useMemo(
+    () => Symbol(userId && isUnlocked && masterPassword ? 'private' : 'local'),
+    [userId, isUnlocked, masterPassword],
+  );
   // Keep an unlocked chat instance alive across settings navigation, without pre-mounting
   // chat on direct settings entry and destroying immediately on lock/password/account changes.
-  const [mountedSessionKey, setMountedSessionKey] = useState<string | null>(() =>
+  const [mountedSessionKey, setMountedSessionKey] = useState<symbol | null>(() =>
     route === 'avatar-chat' ? sessionKey : null,
   );
   if (route === 'avatar-chat' && mountedSessionKey !== sessionKey) {

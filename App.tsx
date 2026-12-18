@@ -34,7 +34,10 @@ import './styles/vector-silk-shell.css';
 import './styles/app-global.css';
 import './styles/experiences.css';
 
+import { activeSpace } from './services/spaceSession';
+const SpaceEraseDialog = React.lazy(() => import('./components/SpaceEraseDialog'));
 const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
+  const [eraseOpen, setEraseOpen] = useState(false);
   const reducedMotion = useMotionPreference();
   useEffect(removeObsoletePreviewQuery, []);
 
@@ -276,9 +279,16 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
             onSelectEntry={handleSelectEntry}
             onSetLanguage={setLanguage}
             onLockVault={controls.lockVault}
-            onWipeData={passwordHash ? handleWipeData : undefined}
+            onWipeData={
+              passwordHash ? (activeSpace() ? () => setEraseOpen(true) : handleWipeData) : undefined
+            }
           />
 
+          {eraseOpen && sessionOpen && (
+            <Suspense fallback={null}>
+              <SpaceEraseDialog onCancel={() => setEraseOpen(false)} />
+            </Suspense>
+          )}
           {entryReadError && (
             <aside
               className="fixed z-50 top-3 inset-x-3 mx-auto max-w-2xl rounded-lg border border-amber-400/50 bg-amber-50 px-4 py-3 text-amber-950 shadow-lg"
@@ -301,20 +311,22 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
                 : 'Locked. Some changes may not have been saved. Check after unlocking.'}
             </aside>
           )}
-          <AppEntryGateScreens
-            appState={gateState}
-            language={language}
-            loading={loading}
-            onCancelToCover={() => setAppState(AppState.COVER)}
-            onOnboardingComplete={handleOnboardingComplete}
-            onRecoveryPasswordReset={handleRecoveryPasswordReset}
-            onReturningUserUnlock={handleReturningUserUnlock}
-            onSetLanguage={setLanguage}
-            onStartFromCover={handleStartFromCover}
-            onTryDemo={onTryDemo}
-            passwordHash={passwordHash}
-            passwordSalt={passwordSalt}
-          />
+          {!sessionOpen && (
+            <AppEntryGateScreens
+              appState={gateState}
+              language={language}
+              loading={loading}
+              onCancelToCover={() => setAppState(AppState.COVER)}
+              onOnboardingComplete={handleOnboardingComplete}
+              onRecoveryPasswordReset={handleRecoveryPasswordReset}
+              onReturningUserUnlock={handleReturningUserUnlock}
+              onSetLanguage={setLanguage}
+              onStartFromCover={handleStartFromCover}
+              onTryDemo={onTryDemo}
+              passwordHash={passwordHash}
+              passwordSalt={passwordSalt}
+            />
+          )}
 
           {workspaceOpen && (
             <VaultLockContext.Provider value={controls}>

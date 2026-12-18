@@ -1,4 +1,5 @@
 import { useAppStore } from '../stores/appStore';
+import { dataSession, checkSession } from './spaceSession';
 import { currentAccountId } from './accountScope';
 import { DiaryStorageKeys as K, readDiaryString } from './diaryStorage';
 import {
@@ -27,6 +28,7 @@ useAppStore.subscribe((next, previous) => {
 });
 
 async function session() {
+  const space = dataSession();
   const state = useAppStore.getState();
   const revision = sessionRevision;
   const account = currentAccountId();
@@ -35,7 +37,10 @@ async function session() {
   const snapshot = await rawVaultTransaction(keys, (values) => values, true);
   const hash = snapshot[K.passwordHash] ?? readDiaryString(K.passwordHash);
   const salt = snapshot[K.passwordSalt] ?? readDiaryString(K.passwordSalt) ?? '';
+  if (space && (!hash || hash !== space.hash || salt !== space.salt || password !== space.secret))
+    throw new VaultLockedError();
   const assertSession = () => {
+    checkSession(space);
     const current = useAppStore.getState();
     if (
       revision !== sessionRevision ||
@@ -82,18 +87,29 @@ async function transact<T>(
   }
 }
 
+function mediaBinding(record: Omit<MediaBlobRecord, 'encryption' | 'data'>) {
+  const space = dataSession();
+  if (!space) return;
+  const { blobId, mimeType, size, createdAt } = record;
+  return new Uint8Array(
+    new TextEncoder().encode(
+      JSON.stringify(['vector-media-v1', space.slots.id, blobId, mimeType, size, createdAt]),
+    ),
+  );
+}
+
 async function prepareMediaRecord(
   blobId: string,
   blob: Blob,
   password?: string | null,
 ): Promise<MediaBlobRecord> {
+  const space = dataSession();
+  if (space && (!password || password !== space.secret)) throw new VaultLockedError();
+  const meta = { blobId, mimeType: blob.type, size: blob.size, createdAt: Date.now() };
   return {
-    blobId,
-    mimeType: blob.type,
-    size: blob.size,
-    createdAt: Date.now(),
+    ...meta,
     ...(password
-      ? { encryption: await encryptMediaBytes(blob, password) }
+      ? { encryption: await encryptMediaBytes(blob, password, mediaBinding(meta)) }
       : { data: storedMediaBytes(await blob.arrayBuffer()) }),
   };
 }
@@ -116,9 +132,11 @@ export async function getMediaBlob(blobId: string): Promise<Blob | undefined> {
   });
   active.assertSession();
   if (!record) return undefined;
+  if (dataSession() && (!record.encryption || record.data || record.blobId !== blobId))
+    throw new Error('媒体保护信息无效');
   if (record.encryption && !active.password) throw new VaultLockedError();
   const bytes = record.encryption
-    ? await decryptMediaBytes(record.encryption, active.password!)
+    ? await decryptMediaBytes(record.encryption, active.password!, mediaBinding(record))
     : record.data;
   if (!bytes) throw new Error('媒体数据损坏');
   active.assertSession();
@@ -143,6 +161,8 @@ export async function listMediaBlobRecords(): Promise<MediaBlobRecord[]> {
 
 export async function replaceAllMediaBlobRecords(records: MediaBlobRecord[]): Promise<void> {
   await transact<void>('readwrite', (store) => {
+    if (dataSession() && records.some((record) => !record.encryption || record.data))
+      throw new Error('媒体必须加密');
     store.clear();
     for (const record of records) store.put(record);
   });

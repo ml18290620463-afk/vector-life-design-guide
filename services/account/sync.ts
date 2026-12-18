@@ -11,7 +11,7 @@ import {
   hasVault,
 } from './snapshot';
 import {
-  readCloudRevision,
+  readCloudVersion,
   writeCloudRevision,
   eraseCloudRevision,
   SyncConflictError,
@@ -35,10 +35,12 @@ async function synchronize(password: string, assertCurrent: () => void): Promise
   if (!hasVault(local)) return 'locked';
   const hash = await fingerprint(local);
   const base = readSyncBase();
-  const remote = await readCloudRevision();
-  if ((remote?.revision ?? 0) !== base.revision) {
+  const remote = await readCloudVersion();
+  assertCurrent();
+  assertSession(password, generation);
+  if (remote !== base.revision) {
     if (base.fingerprint === hash) return 'remote';
-    throw new SyncConflictError(remote?.revision ?? 0);
+    throw new SyncConflictError(remote);
   }
   if (hash === base.fingerprint) return 'current';
   const encrypted = await sealSnapshot(local, password);

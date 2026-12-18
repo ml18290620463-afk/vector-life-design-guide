@@ -1,4 +1,5 @@
 import { SUPPORTED_LANGUAGES } from '../i18n/translations';
+import { activeSpace } from '../services/spaceSession';
 import { currentAccountId } from '../services/accountScope';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Command } from 'cmdk';
@@ -215,7 +216,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           language === 'zh'
                             ? '确认清除此设备上的所有本地资料？此操作无法撤销。'
                             : 'Clear all local data on this device? This cannot be undone.';
-                        if (window.confirm(prompt)) {
+                        if (activeSpace() || window.confirm(prompt)) {
                           close();
                           onWipeData();
                         }

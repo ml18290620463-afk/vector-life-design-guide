@@ -27,7 +27,7 @@ vi.mock('./snapshot', () => ({
 }));
 vi.mock('./cloud', () => ({
   eraseCloudRevision: mocks.erase,
-  readCloudRevision: mocks.read,
+  readCloudVersion: mocks.read,
   writeCloudRevision: mocks.write,
   SyncConflictError: class extends Error {
     constructor(public revision?: number) {
@@ -54,7 +54,7 @@ beforeEach(() => {
   mocks.capture.mockResolvedValue({ content: 'local' });
   mocks.fingerprint.mockResolvedValue('local-hash');
   mocks.base.mockReturnValue({ revision: 1, fingerprint: 'old-hash' });
-  mocks.read.mockResolvedValue({ revision: 1 });
+  mocks.read.mockResolvedValue(1);
   mocks.seal.mockResolvedValue({ encrypted: true });
   mocks.write.mockResolvedValue(2);
 });
@@ -70,7 +70,7 @@ it('never uploads while locked', async () => {
   expect(mocks.capture).not.toHaveBeenCalled();
 });
 it('preserves both versions when both devices changed', async () => {
-  mocks.read.mockResolvedValue({ revision: 2 });
+  mocks.read.mockResolvedValue(2);
   const sync = await import('./sync');
   await expect(sync.synchronizeAccount('pw')).rejects.toMatchObject({ revision: 2 });
   expect(mocks.write).not.toHaveBeenCalled();
@@ -78,7 +78,7 @@ it('preserves both versions when both devices changed', async () => {
 });
 it('reports remote changes when local is clean without writing either version', async () => {
   mocks.base.mockReturnValue({ revision: 1, fingerprint: 'local-hash' });
-  mocks.read.mockResolvedValue({ revision: 2 });
+  mocks.read.mockResolvedValue(2);
   const sync = await import('./sync');
   expect(await sync.synchronizeAccount('pw')).toBe('remote');
   expect(mocks.write).not.toHaveBeenCalled();

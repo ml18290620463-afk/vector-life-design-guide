@@ -1,3 +1,4 @@
+import type { SpaceSlots } from './spaceSession';
 import { encodeBase64 as base64, decodeBase64 as bytes } from './backupBase64';
 /** Portable format: parameters travel with the file; no local credentials or plaintext metadata. */
 export interface EncryptedVaultBackup {
@@ -9,6 +10,7 @@ export interface EncryptedVaultBackup {
   salt: string;
   iv: string;
   ciphertext: string;
+  space?: SpaceSlots;
 }
 const encoder = new TextEncoder();
 const header = (file: EncryptedVaultBackup) =>
@@ -21,6 +23,7 @@ const header = (file: EncryptedVaultBackup) =>
       iterations: file.iterations,
       salt: file.salt,
       iv: file.iv,
+      space: file.space,
     }),
   );
 async function keyFor(password: string, file: EncryptedVaultBackup) {
@@ -46,6 +49,7 @@ export function isEncryptedVaultBackup(value: unknown): value is EncryptedVaultB
 export async function encryptVaultBackupFile(
   value: unknown,
   password: string,
+  space?: SpaceSlots,
 ): Promise<EncryptedVaultBackup> {
   if (!password) throw new Error('请先解锁资料库');
   const file: EncryptedVaultBackup = {
@@ -57,6 +61,7 @@ export async function encryptVaultBackupFile(
     salt: base64(crypto.getRandomValues(new Uint8Array(16))),
     iv: base64(crypto.getRandomValues(new Uint8Array(12))),
     ciphertext: '',
+    ...(space ? { space } : {}),
   };
   const plaintext = encoder.encode(JSON.stringify(value));
   try {
@@ -74,6 +79,27 @@ export async function encryptVaultBackupFile(
     plaintext.fill(0);
   }
 }
+// The independent key slots travel inside the authenticated file header.
+// A restored device needs only the file and that file's password OR recovery key.
+export async function openBackupFile(file: EncryptedVaultBackup, credential: string) {
+  if (!file.space)
+    return { value: await decryptVaultBackupFile(file, credential), sourcePassword: credential };
+  const { unlockSpaceKeys } = await import('./spaceKeys');
+  const slots = file.space;
+  const session = /^VECTOR-/i.test(credential.trim())
+    ? await unlockSpaceKeys(slots, credential, 'recovery')
+    : await unlockSpaceKeys(slots, credential).catch((error) => {
+        if (!/^[A-F0-9]{48}$/i.test(credential.replace(/[\s-]/g, ''))) throw error;
+        return unlockSpaceKeys(slots, credential, 'recovery');
+      });
+  try {
+    const sourcePassword = session.secret;
+    return { value: await decryptVaultBackupFile(file, sourcePassword), sourcePassword };
+  } finally {
+    session.destroy();
+  }
+}
+
 export async function decryptVaultBackupFile(
   file: EncryptedVaultBackup,
   password: string,

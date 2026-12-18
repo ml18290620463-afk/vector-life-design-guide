@@ -93,3 +93,9 @@
   --color-vector-slate-soft: #8ca0b3;
   --color-vector-slate-chrome: #91a8bd;
 }
+
+/* Hide portals and dialogs in background snapshots, including bfcache transitions. */
+html[data-private-hidden] body,
+html[data-private-hidden] body * {
+  visibility: hidden !important;
+}

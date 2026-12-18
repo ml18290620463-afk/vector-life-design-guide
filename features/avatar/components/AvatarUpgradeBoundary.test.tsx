@@ -35,6 +35,7 @@ it('mounts consumers only after an empty new-user graph is verified', async () =
     </AvatarUpgradeBoundary>,
   );
   expect(screen.queryByText('consumer')).toBeNull();
+  await waitFor(() => expect(initialize).toHaveBeenCalledOnce());
   await act(async () => resolve(graph));
   expect(screen.getByText('consumer')).toBeTruthy();
 });
@@ -131,6 +132,7 @@ it('discards completion from a previous account', async () => {
       <p>consumer</p>
     </AvatarUpgradeBoundary>,
   );
+  await waitFor(() => expect(initialize).toHaveBeenCalledOnce());
   act(() => useAppStore.setState({ userId: 'other-user' }));
   await screen.findByRole('alert');
   await act(async () => resolveOld(graph));
@@ -181,6 +183,7 @@ it('discards pending verification after a batched key replacement and restoratio
       <p>consumer</p>
     </AvatarUpgradeBoundary>,
   );
+  await waitFor(() => expect(initialize).toHaveBeenCalledOnce());
   act(() => {
     useAppStore.setState({ masterPassword: 'temporary-key' });
     useAppStore.setState({ masterPassword: null });

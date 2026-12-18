@@ -30,6 +30,16 @@ async function rpc(name: string, body: unknown) {
   if (!response.ok) throw new Error('云端暂不可用，本机修改已保留，稍后会重试');
   return response.json();
 }
+/** PostgREST projection keeps periodic version checks independent of vault size. */
+export async function readCloudVersion(): Promise<number> {
+  const rows = await rpc('vector_read_vault?select=revision', {});
+  if (!Array.isArray(rows) || rows.length > 1) throw new Error('云端版本格式不兼容');
+  if (!rows.length) return 0;
+  const revision = rows[0]?.revision;
+  if (!Number.isSafeInteger(revision) || revision < 1) throw new Error('云端版本格式不兼容');
+  return revision;
+}
+
 export async function readCloudRevision(): Promise<CloudRevision | null> {
   const rows = await rpc('vector_read_vault', {});
   const row = rows[0];

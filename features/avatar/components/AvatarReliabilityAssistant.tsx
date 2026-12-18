@@ -13,7 +13,7 @@ import {
   type VaultRecoveryDrill,
   type VaultBackup,
 } from '../../../services/vaultBackup';
-import { decryptVaultBackupFile, isEncryptedVaultBackup } from '../../../services/vaultBackupFile';
+import { openBackupFile, isEncryptedVaultBackup } from '../../../services/vaultBackupFile';
 import { downloadTextFile } from '../../../services/fileDownload';
 import {
   inspectVaultBackup,
@@ -150,14 +150,14 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
     setError('');
     try {
       const raw: unknown = JSON.parse(await restoreFile.text());
-      const backup = isEncryptedVaultBackup(raw)
-        ? await decryptVaultBackupFile(raw, restorePassword || masterPassword || '')
-        : raw;
+      const { value: backup, sourcePassword } = isEncryptedVaultBackup(raw)
+        ? await openBackupFile(raw, restorePassword || (raw.space ? '' : masterPassword || ''))
+        : { value: raw, sourcePassword: restorePassword || masterPassword || undefined };
       const summary = await importVaultBackup(
         backup as VaultBackup,
         restoreMode,
         userId,
-        restorePassword || masterPassword || undefined,
+        sourcePassword,
         resurrectionConfirmed,
       );
       setRestoreFile(null);
@@ -182,10 +182,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
     setInspection(null);
     try {
       setInspection(
-        await inspectVaultBackup(
-          JSON.parse(await restoreFile.text()),
-          restorePassword || masterPassword || '',
-        ),
+        await inspectVaultBackup(JSON.parse(await restoreFile.text()), restorePassword),
       );
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '检查失败，请确认备份文件或密令');
@@ -201,14 +198,14 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
     setDrill(null);
     try {
       const raw: unknown = JSON.parse(await restoreFile.text());
-      const backup = isEncryptedVaultBackup(raw)
-        ? await decryptVaultBackupFile(raw, restorePassword || masterPassword || '')
-        : raw;
+      const { value: backup, sourcePassword } = isEncryptedVaultBackup(raw)
+        ? await openBackupFile(raw, restorePassword || (raw.space ? '' : masterPassword || ''))
+        : { value: raw, sourcePassword: restorePassword || masterPassword || undefined };
       const result = await drillVaultBackupRestore(
         backup as VaultBackup,
         restoreMode,
         userId,
-        restorePassword || masterPassword || undefined,
+        sourcePassword,
       );
       setDrill(result);
       setResurrectionConfirmed(false);
@@ -276,7 +273,10 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
           {!collapsible && <span className="avatar-reliability-card__eyebrow">备份与恢复</span>}
           <p className="avatar-reliability-card__hint" id={backupHintId}>
             {masterPassword
-              ? t('导出文件将用密令加密', 'Backup encrypted with your passphrase')
+              ? t(
+                  '加密备份。请将文件和恢复密钥分开保存。',
+                  'Keep this encrypted backup separate from your recovery key.',
+                )
               : t('导出文件未加密', 'Unencrypted backup')}
           </p>
           <div className="avatar-reliability-card__actions">
@@ -388,7 +388,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
                 }}
                 type="password"
                 autoComplete="off"
-                placeholder="若备份已加密，请输入备份密令"
+                placeholder="备份时的口令或恢复密钥"
                 aria-label="备份密令"
               />
               <button type="button" onClick={() => void inspectBackup()} disabled={busy}>
@@ -401,7 +401,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
                 <section className="avatar-reliability-inspection" aria-label="备份检查结果">
                   <p className="avatar-reliability-inspection__title">备份资料范围</p>
                   {inspection.needsPassword ? (
-                    <p>此备份已加密。输入备份密令后可查看资料范围。</p>
+                    <p>输入备份时的口令或恢复密钥后可核对内容。</p>
                   ) : (
                     <>
                       <p>

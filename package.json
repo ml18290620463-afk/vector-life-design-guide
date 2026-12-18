@@ -2,7 +2,7 @@
   "name": "vector-life-design-guide",
   "private": true,
   "version": "1.1.0",
-  "description": "Local-first VECTOR life design journal with explicit AI consent, optional protection for selected local data, and encrypted backups.",
+  "description": "Local-first VECTOR life design journal with explicit AI consent, a passphrase-protected private space, and encrypted backups.",
   "license": "MIT",
   "author": "VECTOR Life Design Guide contributors",
   "repository": {

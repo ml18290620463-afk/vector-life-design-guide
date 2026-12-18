@@ -1,6 +1,6 @@
 import { validateVaultBackup, type VaultBackup } from './vaultBackup';
 import {
-  decryptVaultBackupFile,
+  openBackupFile,
   isEncryptedVaultBackup,
   type EncryptedVaultBackup,
 } from './vaultBackupFile';
@@ -67,6 +67,6 @@ export const inspectVaultBackup = async (
       throw new Error('不支持的加密备份版本或参数');
     return { encrypted: true, needsPassword: true, schemaVersion: value.schemaVersion, encryption };
   }
-  const decrypted = await decryptVaultBackupFile(value, password);
+  const { value: decrypted } = await openBackupFile(value, password);
   return { ...inspectPlaintext(decrypted), encrypted: true, needsPassword: false, encryption };
 };

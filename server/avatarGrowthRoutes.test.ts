@@ -44,7 +44,9 @@ const invokeRoute = async (body: unknown) => {
       return this;
     },
   };
-  await route({ body } as Request, response as unknown as Response);
+  await route({ body } as Request, response as unknown as Response, (error) => {
+    if (error) throw error;
+  });
   return response;
 };
 const payload = {

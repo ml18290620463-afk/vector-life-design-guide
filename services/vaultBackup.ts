@@ -1,3 +1,4 @@
+import { activeSpace } from './spaceSession';
 import type { VaultBackup, VaultRecoveryDrill } from './vaultBackupTypes';
 export type { VaultBackup, VaultRecoveryDrill } from './vaultBackupTypes';
 import { mergeFutureBackup } from './vaultBackupNormalization';
@@ -18,30 +19,15 @@ import {
 import { withAvatarSession } from './avatarOntologySessionGuard';
 import { AVATAR_ONTOLOGY_KEY } from './avatarOntologyKey';
 import type { AvatarOntologySnapshot } from './avatarOntologyStore';
-import { validateAvatarOntology } from './avatarOntologyValidation';
 import { mergeAvatarOntologyBackup } from './avatarOntologyBackup';
-import {
-  canonical,
-  materialRows,
-  mergeRows,
-  validateBackupEntries,
-  validateBackupLinks,
-  rows,
-  scalarDomain,
-  strings,
-  type Row,
-} from './vaultBackupNormalization';
+import { canonical, materialRows, mergeRows, scalarDomain } from './vaultBackupNormalization';
 import { accountLocalStorage } from './accountScope';
 import { normalizeFutureDrafts, type FutureDraftSnapshot } from './futureDraftRepository';
 import { PAST_PROCESSING_KEY } from './pastProcessingCache';
 import { PRIVATE_DRAFT_KEY, FUTURE_DRAFT_KEY } from './privateDraftKey';
-import { normalizeNowDraft, loadNowDraft, type DraftSnapshot } from './nowDraftRepository';
+import { loadNowDraft, type DraftSnapshot } from './nowDraftRepository';
 import type { ActionItem, DiaryEntry } from '../types';
-import {
-  DiaryStorageKeys as K,
-  getMaterialsStorageKey,
-  getSelectedStarsStorageKey,
-} from './diaryStorage';
+import { DiaryStorageKeys as K } from './diaryStorage';
 import { stateFrom } from './futureRepository';
 import {
   rawVaultTransaction,
@@ -71,54 +57,14 @@ import {
   rollbackBackupMediaRestore,
 } from './vaultBackupMedia';
 
-const domainsFor = (userId?: string) => ({
-  entries: K.entries,
-  principles: K.principles,
-  links: K.patternPrincipleLinks,
-  actions: K.actions,
-  guidingStars: K.guidingStars,
-  containers: K.containers,
-  materials: getMaterialsStorageKey(userId),
-  selectedStars: getSelectedStarsStorageKey(userId),
-});
-const domains = domainsFor();
-const cacheKeys = [PAST_PROCESSING_KEY, 'user_custom_anchors'] as const;
+import { cacheKeys, domainsFor, validateVaultBackup } from './vaultBackupValidation';
+export { validateVaultBackup } from './vaultBackupValidation';
 const mergeValues = (name: string, current: unknown[], incoming: unknown[]) =>
   name === PAST_PROCESSING_KEY
     ? []
     : scalarDomain(name)
       ? [...new Set([...current, ...incoming])]
       : mergeRows(current, incoming);
-export function validateVaultBackup(value: unknown): asserts value is VaultBackup {
-  const b = value as VaultBackup;
-  if (
-    !b ||
-    b.type !== 'vector-vault-backup' ||
-    ![2, 3].includes(b.schemaVersion) ||
-    !b.vault?.data ||
-    !b.vault.caches ||
-    !Array.isArray(b.entries) ||
-    b.entryCount !== b.entries.length
-  )
-    throw new Error('完整备份格式无效');
-  for (const name of Object.keys(domains) as (keyof typeof domains)[]) {
-    if (scalarDomain(name)) strings(b.vault.data[name]);
-    else rows(b.vault.data[name]);
-  }
-  if (canonical(b.entries) !== canonical(b.vault.data.entries)) throw new Error('备份记录不一致');
-  validateBackupEntries(b.entries);
-  if (b.vault.ontology !== undefined) validateAvatarOntology(b.vault.ontology);
-  readDeletionTombstones(b.vault.deletionTombstones);
-  b.vault.future = stateFrom(b.vault.future, b.vault.data.actions as ActionItem[]);
-  if (b.vault.draft) normalizeNowDraft(b.vault.draft);
-  normalizeFutureDrafts(b.vault.futureDrafts);
-  for (const key of cacheKeys) {
-    if (key === PAST_PROCESSING_KEY && b.vault.caches[key] === undefined) continue;
-    if (scalarDomain(key)) strings(b.vault.caches[key]);
-    else rows(b.vault.caches[key]);
-  }
-  validateBackupLinks(b.entries, b.vault.data.actions as Row[], b.vault.future);
-}
 async function snapshotVaultBackup(
   version: string,
   userId?: string,
@@ -140,6 +86,7 @@ async function snapshotVaultBackup(
       DELETION_TOMBSTONES_KEY,
     ],
     async (v) => {
+      if (activeSpace() && !v[K.passwordHash]) throw new Error('缺少加密信息，已停止备份。');
       if (!allowProtected && (v[K.passwordHash] || accountLocalStorage.getItem(K.passwordHash)))
         throw new Error('完整备份暂不支持加密资料库，未导出任何文件');
       const data = Object.fromEntries(
@@ -219,7 +166,7 @@ export async function exportVaultBackupFile(version: string, userId?: string) {
     const { backup, protectedVault } = await snapshotVaultBackup(version, userId, true);
     assertCurrent();
     const result = protectedVault
-      ? await encryptVaultBackupFile(backup, session.masterPassword ?? '')
+      ? await encryptVaultBackupFile(backup, session.masterPassword ?? '', activeSpace()?.slots)
       : backup;
     assertCurrent();
     return result;
@@ -237,7 +184,7 @@ export async function exportRecoverableVaultBackupFile(version: string, userId?:
     );
     assertCurrent();
     const file = protectedVault
-      ? await encryptVaultBackupFile(backup, session.masterPassword ?? '')
+      ? await encryptVaultBackupFile(backup, session.masterPassword ?? '', activeSpace()?.slots)
       : backup;
     assertCurrent();
     return { file, skippedEntries } as {
@@ -552,7 +499,7 @@ export async function importVaultBackup(
             entryCount: data.entries.length,
             vault: { data, future, caches, ontology },
           });
-          if (targetPassword)
+          if (targetPassword && !activeSpace())
             data.entries = await Promise.all(
               (data.entries as DiaryEntry[]).map(async (entry) => ({
                 ...entry,

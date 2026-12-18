@@ -20,8 +20,8 @@ describe('avatar model persistence', () => {
     localStorage.clear();
   });
 
-  it('restores a verified connection after a new browser session by default', () => {
-    saveAvatarModel(config);
+  it('restores a verified connection only after opting in', () => {
+    saveAvatarModel(config, true);
     sessionStorage.clear();
 
     expect(readAvatarModel()).toEqual(config);
@@ -30,6 +30,14 @@ describe('avatar model persistence', () => {
       model: config.model,
       endpoint: config.endpoint,
     });
+  });
+
+  it('uses a session-only key on first setup', () => {
+    expect(readAvatarModelRememberPreference()).toBe(false);
+    saveAvatarModel(config);
+    expect(readAvatarModel()).toEqual(config);
+    sessionStorage.clear();
+    expect(readAvatarModel()).toBeNull();
   });
 
   it('keeps the provider and model after opting out of stored keys', () => {
@@ -49,7 +57,7 @@ describe('avatar model persistence', () => {
     saveAvatarModel(config, false);
     expect(readAvatarModelRememberPreference()).toBe(false);
 
-    saveAvatarModel(config);
+    saveAvatarModel(config, true);
     expect(readAvatarModelRememberPreference()).toBe(true);
   });
 

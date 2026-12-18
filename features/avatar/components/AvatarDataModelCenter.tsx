@@ -4,6 +4,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, LockKeyhole } from 'lucide-react';
 import { useLockVaultAction } from '../../../hooks/useVaultLock';
 import { readAvatarModel, readAvatarModelPreference } from '../api/avatarModel';
+import { SpacePreferences } from './SpacePreferences';
 import { AvatarModelSettings } from './AvatarModelSettings';
 import { AvatarReliabilityAssistant } from './AvatarReliabilityAssistant';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
@@ -74,6 +75,7 @@ export function AvatarDataModelCenter({
         </span>
         <ChevronRight aria-hidden="true" size={18} />
       </button>
+      <SpacePreferences />
       {lockVault && (
         <button type="button" className="avatar-settings-row" onClick={lockVault}>
           <span className="avatar-settings-row__copy">

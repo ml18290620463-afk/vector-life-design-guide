@@ -1,3 +1,4 @@
+import { activeSpace } from './spaceSession';
 import type { DiaryEntry } from '../types';
 import { sanitizeDiaryEntry } from './diaryDataRead';
 import { preparedVaultTransaction } from './vaultTransaction';
@@ -55,7 +56,7 @@ export async function appendEntrySupplement(
       : prior.content;
     if (priorText !== text) throw new Error('补充已保存，请重新打开后继续补充');
   }
-  const encrypted = Boolean(password);
+  const encrypted = Boolean(password) && !activeSpace();
   const storedContent = encrypted ? await SecurityService.encrypt(text, password!) : text;
   const revoking = current.aiVisibility === 'allowed' && aiVisibility === 'private';
   const entityIdHash = revoking ? await hashDeletedId(entryId) : null;

@@ -89,10 +89,14 @@ it('explains the device-local storage boundary before a key can be remembered', 
   render(<AvatarModelSettings onClose={vi.fn()} onSaved={vi.fn()} />);
   expect(screen.queryByText(/模型服务商按其政策/)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '高级设置（可选）' }));
+  const remember = screen.getByLabelText('在此浏览器记住 API Key') as HTMLInputElement;
+  expect(remember.checked).toBe(false);
+  expect(screen.getByText(/仅本次会话/)).toBeTruthy();
+  fireEvent.click(remember);
   expect(screen.getByText('共用设备请关闭此项。')).toBeTruthy();
 });
 
-it('remembers the API Key on this device by default', async () => {
+it('remembers the API Key on this device after explicit consent', async () => {
   const fetcher = vi
     .fn()
     .mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true }) })
@@ -103,6 +107,7 @@ it('remembers the API Key on this device by default', async () => {
   render(<AvatarModelSettings onClose={vi.fn()} onSaved={saved} />);
   fireEvent.click(screen.getByRole('button', { name: '高级设置（可选）' }));
 
+  fireEvent.click(screen.getByLabelText('在此浏览器记住 API Key'));
   fireEvent.change(screen.getByLabelText('API Key'), { target: { value: 'remembered-key' } });
   fireEvent.click(screen.getByRole('button', { name: '验证并保存' }));
 

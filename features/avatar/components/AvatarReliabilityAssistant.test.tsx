@@ -15,7 +15,7 @@ vi.mock('../../../stores/appStore', () => ({
 vi.mock('../../../services/vaultBackupInspection', () => ({ inspectVaultBackup: mocks.inspect }));
 vi.mock('../../../services/vaultBackupFile', () => ({
   isEncryptedVaultBackup: () => true,
-  decryptVaultBackupFile: mocks.decrypt,
+  openBackupFile: mocks.decrypt,
 }));
 vi.mock('../../../services/vaultBackup', () => ({
   importVaultBackup: mocks.restore,
@@ -27,7 +27,10 @@ vi.mock('../../../services/vaultBackup', () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.inspect.mockResolvedValue({ needsPassword: false });
-  mocks.decrypt.mockResolvedValue({ schemaVersion: 3, vault: {} });
+  mocks.decrypt.mockImplementation(async (_file, credential) => ({
+    value: { schemaVersion: 3, vault: {} },
+    sourcePassword: credential + '-unwrapped',
+  }));
   mocks.drill.mockResolvedValue({
     canRestore: true,
     importedCount: 0,
@@ -51,7 +54,7 @@ describe('backup source password propagation', () => {
         fireEvent.change(screen.getByLabelText('备份密令'), { target: { value: sourcePassword } });
       const key = sourcePassword || 'target-key';
       fireEvent.click(screen.getByRole('button', { name: '检查备份' }));
-      await waitFor(() => expect(mocks.inspect).toHaveBeenCalledWith({}, key));
+      await waitFor(() => expect(mocks.inspect).toHaveBeenCalledWith({}, sourcePassword));
       await waitFor(() =>
         expect(screen.getByRole('button', { name: '隔离恢复演练' })).not.toBeDisabled(),
       );
@@ -61,7 +64,7 @@ describe('backup source password propagation', () => {
           { schemaVersion: 3, vault: {} },
           'merge',
           'account',
-          key,
+          key + '-unwrapped',
         ),
       );
       await waitFor(() =>
@@ -75,7 +78,7 @@ describe('backup source password propagation', () => {
           { schemaVersion: 3, vault: {} },
           'merge',
           'account',
-          key,
+          key + '-unwrapped',
           false,
         ),
       );

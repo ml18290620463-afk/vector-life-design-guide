@@ -1,3 +1,4 @@
+import { activeSpace } from './spaceSession';
 import { accountLocalStorage } from './accountScope';
 /**
  * SECURITY PROTOCOL: VECTOR_ENCRYPTION_LAYER_V1
@@ -394,6 +395,12 @@ export class SecurityService {
     storedHash: string | null,
   ): Promise<boolean> {
     if (!storedHash) return false;
+    if (storedHash.startsWith('vector-space-v1:')) {
+      const space = activeSpace();
+      return (
+        !!space && space.hash === storedHash && salt === space.salt && space.secret === password
+      );
+    }
 
     try {
       // Argon2id branch (Phase 3 §3.e-2, behind feature flag).

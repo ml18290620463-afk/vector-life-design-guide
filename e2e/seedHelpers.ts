@@ -43,22 +43,23 @@ export const seedOnboardedApp = async (
   await resetPersistentAppState(page);
 
   await page.getByTestId('cover-initialize').click();
-  await page.getByRole('navigation', { name: '主页面导航' }).waitFor({ state: 'visible' });
-  await page.evaluate(async (password) => {
-    const securityPath = '/services/securityService.ts';
-    const vaultPath = '/services/vaultTransaction.ts';
-    const { SecurityService } = await import(/* @vite-ignore */ securityPath);
-    const { changeFutureProtection } = await import(/* @vite-ignore */ vaultPath);
-    const salt = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
-    const hash = await SecurityService.hashPassword(password, salt);
-    await changeFutureProtection(password, hash, salt);
-  }, password);
-  await page.reload();
-  const input = page.locator('input[type="password"]:visible');
-  await input.fill(password);
-  await input.press('Enter');
+  await enterPrivateSpace(page, password);
   await page
     .getByRole('navigation', { name: '主页面导航' })
     .getByRole('button', { name: /^过去/ })
     .click();
 };
+
+export async function enterPrivateSpace(page: Page, password = 'VectorVisual123!') {
+  const field = page.getByTestId('space-pass');
+  await field.waitFor({ state: 'visible' });
+  const create = await page.getByTestId('space-repeat').isVisible();
+  await field.fill(password);
+  if (create) await page.getByTestId('space-repeat').fill(password);
+  await page.getByTestId('space-submit').click();
+  if (create) {
+    await page.getByTestId('space-confirm').check();
+    await page.getByTestId('space-submit').click();
+  }
+  await page.getByRole('navigation').first().waitFor({ state: 'visible' });
+}

@@ -5,6 +5,7 @@ import {
   AVATAR_REVIEW_INBOX_KEY,
 } from './avatarOntologyKey';
 import { PRIVATE_DRAFT_KEY, FUTURE_DRAFT_KEY } from './privateDraftKey';
+import { checkSession, dataSession, protectedValue, readableValue } from './spaceSession';
 import { accountStore } from './accountIdb';
 import { accountChannelName, currentAccountId } from './accountScope';
 import { DiaryStorageKeys as K, readDiaryString } from './diaryStorage';
@@ -51,6 +52,7 @@ export async function rawVaultTransaction<T>(
 ): Promise<T> {
   const unique = [...new Set(keys)];
   if (!unique.length) throw new Error('事务必须指定存储键');
+  const session = dataSession();
   const result = await accountStore()(
     readonly ? 'readonly' : 'readwrite',
     (objectStore) =>
@@ -68,14 +70,15 @@ export async function rawVaultTransaction<T>(
         for (const key of unique) {
           const request = objectStore.get(key);
           request.onsuccess = () => {
-            values[key] = request.result;
-            if (--remaining !== 0) return;
             try {
+              checkSession(session);
+              values[key] = readableValue(key, request.result, session);
+              if (--remaining !== 0) return;
               output = mutate(values);
               if (!readonly)
                 for (const name of unique) {
                   if (values[name] === undefined) objectStore.delete(name);
-                  else objectStore.put(values[name], name);
+                  else objectStore.put(protectedValue(name, values[name], session), name);
                 }
             } catch (error) {
               failure = error;
@@ -85,6 +88,7 @@ export async function rawVaultTransaction<T>(
         }
       }),
   );
+  checkSession(session);
   if (!readonly) publishVaultChange();
   return result;
 }
@@ -138,6 +142,8 @@ async function privateTransaction<T>(
   },
   beforeCommit?: () => void,
 ): Promise<{ output: T; encryptedKeys: string[] }> {
+  const space = dataSession();
+  if (space && replacement) throw new Error('请从私人空间设置更换口令');
   const all = [...new Set([...keys, K.passwordHash, K.passwordSalt])];
   for (let attempt = 0; attempt < 5; attempt++) {
     const startedSessionRevision = sessionRevision;
@@ -146,6 +152,7 @@ async function privateTransaction<T>(
     const hash = snapshot[K.passwordHash] ?? readDiaryString(K.passwordHash);
     const salt = snapshot[K.passwordSalt] ?? readDiaryString(K.passwordSalt) ?? '';
     const password = session.isUnlocked ? session.masterPassword : null;
+    if (space && (!hash || password !== space.secret)) throw new VaultLockedError();
     if (
       hash &&
       (!password || !(await SecurityService.verifyPassword(password, String(salt), String(hash))))
@@ -183,17 +190,19 @@ async function privateTransaction<T>(
         },
         true,
       );
-      return { output, encryptedKeys: keys.filter((key) => encrypted(snapshot[key])) };
+      return { output, encryptedKeys: keys.filter((key) => space || encrypted(snapshot[key])) };
     }
     const nextPassword = replacement ? replacement.password : hash ? password : null;
     for (const key of privateKeys.filter((k) => keys.includes(k))) {
       if (decoded[key] === undefined) continue;
-      decoded[key] = nextPassword
-        ? {
-            format: 'vector-private-v1',
-            ciphertext: await SecurityService.encrypt(JSON.stringify(decoded[key]), nextPassword),
-          }
-        : decoded[key];
+      // Local spaces already seal the entire transaction, including the private domains.
+      decoded[key] =
+        nextPassword && !space
+          ? {
+              format: 'vector-private-v1',
+              ciphertext: await SecurityService.encrypt(JSON.stringify(decoded[key]), nextPassword),
+            }
+          : decoded[key];
     }
     if (replacement) {
       decoded[K.passwordHash] = replacement.hash;
@@ -206,7 +215,7 @@ async function privateTransaction<T>(
         if (all.some((key) => !same(snapshot[key], latest[key]))) throw conflict;
         for (const key of all) latest[key] = decoded[key];
       });
-      return { output, encryptedKeys: keys.filter((key) => encrypted(decoded[key])) };
+      return { output, encryptedKeys: keys.filter((key) => space || encrypted(decoded[key])) };
     } catch (error) {
       if (error !== conflict) throw error;
     }

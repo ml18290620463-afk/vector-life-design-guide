@@ -87,15 +87,13 @@ export function readAvatarModelPreference(): AvatarModelPreference | null {
       })();
 }
 /**
- * The remembered-key choice is a device preference too. Keep the historical
- * default of remembering a successfully verified connection, while preserving
- * an explicit opt-out across a fresh browser session.
+ * A provider credential is session-only unless the user explicitly opts in.
  */
 export function readAvatarModelRememberPreference(): boolean {
   const preference = parseAvatarModelPreference(accountLocalStorage.getItem(PREFERENCE_KEY));
-  return preference?.rememberKey ?? true;
+  return preference?.rememberKey ?? false;
 }
-export function saveAvatarModel(value: AvatarModelConfig | null, remember = true) {
+export function saveAvatarModel(value: AvatarModelConfig | null, remember = false) {
   if (value) {
     const payload = JSON.stringify(value);
     accountSessionStorage.setItem(SESSION_KEY, payload);

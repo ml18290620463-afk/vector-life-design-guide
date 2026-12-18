@@ -63,31 +63,39 @@ export function AvatarUpgradeBoundary({
   useEffect(() => {
     let active = true;
     setSettingPassword(false);
-    void initializeAvatarOntology()
-      .then(() => settleExpiredAvatarOntology())
-      .then(
-        () => {
-          if (active && generation === readProtectionGeneration())
-            setResult({ identity, kind: 'ready' });
-        },
-        (error: unknown) => {
-          if (!active) return;
-          setResult({
-            identity,
-            kind:
-              error instanceof AvatarUpgradeRequiredError
-                ? 'upgrade'
-                : error instanceof VaultLockedError
-                  ? 'locked'
-                  : 'error',
-            message: error instanceof Error ? error.message : undefined,
-          });
-        },
-      );
+    const verify = async () => {
+      if (!active || generation !== readProtectionGeneration()) return;
+      await initializeAvatarOntology();
+      if (active && generation === readProtectionGeneration()) await settleExpiredAvatarOntology();
+    };
+    // React may remount during startup. Serialize the checkpoint writer across tabs,
+    // and never let an abandoned effect publish a second migration.
+    const ready = navigator.locks
+      ? navigator.locks.request('vector-avatar-upgrade:' + userId, verify)
+      : Promise.resolve().then(verify);
+    void ready.then(
+      () => {
+        if (active && generation === readProtectionGeneration())
+          setResult({ identity, kind: 'ready' });
+      },
+      (error: unknown) => {
+        if (!active) return;
+        setResult({
+          identity,
+          kind:
+            error instanceof AvatarUpgradeRequiredError
+              ? 'upgrade'
+              : error instanceof VaultLockedError
+                ? 'locked'
+                : 'error',
+          message: error instanceof Error ? error.message : undefined,
+        });
+      },
+    );
     return () => {
       active = false;
     };
-  }, [identity, generation]);
+  }, [identity, generation, userId]);
   if (result?.identity !== identity)
     return (
       <div className="now-shell" role="status" aria-busy="true">
