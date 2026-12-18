@@ -1,10 +1,14 @@
 # Privacy / 隐私说明
 
-Updated: 2026-11-23. This describes the current implementation, not a security certification.
+Updated: 2026-12-18. This page describes the current implementation. It provides no security certification.
 
 VECTOR is local-first. New users can write immediately without a password or sample records. A screen lock and optional protection of selected data do **not** encrypt every local record. Anyone with access to your browser profile or an unlocked device may read unencrypted data.
 
 VECTOR 以本地存储为主。首次使用直接进入记录页，无强制密码、引导或示例记录。主锁及局部数据保护**不等于整库静态加密**。可访问浏览器配置或已解锁设备的人可能读取未加密数据。
+
+For a vault with an existing password, choose **Lock now** in the avatar settings or use the command palette. The app also asks other open tabs for the same vault to lock when the browser supports it. Check suspended tabs separately. Each tab requires its own unlock. On shared devices, use separate OS accounts.
+
+已有密码的资料库可从 **分身 → 设置与备份 → 立即锁定** 或命令面板手动锁定。浏览器支持时，应用会通知同一资料库的其他活动标签页一起锁定。请单独检查休眠中的页面。各标签页需分别解锁。共用设备建议分开使用系统账户。
 
 Password-protected backups use AES-256-GCM with a key derived using 600,000 PBKDF2 iterations. AI visibility controls whether eligible content may be sent to a model; it does not encrypt the database.
 
