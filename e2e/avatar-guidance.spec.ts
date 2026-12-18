@@ -70,7 +70,8 @@ for (const width of [320, 393, 440]) {
     }
     await expect(page.getByRole('button', { name: '去对话中添加记忆' })).toHaveCount(0);
     await expect(page.getByRole('searchbox', { name: '搜索记忆' })).toBeInViewport();
-    await expect(page.getByText(/确认后才会保存|你确认后，记忆才会出现/)).toBeVisible();
+    await expect(page.getByText(/确认后才会保存|你确认后，记忆才会出现/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^基础与处境/ })).toBeInViewport();
     const archive = await page.getByRole('button', { name: '关于我', exact: true }).boundingBox();
     const insight = await page.getByRole('button', { name: '我的认识', exact: true }).boundingBox();
     expect(archive && insight && archive.x + archive.width + 2 <= insight.x).toBe(true);

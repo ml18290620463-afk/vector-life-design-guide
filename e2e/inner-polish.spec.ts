@@ -220,6 +220,67 @@ for (const viewport of [
   });
 }
 
+for (const [width, height] of [
+  [390, 844],
+  [844, 390],
+  [1024, 480],
+  [1440, 900],
+]) {
+  test(`分身切换导航、展开备份和返回时左右边界保持一致 ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/api/v1/avatar/model/status', (route) =>
+      route.fulfill({ json: { configured: false } }),
+    );
+    await page.goto('/avatar?preview=' + (width < 860 ? 'mobile' : 'web'));
+    const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+    const composer = page.locator('.now-chat-input');
+    const search = page.getByRole('searchbox', { name: '搜索记忆' });
+    const draft = page.getByRole('textbox', { name: '对话内容' });
+    await draft.fill('还没写完');
+    const header = await page.locator('.avatar-page-controls').evaluate((element) => {
+      const left = element.getBoundingClientRect().left + element.clientLeft;
+      return { left, right: left + element.clientWidth };
+    });
+    const aligned = async (item: Locator) => {
+      await expect(item).toBeVisible();
+      const box = (await item.boundingBox())!;
+      const left = box.x - header.left;
+      const right = box.x + box.width - header.right;
+      expect
+        .soft(Math.max(Math.abs(left), Math.abs(right)), item.toString())
+        .toBeLessThanOrEqual(1);
+    };
+
+    await aligned(composer);
+    await tab('记忆档案').click();
+    await aligned(search);
+    await aligned(page.locator('.avatar-library__dimension-card').first());
+    for (const scope of ['我的认识', '我的变化']) {
+      await button(page, scope).click();
+      await aligned(search);
+    }
+    await tab('设置与备份').click();
+    const backup = button(page, '备份与恢复');
+    const model = button(page, '配置模型');
+    await aligned(backup);
+    await aligned(model);
+    await backup.click();
+    await aligned(page.locator('#avatar-backup-options aside'));
+    await aligned(model);
+    await button(page, '返回分身').click();
+    await expect(button(page, '我的变化')).toHaveAttribute('aria-pressed', 'true');
+    await aligned(search);
+    await expect(tab('设置与备份')).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(tab('对话')).toBeFocused();
+    await expect(tab('对话')).toHaveCSS('outline-offset', '-2px');
+    await page.keyboard.press('Enter');
+    await expect(draft).toHaveValue('还没写完');
+    await aligned(composer);
+  });
+}
+
 for (const width of [390, 1440]) {
   test(`首次连接模型直接打开设置，返回对话后定向输入首字不跳动 ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

@@ -106,12 +106,12 @@ for (const width of [320, 393, 1280]) {
     await page.screenshot({ path: info.outputPath('archive-edit-landscape.png') });
     await page.getByRole('button', { name: '保存修改' }).click();
     await page.getByRole('button', { name: '确认记住', exact: true }).click();
-    await page.getByRole('button', { name: /^仅自己可见/ }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /我喜欢直接表达/ })).toContainText('仅自己可见');
     await page.getByRole('button', { name: '我的变化', exact: true }).click();
     const revisions = page.getByRole('region', { name: '已确认的变化' });
-    await expect(
-      revisions.getByText('仅展示你确认过的观点修订，不代表已经证明的成长。'),
-    ).toBeVisible();
+    await expect(revisions.getByRole('article')).toHaveCount(1);
+    await expect(revisions).not.toContainText('成长');
     await expect(revisions.getByText('此前看法')).toBeVisible();
     await expect(revisions.getByText('用户倾向使用简短直接的语句')).toBeVisible();
     await expect(revisions.getByText('最新认识')).toBeVisible();
@@ -124,8 +124,10 @@ for (const width of [320, 393, 1280]) {
     await page.getByRole('textbox', { name: '记忆内容' }).fill('用户喜欢清晰直接地表达');
     await page.getByRole('button', { name: '保存修改', exact: true }).click();
     await page.getByRole('button', { name: '确认记住', exact: true }).click();
-    await page.getByRole('button', { name: /^仅自己可见/ }).click();
-    await page.getByRole('button', { name: /我喜欢清晰直接地表达/ }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const updated = page.getByRole('button', { name: /我喜欢清晰直接地表达/ });
+    await expect(updated).toContainText('仅自己可见');
+    await updated.click();
     await page.getByRole('button', { name: '暂不采用', exact: true }).click();
     await expect(page.getByRole('heading', { name: '暂不采用这条理解？' })).toBeVisible();
     await page.getByRole('button', { name: '暂不采用', exact: true }).click();

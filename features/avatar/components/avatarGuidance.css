@@ -651,15 +651,26 @@
   outline-offset: -2px;
   border-radius: 10px;
 }
-html.vector-force-web #root .avatar-session .avatar-guide-page {
+/* Keep the same reading column when switching between the session and settings. */
+html.vector-force-web #root .avatar-session .avatar-guide-page,
+html.vector-force-web #root .avatar-data-model-center {
   max-width: var(--col-reading, 896px);
+}
+/* Reserve the same space on systems with scrollbars that take up layout width. */
+.avatar-guide-page > :is(.avatar-page-controls, .avatar-chat-content, .avatar-library),
+.avatar-data-model-center {
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+#root .avatar-guide-page .avatar-page-controls button:focus-visible,
+#root .avatar-data-model-center__header button:focus-visible,
+#root .avatar-data-model-center .avatar-settings-row:focus-visible {
+  outline-offset: -2px;
 }
 html.vector-force-web #root .avatar-data-model-center__note {
   font-size: 13px;
 }
 html.vector-force-mobile #root .avatar-data-model-center {
-  padding-inline: 2px;
-  padding-top: 0;
   background: transparent;
 }
 html.vector-force-mobile #root .avatar-library__toolbar input[type='search'] {
@@ -1466,12 +1477,12 @@ html:is(.vector-force-web, .vector-force-mobile)
 .avatar-data-model-center {
   --surface-stage: var(--experience-bg);
   box-sizing: border-box;
-  width: min(720px, 100%);
+  width: 100%;
   min-width: 0;
   min-height: 0;
   height: 100%;
   margin-inline: auto;
-  padding: 0 clamp(12px, 3vw, 28px) max(32px, env(safe-area-inset-bottom));
+  padding: 0 0 max(32px, env(safe-area-inset-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1480,7 +1491,6 @@ html:is(.vector-force-web, .vector-force-mobile)
   gap: 6px;
   align-items: center;
   min-height: 44px;
-  margin-left: -4px;
   padding: 0 8px 0 0;
   border: none;
   background: transparent;
@@ -1565,14 +1575,12 @@ html.vector-force-mobile #root .avatar-data-model-center__header h1 {
   margin: 0;
   accent-color: #315d85;
 }
-.avatar-data-model-center .avatar-settings-row:focus-visible {
-  outline: 2px solid #315d85;
-  outline-offset: 2px;
-}
 @media (hover: hover) {
   .avatar-data-model-center .avatar-settings-row:hover { background: rgb(128 166 206 / 7%); }
 }
 .avatar-data-model-center .avatar-reliability-card--backup {
+  width: 100%;
+  max-width: none;
   padding: 18px 0;
   margin: 0;
   background: transparent;
@@ -1584,12 +1592,9 @@ html.vector-force-mobile #root .avatar-data-model-center__header h1 {
 .avatar-data-model-center .avatar-reliability-card__actions {
   margin-bottom: 16px;
 }
-.avatar-backup-workspace__header,
-.avatar-backup-workspace .avatar-reliability-card--backup {
+.avatar-backup-workspace__header {
   width: min(100%, 760px);
   margin-inline: auto;
-}
-.avatar-backup-workspace__header {
   margin-bottom: 28px;
 }
 .avatar-backup-workspace__header p {
@@ -1770,6 +1775,7 @@ html.vector-force-mobile #root .avatar-data-model-center__header h1 {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -1788,7 +1794,6 @@ html.vector-force-mobile #root .avatar-data-model-center__header h1 {
 .avatar-guide-page > .avatar-library,
 .avatar-guide-page > .avatar-chat-content {
   width: min(100%, 740px);
-  max-width: 740px;
   margin-inline: auto;
 }
 @media (min-width: 860px) {
