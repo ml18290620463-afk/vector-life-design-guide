@@ -155,7 +155,7 @@ describe('PastEntryMedia', () => {
 
   it('renders archive media with the archive class contract', () => {
     const { container } = render(
-      <PastEntryMedia entry={makeEntry()} variant="archive" theme="dark" />,
+      <PastEntryMedia entry={makeEntry()} variant="archive" />,
     );
 
     expect(container.querySelector('.archive-entry-media')).not.toBeNull();
@@ -189,7 +189,7 @@ describe('PastEntryMedia', () => {
       },
     });
     const { container, rerender } = render(
-      <PastEntryMedia entry={entry} variant="archive" theme="dark" />,
+      <PastEntryMedia entry={entry} variant="archive" />,
     );
 
     expect(screen.getByAltText('photo.png')).toBeTruthy();

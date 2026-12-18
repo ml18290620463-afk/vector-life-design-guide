@@ -11,7 +11,6 @@ import type {
   PatternPrincipleRelation,
   Principle,
   PrincipleApplication,
-  Theme,
 } from '../../types';
 import { PastActionDialog } from '../../components/PastActionDialog';
 import { SilkButton } from '../../components/silk/SilkButton';
@@ -66,7 +65,6 @@ interface PastRepositoryProps {
   onPracticeReflectionContextDismiss?: () => void;
   onOpenFutureGoal?: (goalId: string) => void;
   language: Language;
-  theme?: Theme;
   entries: DiaryEntry[];
   principles: Principle[];
   onAddPrinciple: (
@@ -126,7 +124,6 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
   practiceReflectionContext,
   onPracticeReflectionContextDismiss,
   language,
-  theme = 'dark',
   entries,
   principles,
   onAddPrinciple,
@@ -634,7 +631,6 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
               actionsHost={principleActions}
               entries={safeEntries}
               onOpenFutureAction={onOpenFutureAction}
-              theme={theme}
               language={language}
               t={t}
               principles={safePrinciples}

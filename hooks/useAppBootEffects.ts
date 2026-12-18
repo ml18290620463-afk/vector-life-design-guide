@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { TRANSLATIONS } from '../constants';
 import type { Language } from '../types';
 import { isMobileExperience, subscribeToExperience } from '../lib/previewMode';
+import { removeStoredValue } from '../services/browserStorage';
 import { SecurityService } from '../services/securityService';
 
 type UseAppBootEffectsOptions = {
@@ -24,6 +25,9 @@ export const useAppBootEffects = ({ language, setCurrentUser }: UseAppBootEffect
   }, [mobile]);
 
   useEffect(() => {
+    // The approved palette is fixed. Retire only this profile's obsolete preferences.
+    removeStoredValue('vector_theme');
+    removeStoredValue('vector_theme_revision');
     const flipped = SecurityService.applyArgon2idDefaults();
     if (flipped) {
       console.info('Argon2id defaults applied (Phase 4.5 §C rollout).');

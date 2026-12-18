@@ -9,14 +9,11 @@ const baseT: TranslationDictionary = {
   commandPaletteSearch: 'Search',
   commandPaletteEmpty: 'No matches.',
   commandPaletteNavigation: 'Nav',
-  commandPaletteAppearance: 'Look',
   commandPaletteRecent: 'Recent',
   commandPaletteLanguage: 'Lang',
   commandPaletteDanger: 'Danger',
-  toggleTheme: 'Toggle theme',
   switchLanguage: 'Switch language',
   lockVault: 'Lock vault',
-  replayIntro: 'Replay intro',
   wipeData: 'Wipe data',
   cancel: 'Back',
 };
@@ -24,15 +21,12 @@ const baseT: TranslationDictionary = {
 const baseProps = {
   open: true,
   onOpenChange: vi.fn(),
-  theme: 'dark' as const,
   language: 'en' as const,
   appState: AppState.PAST,
   t: baseT,
   entries: [],
   onNavigateMainModule: vi.fn(),
-  onReplayIntro: vi.fn(),
   onSelectEntry: vi.fn(),
-  onSetTheme: vi.fn(),
   onSetLanguage: vi.fn(),
 };
 
@@ -54,6 +48,12 @@ describe('CommandPalette', () => {
     render(<CommandPalette {...baseProps} />);
     expect(screen.getByTestId('command-palette')).not.toBeNull();
     expect(screen.getByPlaceholderText('Search')).not.toBeNull();
+  });
+
+  it('offers language navigation without retired appearance or intro commands', () => {
+    render(<CommandPalette {...baseProps} />);
+    expect(screen.getByText(/switch language/i)).toBeTruthy();
+    expect(screen.queryByText(/dark mode|light mode|toggle theme|replay intro/i)).toBeNull();
   });
 
   it('shows the main-module commands from Past', () => {

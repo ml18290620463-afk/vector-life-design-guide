@@ -8,7 +8,6 @@ import {
   ALLOWED_MEDIA_SCHEMES,
   isSchemeAllowed,
 } from '../lib/markdownSchemes';
-import type { Theme } from '../types';
 
 const Blocked: React.FC<{ label: string }> = ({ label }) => (
   <span className="text-xs font-mono text-rose-500/80">[blocked {label}]</span>
@@ -20,7 +19,7 @@ const Blocked: React.FC<{ label: string }> = ({ label }) => (
  * URL-scheme allow lists in `lib/markdownSchemes.ts`. Behaviour is unchanged;
  * the only difference is that this module is now independently testable.
  */
-export const buildViewerMarkdownComponents = (theme: Theme): Components => ({
+export const buildViewerMarkdownComponents = (): Components => ({
   a: (props) => {
     const { href, children } = props;
     const label = String(children).toLowerCase();
@@ -39,7 +38,7 @@ export const buildViewerMarkdownComponents = (theme: Theme): Components => ({
             src={href}
             controls
             aria-label={`video attachment ${href ?? ''}`.trim()}
-            className={`w-full max-h-[500px] rounded-lg border shadow-2xl ${theme === 'light' ? 'border-slate-200' : 'border-cyan-500/30'}`}
+            className="w-full max-h-[500px] rounded-lg border shadow-2xl border-slate-200"
           />
         </div>
       );
@@ -113,13 +112,11 @@ export const buildViewerMarkdownComponents = (theme: Theme): Components => ({
     }
     return (
       <div className="my-8 relative group">
-        <div
-          className={`absolute -inset-1 rounded-lg blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200 ${theme === 'light' ? 'bg-cyan-600' : 'bg-cyan-400'}`}
-        ></div>
+        <div className="absolute -inset-1 rounded-lg blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200 bg-cyan-600"></div>
         <img
           {...props}
           alt={typeof props.alt === 'string' ? props.alt : ''}
-          className={`relative max-w-full h-auto rounded-lg border shadow-2xl transition-transform duration-500 group-hover:scale-[1.01] ${theme === 'light' ? 'border-slate-200' : 'border-cyan-500/30'}`}
+          className="relative max-w-full h-auto rounded-lg border shadow-2xl transition-transform duration-500 group-hover:scale-[1.01] border-slate-200"
           referrerPolicy="no-referrer"
         />
       </div>

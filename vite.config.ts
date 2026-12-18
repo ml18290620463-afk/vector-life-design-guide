@@ -180,8 +180,6 @@ export default defineConfig(({ mode }) => {
             '**/pdf-*.js',
             '**/pdf.worker*.mjs',
             '**/*.wasm',
-            '**/RibbonFabric-*.js',
-            '**/RibbonCurrent-*.js',
             '**/SpaceTimeBackground-*.js',
           ],
           maximumFileSizeToCacheInBytes: 1 * 1024 * 1024,

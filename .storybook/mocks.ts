@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { TRANSLATIONS } from '../constants';
-import type { DiaryEntry, Container, Theme } from '../types';
+import type { DiaryEntry, Container } from '../types';
 import type { TranslationDictionary } from '../i18n/translations';
 
 /**
@@ -9,13 +9,11 @@ import type { TranslationDictionary } from '../i18n/translations';
  * Stories deliberately live next to their components, but every story
  * pulls its translation dictionary, sample entries and sample
  * containers from this module so each `*.stories.tsx` file stays
- * focused on the prop variations under test (light / dark, locked /
+ * focused on the prop variations under test (locked /
  * unlocked, error / success, etc.).
  */
 export const tZh: TranslationDictionary = TRANSLATIONS.zh;
 export const tEn: TranslationDictionary = TRANSLATIONS.en;
-
-export const themes = ['dark', 'light'] as const satisfies readonly Theme[];
 
 export const baseEntry = (overrides: Partial<DiaryEntry> = {}): DiaryEntry => ({
   id: 'abcd1234',

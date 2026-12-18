@@ -20,7 +20,6 @@ describe('ArchiveEntryCard', () => {
   it('grid view renders title + archive id + expanded body without tag controls', () => {
     render(
       <ArchiveEntryCard
-        theme="dark"
         t={t}
         entry={baseEntry()}
         index={1}
@@ -39,7 +38,6 @@ describe('ArchiveEntryCard', () => {
   it('list view shows the bracketed date + ordinal index', () => {
     render(
       <ArchiveEntryCard
-        theme="dark"
         t={t}
         entry={baseEntry()}
         index={3}
@@ -57,7 +55,6 @@ describe('ArchiveEntryCard', () => {
     const future = Date.now() + 1_000_000;
     render(
       <ArchiveEntryCard
-        theme="dark"
         t={t}
         entry={baseEntry({ unlockAt: future })}
         index={1}
@@ -76,7 +73,6 @@ describe('ArchiveEntryCard', () => {
     const entry = baseEntry();
     render(
       <ArchiveEntryCard
-        theme="dark"
         t={t}
         entry={entry}
         index={1}
@@ -95,7 +91,6 @@ describe('ArchiveEntryCard', () => {
     const future = Date.now() + 1_000_000;
     render(
       <ArchiveEntryCard
-        theme="dark"
         t={t}
         entry={baseEntry({ unlockAt: future })}
         index={1}
@@ -112,7 +107,6 @@ describe('ArchiveEntryCard', () => {
   it('renders image attachments inline in grid view', () => {
     const { container, rerender } = render(
       <ArchiveEntryCard
-        theme="dark"
         t={t}
         entry={baseEntry()}
         index={1}
@@ -125,7 +119,6 @@ describe('ArchiveEntryCard', () => {
     expect(container.querySelector('.lucide-paperclip')).toBeNull();
     rerender(
       <ArchiveEntryCard
-        theme="dark"
         t={t}
         entry={baseEntry({
           attachment: { type: 'image', name: 'p.png', data: 'data:', mimeType: 'image/png' },
@@ -146,7 +139,6 @@ describe('ArchiveEntryCard', () => {
   it('renders now audio materials as playable media without legacy prefixes', () => {
     const { container } = render(
       <ArchiveEntryCard
-        theme="dark"
         t={t}
         entry={baseEntry({
           content: '正文\n素材:\n- audio: 录音 5s',
@@ -180,7 +172,6 @@ describe('ArchiveEntryCard', () => {
   it('renders legacy audio data urls as playable media', () => {
     const { container } = render(
       <ArchiveEntryCard
-        theme="dark"
         t={t}
         entry={baseEntry({
           content: '\n素材:\n- audio: data:audio/webm;base64,BBBB',

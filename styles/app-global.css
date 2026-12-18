@@ -992,18 +992,6 @@
     linear-gradient(90deg, rgba(0, 122, 140, 0.02) 1px, transparent 1px),
     linear-gradient(rgba(0, 122, 140, 0.02) 1px, transparent 1px);
 }
-@utility bg-spacetime-grid-dark {
-  background-image:
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      rgba(18, 216, 255, 0.03) 30%,
-      rgba(99, 102, 241, 0.05) 100%
-    ),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.01) 1px, transparent 1px),
-    linear-gradient(rgba(255, 255, 255, 0.01) 1px, transparent 1px);
-}
-
 @utility neon-glow-magenta {
   text-shadow:
     0 0 12px rgba(200, 95, 114, 0.4),
@@ -2112,36 +2100,6 @@ html.vector-force-mobile .vector-editor-upload-menu {
   left: 78px;
 }
 
-html.vector-force-mobile [data-testid='cover-toggle-custom-principles'] {
-  overflow: visible;
-}
-
-@keyframes cover-core-symbol-glow {
-  0% {
-    opacity: 0.78;
-    filter: saturate(1.02) brightness(0.98) drop-shadow(0 0 4px rgba(169, 212, 255, 0.12))
-      drop-shadow(0 0 2px rgba(200, 214, 227, 0.05));
-  }
-  25% {
-    opacity: 0.86;
-  }
-  50% {
-    opacity: 1;
-    filter: saturate(1.22) brightness(1.1) drop-shadow(0 0 7px rgba(169, 212, 255, 0.24))
-      drop-shadow(0 0 4px rgba(200, 214, 227, 0.1));
-  }
-  75% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0.78;
-    filter: saturate(1.02) brightness(0.98) drop-shadow(0 0 4px rgba(169, 212, 255, 0.12))
-      drop-shadow(0 0 2px rgba(200, 214, 227, 0.05));
-  }
-}
-
-/* High-aesthetic dark system: deep navy mass + ice-blue order + restrained champagne warmth. */
-
 html.vector-force-mobile .onboarding-step:has([data-recovery-issued='true']) {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -2261,10 +2219,6 @@ html.vector-force-web .vector-app-shell {
     overflow-x: hidden;
     overscroll-behavior: contain;
     box-shadow: 0 18px 70px rgba(0, 0, 0, 0.34);
-  }
-
-  [data-testid='cover-toggle-custom-principles'] {
-    overflow: visible;
   }
 }
 
@@ -2446,38 +2400,14 @@ html.light body {
 }
 
 .desktop-main-module-frame--now .now-shell {
-  --mobile-paper: #071824;
-  --mobile-paper-warm: #0b2534;
-  --mobile-paper-cool: #06131e;
-  --mobile-surface: rgba(15, 43, 57, 0.86);
-  --mobile-surface-muted: rgba(18, 49, 62, 0.74);
-  --mobile-ink: #edfafd;
-  --mobile-ink-soft: #c8e0e6;
-  --mobile-muted: #aac9d1;
-  --mobile-faint: #86aab4;
-  --mobile-line: rgba(151, 216, 227, 0.2);
-  --mobile-line-strong: rgba(151, 216, 227, 0.36);
-  --mobile-accent: #91dce8;
-  --mobile-accent-strong: #a6ead5;
-  --mobile-accent-soft: rgba(85, 174, 190, 0.2);
-  --mobile-mint-soft: rgba(139, 220, 195, 0.17);
-  --mobile-violet: #c5b5f0;
-  --mobile-violet-soft: rgba(197, 181, 240, 0.16);
-  --mobile-on-accent: #f4fdff;
-  --mobile-shadow: 0 18px 46px rgba(0, 0, 0, 0.26), inset 0 1px rgba(220, 246, 250, 0.07);
   width: min(100%, 760px);
   min-height: 720px;
-  border: 1px solid rgba(151, 216, 227, 0.2);
+  border: 1px solid var(--ds-border);
   border-radius: 24px;
   overflow: hidden;
-  color: var(--mobile-ink);
-  background:
-    radial-gradient(circle at 88% 6%, rgba(62, 106, 145, 0.22), transparent 26rem),
-    radial-gradient(circle at 4% 42%, rgba(28, 102, 107, 0.16), transparent 24rem),
-    linear-gradient(160deg, #0b2534 0%, #071824 52%, #06131e 100%);
-  box-shadow:
-    0 24px 80px rgba(0, 0, 0, 0.36),
-    inset 0 1px rgba(220, 246, 250, 0.07);
+  color: var(--ds-text);
+  background: var(--ds-page);
+  box-shadow: var(--ds-shadow-float);
 }
 
 .desktop-main-module-frame--avatar .now-shell {
@@ -2583,7 +2513,7 @@ html.vector-force-mobile :is(.avatar-model-dialog__body, .past-entry-editor--sup
 }
 
 /* Keyboard focus must always be visible. Tailwind's default outline can be
- * invisible against the cyan / dark theme, so we force a high-contrast
+ * invisible against the background, so we force a high-contrast
  * indicator on every focusable element when navigated by keyboard
  * (`:focus-visible` does not fire on mouse clicks). Animations are also
  * suppressed for users who prefer reduced motion. */
@@ -3129,7 +3059,7 @@ html.vector-force-mobile :is(.avatar-model-dialog__body, .past-entry-editor--sup
 }
 
 /* Keep every mobile product layer on one continuous canvas. This also colors
-   the iOS/Android rubber-band area instead of revealing the dark cover root. */
+   the iOS/Android rubber-band area during overscroll. */
 html.mobile-product-active,
 html.mobile-product-active body,
 html.mobile-product-active #root,
@@ -3274,187 +3204,6 @@ html.vector-force-mobile .vector-editor-shell {
   max-height: 100dvh;
 }
 
-/* Definitive dark-theme lock — this must remain last in the stylesheet. */
-html.vector-force-mobile,
-html.mobile-product-active {
-  --vector-mobile-bg:
-    radial-gradient(circle at 84% 4%, rgba(62, 106, 145, 0.24), transparent 34rem),
-    radial-gradient(circle at 8% 48%, rgba(28, 102, 107, 0.16), transparent 32rem),
-    radial-gradient(circle at 72% 88%, rgba(93, 73, 139, 0.14), transparent 30rem),
-    linear-gradient(158deg, #0b2534 0%, #071a29 48%, #030b14 100%);
-  --vector-mobile-glass: linear-gradient(145deg, rgba(17, 48, 64, 0.86), rgba(7, 25, 39, 0.78));
-  --vector-mobile-ink: #e9f8fb;
-  --vector-mobile-muted: #a9c8d0;
-  --vector-mobile-line: rgba(151, 216, 227, 0.24);
-  color-scheme: dark;
-}
-
-.mobile-shell {
-  --mobile-paper: #071824;
-  --mobile-surface: rgba(15, 43, 57, 0.78);
-  --mobile-surface-muted: rgba(18, 49, 62, 0.74);
-  --mobile-ink: #e9f8fb;
-  --mobile-muted: #a9c8d0;
-  --mobile-faint: #7fa3ad;
-  --mobile-line: rgba(151, 216, 227, 0.2);
-  --mobile-accent: #91dce8;
-  --mobile-accent-soft: rgba(85, 174, 190, 0.2);
-  --mobile-accent-line: rgba(145, 220, 232, 0.38);
-  --mobile-mint: #8bdcc3;
-  --mobile-mint-soft: rgba(87, 183, 153, 0.18);
-  --mobile-violet: #c5b5f0;
-  --mobile-violet-soft: rgba(155, 133, 216, 0.2);
-  --mobile-on-accent: #06131d;
-  --mobile-disabled: rgba(169, 200, 208, 0.12);
-  color: var(--mobile-ink) !important;
-  background: var(--vector-mobile-bg) !important;
-}
-
-html.mobile-product-active,
-html.mobile-product-active body,
-html.mobile-product-active #root,
-html.mobile-product-active .vector-app-shell,
-html.vector-force-mobile body,
-html.vector-force-mobile #root,
-html.vector-force-mobile .vector-app-shell,
-html.vector-force-mobile .vector-editor-shell,
-.mobile-shell .now-flow--mobile-shell,
-.mobile-shell .now-flow--mobile-shell .now-page {
-  background-color: #071824 !important;
-  background-image: var(--vector-mobile-bg) !important;
-  color: var(--mobile-ink, var(--vector-mobile-ink)) !important;
-}
-
-html.vector-force-mobile .vector-editor-panel,
-html.vector-force-mobile .vector-editor-upload-popover,
-html.vector-force-mobile .vector-editor-mobile-tag-popover,
-html.vector-force-mobile .vector-editor-ai-popover,
-.mobile-shell .now-flow--mobile-shell .now-editor__surface,
-.mobile-shell .now-flow--mobile-shell .now-assist-button--perched {
-  border-color: var(--vector-mobile-line) !important;
-  background: var(--vector-mobile-glass) !important;
-  color: var(--vector-mobile-ink) !important;
-  box-shadow:
-    0 18px 46px rgba(0, 0, 0, 0.26),
-    inset 0 1px rgba(220, 246, 250, 0.08) !important;
-}
-
-html.vector-force-mobile input,
-html.vector-force-mobile textarea {
-  border-color: var(--vector-mobile-line) !important;
-  background: rgba(5, 22, 34, 0.76) !important;
-  color: var(--vector-mobile-ink) !important;
-}
-
-html.vector-force-mobile input::placeholder,
-html.vector-force-mobile textarea::placeholder {
-  color: #88aab3 !important;
-  opacity: 1;
-}
-
-html.vector-force-mobile .mobile-shell__bottom-nav {
-  border-color: var(--vector-mobile-line) !important;
-  background: rgba(7, 25, 38, 0.92) !important;
-  color: var(--vector-mobile-ink) !important;
-  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.26) !important;
-}
-
-/* Final mobile dark-mode authority. Preserve the responsive iPhone geometry
-   above while restoring the original deep-space canvas across every module. */
-html.vector-force-mobile,
-html.mobile-product-active {
-  --vector-mobile-bg:
-    radial-gradient(circle at 84% 4%, rgba(62, 106, 145, 0.24), transparent 34rem),
-    radial-gradient(circle at 8% 48%, rgba(28, 102, 107, 0.16), transparent 32rem),
-    radial-gradient(circle at 72% 88%, rgba(93, 73, 139, 0.14), transparent 30rem),
-    linear-gradient(158deg, #0b2534 0%, #071a29 48%, #030b14 100%);
-  --vector-mobile-glass: linear-gradient(145deg, rgba(17, 48, 64, 0.82), rgba(7, 25, 39, 0.74));
-  --vector-mobile-glass-strong: linear-gradient(
-    145deg,
-    rgba(21, 57, 73, 0.92),
-    rgba(7, 25, 39, 0.88)
-  );
-  --vector-mobile-ink: #e9f8fb;
-  --vector-mobile-muted: #a9c8d0;
-  --vector-mobile-accent: #91dce8;
-  --vector-mobile-line: rgba(151, 216, 227, 0.24);
-  color-scheme: dark;
-}
-
-.mobile-shell {
-  --mobile-paper: #071824;
-  --mobile-surface: rgba(15, 43, 57, 0.76);
-  --mobile-surface-muted: rgba(18, 49, 62, 0.72);
-  --mobile-ink: #e9f8fb;
-  --mobile-muted: #a9c8d0;
-  --mobile-faint: #7fa3ad;
-  --mobile-line: rgba(151, 216, 227, 0.2);
-  --mobile-accent: #91dce8;
-  --mobile-accent-soft: rgba(85, 174, 190, 0.2);
-  --mobile-accent-line: rgba(145, 220, 232, 0.38);
-  --mobile-mint: #8bdcc3;
-  --mobile-mint-soft: rgba(87, 183, 153, 0.18);
-  --mobile-violet: #c5b5f0;
-  --mobile-violet-soft: rgba(155, 133, 216, 0.2);
-  --mobile-on-accent: #06131d;
-  --mobile-disabled: rgba(169, 200, 208, 0.12);
-  --mobile-shadow: 0 16px 42px rgba(0, 0, 0, 0.28);
-  color: var(--mobile-ink);
-  background: var(--vector-mobile-bg) !important;
-}
-
-html.mobile-product-active,
-html.mobile-product-active body,
-html.mobile-product-active #root,
-html.mobile-product-active .vector-app-shell,
-html.vector-force-mobile body,
-html.vector-force-mobile #root,
-html.vector-force-mobile .vector-app-shell,
-html.vector-force-mobile .vector-editor-shell,
-.mobile-shell .now-flow--mobile-shell,
-.mobile-shell .now-flow--mobile-shell .now-page {
-  background-color: #071824 !important;
-  background-image: var(--vector-mobile-bg) !important;
-  background-repeat: no-repeat !important;
-  background-size: 100% 100% !important;
-  background-attachment: fixed !important;
-  color: var(--mobile-ink, var(--vector-mobile-ink)) !important;
-}
-
-html.vector-force-mobile .vector-editor-panel,
-html.vector-force-mobile .vector-editor-upload-popover,
-html.vector-force-mobile .vector-editor-mobile-tag-popover,
-html.vector-force-mobile .vector-editor-ai-popover,
-.mobile-shell .now-flow--mobile-shell .now-editor__surface,
-.mobile-shell .now-flow--mobile-shell .now-assist-button--perched {
-  border-color: var(--vector-mobile-line) !important;
-  background: var(--vector-mobile-glass) !important;
-  color: var(--vector-mobile-ink) !important;
-  box-shadow:
-    0 18px 46px rgba(0, 0, 0, 0.24),
-    inset 0 1px rgba(220, 246, 250, 0.08) !important;
-}
-
-html.vector-force-mobile input,
-html.vector-force-mobile textarea {
-  border-color: var(--vector-mobile-line) !important;
-  background: rgba(5, 22, 34, 0.72) !important;
-  color: var(--vector-mobile-ink) !important;
-}
-
-html.vector-force-mobile input::placeholder,
-html.vector-force-mobile textarea::placeholder {
-  color: #789ba5 !important;
-  opacity: 1;
-}
-
-html.vector-force-mobile .mobile-shell__bottom-nav {
-  border-color: var(--vector-mobile-line) !important;
-  background: rgba(7, 25, 38, 0.9) !important;
-  color: var(--vector-mobile-ink) !important;
-  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.24) !important;
-}
-
 /* iPhone 16 / 16 Pro / 17 / 17 Pro viewport adaptation.
    The original mobile mock-up was locked to 390 × 844. Keep the composition
    and orbital geometry intact, but let every full-screen shell follow the
@@ -3489,9 +3238,6 @@ html.vector-force-mobile .vector-editor-shell {
   padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Mobile theme lock: keep runtime-injected cover styles and dark lock artwork
-   from overriding the shared mint + ice-blue surface system. */
-
 /* Final mobile theme authority: mint + ice-blue glass across every product state. */
 html.vector-force-mobile {
   --vector-mobile-bg:
@@ -3525,35 +3271,6 @@ html.vector-force-mobile .vector-editor-shell {
   background-attachment: fixed !important;
   color: var(--vector-mobile-ink);
 }
-
-/* The dark cover theme includes two full-screen cinematic masks. They turn the
-   middle of the light mobile palette into a large blue-grey stain, reducing
-   title contrast. Mobile uses the continuous mint/ice canvas without them. */
-
-/* The desktop silk-ocean artwork contains a large painted shadow below the
-   orbital core. On a narrow viewport it expands across the title area, so the
-   mobile cover relies on the shared mint/ice background instead. */
-
-/* Mobile clarity lock: Tailwind's entrance-state utility ordering can leave the
-   whole hero blurred/transparent even after React switches to the mounted
-   state. Keep the mint/ice atmosphere behind crisp, fully opaque content. */
-
-/* Position only: keep the observation instrument's original artwork and
-   animation while locking its stage to the mobile viewport centre. */
-
-/* Mobile observation instrument palette: pale lavender light only. Geometry,
-   sizing, positioning and motion remain owned by the original component. */
-
-/* Keep every orbital plane legible against the ice-blue glass surface. The
-   graduated stroke strength separates the paths without changing geometry. */
-
-/* Observation instrument contrast pass: one pale surface, one dark ink family.
-   Lavender is reserved for ambient light so inner and outer tracks do not
-   compete with the information-bearing lines. */
-
-/* Restore the original deep-space cover while retaining the centred mobile
-   composition. Light ink is used on the dark surface; lavender remains the
-   single orbital accent. */
 
 html.vector-force-mobile .vector-editor-panel,
 html.vector-force-mobile .vector-editor-upload-popover,
@@ -3603,8 +3320,6 @@ html.vector-force-mobile [data-testid='onboarding-recovery-saved'] {
   color: #f7ffff !important;
   box-shadow: 0 12px 28px rgba(25, 117, 138, 0.2) !important;
 }
-
-/* Dark-cover status labels must not inherit the former light-cover ink. */
 
 html.vector-force-mobile .mobile-shell__bottom-nav {
   border-color: var(--vector-mobile-line) !important;
@@ -3779,125 +3494,7 @@ html.vector-force-mobile .vector-editor-shell {
   max-height: 100dvh;
 }
 
-/* Last cascade authority: restore the original deep-space mobile theme. */
-html.vector-force-mobile,
-html.mobile-product-active {
-  --vector-mobile-bg:
-    radial-gradient(circle at 84% 4%, rgba(62, 106, 145, 0.24), transparent 34rem),
-    radial-gradient(circle at 8% 48%, rgba(28, 102, 107, 0.16), transparent 32rem),
-    radial-gradient(circle at 72% 88%, rgba(93, 73, 139, 0.14), transparent 30rem),
-    linear-gradient(158deg, #0b2534 0%, #071a29 48%, #030b14 100%);
-  --vector-mobile-glass: linear-gradient(145deg, rgba(17, 48, 64, 0.86), rgba(7, 25, 39, 0.78));
-  --vector-mobile-ink: #e9f8fb;
-  --vector-mobile-line: rgba(151, 216, 227, 0.24);
-  color-scheme: dark;
-}
-
-.mobile-shell {
-  --mobile-paper: #071824;
-  --mobile-surface: rgba(15, 43, 57, 0.78);
-  --mobile-surface-muted: rgba(18, 49, 62, 0.74);
-  --mobile-ink: #e9f8fb;
-  --mobile-muted: #a9c8d0;
-  --mobile-faint: #7fa3ad;
-  --mobile-line: rgba(151, 216, 227, 0.2);
-  --mobile-accent: #91dce8;
-  --mobile-accent-soft: rgba(85, 174, 190, 0.2);
-  --mobile-accent-line: rgba(145, 220, 232, 0.38);
-  --mobile-mint: #8bdcc3;
-  --mobile-violet: #c5b5f0;
-  color: var(--mobile-ink) !important;
-  background: var(--vector-mobile-bg) !important;
-}
-
-html.mobile-product-active,
-html.mobile-product-active body,
-html.mobile-product-active #root,
-html.mobile-product-active .vector-app-shell,
-html.vector-force-mobile body,
-html.vector-force-mobile #root,
-html.vector-force-mobile .vector-app-shell,
-html.vector-force-mobile .vector-editor-shell,
-.mobile-shell .now-flow--mobile-shell,
-.mobile-shell .now-flow--mobile-shell .now-page {
-  background-color: #071824 !important;
-  background-image: var(--vector-mobile-bg) !important;
-  color: var(--mobile-ink, var(--vector-mobile-ink)) !important;
-}
-
-html.vector-force-mobile .vector-editor-panel,
-html.vector-force-mobile .vector-editor-upload-popover,
-html.vector-force-mobile .vector-editor-mobile-tag-popover,
-html.vector-force-mobile .vector-editor-ai-popover,
-.mobile-shell .now-flow--mobile-shell .now-editor__surface,
-.mobile-shell .now-flow--mobile-shell .now-assist-button--perched {
-  border-color: var(--vector-mobile-line) !important;
-  background: var(--vector-mobile-glass) !important;
-  color: var(--vector-mobile-ink) !important;
-  box-shadow:
-    0 18px 46px rgba(0, 0, 0, 0.26),
-    inset 0 1px rgba(220, 246, 250, 0.08) !important;
-}
-
-html.vector-force-mobile input,
-html.vector-force-mobile textarea {
-  border-color: var(--vector-mobile-line) !important;
-  background: rgba(5, 22, 34, 0.76) !important;
-  color: var(--vector-mobile-ink) !important;
-}
-
-html.vector-force-mobile .mobile-shell__bottom-nav {
-  border-color: var(--vector-mobile-line) !important;
-  background: rgba(7, 25, 38, 0.92) !important;
-  color: var(--vector-mobile-ink) !important;
-}
-
-/* Keep the unlock controls on the same ocean palette as the mobile shell. */
-
-/* Advanced avatar fusion: Past / Now / Future / Avatar stay on the dark system. */
-
-/* Restore the observation instrument's original compact orbital geometry.
-   Later contrast passes lit every 3D plane as one continuous heavy outline,
-   which visually merged the rotating rings into a paperclip. Keep each path
-   legible, but restore the original graduated hierarchy and proportions. */
-
-/* Final mobile product reading layer.
-   Keep the cover/observation instrument untouched; the four product modules
-   use one deep ocean glass system with high-contrast, quiet typography. */
-html.mobile-product-active .mobile-shell,
-body.mobile-product-active .mobile-shell {
-  --mobile-paper: #071824;
-  --mobile-paper-warm: #0b2534;
-  --mobile-paper-cool: #06131e;
-  --mobile-surface: rgba(15, 43, 57, 0.86);
-  --mobile-surface-muted: rgba(18, 49, 62, 0.74);
-  --mobile-ink: #edfafd;
-  --mobile-ink-soft: #c8e0e6;
-  --mobile-muted: #aac9d1;
-  --mobile-faint: #86aab4;
-  --mobile-line: rgba(151, 216, 227, 0.2);
-  --mobile-line-strong: rgba(151, 216, 227, 0.36);
-  --mobile-accent: #91dce8;
-  --mobile-accent-strong: #a6ead5;
-  --mobile-accent-soft: rgba(85, 174, 190, 0.2);
-  --mobile-mint-soft: rgba(139, 220, 195, 0.17);
-  --mobile-violet: #c5b5f0;
-  --mobile-violet-soft: rgba(197, 181, 240, 0.16);
-  --mobile-on-accent: #f4fdff;
-  --mobile-shadow: 0 18px 46px rgba(0, 0, 0, 0.26), inset 0 1px rgba(220, 246, 250, 0.07);
-  background:
-    radial-gradient(circle at 88% 6%, rgba(62, 106, 145, 0.24), transparent 28rem),
-    radial-gradient(circle at 4% 40%, rgba(28, 102, 107, 0.16), transparent 26rem),
-    radial-gradient(circle at 76% 88%, rgba(93, 73, 139, 0.14), transparent 25rem),
-    linear-gradient(
-      160deg,
-      var(--mobile-paper-warm) 0%,
-      var(--mobile-paper) 52%,
-      var(--mobile-paper-cool) 100%
-    ) !important;
-  color: var(--mobile-ink) !important;
-}
-
+/* Keep the reading surface transparent over the shared mobile canvas. */
 html.mobile-product-active .mobile-shell .mobile-shell__content {
   background: transparent !important;
   color: var(--mobile-ink) !important;
@@ -4063,73 +3660,6 @@ html.mobile-product-active
 html.mobile-product-active .mobile-shell :where(input::placeholder, textarea::placeholder) {
   color: var(--mobile-faint) !important;
   opacity: 1 !important;
-}
-
-html.mobile-product-active .mobile-shell :where(.mobile-main-nav, .mobile-shell__bottom-nav) {
-  border-color: var(--mobile-line) !important;
-  background: rgba(7, 25, 38, 0.92) !important;
-  color: var(--mobile-muted) !important;
-  box-shadow: 0 -14px 30px rgba(0, 0, 0, 0.24) !important;
-  backdrop-filter: blur(22px) saturate(1.05) !important;
-}
-
-html.mobile-product-active .mobile-shell .mobile-main-nav__item {
-  color: var(--mobile-faint) !important;
-  background: transparent !important;
-}
-
-html.mobile-product-active .mobile-shell .mobile-main-nav__item--active {
-  color: var(--mobile-ink) !important;
-  background: linear-gradient(
-    135deg,
-    var(--mobile-accent-soft),
-    var(--mobile-violet-soft)
-  ) !important;
-}
-
-html.mobile-product-active .mobile-shell .mobile-main-nav__item--active::after {
-  background: var(--mobile-accent-strong) !important;
-  box-shadow: none !important;
-}
-
-html.mobile-product-active
-  .mobile-shell
-  :where(
-    .mobile-past-page__segments button,
-    .mobile-past-timeline__fold,
-    .mobile-avatar-memory-layer__cta,
-    .now-avatar-customize,
-    .now-avatar-invitation__starters button,
-    .now-avatar-invitation__foot button,
-    .now-avatar-understanding__actions button,
-    .now-avatar-insight__evidence button
-  ) {
-  border-color: var(--mobile-line) !important;
-  background: rgba(15, 43, 57, 0.72) !important;
-  color: var(--mobile-ink-soft) !important;
-  box-shadow: none !important;
-}
-
-html.mobile-product-active .mobile-shell :where(.mobile-past-page__segment--active) {
-  border-color: rgba(145, 220, 232, 0.38) !important;
-  background: linear-gradient(135deg, #286f7c, #675489) !important;
-  color: var(--mobile-on-accent) !important;
-  -webkit-text-fill-color: var(--mobile-on-accent) !important;
-}
-
-html.mobile-product-active
-  .mobile-shell
-  :where(
-    .mobile-past-timeline__latest-badge,
-    .mobile-past-timeline__tags span,
-    .mobile-avatar-memory-layer__principles span,
-    .now-avatar-capability-chips span,
-    .now-avatar-insight__tags span,
-    .future-chip-list span
-  ) {
-  border-color: var(--mobile-line) !important;
-  background: var(--mobile-accent-soft) !important;
-  color: var(--mobile-accent-strong) !important;
 }
 
 /* Calm mobile typography with strict readability for labels and helper text. */

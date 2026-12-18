@@ -28,34 +28,6 @@
   --color-space-text: #e8eef2;
   --color-space-text-secondary: #a0afba;
   --color-space-text-muted: #7e909e;
-  /*
-   * Cover 文案墙（深色）— 字色 + 透明度带
-   * 普通 18–28% · 稍重要 30–40% · 重点句 45%
-   */
-  --color-cover-type-quiet: #7897b8;
-  --color-cover-type-mid: #a6c0d8;
-  --color-cover-type-strong: #d8e4ef;
-  --opacity-cover-type-quiet-min: 0.24;
-  --opacity-cover-type-quiet-max: 0.34;
-  --opacity-cover-type-mid-min: 0.38;
-  --opacity-cover-type-mid-max: 0.48;
-  --opacity-cover-type-strong: 0.56;
-
-  /* Cover hero + status + CTA（深色封面专项，见设计原则：90% 低温静默 / 10% 高能秩序） */
-  --color-cover-hero-title: #e8eef2;
-  --color-cover-hero-subtitle: #d9f8f4;
-  --color-cover-hero-rule: #a7e8f2;
-  --color-cover-status-title: #9ccbdd;
-  --color-cover-status-body: #a0afba;
-  --color-cover-status-rule: #8dc4ae;
-  --color-cover-cta-border: #9ccbdd;
-  --color-cover-cta-bg: rgba(10, 42, 59, 0.78);
-  --color-cover-cta-icon: #e8eef2;
-  --color-cover-cta-label: #d9f8f4;
-  --color-cover-cta-hover-glow: #b7f4ff;
-  /* 神秘感紫：仅轨迹线 / 少量粒子 / 极少数关键词，不用玫红粉紫 */
-  --color-cover-orbit-violet: #abb7d8;
-  --color-cover-keyword-violet: #bbb5dc;
   --color-tech-primary: #9ccbdd;
   --color-tech-cyan-energy: #78b4cb;
   --color-tech-cyan-glow: #b5ddea;
@@ -97,8 +69,6 @@
    * Naming convention:
    *   `--color-vector-<hue>-<role>` where <role> ∈
    *   {bright, brand, deep, pure, mid, strong, light}.
-   *
-   * Dark UI cyan / violet accents align with --color-tech-*.
    */
   --color-vector-cyan-brand: #00c8e8;
   --color-vector-cyan-pure: #9ddff2;

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { DiaryEntry, Language, Theme } from '../types';
+import type { DiaryEntry, Language } from '../types';
 import { formatDateDots } from '../lib/dateFormat';
 import {
   formatEntryTag,
@@ -15,7 +15,6 @@ interface PastEntryTitleProps {
   entry: DiaryEntry;
   variant: PastEntryTitleVariant;
   language?: Language;
-  theme?: Theme;
   archiveId?: string;
   showTimestamp?: boolean;
 }
@@ -24,7 +23,6 @@ interface PastEntryBodyProps {
   entry: DiaryEntry;
   variant: PastEntryBodyVariant;
   language?: Language;
-  theme?: Theme;
   expanded?: boolean;
   showToggle?: boolean;
 }
@@ -80,7 +78,6 @@ export const PastEntryTitle: React.FC<PastEntryTitleProps> = ({
   entry,
   variant,
   language = 'zh',
-  theme = 'dark',
   archiveId,
   showTimestamp = true,
 }) => {
@@ -101,21 +98,11 @@ export const PastEntryTitle: React.FC<PastEntryTitleProps> = ({
   if (variant === 'archive-list') {
     return (
       <div className="min-w-0 flex-1">
-        <div
-          className={`mb-1 font-mono text-[10px] opacity-50 ${
-            theme === 'light' ? 'text-slate-500' : 'text-green-700'
-          }`}
-        >
+        <div className="mb-1 font-mono text-[10px] opacity-50 text-slate-500">
           {formatDateDots(entry.createdAt)}
           {archiveId ? ` · ${archiveId}` : ''}
         </div>
-        <h4
-          className={`text-base font-bold leading-snug tracking-tight ${
-            theme === 'light'
-              ? 'text-vector-ink-strong group-hover/item:text-vector-cyan-brand'
-              : 'text-cyan-100 group-hover/item:text-cyan-50'
-          }`}
-        >
+        <h4 className="text-base font-bold leading-snug tracking-tight text-vector-ink-strong group-hover/item:text-vector-cyan-brand">
           {title}
         </h4>
       </div>
@@ -123,13 +110,7 @@ export const PastEntryTitle: React.FC<PastEntryTitleProps> = ({
   }
 
   return (
-    <h4
-      className={`font-bold mb-2 tracking-tight text-sm ${
-        theme === 'light'
-          ? 'text-vector-ink-strong group-hover/item:text-vector-cyan-brand'
-          : 'text-cyan-100 group-hover/item:text-cyan-50'
-      }`}
-    >
+    <h4 className="font-bold mb-2 tracking-tight text-sm text-vector-ink-strong group-hover/item:text-vector-cyan-brand">
       {title}
     </h4>
   );
@@ -144,7 +125,6 @@ export const PastEntryBody: React.FC<PastEntryBodyProps> = ({
   entry,
   variant,
   language = 'zh',
-  theme = 'dark',
   expanded,
   showToggle = true,
 }) => {
@@ -171,9 +151,7 @@ export const PastEntryBody: React.FC<PastEntryBodyProps> = ({
 
   return (
     <p
-      className={`${variant === 'archive-grid' ? 'mt-3 ' : ''}whitespace-pre-wrap break-words text-sm leading-7 ${
-        theme === 'light' ? 'text-slate-600' : 'text-slate-300'
-      }`}
+      className={`${variant === 'archive-grid' ? 'mt-3 ' : ''}whitespace-pre-wrap break-words text-sm leading-7 text-slate-600`}
     >
       {body}
     </p>

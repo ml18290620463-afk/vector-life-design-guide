@@ -71,4 +71,6 @@ for y in range(source.height):
         tip_release = 1 - 0.32 * field(x, y, 686, 63, 53, 77)
         light_pixels[x, y] = (255, 255, 255, round(255 * density * tip_release))
 source.save(ROOT / 'design-sources/vector-brush-arrow-ink-depth.png', optimize=True)
-light_mask.save(ROOT / 'public/vector-brush-arrow-light-mask.png', optimize=True)
+archive = ROOT / 'output/design'
+archive.mkdir(exist_ok=True, parents=True)
+light_mask.save(archive / 'vector-brush-arrow-light-mask.png', optimize=True)

@@ -4,7 +4,7 @@ import Markdown from 'react-markdown';
 import { buildViewerMarkdownComponents } from './viewerMarkdown';
 
 const renderMarkdown = (source: string) =>
-  render(<Markdown components={buildViewerMarkdownComponents('dark')}>{source}</Markdown>);
+  render(<Markdown components={buildViewerMarkdownComponents()}>{source}</Markdown>);
 
 describe('buildViewerMarkdownComponents', () => {
   it('renders an https link with the cyber styling and a safe rel attribute', () => {

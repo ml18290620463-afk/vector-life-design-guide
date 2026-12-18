@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Binary, ChevronDown, ChevronRight } from 'lucide-react';
-import type { DiaryEntry, Theme } from '../types';
+import type { DiaryEntry } from '../types';
 import type { TranslationDictionary } from '../i18n/translations';
 import { ArchiveEntryCard } from './ArchiveEntryCard';
 import type { ArchiveGroupingMode } from '../hooks/useArchiveGrouping';
 
 interface ArchiveVaultEntriesProps {
-  theme: Theme;
   t: TranslationDictionary;
   groupingMode: ArchiveGroupingMode;
   groupKeys: string[];
@@ -28,7 +27,6 @@ const LIST_VIEW_THRESHOLD = 10;
  * Pulled out of `ArchiveVault.tsx` as part of Phase 2 §2.k.
  */
 export const ArchiveVaultEntries: React.FC<ArchiveVaultEntriesProps> = ({
-  theme,
   t,
   groupingMode,
   groupKeys,
@@ -47,13 +45,13 @@ export const ArchiveVaultEntries: React.FC<ArchiveVaultEntriesProps> = ({
         className="flex flex-col items-center justify-center py-20 rounded-xl bg-white/70"
       >
         <Binary
-          className={`w-16 h-16 mb-4 ${theme === 'light' ? 'text-vector-slate-soft/20' : 'text-green-900'}`}
+          className="w-16 h-16 mb-4 text-vector-slate-soft/20"
         />
-        <p className={`text-lg ${theme === 'light' ? 'text-vector-slate-soft' : 'text-green-700'}`}>
+        <p className="text-lg text-vector-slate-soft">
           {t.archiveEmpty}
         </p>
         <p
-          className={`text-sm ${theme === 'light' ? 'text-vector-slate-soft/60' : 'text-green-800/60'}`}
+          className="text-sm text-vector-slate-soft/60"
         >
           {t.waitingForData}
         </p>
@@ -72,7 +70,7 @@ export const ArchiveVaultEntries: React.FC<ArchiveVaultEntriesProps> = ({
           <div key={key} className="archive-past-group relative">
             {/* Header Line */}
             <div
-              className={`absolute left-[19px] top-10 bottom-0 w-[2px] z-0 ${theme === 'light' ? 'bg-slate-100' : 'bg-green-900/30'}`}
+              className="absolute left-[19px] top-10 bottom-0 w-[2px] z-0 bg-slate-100"
             />
 
             <button
@@ -82,7 +80,7 @@ export const ArchiveVaultEntries: React.FC<ArchiveVaultEntriesProps> = ({
               className="archive-past-group-toggle relative z-10 flex items-center gap-4 w-full text-left group mb-4"
             >
               <div
-                className={`w-10 h-10 flex items-center justify-center border transition-all duration-300 ${isExpanded ? (theme === 'light' ? 'bg-vector-cyan-brand/5 border-vector-cyan-brand text-vector-cyan-brand' : 'bg-green-900/30 border-green-400 text-green-400') : theme === 'light' ? 'bg-white border-vector-cyan-brand/10 text-vector-slate-soft/40 group-hover:border-vector-cyan-brand' : 'bg-black border-green-800 text-green-700 group-hover:border-green-600'}`}
+                className={`w-10 h-10 flex items-center justify-center border transition-all duration-300 ${isExpanded ? ('bg-vector-cyan-brand/5 border-vector-cyan-brand text-vector-cyan-brand') : 'bg-white border-vector-cyan-brand/10 text-vector-slate-soft/40 group-hover:border-vector-cyan-brand'}`}
               >
                 {isExpanded ? (
                   <ChevronDown className="w-5 h-5" />
@@ -93,18 +91,18 @@ export const ArchiveVaultEntries: React.FC<ArchiveVaultEntriesProps> = ({
               <div className="flex-1 pb-2 transition-colors flex items-end justify-between">
                 <div className="flex flex-col">
                   <span
-                    className={`text-[10px] font-mono opacity-40 uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-green-500'}`}
+                    className="text-[10px] font-mono opacity-40 uppercase tracking-widest text-slate-500"
                   >
                     {groupingMode === 'year' ? t.year : groupingMode === 'month' ? t.month : t.day}
                   </span>
                   <span
-                    className={`text-4xl font-bold transition-colors ${theme === 'light' ? 'text-vector-ink-strong/80 group-hover:text-vector-cyan-brand' : 'text-green-500/80 group-hover:text-green-400'}`}
+                    className="text-4xl font-bold transition-colors text-vector-ink-strong/80 group-hover:text-vector-cyan-brand"
                   >
                     {key}
                   </span>
                 </div>
                 <span
-                  className={`text-xs font-mono mb-1 ${theme === 'light' ? 'text-vector-slate-soft' : 'text-green-800'}`}
+                  className="text-xs font-mono mb-1 text-vector-slate-soft"
                 >
                   {bucket.length} {t.dataSamples}
                 </span>
@@ -130,7 +128,6 @@ export const ArchiveVaultEntries: React.FC<ArchiveVaultEntriesProps> = ({
                     {bucket.map((entry, idx) => (
                       <ArchiveEntryCard
                         key={entry.id}
-                        theme={theme}
                         t={t}
                         entry={entry}
                         index={idx + 1}

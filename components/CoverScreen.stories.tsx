@@ -8,34 +8,23 @@ const meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    backgrounds: { default: 'dark' },
+    backgrounds: { default: 'light' },
   },
   argTypes: {
-    theme: { control: 'inline-radio', options: ['dark', 'light'] },
     language: { control: 'select', options: ['zh', 'en'] },
   },
   args: {
     onStart: fn(),
     onSetLanguage: fn(),
     language: 'zh',
-    theme: 'dark',
   },
 } satisfies Meta<typeof CoverScreen>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Default landing — STAR_TUNNEL variant on dark surface. */
 export const Default: Story = {};
 
-/** English copy on dark surface. */
-export const EnglishDark: Story = {
+export const English: Story = {
   args: { language: 'en' },
-};
-
-/** Light-mode rendering — pale-paper surface with the same
- *  4-version cover-screen carousel. */
-export const Light: Story = {
-  args: { theme: 'light' },
-  parameters: { backgrounds: { default: 'paper' } },
 };

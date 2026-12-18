@@ -1,6 +1,5 @@
 import React, { useId, useState } from 'react';
 import { Check, Crown, KeyRound, Sparkles, Star, Trash2 } from 'lucide-react';
-import type { Theme } from '../types';
 import type { TranslationDictionary } from '../i18n/translations';
 import type { CurrentTier } from '../hooks/useLicense';
 import type { LicensePayload } from '../services/licenseToken';
@@ -43,7 +42,6 @@ import { PRICING, formatUsdPrice } from '../lib/pricing';
  */
 
 interface LicenseSectionProps {
-  theme: Theme;
   t: TranslationDictionary;
   /** Anonymous install id from `useLicense.installId`. */
   installId: string;
@@ -79,7 +77,6 @@ const tierIcon = (tier: CurrentTier): React.ReactNode => {
 };
 
 export const LicenseSection: React.FC<LicenseSectionProps> = ({
-  theme,
   t,
   installId,
   currentTier,
@@ -119,19 +116,12 @@ export const LicenseSection: React.FC<LicenseSectionProps> = ({
     });
   };
 
-  const surface =
-    theme === 'light' ? 'bg-cyan-50/40 border-cyan-200' : 'bg-cyan-500/5 border-cyan-500/30';
-  const headingTone = theme === 'light' ? 'text-cyan-900/80' : 'text-cyan-200/80';
-  const subtle = theme === 'light' ? 'text-cyan-900/70' : 'text-cyan-200/70';
-  const inputClass = `flex-1 p-2 text-[12px] font-mono rounded-md border ${theme === 'light' ? 'bg-white border-cyan-200 text-cyan-900' : 'bg-vector-night-deep/40 border-cyan-900/60 text-cyan-100'}`;
+  const surface = 'bg-cyan-50/40 border-cyan-200';
+  const headingTone = 'text-cyan-900/80';
+  const subtle = 'text-cyan-900/70';
+  const inputClass = `flex-1 p-2 text-[12px] font-mono rounded-md border bg-white border-cyan-200 text-cyan-900`;
   const tierBadgeTone =
-    currentTier === 'free'
-      ? theme === 'light'
-        ? 'bg-slate-100 text-slate-700'
-        : 'bg-slate-500/20 text-slate-300'
-      : theme === 'light'
-        ? 'bg-cyan-100 text-cyan-700'
-        : 'bg-cyan-500/20 text-cyan-200';
+    currentTier === 'free' ? 'bg-slate-100 text-slate-700' : 'bg-cyan-100 text-cyan-700';
 
   const failureMessage = activateError ?? failure ?? null;
   const failureCopy = failureMessage
@@ -177,7 +167,7 @@ export const LicenseSection: React.FC<LicenseSectionProps> = ({
             <button
               type="button"
               onClick={onOpenPricing}
-              className={`text-[11px] uppercase tracking-widest underline-offset-4 hover:underline ${theme === 'light' ? 'text-cyan-700' : 'text-cyan-300'}`}
+              className="text-[11px] uppercase tracking-widest underline-offset-4 hover:underline text-cyan-700"
               aria-label={(t.licenseUpgradeAria as string) ?? 'Open pricing page'}
               data-testid="settings-license-upgrade"
             >
@@ -219,7 +209,7 @@ export const LicenseSection: React.FC<LicenseSectionProps> = ({
         </p>
         <div className="flex items-center gap-2">
           <p
-            className={`flex-1 text-[11px] font-mono truncate ${theme === 'light' ? 'text-cyan-900' : 'text-cyan-200'}`}
+            className="flex-1 text-[11px] font-mono truncate text-cyan-900"
             data-testid="settings-license-install-id"
           >
             {installId}
@@ -256,7 +246,6 @@ export const LicenseSection: React.FC<LicenseSectionProps> = ({
             disabled={submitting}
           />
           <CyberButton
-            theme={theme}
             onClick={() => void handleSubmit()}
             disabled={submitting || tokenInput.trim().length === 0}
             aria-label={(t.licenseActivateAria as string) ?? 'Activate license'}
@@ -289,11 +278,7 @@ export const LicenseSection: React.FC<LicenseSectionProps> = ({
                 {(t[`licensePeriod_${sku.period}` as keyof typeof t] as string | undefined) ??
                   sku.period}
               </span>
-              <span
-                className={`font-mono ${theme === 'light' ? 'text-cyan-900' : 'text-cyan-200'}`}
-              >
-                {formatUsdPrice(sku.amountUsdCents)}
-              </span>
+              <span className="font-mono text-cyan-900">{formatUsdPrice(sku.amountUsdCents)}</span>
             </li>
           ))}
         </ul>

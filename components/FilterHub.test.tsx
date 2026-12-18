@@ -18,7 +18,6 @@ const mockEntries: DiaryEntry[] = [
 
 const mockProps = {
   language: 'zh' as const,
-  theme: 'dark' as const,
   entries: mockEntries,
   searchQuery: '',
   onSearchChange: vi.fn(),

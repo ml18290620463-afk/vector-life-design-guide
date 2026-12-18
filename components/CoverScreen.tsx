@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import '../styles/lazy/cover.css';
-import type { Language, Theme } from '../types';
+import type { Language } from '../types';
 import './cover/cover.css';
 import { SilkVideo } from './cover/SilkVideo';
 import { VectorWordmark } from './cover/VectorWordmark';
@@ -9,8 +8,6 @@ interface CoverScreenProps {
   onStart: () => void;
   language: Language;
   onSetLanguage: (language: Language) => void;
-  theme?: Theme;
-  onMigrate?: () => void;
   onTryDemo?: () => void;
 }
 export const CoverScreen = ({ onStart, onTryDemo, language, onSetLanguage }: CoverScreenProps) => {

@@ -37,6 +37,13 @@ function files(directory) {
     item.isDirectory() ? files(join(directory, item.name)) : [join(directory, item.name)],
   );
 }
+const coverDir = join(root, 'assets', 'vector-home');
+const silkFiles = ['mobile', 'wide'].flatMap((size) =>
+  ['mp4', 'webp'].map((format) => `silk-flow-${size}.${format}`),
+);
+const coverFiles = readdirSync(coverDir);
+if (coverFiles.length !== silkFiles.length || silkFiles.some((file) => !coverFiles.includes(file)))
+  throw new Error('The cover must ship only the two silk videos and their matching posters');
 const models = files(join(root, 'models'));
 const wasm = files(join(root, 'assets')).filter((name) => /ort-.*\.(wasm|mjs)$/.test(name));
 const initialCssChunks = [...initial]

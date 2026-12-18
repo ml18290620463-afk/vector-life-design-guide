@@ -1,6 +1,6 @@
 import { useState, type FC } from 'react';
 import { ChevronDown, Link2 } from 'lucide-react';
-import type { DiaryEntry, ExperienceEdge, ExperienceEdgeKind, Language, Theme } from '../types';
+import type { DiaryEntry, ExperienceEdge, ExperienceEdgeKind, Language } from '../types';
 import type { TopicTrajectory } from '../services/topicTrajectory';
 
 type RelatedExperienceDisclosureProps = {
@@ -8,7 +8,6 @@ type RelatedExperienceDisclosureProps = {
   language: Language;
   onSelectEntry: (entry: DiaryEntry) => void;
   relatedEntries: DiaryEntry[];
-  theme: Theme;
   trajectory?: TopicTrajectory | null;
   onConfirmEdge?: (
     targetEntryId: string,
@@ -41,7 +40,6 @@ export const RelatedExperienceDisclosure: FC<RelatedExperienceDisclosureProps> =
   language,
   onSelectEntry,
   relatedEntries,
-  theme,
   trajectory,
   onConfirmEdge,
   onResetEdge,
@@ -57,7 +55,7 @@ export const RelatedExperienceDisclosure: FC<RelatedExperienceDisclosureProps> =
 
   return (
     <section
-      className={`related-experiences ${theme === 'light' ? 'related-experiences--light' : ''}`}
+      className="related-experiences related-experiences--light"
       aria-label={isZh ? '保存后的关联经验' : 'Related experiences after saving'}
     >
       <button

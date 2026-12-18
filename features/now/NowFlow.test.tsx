@@ -78,7 +78,6 @@ describe('NowFlow pure capture', () => {
     render(
       <NowFlow
         route="now"
-        theme="dark"
         language="zh"
         onRouteChange={vi.fn()}
         onExit={vi.fn()}
@@ -132,7 +131,6 @@ describe('NowFlow pure capture', () => {
     render(
       <NowFlow
         route="now"
-        theme="dark"
         language="zh"
         onRouteChange={vi.fn()}
         onExit={vi.fn()}
@@ -157,7 +155,6 @@ describe('NowFlow pure capture', () => {
     render(
       <NowFlow
         route="now"
-        theme="dark"
         language="zh"
         onRouteChange={vi.fn()}
         onExit={vi.fn()}
@@ -187,7 +184,6 @@ describe('NowFlow pure capture', () => {
     render(
       <NowFlow
         route="now"
-        theme="dark"
         language="zh"
         onRouteChange={vi.fn()}
         onExit={vi.fn()}
@@ -213,7 +209,6 @@ describe('NowFlow pure capture', () => {
     render(
       <NowFlow
         route="now"
-        theme="dark"
         language="zh"
         onRouteChange={vi.fn()}
         onExit={vi.fn()}

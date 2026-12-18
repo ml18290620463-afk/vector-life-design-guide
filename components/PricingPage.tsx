@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, Crown, Loader2, Sparkles, Star, X } from 'lucide-react';
-import type { Theme } from '../types';
 import type { TranslationDictionary } from '../i18n/translations';
 import { CyberButton } from './CyberButton';
 import {
@@ -57,7 +56,6 @@ import { startCheckout, type StartCheckoutFailure } from '../services/checkoutSe
  */
 
 interface PricingPageProps {
-  theme: Theme;
   t: TranslationDictionary;
   /** Anonymous install id from `useLicense.installId`. Passed
    *  through to Stripe Checkout `metadata.installId`. When null
@@ -99,7 +97,7 @@ const skuForColumn = (tier: LicenseTier, period: BillingPeriod): PriceSku | null
   return PRICING.find((s) => s.tier === tier && s.period === period) ?? null;
 };
 
-export const PricingPage: React.FC<PricingPageProps> = ({ theme, t, installId, onClose }) => {
+export const PricingPage: React.FC<PricingPageProps> = ({ t, installId, onClose }) => {
   const [period, setPeriod] = useState<BillingPeriod>('monthly');
   const [submittingTier, setSubmittingTier] = useState<LicenseTier | null>(null);
   const [failure, setFailure] = useState<StartCheckoutFailure | null>(null);
@@ -134,13 +132,9 @@ export const PricingPage: React.FC<PricingPageProps> = ({ theme, t, installId, o
     }
   };
 
-  const surface =
-    theme === 'light'
-      ? 'bg-vector-paper-white text-vector-ink-strong'
-      : 'bg-vector-night-navy text-cyan-100';
-  const subtle = theme === 'light' ? 'text-vector-slate-soft' : 'text-vector-slate-chrome';
-  const cardBase =
-    theme === 'light' ? 'bg-white border-cyan-200' : 'bg-vector-night-deep/40 border-cyan-500/20';
+  const surface = 'bg-vector-paper-white text-vector-ink-strong';
+  const subtle = 'text-vector-slate-soft';
+  const cardBase = 'bg-white border-cyan-200';
 
   return (
     <motion.div
@@ -172,7 +166,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ theme, t, installId, o
             type="button"
             onClick={onClose}
             aria-label={(t.close as string) ?? 'Close'}
-            className={`p-2 rounded-md hover:bg-cyan-500/10`}
+            className="p-2 rounded-md hover:bg-cyan-500/10"
             data-testid="pricing-close"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -184,7 +178,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ theme, t, installId, o
           {(['monthly', 'annual'] as const).map((p) => (
             <label
               key={p}
-              className={`px-4 py-2 cursor-pointer text-[12px] uppercase tracking-widest border first:rounded-l-md last:rounded-r-md ${period === p ? (theme === 'light' ? 'bg-cyan-50 border-cyan-300 text-cyan-700' : 'bg-cyan-500/10 border-cyan-500/40 text-cyan-200') : `${subtle} border-transparent`}`}
+              className={`px-4 py-2 cursor-pointer text-[12px] uppercase tracking-widest border first:rounded-l-md last:rounded-r-md ${period === p ? 'bg-cyan-50 border-cyan-300 text-cyan-700' : `${subtle} border-transparent`}`}
             >
               <input
                 type="radio"
@@ -208,7 +202,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ theme, t, installId, o
           <p
             role="status"
             data-testid="pricing-failure"
-            className={`mb-4 text-center text-[12px] text-rose-400`}
+            className="mb-4 text-center text-[12px] text-rose-400"
           >
             {(t[`pricingFailure_${failure}` as keyof TranslationDictionary] as
               | string
@@ -232,9 +226,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ theme, t, installId, o
                 data-testid={`pricing-card-${tier}`}
               >
                 <div className="flex items-center gap-2">
-                  <span className={theme === 'light' ? 'text-cyan-700' : 'text-cyan-300'}>
-                    {ICON_BY_TIER[tier]}
-                  </span>
+                  <span className="text-cyan-700">{ICON_BY_TIER[tier]}</span>
                   <h2 className="text-xl font-bold">
                     {(t[`licenseTier_${tier}` as keyof TranslationDictionary] as
                       | string
@@ -277,7 +269,6 @@ export const PricingPage: React.FC<PricingPageProps> = ({ theme, t, installId, o
                   })}
                 </ul>
                 <CyberButton
-                  theme={theme}
                   onClick={() => void handleSubscribe(tier)}
                   disabled={disabled}
                   aria-label={

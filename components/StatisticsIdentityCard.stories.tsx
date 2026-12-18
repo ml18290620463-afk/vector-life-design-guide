@@ -9,12 +9,10 @@ const meta = {
   component: StatisticsIdentityCard,
   tags: ['autodocs'],
   argTypes: {
-    theme: { control: 'inline-radio', options: ['dark', 'light'] },
     isUnlocked: { control: 'boolean' },
     customIdentity: { control: 'text' },
   },
   args: {
-    theme: 'dark',
     t: tZh,
     customIdentity: 'Captain Marlow',
     setCustomIdentity: fn(),
@@ -27,13 +25,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Default rendering: encrypted vault is unlocked and identity is filled in. */
-export const UnlockedDark: Story = {};
-
-/** Light-mode paper variant. */
-export const UnlockedLight: Story = {
-  args: { theme: 'light' },
-  parameters: { backgrounds: { default: 'light' } },
-};
+export const Unlocked: Story = {};
 
 /** Locked vault state — the security-calibration row becomes a
  *  primary call-to-action that opens the master-password flow. */

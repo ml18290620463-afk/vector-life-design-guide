@@ -1,7 +1,5 @@
 export type Language = 'zh' | 'en';
 
-export type Theme = 'dark' | 'light';
-
 export type GroupingMode = 'none' | 'year' | 'month' | 'day';
 
 export type ExperienceFeedbackOutcome = 'helpful' | 'partial' | 'unhelpful' | 'unrelated';

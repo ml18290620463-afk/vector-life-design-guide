@@ -302,8 +302,7 @@ html:is(.vector-force-web, .vector-force-mobile)
   backdrop-filter: blur(10px);
 }
 
-/* The legacy mobile theme still sets dark custom properties with !important.
-   Reset them at the product shell, leaving the animated cover untouched. */
+/* Keep the mobile product palette scoped to the four workspaces. */
 html.mobile-product-active .mobile-shell,
 html.vector-force-mobile .mobile-shell {
   --mobile-paper: #f7f9fc;
@@ -407,8 +406,7 @@ html:is(.vector-force-web, .vector-force-mobile) .now-page .silk-button--primary
   min-width: max-content;
 }
 
-/* The mobile product previously left body transparent over the dark ocean
-   backdrop. Give every inner route an opaque pearl canvas. */
+/* Keep an opaque canvas under the mobile shell. */
 html.mobile-product-active body,
 html.vector-force-mobile body,
 html.vector-force-web body {

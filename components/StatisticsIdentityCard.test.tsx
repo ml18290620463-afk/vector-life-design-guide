@@ -6,7 +6,6 @@ import { TRANSLATIONS } from '../constants';
 const t = TRANSLATIONS.zh;
 
 const baseProps = {
-  theme: 'dark' as const,
   t,
   customIdentity: 'AGENT_42',
   setCustomIdentity: vi.fn(),

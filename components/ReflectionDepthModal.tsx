@@ -1,6 +1,6 @@
 import React from 'react';
 import { AnimatePresence } from 'motion/react';
-import type { Language, Theme } from '../types';
+import type { Language } from '../types';
 
 const reflectionDepthOptions = [
   { zh: '只是放下', en: 'Just release' },
@@ -10,7 +10,6 @@ const reflectionDepthOptions = [
 
 interface ReflectionDepthModalProps {
   open: boolean;
-  theme: Theme;
   language: Language;
   depth: number;
   onDepthChange: (depth: number) => void;
@@ -20,7 +19,6 @@ interface ReflectionDepthModalProps {
 
 export const ReflectionDepthModal: React.FC<ReflectionDepthModalProps> = ({
   open,
-  theme,
   language,
   depth,
   onDepthChange,
@@ -40,13 +38,11 @@ export const ReflectionDepthModal: React.FC<ReflectionDepthModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="reflection-depth-title"
-          className={`relative z-10 w-full max-w-xl border rounded-xl p-6 shadow-2xl ${theme === 'light' ? 'bg-white border-cyan-200 text-slate-900' : 'bg-[#020811]/95 border-cyan-500/30 text-cyan-50 shadow-[0_0_48px_rgba(6,182,212,0.18)]'}`}
+          className="relative z-10 w-full max-w-xl border rounded-xl p-6 shadow-2xl bg-white border-cyan-200 text-slate-900"
           data-testid="reflection-depth-modal"
         >
           <div className="mb-6">
-            <p
-              className={`text-[10px] font-mono uppercase tracking-[0.32em] mb-2 ${theme === 'light' ? 'text-cyan-700' : 'text-cyan-400/80'}`}
-            >
+            <p className="text-[10px] font-mono uppercase tracking-[0.32em] mb-2 text-cyan-700">
               {language === 'zh' ? '第二步' : 'Step 2'}
             </p>
             <h3 id="reflection-depth-title" className="text-2xl font-light tracking-[0.18em]">
@@ -77,12 +73,8 @@ export const ReflectionDepthModal: React.FC<ReflectionDepthModalProps> = ({
                     onClick={() => onDepthChange(index)}
                     className={`min-h-12 border px-2 py-2 text-xs tracking-widest transition-colors ${
                       active
-                        ? theme === 'light'
-                          ? 'border-cyan-500 bg-cyan-50 text-cyan-800'
-                          : 'border-cyan-300 bg-cyan-500/15 text-cyan-100'
-                        : theme === 'light'
-                          ? 'border-slate-200 text-slate-500 hover:border-cyan-300'
-                          : 'border-cyan-900/50 text-cyan-700 hover:border-cyan-500/50'
+                        ? 'border-cyan-500 bg-cyan-50 text-cyan-800'
+                        : 'border-slate-200 text-slate-500 hover:border-cyan-300'
                     }`}
                   >
                     {label}
@@ -96,14 +88,14 @@ export const ReflectionDepthModal: React.FC<ReflectionDepthModalProps> = ({
             <button
               type="button"
               onClick={onCancel}
-              className={`px-4 py-2 text-xs uppercase tracking-widest border rounded-md ${theme === 'light' ? 'border-slate-200 text-slate-500 hover:bg-slate-50' : 'border-white/10 text-slate-400 hover:bg-white/5'}`}
+              className="px-4 py-2 text-xs uppercase tracking-widest border rounded-md border-slate-200 text-slate-500 hover:bg-slate-50"
             >
               {language === 'zh' ? '取消' : 'Cancel'}
             </button>
             <button
               type="button"
               onClick={onContinue}
-              className={`px-4 py-2 text-xs uppercase tracking-widest border rounded-md ${theme === 'light' ? 'border-cyan-400 bg-cyan-50 text-cyan-800 hover:bg-cyan-100' : 'border-cyan-400/60 bg-cyan-500/10 text-cyan-100 hover:bg-cyan-500/20'}`}
+              className="px-4 py-2 text-xs uppercase tracking-widest border rounded-md border-cyan-400 bg-cyan-50 text-cyan-800 hover:bg-cyan-100"
             >
               {language === 'zh' ? '继续刻录' : 'Continue'}
             </button>

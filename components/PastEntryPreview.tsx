@@ -1,6 +1,6 @@
 import React from 'react';
 import { Lock } from 'lucide-react';
-import type { DiaryEntry, Language, Theme } from '../types';
+import type { DiaryEntry, Language } from '../types';
 import type { TranslationDictionary } from '../i18n/translations';
 import { PastEntryMedia } from './PastEntryMedia';
 import { PastEntryBody, PastEntryTags, PastEntryTitle } from './PastEntryText';
@@ -15,7 +15,6 @@ interface PastEntryPreviewProps {
   language?: Language;
   sampleBadge?: React.ReactNode;
   t?: TranslationDictionary;
-  theme?: Theme;
 }
 
 /**
@@ -35,7 +34,6 @@ export const PastEntryPreview: React.FC<PastEntryPreviewProps> = ({
   language = 'zh',
   sampleBadge,
   t,
-  theme = 'dark',
 }) => {
   if (variant === 'mobile') {
     return (
@@ -52,17 +50,12 @@ export const PastEntryPreview: React.FC<PastEntryPreviewProps> = ({
     return (
       <>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <PastEntryTitle
-            entry={entry}
-            variant="archive-list"
-            theme={theme}
-            archiveId={archiveId}
-          />
+          <PastEntryTitle entry={entry} variant="archive-list" archiveId={archiveId} />
           {sampleBadge}
         </div>
 
-        <PastEntryMedia entry={entry} variant="archive" theme={theme} compact />
-        <PastEntryBody entry={entry} variant="archive-list" theme={theme} />
+        <PastEntryMedia entry={entry} variant="archive" compact />
+        <PastEntryBody entry={entry} variant="archive-list" />
 
         {isTimeLocked && (
           <div className="flex items-center gap-1.5 text-vector-magenta transition-colors neon-glow-alert">
@@ -78,9 +71,9 @@ export const PastEntryPreview: React.FC<PastEntryPreviewProps> = ({
 
   return (
     <>
-      <PastEntryTitle entry={entry} variant="archive-grid" theme={theme} />
-      <PastEntryMedia entry={entry} variant="archive" theme={theme} />
-      <PastEntryBody entry={entry} variant="archive-grid" theme={theme} />
+      <PastEntryTitle entry={entry} variant="archive-grid" />
+      <PastEntryMedia entry={entry} variant="archive" />
+      <PastEntryBody entry={entry} variant="archive-grid" />
     </>
   );
 };

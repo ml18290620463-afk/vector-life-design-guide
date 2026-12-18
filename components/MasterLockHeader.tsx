@@ -1,10 +1,9 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight, AlertCircle } from 'lucide-react';
-import type { Language, Theme } from '../types';
+import type { Language } from '../types';
 import type { TranslationDictionary } from '../i18n/translations';
 
 interface MasterLockHeaderProps {
-  theme: Theme;
   language: Language;
   t: TranslationDictionary;
   /** Whether the recovery branch is currently mounted (controls the
@@ -30,7 +29,6 @@ interface MasterLockHeaderProps {
  * Pulled out of `MasterLock.tsx` as part of Phase 2 §2.i.
  */
 export const MasterLockHeader: React.FC<MasterLockHeaderProps> = ({
-  theme,
   language,
   t,
   isRecoveryMode,

@@ -25,7 +25,6 @@ import { useVaultAuthActions } from './hooks/useVaultAuthActions';
 import { shouldShowGlobalBackground, shouldUseMobileShell } from './lib/appShellRules';
 import { DEFAULT_AVATAR_CONTEXT } from './features/avatar/types';
 import { DemoWorkspace } from './features/demo/DemoWorkspace';
-import './styles/theme-v1.css';
 import './styles/design-tokens.css';
 import './styles/refinement.css';
 import './styles/silk-palette.css';
@@ -47,8 +46,6 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
     setAppState,
     language,
     setLanguage,
-    theme,
-    setTheme,
     currentUser,
     userId,
     masterPassword,
@@ -64,8 +61,6 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
       setAppState: state.setAppState,
       language: state.language,
       setLanguage: state.setLanguage,
-      theme: state.theme,
-      setTheme: state.setTheme,
       currentUser: state.currentUser,
       userId: state.userId,
       masterPassword: state.masterPassword,
@@ -252,27 +247,22 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
     <ErrorBoundary>
       <AppMotionConfig>
         <div
-          className={`vector-app-shell min-h-screen font-sans relative ${
-            theme === 'light' ? 'vector-app-shell--light' : ''
-          }`}
+          className="vector-app-shell min-h-screen font-sans relative vector-app-shell--light"
         >
           {showGlobalBackground && !reducedMotion && (
             <Suspense fallback={null}>
-              <SpaceTimeBackground theme={theme} />
+              <SpaceTimeBackground />
             </Suspense>
           )}
 
           <AppCommandPaletteLayer
             open={paletteOpen}
             onOpenChange={setPaletteOpen}
-            theme={theme}
             language={language}
             appState={appState}
             entries={entries}
             onNavigateMainModule={handleMainModuleNavigate}
-            onReplayIntro={() => setAppState(AppState.COVER)}
             onSelectEntry={handleSelectEntry}
-            onSetTheme={setTheme}
             onSetLanguage={setLanguage}
             onLockVault={passwordHash ? () => setIsUnlocked(false) : undefined}
             onWipeData={passwordHash ? handleWipeData : undefined}
@@ -295,7 +285,6 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
             language={language}
             loading={loading}
             onCancelToCover={() => setAppState(AppState.COVER)}
-            onMigrate={undefined}
             onOnboardingComplete={handleOnboardingComplete}
             onRecoveryPasswordReset={handleRecoveryPasswordReset}
             onReturningUserUnlock={handleReturningUserUnlock}
@@ -304,7 +293,6 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
             onTryDemo={onTryDemo}
             passwordHash={passwordHash}
             passwordSalt={passwordSalt}
-            theme={theme}
           />
 
           <AppMainModuleScreens
@@ -343,7 +331,6 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
             onSelectEntry={handleSelectEntry}
             principles={principles}
             guidingStars={selectedStars}
-            theme={theme}
             updatePrinciple={updatePrinciple}
             revisePrinciple={revisePrinciple}
             useMobileShell={useMobileShell}
@@ -356,7 +343,6 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
             onClosePricing={() => billing.setShowPricing(false)}
             pricingInstallId={billing.license.installId}
             pricingOpen={billing.showPricing}
-            theme={theme}
           />
         </div>
       </AppMotionConfig>

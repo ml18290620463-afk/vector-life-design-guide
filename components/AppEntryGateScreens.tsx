@@ -1,7 +1,7 @@
 import type { NowDraft } from '../features/now/types/now';
 import type { FC } from 'react';
 import { Suspense } from 'react';
-import type { Language, Theme } from '../types';
+import type { Language } from '../types';
 import { AppState } from '../types';
 import { CoverScreen, MasterLock, Onboarding } from './appLazyComponents';
 import { ScreenLoader } from './ScreenLoader';
@@ -11,7 +11,6 @@ type AppEntryGateScreensProps = {
   language: Language;
   loading: boolean;
   onCancelToCover: () => void;
-  onMigrate?: () => void;
   onOnboardingComplete: (
     password: string,
     directory: string[],
@@ -25,7 +24,6 @@ type AppEntryGateScreensProps = {
   onTryDemo?: () => void;
   passwordHash: string | null;
   passwordSalt: string | null;
-  theme: Theme;
 };
 
 export const AppEntryGateScreens: FC<AppEntryGateScreensProps> = ({
@@ -33,7 +31,6 @@ export const AppEntryGateScreens: FC<AppEntryGateScreensProps> = ({
   language,
   loading,
   onCancelToCover,
-  onMigrate,
   onOnboardingComplete,
   onRecoveryPasswordReset,
   onReturningUserUnlock,
@@ -42,7 +39,6 @@ export const AppEntryGateScreens: FC<AppEntryGateScreensProps> = ({
   onTryDemo,
   passwordHash,
   passwordSalt,
-  theme,
 }) => (
   <>
     {!loading && appState === AppState.COVER && (
@@ -51,8 +47,6 @@ export const AppEntryGateScreens: FC<AppEntryGateScreensProps> = ({
           onSetLanguage={onSetLanguage}
           onStart={onStartFromCover}
           language={language}
-          theme={theme}
-          onMigrate={onMigrate}
           onTryDemo={onTryDemo}
         />
       </Suspense>
@@ -63,7 +57,6 @@ export const AppEntryGateScreens: FC<AppEntryGateScreensProps> = ({
         <Onboarding
           language={language}
           onSetLanguage={onSetLanguage}
-          theme={theme}
           onComplete={onOnboardingComplete}
           onCancel={onCancelToCover}
         />
@@ -75,7 +68,6 @@ export const AppEntryGateScreens: FC<AppEntryGateScreensProps> = ({
         <MasterLock
           language={language}
           onSetLanguage={onSetLanguage}
-          theme={theme}
           passwordHash={passwordHash}
           passwordSalt={passwordSalt}
           onUnlock={onReturningUserUnlock}

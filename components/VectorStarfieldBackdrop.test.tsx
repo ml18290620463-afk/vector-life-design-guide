@@ -23,7 +23,6 @@ describe('VectorStarfieldLayer', () => {
   it('renders supplied fixed and twinkling stars as a hidden decorative layer', () => {
     const { container } = render(
       <VectorStarfieldLayer
-        theme="dark"
         fixedStars={fixedStars}
         twinklingStars={twinklingStars}
         className="absolute inset-0"
@@ -32,8 +31,8 @@ describe('VectorStarfieldLayer', () => {
 
     expect((container.firstChild as HTMLElement).getAttribute('aria-hidden')).toBe('true');
     expect((container.firstChild as HTMLElement).className).toContain('pointer-events-none');
-    expect(container.querySelectorAll('[class*="bg-white/40"]')).toHaveLength(fixedStars.length);
-    expect(container.querySelectorAll('[class*="bg-cyan-300"]')).toHaveLength(
+    expect(container.querySelectorAll('[class*="bg-slate-400"]')).toHaveLength(fixedStars.length);
+    expect(container.querySelectorAll('[class*="bg-cyan-600"]')).toHaveLength(
       twinklingStars.length,
     );
   });
@@ -42,37 +41,20 @@ describe('VectorStarfieldLayer', () => {
 describe('VectorSeededStarfieldBackdrop', () => {
   it('generates stable seeded stars with caller-defined counts', () => {
     const { container, rerender } = render(
-      <VectorSeededStarfieldBackdrop
-        theme="dark"
-        seed="unit-test"
-        fixedCount={7}
-        twinklingCount={3}
-      />,
+      <VectorSeededStarfieldBackdrop seed="unit-test" fixedCount={7} twinklingCount={3} />,
     );
 
     const firstHtml = container.innerHTML;
-    expect(container.querySelectorAll('[class*="bg-white/40"]')).toHaveLength(7);
-    expect(container.querySelectorAll('[class*="bg-cyan-300"]')).toHaveLength(3);
+    expect(container.querySelectorAll('[class*="bg-slate-400"]')).toHaveLength(7);
+    expect(container.querySelectorAll('[class*="bg-cyan-600"]')).toHaveLength(3);
 
-    rerender(
-      <VectorSeededStarfieldBackdrop
-        theme="dark"
-        seed="unit-test"
-        fixedCount={7}
-        twinklingCount={3}
-      />,
-    );
+    rerender(<VectorSeededStarfieldBackdrop seed="unit-test" fixedCount={7} twinklingCount={3} />);
     expect(container.innerHTML).toBe(firstHtml);
   });
 
   it('uses the shared light palette', () => {
     const { container } = render(
-      <VectorSeededStarfieldBackdrop
-        theme="light"
-        seed="unit-test-light"
-        fixedCount={4}
-        twinklingCount={2}
-      />,
+      <VectorSeededStarfieldBackdrop seed="unit-test-light" fixedCount={4} twinklingCount={2} />,
     );
 
     expect(container.querySelectorAll('[class*="bg-slate-400"]')).toHaveLength(4);

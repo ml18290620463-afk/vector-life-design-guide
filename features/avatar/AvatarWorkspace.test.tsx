@@ -41,7 +41,6 @@ describe('AvatarWorkspace settings keep-alive', () => {
     const { rerender } = render(
       <AvatarWorkspace
         route="avatar-chat"
-        theme="light"
         language="zh"
         onRouteChange={onRouteChange}
         pastEntries={[]}
@@ -54,7 +53,6 @@ describe('AvatarWorkspace settings keep-alive', () => {
     rerender(
       <AvatarWorkspace
         route="avatar-settings"
-        theme="light"
         language="zh"
         onRouteChange={onRouteChange}
         pastEntries={[]}
@@ -65,7 +63,6 @@ describe('AvatarWorkspace settings keep-alive', () => {
     rerender(
       <AvatarWorkspace
         route="avatar-chat"
-        theme="light"
         language="zh"
         onRouteChange={onRouteChange}
         pastEntries={[]}
@@ -80,7 +77,6 @@ describe('AvatarWorkspace settings keep-alive', () => {
     rerender(
       <AvatarWorkspace
         route="avatar-settings"
-        theme="light"
         language="zh"
         onRouteChange={onRouteChange}
         pastEntries={[]}
@@ -90,7 +86,6 @@ describe('AvatarWorkspace settings keep-alive', () => {
     rerender(
       <AvatarWorkspace
         route="avatar-settings"
-        theme="light"
         language="zh"
         onRouteChange={onRouteChange}
         pastEntries={[]}

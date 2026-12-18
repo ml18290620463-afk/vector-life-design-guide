@@ -1,7 +1,7 @@
 import { useAvatarLanguage } from '../../hooks/useSharedLanguage';
 import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { generateSecureId } from '../../services/idGenerator';
-import type { DiaryEntry, Language, Theme } from '../../types';
+import type { DiaryEntry, Language } from '../../types';
 import { useNowDraft } from './hooks/useNowDraft';
 import { useToast } from './hooks/useToast';
 import { NowPage } from './components/NowPage';
@@ -21,7 +21,6 @@ const TagSelectPage = React.lazy(() =>
 
 export interface NowFlowProps {
   route: NowRoute;
-  theme: Theme;
   language: Language;
   mobileShell?: boolean;
   onRouteChange: (route: NowRoute) => void;
@@ -37,7 +36,6 @@ export interface NowFlowProps {
 
 export const NowFlow: React.FC<NowFlowProps> = ({
   route,
-  theme,
   language: _language,
   mobileShell = false,
   onRouteChange,
@@ -112,7 +110,6 @@ export const NowFlow: React.FC<NowFlowProps> = ({
     id: string;
     updatedAt: number;
   } | null>(null);
-  const isLight = theme === 'light';
 
   const submitRecord = async () => {
     if (inFlight.current || savedSubmission) return false;
@@ -204,11 +201,7 @@ export const NowFlow: React.FC<NowFlowProps> = ({
     ) : null;
 
   return (
-    <div
-      className={`now-shell ${isLight ? 'now-shell--light' : ''} ${
-        mobileShell ? 'now-flow--mobile-shell' : ''
-      }`}
-    >
+    <div className={`now-shell now-shell--light ${mobileShell ? 'now-flow--mobile-shell' : ''}`}>
       {draftError && (
         <div role="alert" className="now-draft-status">
           {draftError}

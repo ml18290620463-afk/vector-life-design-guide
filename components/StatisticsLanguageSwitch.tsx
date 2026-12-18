@@ -2,11 +2,10 @@ import { normalizeLanguage } from '../i18n/translations';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown, Globe } from 'lucide-react';
-import type { Language, Theme } from '../types';
+import type { Language } from '../types';
 import type { TranslationDictionary } from '../i18n/translations';
 
 interface StatisticsLanguageSwitchProps {
-  theme: Theme;
   t: TranslationDictionary;
   language: Language;
   onSetLanguage: (next: Language) => void;
@@ -26,7 +25,6 @@ const LANGUAGES: ReadonlyArray<{ id: Language; label: string }> = [
  * Pulled out of `StatisticsWidget.tsx` as part of Phase 2 §2.m.
  */
 export const StatisticsLanguageSwitch: React.FC<StatisticsLanguageSwitchProps> = ({
-  theme,
   t,
   language,
   onSetLanguage,
@@ -40,7 +38,7 @@ export const StatisticsLanguageSwitch: React.FC<StatisticsLanguageSwitchProps> =
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
         aria-controls="statistics-language-options"
-        className={`flex items-center justify-between group cursor-pointer text-[10px] font-mono uppercase tracking-[0.2em] px-1 py-1 rounded-lg transition-all ${theme === 'light' ? 'hover:bg-cyan-50 text-slate-400 hover:text-cyan-600' : 'hover:bg-cyan-950/30 text-cyan-800 hover:text-cyan-400'}`}
+        className="flex items-center justify-between group cursor-pointer text-[10px] font-mono uppercase tracking-[0.2em] px-1 py-1 rounded-lg transition-all hover:bg-cyan-50 text-slate-400 hover:text-cyan-600"
       >
         <span className="flex items-center gap-2">
           <Globe className="w-3 h-3" />

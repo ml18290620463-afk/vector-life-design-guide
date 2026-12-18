@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Language, Theme } from '../types';
+import type { Language } from '../types';
 import { NowPage } from '../features/now/components/NowPage';
 import { TagSelectPage } from '../features/now/components/TagSelectPage';
 import { createEmptyDraft, isDraftEmpty } from '../features/now/state/nowRules';
@@ -10,7 +10,6 @@ import './onboarding/onboarding.css';
 interface OnboardingProps {
   language: Language;
   onSetLanguage: (language: Language) => void;
-  theme?: Theme;
   onComplete: (
     password: string,
     directory: string[],
@@ -20,7 +19,7 @@ interface OnboardingProps {
   onCancel?: () => void;
 }
 
-export const Onboarding = ({ language, theme = 'dark', onComplete, onCancel }: OnboardingProps) => {
+export const Onboarding = ({ language, onComplete, onCancel }: OnboardingProps) => {
   const [step, setStep] = useState<'write' | 'protect'>('write');
   // No draft repository or autosave until the vault has been protected.
   const [draft, setDraft] = useState(createEmptyDraft);
@@ -40,10 +39,7 @@ export const Onboarding = ({ language, theme = 'dark', onComplete, onCancel }: O
     setStep('protect');
   };
   return (
-    <main
-      className={`onboarding-simple now-shell ${theme === 'light' ? 'now-shell--light' : ''}`}
-      data-testid="onboarding"
-    >
+    <main className="onboarding-simple now-shell now-shell--light" data-testid="onboarding">
       {step === 'write' && (
         <>
           {tags ? (

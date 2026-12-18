@@ -1,9 +1,7 @@
 import React from 'react';
-import { Theme } from '../types';
 
 interface CyberButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'danger' | 'ghost';
-  theme?: Theme;
   children: React.ReactNode;
   as?: 'button' | 'label' | 'div';
   htmlFor?: string;
@@ -11,7 +9,6 @@ interface CyberButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>
 
 export const CyberButton: React.FC<CyberButtonProps> = ({
   variant = 'primary',
-  theme = 'dark',
   children,
   className = '',
   as = 'button',
@@ -23,17 +20,11 @@ export const CyberButton: React.FC<CyberButtonProps> = ({
 
   const variants = {
     primary:
-      theme === 'light'
-        ? 'bg-white/80 backdrop-blur-xl text-vector-cyan-brand border border-vector-cyan-brand/20 hover:bg-vector-cyan-brand hover:text-white hover:border-vector-cyan-brand hover:shadow-sm'
-        : 'bg-vector-cyan-neon/10 text-vector-cyan-neon border border-vector-cyan-neon/70 hover:bg-vector-cyan-neon/20 hover:text-white hover:border-vector-cyan-neon shadow-glow-cyan-neon-soft hover:shadow-glow-cyan-neon',
+      'bg-white/80 backdrop-blur-xl text-vector-cyan-brand border border-vector-cyan-brand/20 hover:bg-vector-cyan-brand hover:text-white hover:border-vector-cyan-brand hover:shadow-sm',
     danger:
-      theme === 'light'
-        ? 'bg-white/80 backdrop-blur-xl text-vector-magenta border border-vector-magenta/20 hover:bg-vector-magenta hover:text-white hover:border-vector-magenta hover:shadow-sm'
-        : 'bg-vector-magenta/10 text-vector-magenta border border-vector-magenta/50 hover:bg-vector-magenta hover:text-white hover:shadow-glow-vector-magenta-strong shadow-glow-vector-magenta',
+      'bg-white/80 backdrop-blur-xl text-vector-magenta border border-vector-magenta/20 hover:bg-vector-magenta hover:text-white hover:border-vector-magenta hover:shadow-sm',
     ghost:
-      theme === 'light'
-        ? 'text-vector-slate-mid hover:text-vector-cyan-brand border border-transparent hover:bg-vector-cyan-brand/5 hover:border-vector-cyan-brand/10'
-        : 'text-vector-slate-chrome hover:text-vector-cyan-neon border border-transparent hover:border-vector-cyan-neon/30 hover:bg-vector-cyan-neon/5',
+      'text-vector-slate-mid hover:text-vector-cyan-brand border border-transparent hover:bg-vector-cyan-brand/5 hover:border-vector-cyan-brand/10',
   };
 
   const content = (

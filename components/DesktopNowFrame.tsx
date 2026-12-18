@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import type { ActionItem, DiaryEntry, Language, Principle, Theme } from '../types';
+import type { ActionItem, DiaryEntry, Language, Principle } from '../types';
 import type { AppNowRoutePath } from '../lib/appPathRules';
 import { NowFlow } from '../features/now/nowLazyComponents';
 import { AvatarWorkspace } from '../features/avatar/avatarWorkspaceLazy';
@@ -22,7 +22,6 @@ type DesktopNowFrameProps = {
   pastEntries: DiaryEntry[];
   principles: Principle[];
   actions: ActionItem[];
-  theme: Theme;
   avatarLaunchContext?: AvatarLaunchContext;
   onSelectEntry?: (entryId: string) => void;
   onNavigate: (tab: MobileMainTab) => void;
@@ -60,7 +59,6 @@ export const NowModuleContent: FC<
   pastEntries,
   principles,
   actions,
-  theme,
   avatarLaunchContext,
   onSelectEntry,
   onNavigate,
@@ -72,7 +70,6 @@ export const NowModuleContent: FC<
       onUnlockAvatar={onUnlockAvatar}
       onNavigateModule={onNavigate}
       route={nowRoute}
-      theme={theme}
       language={language}
       pastEntries={pastEntries}
       principles={principles}
@@ -85,7 +82,6 @@ export const NowModuleContent: FC<
     <NowFlow
       mobileShell={mobileShell}
       route={nowRoute}
-      theme={theme}
       language={language}
       pastEntries={pastEntries}
       onRouteChange={onRouteChange}

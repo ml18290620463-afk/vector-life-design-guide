@@ -1,6 +1,6 @@
 import type { ActionDraftContext } from '../../types/future';
 import { useEffect, useState, useRef } from 'react';
-import type { DiaryEntry, Language, Principle, PrincipleApplication, Theme } from '../../types';
+import type { DiaryEntry, Language, Principle, PrincipleApplication } from '../../types';
 import type { PrincipleRevisionKind } from '../../services/principleRevision';
 import { currentPrinciples } from '../../services/principleRevision';
 import type { TranslationDictionary } from '../../i18n/translations';
@@ -10,7 +10,6 @@ import type { PracticeReflectionContext } from '../../types/future';
 export interface ArchivePrinciplesViewProps {
   entries?: DiaryEntry[];
   onOpenFutureAction?: (context: ActionDraftContext) => void;
-  theme: Theme;
   language?: Language;
   t: TranslationDictionary;
   principles: Principle[];
@@ -56,7 +55,6 @@ type PrincipleSection = 'extract' | typeof ALL_SECTION | string;
 export const useArchivePrinciples = ({
   entries = [],
   onOpenFutureAction,
-  theme,
   language = 'zh',
   t,
   principles,
@@ -223,7 +221,6 @@ export const useArchivePrinciples = ({
     sourceId,
     setSourceId,
     onOpenFutureAction,
-    theme,
     language,
     t,
     principles,

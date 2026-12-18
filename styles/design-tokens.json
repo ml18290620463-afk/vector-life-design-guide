@@ -33,79 +33,32 @@
           "$value": "#D5E6F6",
           "$description": "Pale ice-blue emphasis"
         },
+        "surface": { "$type": "color", "$value": "#FFFFFF", "$description": "Content surface" },
         "line": { "$type": "color", "$value": "#E0E8F1", "$description": "Fine structural divider" }
       },
-      "dark": {
-        "deep": { "$type": "color", "$value": "#0C1217", "$description": "Deepest dark canvas" },
-        "canvas": { "$type": "color", "$value": "#10171D", "$description": "Application canvas" },
-        "sidebar": { "$type": "color", "$value": "#141D25", "$description": "Navigation canvas" },
-        "surface": { "$type": "color", "$value": "#19232C", "$description": "Content surface" },
-        "elevated": { "$type": "color", "$value": "#202D38", "$description": "Floating surface" },
-        "hover": { "$type": "color", "$value": "#263540", "$description": "Hover surface" },
-        "selected": { "$type": "color", "$value": "#253D48", "$description": "Selected surface" },
-        "ink": { "$type": "color", "$value": "#E8EEF2", "$description": "Primary reading ink" },
-        "muted": { "$type": "color", "$value": "#A0AFBA", "$description": "Secondary reading ink" },
-        "subtle": { "$type": "color", "$value": "#7E909E", "$description": "Tertiary reading ink" },
-        "disabled": { "$type": "color", "$value": "#596B79", "$description": "Disabled content" },
-        "accent": {
-          "$type": "color",
-          "$value": "#9CCBDD",
-          "$description": "Ice-blue primary action"
-        },
-        "accentHover": {
-          "$type": "color",
-          "$value": "#B5DDEA",
-          "$description": "Ice-blue hover action"
-        },
-        "accentPressed": {
-          "$type": "color",
-          "$value": "#78B4CB",
-          "$description": "Ice-blue pressed action"
-        },
-        "selection": {
-          "$type": "color",
-          "$value": "#315362",
-          "$description": "Text selection surface"
-        },
-        "line": {
-          "$type": "color",
-          "$value": "#293641",
-          "$description": "Fine structural divider"
-        },
-        "border": {
-          "$type": "color",
-          "$value": "#32414D",
-          "$description": "Default component border"
-        },
-        "borderStrong": {
-          "$type": "color",
-          "$value": "#4B6272",
-          "$description": "Strong component border"
-        }
-      },
       "state": {
-        "success": { "$type": "color", "$value": "#8DC4AE", "$description": "Success foreground" },
+        "success": { "$type": "color", "$value": "#397A63", "$description": "Success foreground" },
         "successSurface": {
           "$type": "color",
-          "$value": "#20382F",
+          "$value": "#E5F1EC",
           "$description": "Success background"
         },
-        "warning": { "$type": "color", "$value": "#D6B57A", "$description": "Warning foreground" },
+        "warning": { "$type": "color", "$value": "#86652E", "$description": "Warning foreground" },
         "warningSurface": {
           "$type": "color",
-          "$value": "#3A3020",
+          "$value": "#F6EFDF",
           "$description": "Warning background"
         },
-        "danger": { "$type": "color", "$value": "#E49A9D", "$description": "Danger foreground" },
+        "danger": { "$type": "color", "$value": "#984C52", "$description": "Danger foreground" },
         "dangerSurface": {
           "$type": "color",
-          "$value": "#3D282E",
+          "$value": "#F6E9EA",
           "$description": "Danger background"
         },
-        "insight": { "$type": "color", "$value": "#ABB7D8", "$description": "Insight foreground" },
+        "insight": { "$type": "color", "$value": "#66749B", "$description": "Insight foreground" },
         "insightSurface": {
           "$type": "color",
-          "$value": "#2B3043",
+          "$value": "#E9EBF4",
           "$description": "Insight background"
         }
       }
@@ -162,17 +115,17 @@
   "semantic": {
     "page": {
       "$type": "color",
-      "$value": "{primitive.color.dark.canvas}",
+      "$value": "{primitive.color.light.canvas}",
       "$description": "Resolved page background"
     },
     "text": {
       "$type": "color",
-      "$value": "{primitive.color.dark.ink}",
+      "$value": "{primitive.color.light.ink}",
       "$description": "Resolved primary foreground"
     },
     "action": {
       "$type": "color",
-      "$value": "{primitive.color.dark.accent}",
+      "$value": "{primitive.color.light.accent}",
       "$description": "Resolved primary action"
     }
   },
@@ -184,7 +137,7 @@
     },
     "input": {
       "$type": "color",
-      "$value": "{primitive.color.dark.surface}",
+      "$value": "{primitive.color.light.surface}",
       "$description": "Input background"
     }
   }

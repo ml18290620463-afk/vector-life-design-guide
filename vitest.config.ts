@@ -59,7 +59,6 @@ export default defineConfig({
         // browser, low risk.
         'components/SpaceTimeBackground.tsx',
         'components/MemoryFragments.tsx',
-        'components/GeometricBoat.tsx',
         'components/CoverScreen.tsx',
         'lib/markdownSchemes.ts',
         // Phase 2 §2.g panels — pure presentation components extracted

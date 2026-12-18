@@ -1,11 +1,9 @@
 import React from 'react';
 import { Fingerprint, ShieldAlert } from 'lucide-react';
-import type { Theme } from '../types';
 import type { TranslationDictionary } from '../i18n/translations';
 import { APP_VERSION } from '../constants';
 
 interface StatisticsIdentityCardProps {
-  theme: Theme;
   t: TranslationDictionary;
   customIdentity: string;
   setCustomIdentity: (next: string) => void;
@@ -19,7 +17,7 @@ interface StatisticsIdentityCardProps {
  * Decorative geometric sailboat used as the identity badge inside the
  * statistics widget. Pure SVG, no DOM events.
  */
-const Sailboat: React.FC<{ className?: string; theme: Theme }> = ({ className, theme }) => (
+const Sailboat: React.FC<{ className?: string }> = ({ className }) => (
   <svg
     viewBox="0 0 100 100"
     className={className}
@@ -41,7 +39,7 @@ const Sailboat: React.FC<{ className?: string; theme: Theme }> = ({ className, t
       stroke="currentColor"
       strokeWidth="2.5"
       strokeLinecap="round"
-      className={theme === 'light' ? 'text-cyan-600' : 'text-indigo-500'}
+      className="text-cyan-600"
     />
     <polygon
       points="52,22 52,65 76,65"
@@ -74,7 +72,6 @@ const Sailboat: React.FC<{ className?: string; theme: Theme }> = ({ className, t
  * leave the legacy ESLint override block.
  */
 export const StatisticsIdentityCard: React.FC<StatisticsIdentityCardProps> = ({
-  theme,
   t,
   customIdentity,
   setCustomIdentity,
@@ -82,13 +79,8 @@ export const StatisticsIdentityCard: React.FC<StatisticsIdentityCardProps> = ({
   onOpenSecuritySetup,
 }) => (
   <div className="flex flex-1 gap-5 items-start">
-    <div
-      className={`w-20 h-20 rounded-full flex items-center justify-center border shrink-0 shadow-inner ${theme === 'light' ? 'bg-vector-fog-paper border-cyan-100' : 'bg-cyan-950/20 border-cyan-900/30'}`}
-    >
-      <Sailboat
-        className={`w-10 h-10 ${theme === 'light' ? 'text-cyan-500' : 'text-cyan-400'}`}
-        theme={theme}
-      />
+    <div className="w-20 h-20 rounded-full flex items-center justify-center border shrink-0 shadow-inner bg-vector-fog-paper border-cyan-100">
+      <Sailboat className="w-10 h-10 text-cyan-500" />
     </div>
     <div className="flex-1 min-w-0 py-1">
       <div className="flex flex-wrap items-baseline gap-2 mb-1">
@@ -97,18 +89,14 @@ export const StatisticsIdentityCard: React.FC<StatisticsIdentityCardProps> = ({
           value={customIdentity}
           onChange={(e) => setCustomIdentity(e.target.value)}
           aria-label={t.defineYourself}
-          className={`text-lg font-bold bg-transparent border-none p-0 focus:ring-0 w-full lg:w-auto outline-none ${theme === 'light' ? 'text-slate-800' : 'text-cyan-100'}`}
+          className="text-lg font-bold bg-transparent border-none p-0 focus:ring-0 w-full lg:w-auto outline-none text-slate-800"
           placeholder={t.defineYourself}
         />
-        <span
-          className={`text-xs font-mono opacity-60 ${theme === 'light' ? 'text-slate-500' : 'text-vector-slate-chrome'}`}
-        >
+        <span className="text-xs font-mono opacity-60 text-slate-500">
           · {t.version} {APP_VERSION}
         </span>
       </div>
-      <div
-        className={`flex items-center gap-2 text-xs font-medium ${theme === 'light' ? 'text-green-600' : 'text-vector-teal-online'}`}
-      >
+      <div className="flex items-center gap-2 text-xs font-medium text-green-600">
         <ShieldAlert className="w-3.5 h-3.5" />
         {t.encryptionActive}
       </div>
@@ -116,7 +104,7 @@ export const StatisticsIdentityCard: React.FC<StatisticsIdentityCardProps> = ({
       <button
         type="button"
         onClick={onOpenSecuritySetup}
-        className={`mt-4 inline-flex items-center gap-1.5 text-[10px] font-mono whitespace-nowrap bg-opacity-30 rounded-full px-3 py-1 cursor-pointer hover:ring-1 hover:ring-vector-cyan-neon/30 transition-all ${theme === 'light' ? 'bg-cyan-50 text-cyan-600' : 'bg-vector-cyan-neon/5 text-vector-slate-chrome'}`}
+        className="mt-4 inline-flex items-center gap-1.5 text-[10px] font-mono whitespace-nowrap bg-opacity-30 rounded-full px-3 py-1 cursor-pointer hover:ring-1 hover:ring-vector-cyan-neon/30 transition-all bg-cyan-50 text-cyan-600"
       >
         <Fingerprint className="w-3 h-3" />
         {t.securityCalibration}:{' '}

@@ -11,15 +11,14 @@ pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerSrc;
 
 interface PdfAttachmentViewerProps {
   file: string;
-  theme: 'light' | 'dark';
 }
 
-export const PdfAttachmentViewer: React.FC<PdfAttachmentViewerProps> = ({ file, theme }) => {
+export const PdfAttachmentViewer: React.FC<PdfAttachmentViewerProps> = ({ file }) => {
   const [numPages, setNumPages] = useState<number | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
 
   return (
-    <div className="w-full flex flex-col items-center overflow-x-auto rounded-lg border border-slate-200 dark:border-cyan-900/30 bg-white p-4">
+    <div className="w-full flex flex-col items-center overflow-x-auto rounded-lg border border-slate-200 bg-white p-4">
       <Document
         file={file}
         onLoadSuccess={({ numPages: pages }) => {
@@ -44,25 +43,17 @@ export const PdfAttachmentViewer: React.FC<PdfAttachmentViewerProps> = ({ file, 
           <button
             onClick={() => setPageNumber((prev) => Math.max(prev - 1, 1))}
             disabled={pageNumber <= 1}
-            className={`px-3 py-1 rounded disabled:opacity-50 ${
-              theme === 'light'
-                ? 'bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700'
-                : 'bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400'
-            }`}
+            className="px-3 py-1 rounded disabled:opacity-50 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700"
           >
             Previous
           </button>
-          <span className="text-slate-600 dark:text-slate-400">
+          <span className="text-slate-600">
             Page {pageNumber} of {numPages}
           </span>
           <button
             onClick={() => setPageNumber((prev) => Math.min(prev + 1, numPages))}
             disabled={pageNumber >= numPages}
-            className={`px-3 py-1 rounded disabled:opacity-50 ${
-              theme === 'light'
-                ? 'bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700'
-                : 'bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400'
-            }`}
+            className="px-3 py-1 rounded disabled:opacity-50 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700"
           >
             Next
           </button>

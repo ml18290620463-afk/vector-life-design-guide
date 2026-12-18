@@ -3,12 +3,10 @@ import { StatisticsWidget } from './StatisticsWidget';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 
 const mockProps = {
-  theme: 'dark' as const,
   language: 'zh' as const,
   customIdentity: 'User',
   setCustomIdentity: vi.fn(),
   isUnlocked: true,
-  onSetTheme: vi.fn(),
   onSetLanguage: vi.fn(),
   setSecurityMode: vi.fn(),
   setIsViewingRecovery: vi.fn(),
@@ -18,8 +16,9 @@ const mockProps = {
 describe('StatisticsWidget', () => {
   afterEach(cleanup);
 
-  it('renders correctly', () => {
+  it('preserves the identity controls without a theme picker', () => {
     render(<StatisticsWidget {...mockProps} />);
     expect(screen.getByText(/航行状态/i)).toBeDefined();
+    expect(screen.queryByText(/光影模式|夜幕|晨启/)).toBeNull();
   });
 });

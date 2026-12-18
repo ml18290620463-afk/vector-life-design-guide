@@ -14,7 +14,6 @@ const t = {
 } as unknown as TranslationDictionary;
 
 const baseProps = {
-  theme: 'dark' as const,
   t,
   language: 'en' as const,
   password: '',

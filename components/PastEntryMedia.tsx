@@ -3,7 +3,7 @@ import { PastImage } from './PastImage';
 import React, { useRef, useState } from 'react';
 import { MaterialImageViewer } from './MaterialImageViewer';
 import { FileText } from 'lucide-react';
-import type { DiaryEntry, Language, Theme } from '../types';
+import type { DiaryEntry, Language } from '../types';
 import {
   isLegacyMediaMaterial,
   splitEntryContent,
@@ -18,7 +18,6 @@ type PastEntryMediaVariant = 'archive' | 'mobile';
 interface PastEntryMediaProps {
   entry: DiaryEntry;
   variant: PastEntryMediaVariant;
-  theme?: Theme;
   language?: Language;
   compact?: boolean;
   focusMaterialId?: string;
@@ -30,13 +29,12 @@ const ArchiveLinkMaterial: React.FC<{
   title: string;
   url: string;
   description?: string;
-  theme: Theme;
-}> = ({ title, url, description, theme }) => {
+}> = ({ title, url, description }) => {
   const isWebLink = classifyMaterialReference(url) === 'external-link';
   return (
     <div className="archive-entry-media__link">
       <a
-        className={theme === 'light' ? 'archive-entry-media__link--light' : ''}
+        className="archive-entry-media__link--light"
         href={isWebLink ? url : undefined}
         target="_blank"
         rel="noreferrer"
@@ -51,9 +49,8 @@ const ArchiveLinkMaterial: React.FC<{
 
 const ArchiveAttachmentPreview: React.FC<{
   entry: DiaryEntry;
-  theme: Theme;
   compact: boolean;
-}> = ({ entry, theme, compact }) => {
+}> = ({ entry, compact }) => {
   if (!entry.attachment) return null;
 
   if (entry.attachment.type === 'image') {
@@ -65,7 +62,7 @@ const ArchiveAttachmentPreview: React.FC<{
           loading="lazy"
           className={`w-full rounded-lg border object-cover ${
             compact ? 'h-56' : 'h-80'
-          } ${theme === 'light' ? 'border-slate-200 bg-slate-100' : 'border-cyan-900/30 bg-black/30'}`}
+          } border-slate-200 bg-slate-100`}
         />
       </figure>
     );
@@ -95,13 +92,7 @@ const ArchiveAttachmentPreview: React.FC<{
   }
 
   return (
-    <div
-      className={`mt-3 inline-flex max-w-full items-center gap-2 rounded-md border px-3 py-2 text-xs ${
-        theme === 'light'
-          ? 'border-slate-200 bg-slate-50 text-slate-500'
-          : 'border-cyan-900/30 bg-black/20 text-cyan-300/70'
-      }`}
-    >
+    <div className="mt-3 inline-flex max-w-full items-center gap-2 rounded-md border px-3 py-2 text-xs border-slate-200 bg-slate-50 text-slate-500">
       <FileText className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">{entry.attachment.name}</span>
     </div>
@@ -111,9 +102,8 @@ const ArchiveAttachmentPreview: React.FC<{
 const ArchiveInlineMedia: React.FC<{
   entry: DiaryEntry;
   language: Language;
-  theme: Theme;
   compact: boolean;
-}> = ({ entry, theme, compact, language }) => {
+}> = ({ entry, compact, language }) => {
   const { materials: rawMaterials } = splitEntryContent(entry.content);
   const {
     imageMaterials,
@@ -187,7 +177,6 @@ const ArchiveInlineMedia: React.FC<{
           title={title}
           url={url}
           description={description}
-          theme={theme}
         />
       ))}
     </div>
@@ -370,7 +359,6 @@ const MobileEntryMedia: React.FC<{
 export const PastEntryMedia: React.FC<PastEntryMediaProps> = ({
   entry,
   variant,
-  theme = 'dark',
   language = 'zh',
   compact = false,
   focusMaterialId,
@@ -381,8 +369,8 @@ export const PastEntryMedia: React.FC<PastEntryMediaProps> = ({
 
   return (
     <>
-      <ArchiveAttachmentPreview entry={entry} theme={theme} compact={compact} />
-      <ArchiveInlineMedia entry={entry} language={language} theme={theme} compact={compact} />
+      <ArchiveAttachmentPreview entry={entry} compact={compact} />
+      <ArchiveInlineMedia entry={entry} language={language} compact={compact} />
     </>
   );
 };

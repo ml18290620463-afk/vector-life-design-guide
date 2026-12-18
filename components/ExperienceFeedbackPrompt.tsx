@@ -1,12 +1,11 @@
 import type { FC } from 'react';
 import { CheckCircle2, CircleDot, Unlink, XCircle } from 'lucide-react';
-import type { DiaryEntry, ExperienceFeedbackOutcome, Language, Principle, Theme } from '../types';
+import type { DiaryEntry, ExperienceFeedbackOutcome, Language, Principle } from '../types';
 
 type ExperienceFeedbackPromptProps = {
   entry: DiaryEntry;
   language: Language;
   principle: Principle;
-  theme: Theme;
   onFeedback: (entry: DiaryEntry, principle: Principle, outcome: ExperienceFeedbackOutcome) => void;
 };
 
@@ -21,14 +20,13 @@ export const ExperienceFeedbackPrompt: FC<ExperienceFeedbackPromptProps> = ({
   entry,
   language,
   principle,
-  theme,
   onFeedback,
 }) => {
   const isZh = language === 'zh';
 
   return (
     <section
-      className={`experience-feedback ${theme === 'light' ? 'experience-feedback--light' : ''}`}
+      className="experience-feedback experience-feedback--light"
       aria-labelledby={`experience-feedback-title-${entry.id}`}
     >
       <div className="experience-feedback__copy">

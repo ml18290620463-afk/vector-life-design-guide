@@ -8,9 +8,8 @@ const meta = {
   title: 'Cells/MasterLockUnlockForm',
   component: MasterLockUnlockForm,
   tags: ['autodocs'],
-  parameters: { layout: 'centered', backgrounds: { default: 'dark' } },
+  parameters: { layout: 'centered', backgrounds: { default: 'light' } },
   argTypes: {
-    theme: { control: 'inline-radio', options: ['dark', 'light'] },
     isDecrypting: { control: 'boolean' },
     isScanning: { control: 'boolean' },
     isSuccess: { control: 'boolean' },
@@ -18,7 +17,6 @@ const meta = {
     error: { control: 'boolean' },
   },
   args: {
-    theme: 'dark',
     language: 'zh',
     t: tZh,
     password: '',
@@ -40,7 +38,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Default empty input on the dark master-lock surface. */
+/** Default empty input on the unlock screen. */
 export const Idle: Story = {};
 
 /** Wrong password — magenta alert ring + neon-glow border. */
@@ -66,12 +64,6 @@ export const Scanning: Story = {
 /** Verified — green check, ritual playing on the parent. */
 export const Success: Story = {
   args: { isSuccess: true, isRitualActive: true, password: '••••••••' },
-};
-
-/** Light-mode rendering. */
-export const Light: Story = {
-  args: { theme: 'light' },
-  parameters: { backgrounds: { default: 'paper' } },
 };
 
 /** Interactive — local state lets you type into the password

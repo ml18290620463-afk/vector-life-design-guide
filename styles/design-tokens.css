@@ -54,38 +54,6 @@ html.light {
   --ds-insight-bg: #e9ebf4;
 }
 
-html:not(.light) {
-  color-scheme: dark;
-  --ds-page: #10171d;
-  --ds-page-raised: #141d25;
-  --ds-sidebar: #141d25;
-  --ds-surface: #19232c;
-  --ds-surface-raised: #202d38;
-  --ds-hover: #263540;
-  --ds-selected: #253d48;
-  --ds-text: #e8eef2;
-  --ds-text-muted: #a0afba;
-  --ds-text-subtle: #7e909e;
-  --ds-disabled: #596b79;
-  --ds-accent: #9ccbdd;
-  --ds-accent-hover: #b5ddea;
-  --ds-accent-pressed: #78b4cb;
-  --ds-on-accent: #10171d;
-  --ds-selection: #315362;
-  --ds-line: #293641;
-  --ds-border: #32414d;
-  --ds-border-strong: #4b6272;
-  --ds-success: #8dc4ae;
-  --ds-success-bg: #20382f;
-  --ds-warning: #d6b57a;
-  --ds-warning-bg: #3a3020;
-  --ds-danger: #e49a9d;
-  --ds-danger-bg: #3d282e;
-  --ds-insight: #abb7d8;
-  --ds-insight-bg: #2b3043;
-  --ds-shadow-float: 0 12px 32px rgb(0 0 0 / 18%);
-}
-
 /* Legacy aliases: old modules now resolve through the same semantic language. */
 :root {
   --app-page: var(--ds-page);
@@ -151,10 +119,6 @@ html:not(.light) {
 }
 
 html.light ::selection {
-  background: var(--ds-selection);
-  color: var(--ds-text);
-}
-html:not(.light) ::selection {
   background: var(--ds-selection);
   color: var(--ds-text);
 }

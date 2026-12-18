@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ActionItem, DiaryEntry, Language, Principle, Theme } from '../../types';
+import type { ActionItem, DiaryEntry, Language, Principle } from '../../types';
 import type { AppNowRoutePath } from '../../lib/appPathRules';
 import { useFuture } from '../../hooks/useFuture';
 import { useAppStore } from '../../stores/appStore';
@@ -18,7 +18,6 @@ import { AvatarDataModelCenter } from './components/AvatarDataModelCenter';
 
 interface AvatarWorkspaceProps {
   route: 'avatar-chat' | 'avatar-settings';
-  theme: Theme;
   language: Language;
   mobileShell?: boolean;
   onRouteChange: (route: AppNowRoutePath) => void;
@@ -36,7 +35,6 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
   route,
   onSetPassword,
   onUnlockAvatar,
-  theme,
   language,
   mobileShell = false,
   onRouteChange,
@@ -112,12 +110,11 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
     };
   }, [checkHostedModel]);
 
-  const isLight = theme === 'light';
   const keepChatMounted = route === 'avatar-chat' || mountedSessionKey === sessionKey;
   const hideChat = route !== 'avatar-chat';
   return (
     <div
-      className={`now-shell ${isLight ? 'now-shell--light' : ''} ${
+      className={`now-shell now-shell--light ${
         mobileShell ? 'now-flow--mobile-shell' : ''
       }`}
     >

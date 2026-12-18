@@ -4,11 +4,11 @@
   box-sizing: border-box;
   margin: auto;
   overflow: auto;
-  border: 1px solid var(--mobile-line, #315365);
+  border: 1px solid var(--mobile-line, var(--ds-border));
   border-radius: 22px;
   padding: 18px;
-  color: var(--mobile-ink, #eef7fb);
-  background: var(--mobile-paper, #071824);
+  color: var(--mobile-ink, var(--ds-text));
+  background: var(--mobile-paper, var(--ds-page));
 }
 .avatar-model-dialog::backdrop {
   background: rgb(0 0 0 / 45%);
@@ -35,15 +35,15 @@
   z-index: 2;
   margin: -18px -18px 0;
   padding: 16px 18px 12px;
-  background: var(--mobile-paper, #071824);
-  border-bottom: 1px solid var(--mobile-line, #315365);
+  background: var(--mobile-paper, var(--ds-page));
+  border-bottom: 1px solid var(--mobile-line, var(--ds-border));
 }
 .avatar-model-dialog footer {
   position: sticky;
   bottom: -18px;
   z-index: 1;
   padding: 10px 0 0;
-  background: var(--mobile-paper, #071824);
+  background: var(--mobile-paper, var(--ds-page));
 }
 .avatar-model-dialog p {
   margin: 0;
@@ -60,7 +60,7 @@
   min-width: 0;
   min-height: 42px;
   box-sizing: border-box;
-  border: 1px solid var(--mobile-line, #315365);
+  border: 1px solid var(--mobile-line, var(--ds-border));
   border-radius: 12px;
   padding: 9px 10px;
   color: inherit;
@@ -72,9 +72,9 @@
   min-height: 42px;
   padding: 8px 12px;
   border-radius: 12px;
-  border: 1px solid var(--mobile-line, #315365);
+  border: 1px solid var(--mobile-line, var(--ds-border));
   background: var(--mobile-surface, rgba(15, 43, 57, 0.86));
-  color: var(--mobile-ink, #eef7fb);
+  color: var(--mobile-ink, var(--ds-text));
   cursor: pointer;
 }
 .avatar-model-dialog button {
@@ -139,7 +139,7 @@
 }
 .avatar-model-required-hint {
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--mobile-line, #315365), transparent 30%);
+  border: 1px solid color-mix(in srgb, var(--mobile-line, var(--ds-border)), transparent 30%);
   border-radius: 12px;
   color: var(--mobile-muted, #a6c0cb);
   background: color-mix(in srgb, var(--mobile-surface, rgba(15, 43, 57, 0.86)), transparent 10%);
@@ -155,7 +155,7 @@
   align-items: center;
   gap: 10px;
   min-height: 34px;
-  color: var(--mobile-ink, #eef7fb);
+  color: var(--mobile-ink, var(--ds-text));
   font-size: 14px;
 }
 .avatar-model-dialog .avatar-model-remember input {
@@ -163,7 +163,7 @@
   min-width: 18px;
   min-height: 18px;
   margin: 0;
-  accent-color: var(--mobile-ink, #eef7fb);
+  accent-color: var(--mobile-ink, var(--ds-text));
 }
 
 .avatar-model-advanced-panel {
@@ -230,7 +230,7 @@
 }
 .avatar-model-mode {
   padding: 3px;
-  border: 1px solid var(--mobile-line, #315365);
+  border: 1px solid var(--mobile-line, var(--ds-border));
   border-radius: 14px;
 }
 .avatar-model-mode button {
@@ -244,7 +244,7 @@
     var(--mobile-accent, #7dd3fc),
     var(--mobile-surface, rgba(15, 43, 57, 0.86)) 72%
   );
-  color: var(--mobile-ink, #eef7fb);
+  color: var(--mobile-ink, var(--ds-text));
 }
 .avatar-model-dialog .avatar-model-primary {
   border-color: var(--accent-silk-border);
@@ -257,19 +257,19 @@
   display: grid;
   gap: 8px;
   padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--mobile-line, #315365), transparent 22%);
+  border: 1px solid color-mix(in srgb, var(--mobile-line, var(--ds-border)), transparent 22%);
   border-radius: 16px;
   background: color-mix(in srgb, var(--mobile-surface, rgba(15, 43, 57, 0.86)), transparent 8%);
 }
 .avatar-model-goal span,
 .avatar-model-section-title span {
-  color: var(--mobile-ink, #eef7fb);
+  color: var(--mobile-ink, var(--ds-text));
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.01em;
 }
 .avatar-model-goal p {
-  color: var(--mobile-ink, #eef7fb);
+  color: var(--mobile-ink, var(--ds-text));
   font-size: 15px;
   font-weight: 500;
   line-height: 1.65;

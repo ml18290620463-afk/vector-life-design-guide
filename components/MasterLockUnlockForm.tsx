@@ -1,11 +1,10 @@
 import React from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import type { Language, Theme } from '../types';
+import type { Language } from '../types';
 import type { TranslationDictionary } from '../i18n/translations';
 import { SilkButton } from './silk/SilkButton';
 
 interface MasterLockUnlockFormProps {
-  theme: Theme;
   language: Language;
   t: TranslationDictionary;
   password: string;

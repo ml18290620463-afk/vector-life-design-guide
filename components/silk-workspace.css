@@ -22,5 +22,3 @@ html.light body #root .desktop-main-module-frame .desktop-main-nav__brand {color
 html.light body #root .desktop-main-module-frame button:focus-visible {outline:2px solid #527493;outline-offset:3px}
 
 html.light body #root .desktop-main-module-frame :is(.now-shell,.now-page,.desktop-workspace__body){background:transparent!important}
-
-html:not(.light) .silk-workspace { display: none; }

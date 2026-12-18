@@ -60,7 +60,6 @@ function Flow({ persist, exit = vi.fn() }: { persist: Persist; exit?: () => void
     <NowFlow
       route={route}
       mobileShell
-      theme="dark"
       language="zh"
       onRouteChange={setRoute}
       onExit={exit}

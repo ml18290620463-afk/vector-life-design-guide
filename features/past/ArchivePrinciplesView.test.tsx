@@ -8,7 +8,6 @@ const t = TRANSLATIONS.zh;
 const openActions = (text: string) =>
   fireEvent.click(screen.getByRole('button', { name: `更多操作：${text}` }));
 const baseProps = {
-  theme: 'dark' as const,
   t,
   principles: [] as Principle[],
   onAddPrinciple: vi.fn(),

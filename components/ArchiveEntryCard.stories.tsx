@@ -8,11 +8,9 @@ const meta = {
   component: ArchiveEntryCard,
   tags: ['autodocs'],
   argTypes: {
-    theme: { control: 'inline-radio', options: ['dark', 'light'] },
     isListView: { control: 'boolean' },
   },
   args: {
-    theme: 'dark',
     t: tZh,
     entry: baseEntry(),
     index: 1,
@@ -26,15 +24,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Dark-mode grid card — the dominant rendering inside the
+/** Grid card — the dominant rendering inside the
  *  archive vault year buckets. */
-export const GridDark: Story = {};
-
-/** Light-mode grid card. Same component, paper colour scheme. */
-export const GridLight: Story = {
-  args: { theme: 'light' },
-  parameters: { backgrounds: { default: 'light' } },
-};
+export const Grid: Story = {};
 
 /** List view: triggered automatically when a bucket has > 10
  *  entries; renders as a flat row instead of a grid card. */

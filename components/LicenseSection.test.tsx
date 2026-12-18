@@ -7,7 +7,6 @@ import type { LicensePayload } from '../services/licenseToken';
 const t = TRANSLATIONS.zh;
 
 const baseProps = {
-  theme: 'dark' as const,
   t,
   installId: 'install-DEADBEEF1234567890DEADBEEF12345678',
   currentTier: 'free' as const,

@@ -30,7 +30,6 @@ describe('PastEntryPreview', () => {
       <PastEntryPreview
         entry={makeEntry({ title: '真实标题' })}
         variant="archive-list"
-        theme="dark"
         archiveId="AR-26-PREV"
         isTimeLocked
         t={TRANSLATIONS.zh}
@@ -45,13 +44,7 @@ describe('PastEntryPreview', () => {
   });
 
   it('composes the archive grid preview without mobile tags', () => {
-    render(
-      <PastEntryPreview
-        entry={makeEntry({ title: 'Grid Title' })}
-        variant="archive-grid"
-        theme="dark"
-      />,
-    );
+    render(<PastEntryPreview entry={makeEntry({ title: 'Grid Title' })} variant="archive-grid" />);
 
     expect(screen.getByText('Grid Title')).toBeTruthy();
     expect(screen.getByText('正文')).toBeTruthy();

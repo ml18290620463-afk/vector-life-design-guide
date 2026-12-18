@@ -298,16 +298,6 @@ html.vector-force-mobile .future-page :is(
   color: #646d78;
   background: transparent;
 }
-html:not(.light) .future-status[data-status='abandoned'] {
-  color: var(--ink-2);
-}
-html:not(.light) .future-status[data-status='active'] {
-  color: var(--accent-link);
-  background: #233e5a;
-}
-html:not(.light) .future-status[data-status='completed'] {
-  color: #96d3b5;
-}
 .future-meta,
 .future-links {
   display: flex;
@@ -763,61 +753,6 @@ html.vector-force-web .future-page:has(.future-compose) {
   gap: 4px;
   padding: 8px 0 clamp(12px, 3dvh, 24px);
 }
-/* The app removes .light when the user chooses dark mode. */
-html.vector-force-web:not(.light) .desktop-main-module-frame.v-shell:has(.future-page) {
-  background: var(--ds-page-raised);
-}
-html:not(.light) .v-shell:has(.future-page) > .charmeuse-backdrop {
-  opacity: 0.035;
-}
-html:not(.light) .v-shell > .v-stage[data-workspace='future'] {
-  background: var(--ds-page);
-  border-color: var(--ds-border);
-  box-shadow: none;
-}
-html:not(.light) .future-page {
-  color-scheme: dark;
-  --surface-island: var(--ds-surface-raised, #202c3a);
-  --surface-stage: #182330;
-  --ink-1: #edf4ff;
-  --ink-2: #b9c9dc;
-  --ink-3: #a6b8cf;
-  --accent-link: #a3d4ff;
-  --state-hover: #2a3b50;
-  --line-subtle: #354558;
-  --line-control: #536980;
-  --state-selected-start: #344f6b;
-  --danger-ink: #ffaea9;
-  --danger-bg: var(--ds-danger-bg, #3d282e);
-  --danger-border: color-mix(in srgb, var(--danger-ink) 28%, transparent);
-  --line-island: var(--line-subtle);
-  --shadow-float: var(--ds-shadow-float);
-  --ds-accent-pressed: var(--accent-link);
-  --task-action-fill: var(--ds-selected, #253d48);
-  --task-action-hover: var(--state-selected-start);
-}
-html:not(.light) .future-page .silk-modal-backdrop {
-  background: rgb(8 16 24 / 60%);
-}
-html:not(.light) .future-page .silk-tabs:has(> :last-child:nth-child(2))::before {
-  background: var(--surface-island);
-}
-html:not(.light) .mobile-shell .future-page textarea {
-  color-scheme: dark !important;
-  background: var(--surface-island) !important;
-  color: var(--ink-1) !important;
-  -webkit-text-fill-color: currentColor !important;
-}
-html:not(.light) .mobile-shell .future-page textarea::placeholder {
-  -webkit-text-fill-color: var(--ink-2);
-}
-html:not(.light) .future-page :is(.future-empty h2, .future-editor-modal h2) {
-  color: var(--ink-1);
-}
-html:not(.light) .future-page .future-editor-form :is(input, textarea) {
-  background: var(--surface-island);
-  color: var(--ink-1);
-}
 
 /* Leave reading and writing on a single axis. Scope is a separate, explicit decision. */
 .future-focus .future-privacy {
@@ -1112,12 +1047,4 @@ html:not(.light) .future-page .future-editor-form :is(input, textarea) {
   color: var(--danger-ink, #9e3a3a) !important;
   border: 1px solid var(--danger-border, #f2d4d4) !important;
   font-weight: 500;
-}
-html:not(.light) .future-page .future-note-tag[data-kind='obstacle'] {
-  background: #3a3020;
-  color: #e6c68f;
-}
-html:not(.light) .future-page .future-note-tag[data-kind='effective'] {
-  background: #20382f;
-  color: #8dc4ae;
 }

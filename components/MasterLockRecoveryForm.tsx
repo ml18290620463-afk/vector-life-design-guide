@@ -1,12 +1,10 @@
 import React from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import type { Theme } from '../types';
 import type { TranslationDictionary } from '../i18n/translations';
 import type { RecoveryFlowState } from '../hooks/useRecoveryFlow';
 import { SilkButton } from './silk/SilkButton';
 
 interface MasterLockRecoveryFormProps {
-  theme: Theme;
   t: TranslationDictionary;
   recovery: RecoveryFlowState;
 }

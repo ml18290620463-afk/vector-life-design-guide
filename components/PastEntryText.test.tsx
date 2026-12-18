@@ -44,10 +44,9 @@ describe('PastEntryText', () => {
         <PastEntryTitle
           entry={makeEntry({ title: '真实标题' })}
           variant="archive-list"
-          theme="dark"
           archiveId="AR-26-TEXT"
         />
-        <PastEntryBody entry={makeEntry()} variant="archive-list" theme="dark" />
+        <PastEntryBody entry={makeEntry()} variant="archive-list" />
       </>,
     );
 

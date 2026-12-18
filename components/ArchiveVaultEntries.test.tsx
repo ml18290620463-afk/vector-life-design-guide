@@ -17,7 +17,6 @@ const baseEntry = (overrides: Partial<DiaryEntry> = {}): DiaryEntry => ({
 });
 
 const baseProps = {
-  theme: 'dark' as const,
   t,
   groupingMode: 'year' as const,
   groupKeys: ['2025', '2024'],

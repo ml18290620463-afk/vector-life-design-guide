@@ -6,7 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 // production mobile shell/component and uses the real IndexedDB repository.
 const harness = `<!doctype html><html lang="zh-CN" class="light vector-force-mobile">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Future browser integration</title><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/app-global.css"><link rel="stylesheet" href="/styles/theme-v1.css"><link rel="stylesheet" href="/styles/design-tokens.css"><link rel="stylesheet" href="/styles/refinement.css"><link rel="stylesheet" href="/styles/silk-palette.css"><link rel="stylesheet" href="/styles/vector-silk-tokens.css"><link rel="stylesheet" href="/styles/vector-silk-shell.css"><link rel="stylesheet" href="/styles/experiences.css"><link rel="stylesheet" href="/styles/global-type.css"></head>
+<title>Future browser integration</title><link rel="stylesheet" href="/index.css"><link rel="stylesheet" href="/styles/app-global.css"><link rel="stylesheet" href="/styles/design-tokens.css"><link rel="stylesheet" href="/styles/refinement.css"><link rel="stylesheet" href="/styles/silk-palette.css"><link rel="stylesheet" href="/styles/vector-silk-tokens.css"><link rel="stylesheet" href="/styles/vector-silk-shell.css"><link rel="stylesheet" href="/styles/experiences.css"><link rel="stylesheet" href="/styles/global-type.css"></head>
 <body><main id="future-test-root" style="width:100%"></main><script type="module">
 import RefreshRuntime from '/@react-refresh';
 RefreshRuntime.injectIntoGlobalHook(window);

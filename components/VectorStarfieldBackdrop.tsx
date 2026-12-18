@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { motion } from 'motion/react';
-import type { Theme } from '../types';
 import { useMotionPreference } from '../hooks/useMotionPreference';
 import { createSeededRandom } from '../lib/random';
 
@@ -27,7 +26,6 @@ export interface VectorTwinklingStar {
 }
 
 interface VectorStarfieldLayerProps {
-  theme: Theme;
   fixedStars: readonly VectorFixedStar[];
   twinklingStars: readonly VectorTwinklingStar[];
   className?: string;
@@ -36,7 +34,6 @@ interface VectorStarfieldLayerProps {
 }
 
 interface VectorSeededStarfieldBackdropProps {
-  theme: Theme;
   seed: string;
   fixedCount?: number;
   twinklingCount?: number;
@@ -59,11 +56,9 @@ const buildStarPosition = (seed: string, index: number) => {
   };
 };
 
-const getDefaultFixedStarClassName = (theme: Theme) =>
-  `absolute w-px h-px rounded-full ${theme === 'light' ? 'bg-slate-400' : 'bg-white/40'}`;
+const defaultFixedStarClassName = `absolute w-px h-px rounded-full bg-slate-400`;
 
-const getDefaultTwinklingStarClassName = (theme: Theme) =>
-  `absolute rounded-full blur-[1px] ${theme === 'light' ? 'bg-cyan-600' : 'bg-cyan-300'}`;
+const defaultTwinklingStarClassName = `absolute rounded-full blur-[1px] bg-cyan-600`;
 
 /**
  * Shared decorative starfield renderer.
@@ -71,22 +66,15 @@ const getDefaultTwinklingStarClassName = (theme: Theme) =>
  * This is intentionally presentation-only: callers decide whether stars are
  * seeded from a stable id (`VectorSeededStarfieldBackdrop`) or supplied by a
  * workflow-specific hook (`ViewerStarfield`). Keeping the renderer here means
- * accessibility, reduced-motion handling, theme palettes and DOM shape stay
+ * accessibility, reduced-motion handling and DOM shape stay
  * consistent across Cover / MasterLock / Viewer instead of drifting screen by
  * screen.
  */
 export const VectorStarfieldLayer: React.FC<VectorStarfieldLayerProps> = React.memo(
-  ({
-    theme,
-    fixedStars,
-    twinklingStars,
-    className = '',
-    fixedStarClassName,
-    twinklingStarClassName,
-  }) => {
+  ({ fixedStars, twinklingStars, className = '', fixedStarClassName, twinklingStarClassName }) => {
     const reduceMotion = useMotionPreference();
-    const fixedClassName = fixedStarClassName ?? getDefaultFixedStarClassName(theme);
-    const twinklingClassName = twinklingStarClassName ?? getDefaultTwinklingStarClassName(theme);
+    const fixedClassName = fixedStarClassName ?? defaultFixedStarClassName;
+    const twinklingClassName = twinklingStarClassName ?? defaultTwinklingStarClassName;
 
     return (
       <div className={`pointer-events-none ${className}`} aria-hidden="true">
@@ -141,7 +129,6 @@ VectorStarfieldLayer.displayName = 'VectorStarfieldLayer';
  * Stable, seeded starfield used by ambient app shells.
  */
 export const VectorSeededStarfieldBackdrop: React.FC<VectorSeededStarfieldBackdropProps> = ({
-  theme,
   seed,
   fixedCount = 60,
   twinklingCount = 20,
@@ -189,7 +176,6 @@ export const VectorSeededStarfieldBackdrop: React.FC<VectorSeededStarfieldBackdr
 
   return (
     <VectorStarfieldLayer
-      theme={theme}
       fixedStars={fixedStars}
       twinklingStars={twinklingStars}
       className={`absolute inset-0 ${className}`}

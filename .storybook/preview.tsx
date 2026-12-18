@@ -1,8 +1,10 @@
 import React from 'react';
 import type { Preview } from '@storybook/react-vite';
-import { withThemeByClassName } from '@storybook/addon-themes';
 
 import '../index.css';
+import '../styles/design-tokens.css';
+
+document.documentElement.classList.add('light');
 
 const preview: Preview = {
   parameters: {
@@ -10,16 +12,8 @@ const preview: Preview = {
       matchers: { color: /(background|color)$/i, date: /Date$/i },
     },
     backgrounds: {
-      default: 'dark',
-      values: [
-        // The two canonical app surfaces. CoverScreen / Master / Viewer
-        // all snap to one of these. Keeping the literals here (rather
-        // than `var(--color-…)`) so the chrome looks correct even
-        // before our `index.css` finishes loading.
-        { name: 'dark', value: '#05070b' },
-        { name: 'light', value: '#f0f4f7' },
-        { name: 'paper', value: '#faf9f6' },
-      ],
+      default: 'light',
+      values: [{ name: 'light', value: '#fafbff' }],
     },
     a11y: {
       // Treat every detected violation as a real signal — matches the
@@ -29,28 +23,13 @@ const preview: Preview = {
     layout: 'centered',
   },
   decorators: [
-    // App theming is *prop-driven* (every component takes a `theme`
-    // prop), so we mainly toggle the body background here. The
-    // light / dark class is exposed on `<html>` so any future global
-    // selector hooks into the same switch.
-    withThemeByClassName({
-      themes: {
-        dark: 'theme-dark',
-        light: 'theme-light',
-      },
-      defaultTheme: 'dark',
-      parentSelector: 'html',
-    }),
     (Story, ctx) => {
-      const theme = ctx.globals.theme === 'light' ? 'light' : 'dark';
-      const bg =
-        theme === 'light' ? 'var(--color-vector-fog-light)' : 'var(--color-vector-night-deep)';
+      if (ctx.parameters.layout === 'fullscreen') return <Story />;
       return (
         <div
-          data-theme={theme}
           style={{
             minHeight: '100vh',
-            background: bg,
+            background: 'var(--ds-page)',
             padding: '2rem',
             fontFamily: 'ui-sans-serif, system-ui, sans-serif',
           }}

@@ -3,7 +3,7 @@ import { SUPPORTED_LANGUAGES } from '../i18n/translations';
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, Globe } from 'lucide-react';
-import { Language, Theme } from '../types';
+import { Language } from '../types';
 import { NATIVE_LANG_NAMES, TRANSLATIONS } from '../constants';
 import { isMobileExperience } from '../lib/previewMode';
 import { useLockoutTimer } from '../hooks/useLockoutTimer';
@@ -19,7 +19,6 @@ import { SilkButton } from './silk/SilkButton';
 
 interface MasterLockProps {
   language: Language;
-  theme?: Theme;
   passwordHash: string;
   passwordSalt: string | null;
   onSetLanguage: (language: Language) => void;
@@ -54,7 +53,6 @@ const LOCKOUT_DURATION_MS = 30_000;
  */
 export const MasterLock: React.FC<MasterLockProps> = ({
   language,
-  theme = 'dark',
   passwordHash,
   passwordSalt,
   onSetLanguage,
@@ -103,7 +101,7 @@ export const MasterLock: React.FC<MasterLockProps> = ({
 
   return (
     <div className="master-lock-screen master-lock-refined fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto p-4 md:p-8">
-      <MasterLockBackdrop theme={theme} />
+      <MasterLockBackdrop />
 
       <div className="master-lock-frame relative z-10 my-auto w-full max-w-[400px]">
         <motion.div
@@ -116,7 +114,6 @@ export const MasterLock: React.FC<MasterLockProps> = ({
         >
           <div className="master-lock-toolbar">
             <MasterLockHeader
-              theme={theme}
               language={language}
               t={t}
               isRecoveryMode={recovery.isRecoveryMode}
@@ -160,10 +157,9 @@ export const MasterLock: React.FC<MasterLockProps> = ({
 
           <div className="master-lock-content flex flex-col items-center text-center space-y-4">
             {recovery.isRecoveryMode ? (
-              <MasterLockRecoveryForm theme={theme} t={t} recovery={recovery} />
+              <MasterLockRecoveryForm t={t} recovery={recovery} />
             ) : (
               <MasterLockUnlockForm
-                theme={theme}
                 language={language}
                 t={t}
                 password={verify.password}

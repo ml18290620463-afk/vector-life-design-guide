@@ -1,7 +1,5 @@
 export const AppStorageKeys = {
-  theme: 'vector_theme',
   language: 'vector_language',
-  themeRevision: 'vector_theme_revision',
   customIdentity: 'vector_custom_identity',
   recoveryVerifier: 'vector_recovery_hash',
   aiProvider: 'user_ai_provider',
@@ -27,8 +25,7 @@ export const AppStorageKeys = {
   pwaInstallDismissedAt: 'vector_pwa_install_dismissed_at',
   /**
    * Phase 3 §3.h — persisted share-card privacy options.
-   * Stored as JSON: `{ showBody, showTags, showAttachmentBadge,
-   *   theme }`. The `useShareCardOptions` hook owns the
+   * Stored as JSON: `{ showBody, showTags, showAttachmentBadge }`. The `useShareCardOptions` hook owns the
    * read / write contract. Defaults intentionally privacy-on
    * (body masked) so an accidental "Share Card" tap never leaks
    * sensitive content.

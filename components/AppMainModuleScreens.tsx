@@ -9,7 +9,6 @@ import type {
   PatternPrincipleRelation,
   Principle,
   PrincipleApplication,
-  Theme,
 } from '../types';
 import { AppState } from '../types';
 import type { PastReadingPosition } from '../features/past/PastRepository';
@@ -79,7 +78,6 @@ type AppMainModuleScreensProps = {
   onSelectEntry: (entry: DiaryEntry) => void;
   principles: Principle[];
   guidingStars: string[];
-  theme: Theme;
   updatePrinciple: (principle: Principle) => void;
   revisePrinciple: (
     original: Principle,
@@ -122,7 +120,6 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
   draftPassword,
   onSelectEntry,
   principles,
-  theme,
   updatePrinciple,
   revisePrinciple,
   mobileMainTab,
@@ -199,7 +196,6 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
           onPracticeReflectionContextDismiss={() => setPracticeReflectionContext(null)}
           onOpenFutureGoal={openFutureGoal}
           language={language}
-          theme={theme}
           entries={entries}
           principles={principles}
           onAddPrinciple={addPrinciple}
@@ -217,7 +213,6 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
           onSetPassword={onSetPassword}
           onUnlockAvatar={onUnlockAvatar}
           nowRoute={nowRoute}
-          theme={theme}
           language={language}
           pastEntries={entries}
           principles={principles}

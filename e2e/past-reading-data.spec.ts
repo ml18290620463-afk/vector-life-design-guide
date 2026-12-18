@@ -93,7 +93,7 @@ for (const mode of ['mobile', 'web'] as const) {
         import RefreshRuntime from '/@react-refresh'; RefreshRuntime.injectIntoGlobalHook(window); window.$RefreshReg$=()=>{}; window.$RefreshSig$=()=>(type)=>type; window.__vite_plugin_react_preamble_installed__=true;
         const {default:React}=await import('/node_modules/.vite/deps/react.js'); const {default:ReactDOM}=await import('/node_modules/.vite/deps/react-dom_client.js');
         const {PastRepository}=await import('/features/past/PastRepository.tsx'); const {MobileShell}=await import('/features/mobile/MobileShell.tsx'); const {AppPageFrame}=await import('/components/AppPageFrame.tsx');
-        const noop=()=>{}; const props={language:'zh',theme:'dark',entries:${JSON.stringify(entries)},principles:${JSON.stringify(principles)},onAddPrinciple:noop,onDeletePrinciple:noop,onUpdatePrinciple:noop,onSelectEntry:noop,onDeleteEntries:noop};
+        const noop=()=>{}; const props={language:'zh',entries:${JSON.stringify(entries)},principles:${JSON.stringify(principles)},onAddPrinciple:noop,onDeletePrinciple:noop,onUpdatePrinciple:noop,onSelectEntry:noop,onDeleteEntries:noop};
         const page=React.createElement(PastRepository,props); ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(${mode === 'mobile' ? 'MobileShell' : 'AppPageFrame'},{activeTab:'past',language:'zh',onNavigate:noop,onTabChange:noop},page));
       </script></body></html>`,
       }),
