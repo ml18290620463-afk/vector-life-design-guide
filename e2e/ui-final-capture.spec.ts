@@ -42,8 +42,14 @@ for (const [mode, viewport] of [
             : '.master-lock-card',
       );
       const box = (await card.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(12);
-      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width - 12);
+      if (mode === 'mobile' && screen === 'model-settings') {
+        // This view is a full-screen sheet on phones, with padding inside the dialog.
+        expect(box).toEqual({ x: 0, y: 0, width: viewport.width, height: viewport.height });
+        expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      } else {
+        expect(box.x).toBeGreaterThanOrEqual(12);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width - 12);
+      }
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: info.outputPath(`${mode}-${screen}.png`) });
     });
@@ -78,7 +84,7 @@ for (const [mode, viewport] of [
           let content;
           if ('${screen}'==='now-empty') {const {NowPage}=await import('/features/now/components/NowPage.tsx');content=React.createElement(NowPage,{draft,setDraft:noop,sending:false,onSend:noop,onSaveDraft:async()=>true,onDiscardDraft:async()=>true,onExit:noop,onRouteChange:noop,showToast:noop,mobileShell:${mode === 'mobile'}});}
           if ('${screen}'==='now-tags') {const {TagSelectPage}=await import('/features/now/components/TagSelectPage.tsx');content=React.createElement(TagSelectPage,{draft,setDraft:noop,onBack:noop,showToast:noop});}
-          if ('${screen}'==='future-complete') {const {DirectionCard}=await import('/features/future/DirectionCard.tsx');content=React.createElement('main',{className:'future-page',style:{minHeight:'100dvh',padding:'24px'}},React.createElement('h1',null,'未来'),React.createElement(DirectionCard,{direction:{id:'d1',title:'完成今天的重要行动',status:'completed',currentStep:null,aiVisibility:'private',createdAt:1,updatedAt:2},events:[{id:'e1',directionId:'d1',kind:'advance',content:'完成后有了更清晰的方向。',createdAt:2}],language:'zh',busy:false,open:noop,complete:noop,changeStatus:noop}));}
+          if ('${screen}'==='future-complete') {const {DirectionCard}=await import('/features/future/DirectionCard.tsx');content=React.createElement('main',{className:'future-page',style:{minHeight:'100dvh',padding:'24px'}},React.createElement('h1',null,'未来'),React.createElement(DirectionCard,{direction:{id:'d1',title:'完成今天的重要行动',status:'completed',aiVisibility:'private',createdAt:new Date(2026,8,22).getTime(),updatedAt:new Date(2026,8,23).getTime()},language:'zh',busy:false,open:noop,changeStatus:noop}));}
           if ('${screen}'.startsWith('avatar-memory-')) {const {AvatarMemoryDetail}=await import('/features/avatar/components/AvatarMemoryDetail.tsx');content=React.createElement(AvatarMemoryDetail,{memory,onClose:noop,onSave:noop,onSupersede:noop});}
           if ('${screen}'==='avatar-data-backup') {const {AvatarDataModelCenter}=await import('/features/avatar/components/AvatarDataModelCenter.tsx');content=React.createElement(AvatarDataModelCenter,{draft,onBack:noop,onOpenDraft:noop,showToast:noop});}
           ReactDOM.createRoot(document.getElementById('root')).render(content);
@@ -95,8 +101,13 @@ for (const [mode, viewport] of [
             : '.now-page';
       await expect(page.locator(target)).toBeVisible();
       if (screen === 'future-complete') {
-        await expect(page.getByLabel('状态')).toHaveValue('completed');
-        await expect(page.locator('summary')).toContainText('完成后有了更清晰的方向。');
+        // Direction rows retain the creation date and status. Progress lives on its own tab.
+        const row = page.getByRole('article', { name: '完成今天的重要行动' });
+        await expect(row.getByLabel('完成今天的重要行动 · 状态')).toHaveValue('completed');
+        await expect(row.locator('.future-status')).toHaveText('已完成');
+        await expect(row.getByRole('button', { name: '完成今天的重要行动' })).toBeVisible();
+        await expect(row.locator('time')).toHaveText('2026.09.22');
+        await expect(row.locator('summary')).toHaveCount(0);
       }
       if (screen === 'future-complete' || screen.startsWith('avatar-memory-')) {
         const dialog = page.locator(

@@ -93,7 +93,7 @@ for (const mode of ['mobile', 'web'] as const) {
         import RefreshRuntime from '/@react-refresh'; RefreshRuntime.injectIntoGlobalHook(window); window.$RefreshReg$=()=>{}; window.$RefreshSig$=()=>(type)=>type; window.__vite_plugin_react_preamble_installed__=true;
         const {default:React}=await import('/node_modules/.vite/deps/react.js'); const {default:ReactDOM}=await import('/node_modules/.vite/deps/react-dom_client.js');
         const {PastRepository}=await import('/features/past/PastRepository.tsx'); const {MobileShell}=await import('/features/mobile/MobileShell.tsx'); const {AppPageFrame}=await import('/components/AppPageFrame.tsx');
-        const noop=()=>{}; const props={language:'zh',entries:${JSON.stringify(entries)},principles:${JSON.stringify(principles)},onAddPrinciple:noop,onDeletePrinciple:noop,onUpdatePrinciple:noop,onSelectEntry:noop,onDeleteEntries:noop};
+        const noop=()=>{}; const props={language:'zh',entries:${JSON.stringify(entries)},principles:${JSON.stringify(principles)},onAddPrinciple:noop,onDeletePrinciple:noop,onUpdatePrinciple:noop,onSelectEntry:noop,onDeleteEntries:noop,onAppendSupplement:noop,onChangeAIVisibility:noop};
         const page=React.createElement(PastRepository,props); ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(${mode === 'mobile' ? 'MobileShell' : 'AppPageFrame'},{activeTab:'past',language:'zh',onNavigate:noop,onTabChange:noop},page));
       </script></body></html>`,
       }),
@@ -106,7 +106,17 @@ for (const mode of ['mobile', 'web'] as const) {
     await expect(
       shortRecord.getByRole('button', { name: /展开记录内容|收起记录内容/ }),
     ).toHaveCount(0);
-    await expect(shortRecord.getByRole('button', { name: '仅自己可见' })).toBeVisible();
+    // The record has one edit action. Private records have no public AI badge.
+    await expect(shortRecord.getByRole('button', { name: '仅自己可见' })).toHaveCount(0);
+    await expect(shortRecord.getByRole('img', { name: 'AI 可见' })).toHaveCount(0);
+    const append = shortRecord.getByRole('button', { name: '补充', exact: true });
+    await append.click();
+    const visibility = page.getByRole('checkbox', { name: '允许 AI 可见' });
+    await expect(visibility).toBeVisible();
+    await expect(visibility).not.toBeChecked();
+    await expect(visibility).toHaveAccessibleDescription('原文和全部补充仅自己可见。');
+    await page.keyboard.press('Escape');
+    await expect(append).toBeFocused();
     await expect(page.getByText('2026年9月21日18点00分', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: '展开记录内容' }).click();
     await expect(page.getByRole('button', { name: '收起记录内容' })).toBeVisible();
