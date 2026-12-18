@@ -22,6 +22,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:offline": "npm run build && playwright test -c playwright.offline.config.ts",
     "test:coverage": "vitest run --coverage",
     "i18n:diff": "tsx scripts/i18n-diff.ts",
     "lint:tokens": "node scripts/lint-tokens.mjs",

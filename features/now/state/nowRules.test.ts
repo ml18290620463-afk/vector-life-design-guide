@@ -33,7 +33,7 @@ describe('nowRules', () => {
 
   it('converts a now record into a past diary entry with materials and tags', () => {
     const draft = {
-      ...createEmptyDraft(new Date('2026-07-09T10:30:00+08:00')),
+      ...createEmptyDraft(new Date(2026, 6, 9, 10, 30)),
       text: '今天完成一次重要复盘',
       materials: [
         {

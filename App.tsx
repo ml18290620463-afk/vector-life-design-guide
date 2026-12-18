@@ -7,7 +7,6 @@ import { useDiaryData } from './hooks/useDiaryData';
 import { useAppBilling } from './hooks/useAppBilling';
 import { useAppStore } from './stores/appStore';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { AppMotionConfig } from './components/AppMotionConfig';
 import { AppOverlayLayer } from './components/AppOverlayLayer';
 import { AppCommandPaletteLayer } from './components/AppCommandPaletteLayer';
 import { AppEntryGateScreens } from './components/AppEntryGateScreens';
@@ -25,7 +24,7 @@ import { useVaultLock, VaultLockContext } from './hooks/useVaultLock';
 import { useVaultAuthActions } from './hooks/useVaultAuthActions';
 import { isWorkspaceState, shouldUseMobileShell } from './lib/appShellRules';
 import { DEFAULT_AVATAR_CONTEXT } from './features/avatar/types';
-import { DemoWorkspace } from './features/demo/DemoWorkspace';
+
 import './styles/design-tokens.css';
 import './styles/refinement.css';
 import './styles/silk-palette.css';
@@ -35,6 +34,9 @@ import './styles/app-global.css';
 import './styles/experiences.css';
 
 import { activeSpace } from './services/spaceSession';
+const DemoWorkspace = React.lazy(() =>
+  import('./features/demo/DemoWorkspace').then((m) => ({ default: m.DemoWorkspace })),
+);
 const SpaceEraseDialog = React.lazy(() => import('./components/SpaceEraseDialog'));
 const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
   const [eraseOpen, setEraseOpen] = useState(false);
@@ -261,128 +263,126 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
 
   return (
     <ErrorBoundary>
-      <AppMotionConfig>
-        <div className="vector-app-shell min-h-screen font-sans relative vector-app-shell--light">
-          {workspaceOpen && !reducedMotion && (
-            <Suspense fallback={null}>
-              <SpaceTimeBackground />
-            </Suspense>
-          )}
+      <div className="vector-app-shell min-h-screen font-sans relative vector-app-shell--light">
+        {workspaceOpen && !reducedMotion && (
+          <Suspense fallback={null}>
+            <SpaceTimeBackground />
+          </Suspense>
+        )}
 
-          <AppCommandPaletteLayer
-            open={paletteOpen}
-            onOpenChange={setPaletteOpen}
+        <AppCommandPaletteLayer
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+          language={language}
+          appState={appState}
+          entries={entries}
+          onNavigateMainModule={handleMainModuleNavigate}
+          onSelectEntry={handleSelectEntry}
+          onSetLanguage={setLanguage}
+          onLockVault={controls.lockVault}
+          onWipeData={
+            passwordHash ? (activeSpace() ? () => setEraseOpen(true) : handleWipeData) : undefined
+          }
+        />
+
+        {eraseOpen && sessionOpen && (
+          <Suspense fallback={null}>
+            <SpaceEraseDialog onCancel={() => setEraseOpen(false)} />
+          </Suspense>
+        )}
+        {entryReadError && (
+          <aside
+            className="fixed z-50 top-3 inset-x-3 mx-auto max-w-2xl rounded-lg border border-amber-400/50 bg-amber-50 px-4 py-3 text-amber-950 shadow-lg"
+            role="status"
+          >
+            <p>{entryReadError}</p>
+            <p className="mt-1 text-sm">
+              不可读取记录：{unreadableEntries.map((entry) => entry.id).join('、')}
+            </p>
+          </aside>
+        )}
+
+        {gateState === AppState.LOGIN && draftWarning && (
+          <aside
+            role="alert"
+            className="fixed inset-x-4 top-3 z-[201] text-center text-sm text-[var(--ds-danger)]"
+          >
+            {language === 'zh'
+              ? '已锁定。部分修改可能未保存，解锁后请检查。'
+              : 'Locked. Some changes may not have been saved. Check after unlocking.'}
+          </aside>
+        )}
+        {!sessionOpen && (
+          <AppEntryGateScreens
+            appState={gateState}
             language={language}
-            appState={appState}
-            entries={entries}
-            onNavigateMainModule={handleMainModuleNavigate}
-            onSelectEntry={handleSelectEntry}
+            loading={loading}
+            onCancelToCover={() => setAppState(AppState.COVER)}
+            onOnboardingComplete={handleOnboardingComplete}
+            onRecoveryPasswordReset={handleRecoveryPasswordReset}
+            onReturningUserUnlock={handleReturningUserUnlock}
             onSetLanguage={setLanguage}
-            onLockVault={controls.lockVault}
-            onWipeData={
-              passwordHash ? (activeSpace() ? () => setEraseOpen(true) : handleWipeData) : undefined
-            }
+            onStartFromCover={handleStartFromCover}
+            onTryDemo={onTryDemo}
+            passwordHash={passwordHash}
+            passwordSalt={passwordSalt}
           />
+        )}
 
-          {eraseOpen && sessionOpen && (
-            <Suspense fallback={null}>
-              <SpaceEraseDialog onCancel={() => setEraseOpen(false)} />
-            </Suspense>
-          )}
-          {entryReadError && (
-            <aside
-              className="fixed z-50 top-3 inset-x-3 mx-auto max-w-2xl rounded-lg border border-amber-400/50 bg-amber-50 px-4 py-3 text-amber-950 shadow-lg"
-              role="status"
-            >
-              <p>{entryReadError}</p>
-              <p className="mt-1 text-sm">
-                不可读取记录：{unreadableEntries.map((entry) => entry.id).join('、')}
-              </p>
-            </aside>
-          )}
-
-          {gateState === AppState.LOGIN && draftWarning && (
-            <aside
-              role="alert"
-              className="fixed inset-x-4 top-3 z-[201] text-center text-sm text-[var(--ds-danger)]"
-            >
-              {language === 'zh'
-                ? '已锁定。部分修改可能未保存，解锁后请检查。'
-                : 'Locked. Some changes may not have been saved. Check after unlocking.'}
-            </aside>
-          )}
-          {!sessionOpen && (
-            <AppEntryGateScreens
-              appState={gateState}
+        {workspaceOpen && (
+          <VaultLockContext.Provider value={controls}>
+            <AppMainModuleScreens
+              sourceEntryId={sourceEntryId}
+              onCloseSource={closeSource}
+              onSetPassword={handleSetPassword}
+              onUnlockAvatar={() => setAppState(AppState.LOGIN)}
+              draftPassword={masterPassword}
+              addPrinciple={addPrinciple}
+              appState={appState}
+              deletePrinciple={deletePrinciple}
+              deleteEntries={deleteEntries}
+              entries={entries}
               language={language}
-              loading={loading}
-              onCancelToCover={() => setAppState(AppState.COVER)}
-              onOnboardingComplete={handleOnboardingComplete}
-              onRecoveryPasswordReset={handleRecoveryPasswordReset}
-              onReturningUserUnlock={handleReturningUserUnlock}
-              onSetLanguage={setLanguage}
-              onStartFromCover={handleStartFromCover}
-              onTryDemo={onTryDemo}
-              passwordHash={passwordHash}
-              passwordSalt={passwordSalt}
+              mobileMainTab={mobileMainTab}
+              nowRoute={nowRoute}
+              onExitNow={handleExitNow}
+              onMainModuleNavigate={navigateMainModule}
+              onMainModuleIntent={preloadMainModule}
+              onMobileTabChange={navigateMobileTabWithAvatarContext}
+              onNowRecordComplete={handleNowRecordComplete}
+              onNowRouteChange={handleNowRouteChange}
+              onPersistNowRecord={handlePersistNowRecord}
+              onChangeAIVisibility={changeAIVisibility}
+              onAppendSupplement={(entryId, content, supplementId, aiVisibility) =>
+                appendSupplement(entryId, content, supplementId, masterPassword, aiVisibility)
+              }
+              onRelatedEntriesResolved={updateEntryRelatedIds}
+              actions={actions}
+              onAddAction={addAction}
+              onUpdateAction={updateAction}
+              patternPrincipleLinks={patternPrincipleLinks}
+              onAddPatternPrincipleLink={addPatternPrincipleLink}
+              onUpdatePatternPrincipleLink={updatePatternPrincipleLink}
+              onRemovePatternPrincipleLink={removePatternPrincipleLink}
+              onSelectEntry={handleSelectEntry}
+              principles={principles}
+              guidingStars={selectedStars}
+              updatePrinciple={updatePrinciple}
+              revisePrinciple={revisePrinciple}
+              useMobileShell={useMobileShell}
+              avatarLaunchContext={avatarLaunchContext ?? DEFAULT_AVATAR_CONTEXT}
             />
-          )}
 
-          {workspaceOpen && (
-            <VaultLockContext.Provider value={controls}>
-              <AppMainModuleScreens
-                sourceEntryId={sourceEntryId}
-                onCloseSource={closeSource}
-                onSetPassword={handleSetPassword}
-                onUnlockAvatar={() => setAppState(AppState.LOGIN)}
-                draftPassword={masterPassword}
-                addPrinciple={addPrinciple}
-                appState={appState}
-                deletePrinciple={deletePrinciple}
-                deleteEntries={deleteEntries}
-                entries={entries}
-                language={language}
-                mobileMainTab={mobileMainTab}
-                nowRoute={nowRoute}
-                onExitNow={handleExitNow}
-                onMainModuleNavigate={navigateMainModule}
-                onMainModuleIntent={preloadMainModule}
-                onMobileTabChange={navigateMobileTabWithAvatarContext}
-                onNowRecordComplete={handleNowRecordComplete}
-                onNowRouteChange={handleNowRouteChange}
-                onPersistNowRecord={handlePersistNowRecord}
-                onChangeAIVisibility={changeAIVisibility}
-                onAppendSupplement={(entryId, content, supplementId, aiVisibility) =>
-                  appendSupplement(entryId, content, supplementId, masterPassword, aiVisibility)
-                }
-                onRelatedEntriesResolved={updateEntryRelatedIds}
-                actions={actions}
-                onAddAction={addAction}
-                onUpdateAction={updateAction}
-                patternPrincipleLinks={patternPrincipleLinks}
-                onAddPatternPrincipleLink={addPatternPrincipleLink}
-                onUpdatePatternPrincipleLink={updatePatternPrincipleLink}
-                onRemovePatternPrincipleLink={removePatternPrincipleLink}
-                onSelectEntry={handleSelectEntry}
-                principles={principles}
-                guidingStars={selectedStars}
-                updatePrinciple={updatePrinciple}
-                revisePrinciple={revisePrinciple}
-                useMobileShell={useMobileShell}
-                avatarLaunchContext={avatarLaunchContext ?? DEFAULT_AVATAR_CONTEXT}
-              />
-
-              <AppOverlayLayer
-                billingCheckoutReturn={billing.checkoutReturn}
-                language={language}
-                onClosePricing={() => billing.setShowPricing(false)}
-                pricingInstallId={billing.license.installId}
-                pricingOpen={billing.showPricing}
-              />
-            </VaultLockContext.Provider>
-          )}
-        </div>
-      </AppMotionConfig>
+            <AppOverlayLayer
+              billingCheckoutReturn={billing.checkoutReturn}
+              language={language}
+              onClosePricing={() => billing.setShowPricing(false)}
+              pricingInstallId={billing.license.installId}
+              pricingOpen={billing.showPricing}
+            />
+          </VaultLockContext.Provider>
+        )}
+      </div>
     </ErrorBoundary>
   );
 };
@@ -391,14 +391,16 @@ const App: React.FC = () => {
   const [demoActive, setDemoActive] = useState(false);
   const language = useAppStore((state) => state.language);
   return demoActive ? (
-    <DemoWorkspace
-      language={language}
-      onExit={() => setDemoActive(false)}
-      onStartRecording={() => {
-        replaceAppPath('/now');
-        setDemoActive(false);
-      }}
-    />
+    <Suspense fallback={null}>
+      <DemoWorkspace
+        language={language}
+        onExit={() => setDemoActive(false)}
+        onStartRecording={() => {
+          replaceAppPath('/now');
+          setDemoActive(false);
+        }}
+      />
+    </Suspense>
   ) : (
     <RealApp onTryDemo={() => setDemoActive(true)} />
   );

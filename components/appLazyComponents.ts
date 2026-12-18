@@ -14,6 +14,12 @@ export const Onboarding = lazy(() =>
   import('./Onboarding').then((module) => ({ default: module.Onboarding })),
 );
 
+// Motion is only needed on secondary account or billing screens. The local
+// cover, workspace and error fallback work without the animation runtime.
+export const MotionPreferences = lazy(() =>
+  import('./AppMotionConfig').then((module) => ({ default: module.AppMotionConfig })),
+);
+
 export const MasterLock = lazy(() =>
   import('./MasterLock').then((module) => ({ default: module.MasterLock })),
 );

@@ -8,7 +8,7 @@ import {
   pad2,
 } from './dateFormat';
 
-const sample = new Date('2026-07-09T10:30:00+08:00');
+const sample = new Date(2026, 6, 9, 10, 30);
 
 describe('dateFormat', () => {
   it('formats now display time for record titles', () => {

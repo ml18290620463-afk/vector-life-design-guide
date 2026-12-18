@@ -18,11 +18,13 @@ function visit(key) {
 }
 for (const [key, item] of Object.entries(manifest)) if (item.isEntry) visit(key);
 if (!initial.size) throw new Error('No initial resources found');
-// React.lazy App and NOW are required by the first empty-vault screen, even
-// though Vite records them as dynamic imports. Include their static closure.
-const appRoots = Object.entries(manifest).filter(([, item]) => item.name === 'App');
-if (appRoots.length !== 1) throw new Error('Expected one App startup root');
-visit(appRoots[0][0]);
+// Budget the full path from the cover through unlock to the first editor.
+// Dynamic entry names can become shared chunks with hashed manifest keys.
+for (const name of ['App', 'PrivateSpaceGate']) {
+  const roots = Object.entries(manifest).filter(([, item]) => item.name === name);
+  if (roots.length !== 1) throw new Error('Expected one startup root for ' + name);
+  visit(roots[0][0]);
+}
 visit('features/now/NowFlow.tsx');
 const size = (name) => statSync(join(root, name)).size;
 const gzip = (name) => gzipSync(readFileSync(join(root, name))).length;

@@ -1,8 +1,11 @@
 import type { FC } from 'react';
 import type { Language } from '../types';
 import { TRANSLATIONS } from '../constants';
-import { PricingPage } from './PricingPage';
+import { lazy, Suspense } from 'react';
+import { MotionPreferences } from './appLazyComponents';
 import { ENABLE_BILLING } from '../lib/featureFlags';
+
+const PricingPage = lazy(() => import('./PricingPage').then((m) => ({ default: m.PricingPage })));
 
 type AppOverlayLayerProps = {
   billingCheckoutReturn: unknown;
@@ -24,7 +27,11 @@ export const AppOverlayLayer: FC<AppOverlayLayerProps> = ({
   return (
     <>
       {ENABLE_BILLING && pricingOpen && (
-        <PricingPage t={t} installId={pricingInstallId} onClose={onClosePricing} />
+        <Suspense fallback={null}>
+          <MotionPreferences>
+            <PricingPage t={t} installId={pricingInstallId} onClose={onClosePricing} />
+          </MotionPreferences>
+        </Suspense>
       )}
       {void billingCheckoutReturn}
     </>

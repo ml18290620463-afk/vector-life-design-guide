@@ -3,7 +3,7 @@ import type { FC } from 'react';
 import { Suspense } from 'react';
 import type { Language } from '../types';
 import { AppState } from '../types';
-import { CoverScreen, MasterLock, Onboarding } from './appLazyComponents';
+import { CoverScreen, MasterLock, Onboarding, MotionPreferences } from './appLazyComponents';
 import { ScreenLoader } from './ScreenLoader';
 
 type AppEntryGateScreensProps = {
@@ -65,16 +65,18 @@ export const AppEntryGateScreens: FC<AppEntryGateScreensProps> = ({
 
     {appState === AppState.LOGIN && passwordHash && (
       <Suspense fallback={<ScreenLoader language={language} />}>
-        <MasterLock
-          language={language}
-          onSetLanguage={onSetLanguage}
-          passwordHash={passwordHash}
-          passwordSalt={passwordSalt}
-          onUnlock={onReturningUserUnlock}
-          onResetPassword={onRecoveryPasswordReset}
-          onCancel={onCancelToCover}
-          onTryDemo={onTryDemo}
-        />
+        <MotionPreferences>
+          <MasterLock
+            language={language}
+            onSetLanguage={onSetLanguage}
+            passwordHash={passwordHash}
+            passwordSalt={passwordSalt}
+            onUnlock={onReturningUserUnlock}
+            onResetPassword={onRecoveryPasswordReset}
+            onCancel={onCancelToCover}
+            onTryDemo={onTryDemo}
+          />
+        </MotionPreferences>
       </Suspense>
     )}
   </>

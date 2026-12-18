@@ -112,6 +112,7 @@ npm run lint             # ESLint 规范检查（0 warnings）
 npm test                 # Vitest 单元测试
 npm run build            # 生产构建（Vite + PWA）
 npm run audit:resources  # 首屏资源体积预算校验
+npm run test:offline     # 安装 Playwright Chromium 后运行 12 组生产环境断网回归
 ```
 
 ### Docker 部署

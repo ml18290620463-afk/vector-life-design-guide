@@ -99,3 +99,35 @@ html[data-private-hidden] body,
 html[data-private-hidden] body * {
   visibility: hidden !important;
 }
+/* Recovery remains usable even when a workspace stylesheet cannot be fetched. */
+.vector-load-error {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding-inline: 26px;
+  background: #fafbff;
+  color: #203b59;
+}
+.vector-load-error section {
+  max-width: 360px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.vector-load-error h1 {
+  font-size: 21px;
+  font-weight: 520;
+  margin-bottom: 12px;
+}
+.vector-load-error button {
+  display: block;
+  margin: 24px 0;
+  padding: 10px 24px;
+  min-height: 44px;
+  border-radius: 12px;
+  color: #173b60;
+  background: #c5def4;
+}
+.vector-load-error small {
+  color: #4a627c;
+  overflow-wrap: anywhere;
+}
