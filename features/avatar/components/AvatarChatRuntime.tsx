@@ -187,8 +187,8 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
               </summary>
               <p>
                 {t(
-                  '资料将发往当前配置的服务商，发出后中止无法撤回。取消勾选可从本次请求中剔除来源。',
-                  'Data is sent to the configured provider. Aborting cannot retract data already sent. Uncheck a source to exclude it.',
+                  '所选资料将发送给模型服务商，发出后无法撤回。',
+                  'Selected sources go to your model provider. Sent data cannot be recalled.',
                 )}
               </p>
               <label>
@@ -219,8 +219,8 @@ export function AvatarChatRuntime(props: AvatarChatPageProps & { initialGraph: A
                 <div role="note" className="avatar-exclusion-history-notice">
                   <p>
                     {t(
-                      '前文回复曾涉及你刚排除的资料；勾选下方选项可在本次请求中仅发送当前问题，不附带历史上下文。',
-                      'Earlier replies referenced a source you excluded; check below to send only your current question without prior history.',
+                      '之前的回复仍含已排除的资料。',
+                      'Earlier replies still reference excluded sources.',
                     )}
                   </p>
                   <label>

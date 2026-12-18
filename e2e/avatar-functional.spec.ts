@@ -71,7 +71,7 @@ test('分身模型设置会校验、保留服务商草稿并在解锁后恢复�
   await page.getByLabel('API Key', { exact: true }).fill('test-openai-key');
   // Keeping a verified key is the default, so users do not need to opt in
   // again after each browser session.
-  await expect(page.getByLabel('记住 API Key，下次自动使用')).toBeChecked();
+  await expect(page.getByLabel('在此浏览器记住 API Key', { exact: true })).toBeChecked();
   await page.getByLabel('服务商', { exact: true }).selectOption('1');
   await page.getByLabel('API Key', { exact: true }).fill('test-deepseek-key');
   await page.getByRole('button', { name: '手动输入', exact: true }).click();
@@ -130,6 +130,15 @@ async function openPendingMemory(page: import('@playwright/test').Page, category
   const visibility = proposal.getByRole('checkbox', { name: '允许 AI 可见', exact: true });
   await expect(visibility).toBeVisible();
   await expect(visibility).not.toBeChecked();
+  const source = proposal.locator('blockquote');
+  const toggle = proposal.getByText('出处摘录', { exact: true });
+  await expect(source).toBeHidden();
+  await toggle.click();
+  await expect(source).toBeVisible();
+  expect(await source.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await toggle.press('Enter');
+  await expect(source).toBeHidden();
+  await expect(visibility).not.toBeChecked();
   const save = proposal.getByRole('button', { name: '记下', exact: true });
   await page.mouse.move(0, 0);
   await expect(save).toHaveCSS('background-color', 'rgb(213, 230, 246)');
@@ -187,6 +196,12 @@ test('分身只在确认后保存记忆，档案支持修改、取消停用、�
   await expect(saved).toContainText('仅自己可见');
   await page.screenshot({ path: testInfo.outputPath('archive-desktop.png'), fullPage: true });
   await saved.click();
+  const detail = page.getByRole('dialog', { name: '记忆详情' });
+  await expect(detail.locator('.avatar-memory-detail__statement')).toHaveCSS('font-size', '15px');
+  await expect(detail.locator('.avatar-memory-detail__status')).toHaveCSS('font-size', '12px');
+  const guardrail = detail.locator('.avatar-memory-detail__guardrail');
+  await expect(guardrail.getByRole('checkbox')).toHaveCSS('width', '16px');
+  expect((await guardrail.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.getByRole('button', { name: '调整表述', exact: true }).click();
   await page.getByLabel('记忆内容', { exact: true }).fill('我在安静环境中更容易进入深度思考。');
   await page.getByRole('button', { name: '保存修改', exact: true }).click();

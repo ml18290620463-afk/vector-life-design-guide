@@ -26,7 +26,7 @@
   justify-content: space-between;
 }
 .avatar-model-dialog h2 {
-  font-size: 20px;
+  font-size: var(--reading-title);
   margin: 0;
 }
 .avatar-model-dialog header {
@@ -265,13 +265,13 @@
 .avatar-model-section-title span {
   color: var(--mobile-ink, #eef7fb);
   font-size: 13px;
-  font-weight: 850;
+  font-weight: 500;
   letter-spacing: 0.01em;
 }
 .avatar-model-goal p {
   color: var(--mobile-ink, #eef7fb);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.65;
 }
 .avatar-model-goal small,
@@ -482,10 +482,8 @@ html:is(.vector-force-mobile, .vector-force-web)
   min-height: 44px;
   border-radius: 22px;
   font-weight: 500;
-  font-size: 15px;
-}
-html.vector-force-mobile .avatar-model-dialog > form > footer .avatar-model-primary {
   font-size: var(--reading-control);
+  line-height: 1.5;
 }
 @media (max-width: 600px) {
   html.vector-force-mobile dialog.avatar-model-dialog[open] {
@@ -499,8 +497,11 @@ html.vector-force-mobile .avatar-model-dialog > form > footer .avatar-model-prim
     padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
   }
 }
-html:is(.vector-force-mobile, .vector-force-web) .avatar-model-dialog .avatar-model-storage small {
+html:is(.vector-force-mobile, .vector-force-web) .avatar-model-dialog
+  :is(.avatar-model-storage small, .avatar-model-required-hint, .avatar-model-hint) {
+  font-size: var(--reading-support);
   font-weight: 400;
+  line-height: 1.55;
 }
 .avatar-model-key button svg {
   display: none;
@@ -595,7 +596,6 @@ html.vector-force-mobile .avatar-model-dialog .avatar-model-key button svg {
   display: block;
 }
 html.vector-force-mobile .avatar-model-dialog .avatar-model-key button span,
-html.vector-force-mobile .avatar-model-remember__detail,
 html.vector-force-mobile
   .avatar-model-dialog__body:has(#avatar-api-key:placeholder-shown)
   .avatar-model-label-row

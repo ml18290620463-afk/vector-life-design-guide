@@ -46,7 +46,7 @@ describe('ArchivePrinciplesView', () => {
     render(<ArchivePrinciplesView {...baseProps} displayFirst emptyReason="source-deletion" />);
 
     expect(
-      screen.getByText('关联经历已删除，原有原则已同步清理。新的理解会在回看中慢慢沉淀。'),
+      screen.getByText('关联经历及其原则已删除。'),
     ).toBeTruthy();
     expect(screen.queryByText(t.noPrinciples)).toBeNull();
   });

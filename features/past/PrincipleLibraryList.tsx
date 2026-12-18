@@ -42,8 +42,8 @@ export function PrincipleLibraryList({
         <p className="principles-library__empty-copy">
           {emptyReason === 'source-deletion'
             ? zh
-              ? '关联经历已删除，原有原则已同步清理。新的理解会在回看中慢慢沉淀。'
-              : 'Related entries were deleted, so the related principles were also cleared. New understanding can be distilled through review.'
+              ? '关联经历及其原则已删除。'
+              : 'The related entries and their principles were deleted.'
             : t.noPrinciples}
         </p>
       </div>

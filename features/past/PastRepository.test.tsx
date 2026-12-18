@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PastRepository } from './PastRepository';
@@ -237,6 +237,21 @@ describe('PastRepository', () => {
     });
 
     expect(screen.getByRole('tab', { name: '沉淀' })).toBeTruthy();
+  });
+
+  it('shows the scope of select all only while some records are not yet displayed', () => {
+    renderRepository({
+      entries: Array.from({ length: 101 }, (_, i) => makeEntry({ id: `record-${i}` })),
+    });
+    fireEvent.click(screen.getByRole('button', { name: '选择' }));
+    const note = '全选共 101 条，含未展开的记录';
+    expect(screen.getByText(note)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '全选' }));
+    expect(screen.getByText('已选 101 条')).toBeTruthy();
+    const dialog = screen.getByRole('dialog', { name: '管理记录' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /加载更多/ }));
+    expect(screen.queryByText(note)).toBeNull();
+    expect(screen.getByText('已选 101 条')).toBeTruthy();
   });
 
   it('supports bulk deleting the current search result and explains retained understanding', async () => {

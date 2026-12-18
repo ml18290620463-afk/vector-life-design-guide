@@ -35,15 +35,10 @@ export function RememberApiKey({
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
         />
-        <span>
-          在此设备浏览器中记住 API Key
-          <span className="avatar-model-remember__detail">，下次自动使用</span>
-        </span>
+        <span>在此浏览器记住 API Key</span>
       </label>
       <small className="avatar-model-hint" id="avatar-remember-key-hint">
-        {checked
-          ? '共用设备建议关闭。关闭后，Key 仅在本次会话有效。'
-          : 'Key 仅在本次会话有效，服务商和模型选择会保留。'}
+        {checked ? '共用设备请关闭此项。' : 'Key 仅本次会话有效。服务商和模型会保留。'}
       </small>
     </div>
   );

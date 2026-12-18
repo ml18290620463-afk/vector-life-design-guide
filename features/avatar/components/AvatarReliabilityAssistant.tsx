@@ -237,9 +237,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
       <aside className="avatar-reliability-card" aria-label="数据保护状态">
         <span className="avatar-reliability-card__eyebrow">资料保护</span>
         <p>
-          {protectedVault
-            ? '此资料库已解锁并使用本地加密保护。分身只能确认保护状态，不会读取或显示你的密令。'
-            : '此会话尚未解锁加密资料库。加密功能会在创建或解锁资料库时启用。'}
+          {protectedVault ? '本机资料库已加密并解锁，分身无法读取密令。' : '加密资料库尚未解锁。'}
         </p>
       </aside>
     );
@@ -317,9 +315,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
           )}
           <details className="avatar-reliability-card__recovery">
             <summary>换设备说明与抢救备份</summary>
-            <p>
-              换设备或浏览器前，请先另存备份。在新设备打开「备份与恢复」，选择「恢复备份」并合并。
-            </p>
+            <p>更换设备或浏览器前另存备份，在新设备上选择「合并恢复」。</p>
             <button
               type="button"
               className="avatar-reliability-card__text-action"
@@ -351,7 +347,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
           {restoreFile && (
             <div className="avatar-reliability-restore">
               <p role="note">
-                恢复只会修改本机权威存储。此前导出的备份文件不会被远程修改；已发送至第三方模型服务商的数据也无法撤回。请在恢复前检查预览与权限状态。
+                恢复只影响本机资料。已导出的备份不变，已发送给模型服务商的内容无法撤回。
               </p>
               <div className="avatar-reliability-restore__heading">
                 <span>恢复备份</span>
@@ -367,9 +363,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
                 />
                 <label htmlFor="restore-mode-merge">
                   <strong>合并恢复（推荐）</strong>
-                  <small>
-                    保留本机现有资料，并带回备份中的资料；同一编号但内容不同会停止恢复。
-                  </small>
+                  <small>保留本机资料，导入备份。相同编号的内容有冲突时停止恢复。</small>
                 </label>
               </div>
               <div className="avatar-reliability-restore__option">
@@ -382,9 +376,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
                 />
                 <label htmlFor="restore-mode-replace">
                   <strong>替换恢复</strong>
-                  <small>
-                    用备份替换当前资料。经历、规划、草稿和分身的已确认理解都会回到备份创建时刻。
-                  </small>
+                  <small>备份将覆盖本机的经历、规划、草稿和已确认的分身记忆。</small>
                 </label>
               </div>
               <input
@@ -421,7 +413,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
                       {inspection.contentSummary && (
                         <BackupSummary summary={inspection.contentSummary} />
                       )}
-                      <p>资料与分身的已确认理解已包含。模型密钥和设备密码不会写入备份。</p>
+                      <p>备份不含模型密钥和设备密码。</p>
                     </>
                   )}
                   {!inspection.needsPassword &&
@@ -434,7 +426,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
                 <section className="avatar-reliability-inspection" aria-label="隔离恢复演练结果">
                   <p>
                     {drill.canRestore
-                      ? '演练通过：可以执行恢复。'
+                      ? '演练通过，可以恢复。'
                       : drill.resurrectionCount > 0
                         ? '检测到旧备份中的已删除记录；默认保持删除，只有明确勾选恢复旧版本后才会继续。'
                         : '演练发现冲突：实际恢复会中止。'}
@@ -453,7 +445,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
                       我确认恢复 {drill.resurrectionCount} 条此前已删除的旧记录
                     </label>
                   )}
-                  <p>演练不会写入当前资料库，也不会访问网页链接或网络资源。</p>
+                  <p>演练不写入本机资料库，也不访问网络。</p>
                 </section>
               )}
               {restoreMode === 'replace' && (

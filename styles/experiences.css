@@ -526,23 +526,14 @@ html.vector-force-web
   background: var(--experience-surface);
   box-shadow: none;
 }
-html.vector-force-web .desktop-workspace :is(h1, .now-page__title, .future-page__title) {
-  font-size: clamp(28px, 2.3vw, 36px);
-  line-height: 1.18;
+/* Let captions and field hints keep their own scale, including in dialogs. */
+html.vector-force-web .desktop-workspace :where(h1, h2) {
+  font-size: var(--reading-title);
+  line-height: 1.45;
 }
-html.vector-force-web
-  .desktop-workspace
-  :is(h2, .mobile-past-page__section-title, .avatar-library__dimension-card-title) {
-  font-size: clamp(18px, 1.5vw, 22px);
-  line-height: 1.35;
-}
-html.vector-force-web .desktop-workspace :is(p, textarea, input, select) {
-  font-size: 15px;
-  line-height: 1.7;
-}
-html.vector-force-web .desktop-workspace small {
-  font-size: 12px;
-  line-height: 1.55;
+html.vector-force-web .desktop-workspace :where(small) {
+  font-size: var(--reading-meta);
+  line-height: 1.5;
 }
 
 /* Past: a calm reading column.  It has enough surrounding space without
@@ -855,11 +846,20 @@ html.light.vector-force-mobile
   white-space: nowrap;
   border: 0;
 }
-.desktop-main-module-frame {
-  --reading-body: 1rem;
-  --reading-section: 1.0625rem;
-  --reading-control: 0.9375rem;
-  --reading-meta: 0.8125rem;
+/* Match the timeline's reading size. Desktop rem is 14px in the silk shell.
+   Keep dialog portals on the same scale and let the main writing surface use --writing-size. */
+html.vector-force-web {
+  --reading-title: 18px;
+  --reading-body: 15px;
+  --reading-section: var(--reading-body);
+  --reading-control: 14px;
+  --reading-support: 13px;
+  --reading-meta: 12px;
+}
+:is(html.vector-force-web, html.vector-force-mobile)
+  :is(.desktop-workspace, .mobile-shell, .silk-modal) :is(h1, h2, h3) {
+  font-weight: 500;
+  letter-spacing: normal;
 }
 :is(.desktop-main-module-frame, html.vector-force-mobile .mobile-shell.mobile-shell) {
   box-sizing: border-box;
@@ -879,7 +879,7 @@ html.light.vector-force-mobile
   letter-spacing: 0;
 }
 :is(.desktop-main-module-frame, html.vector-force-mobile .mobile-shell)
-  :is(.future-design-summary-header h2, .avatar-library__dimension-card-title) {
+  .future-design-summary-header h2 {
   font-size: var(--reading-section);
   font-weight: 500;
   line-height: 1.5;
@@ -889,6 +889,8 @@ html.light.vector-force-mobile
   :is(
     .now-chat-bubble,
     .avatar-library__row,
+    .avatar-library__dimension-card-title,
+    .avatar-settings-row__copy strong,
     .future-summary-result__primary,
     .future-design-summary-body p,
     .future-result-copy strong
@@ -900,7 +902,7 @@ html.light.vector-force-mobile
 }
 :is(.desktop-main-module-frame, html.vector-force-mobile .mobile-shell)
   :is(.avatar-library__dimension-card-description, .future-design-summary-empty) {
-  font-size: 0.875rem;
+  font-size: var(--reading-support);
   line-height: 1.65;
   font-weight: 400;
 }
@@ -924,13 +926,13 @@ html.light.vector-force-mobile
     .avatar-model-dialog
   )
   :is(input, textarea, select) {
-  font-size: 1rem;
+  font-size: var(--reading-body);
   line-height: 1.65;
 }
 :is(html.vector-force-mobile, html.vector-force-web)
   :is(.future-dialog, .future-practice-panel, .avatar-model-dialog)
   h2 {
-  font-size: 1.125rem;
+  font-size: var(--reading-title);
   font-weight: 500;
   line-height: 1.5;
 }
@@ -948,6 +950,7 @@ html.vector-force-mobile,
   --reading-section: var(--reading-body);
   --reading-control: 0.8125rem;
   --reading-meta: 0.75rem;
+  --reading-support: var(--reading-meta);
   --writing-size: var(--reading-body);
 }
 html.vector-force-mobile:is(.mobile-product-active, :has(.onboarding-simple-card, .master-lock-card)) {
@@ -985,12 +988,12 @@ html.vector-force-mobile :is(#root .mobile-shell, .silk-modal, .onboarding-simpl
   :is(textarea, input)::placeholder {
   font-size: var(--reading-body);
 }
-html.vector-force-mobile :is(
-  .mobile-shell .tag-select-head h1, .avatar-data-model-center__header h1,
+html:is(.vector-force-web, .vector-force-mobile) :is(
+  .tag-select-head h1, .avatar-data-model-center__header h1,
   .avatar-library__detail-heading h2, .past-bulk-editor-screen__header h2,
-  .silk-modal h2, .now-link-dialog h2, .avatar-model-dialog h2, .avatar-memory-dialog h2,
-  .onboarding-simple-card h1, .master-lock-card h2
-) {
+  .silk-modal h2, .now-link-dialog h2, .avatar-model-dialog h2, .avatar-memory-dialog h2
+),
+html.vector-force-mobile :is(.onboarding-simple-card h1, .master-lock-card h2) {
   font-size: var(--reading-title);
   font-weight: 500;
   line-height: 1.45;
@@ -1000,8 +1003,8 @@ html.vector-force-mobile .master-lock-card :is(.master-unlock-title-block, .mast
   font-size: var(--reading-body);
   line-height: 1.65;
 }
-html.vector-force-mobile .mobile-shell :is(
-  .tag-select-heading h2, .avatar-settings-row__copy strong,
+html:is(.vector-force-web, .vector-force-mobile) :is(.desktop-workspace, .mobile-shell) :is(
+  .tag-select-heading h2,
   .avatar-reliability-inspection__title, .avatar-reliability-restore__heading > span
 ) {
   font-size: var(--reading-section);
@@ -1031,8 +1034,7 @@ html.vector-force-mobile .mobile-shell :is(.avatar-local-records__actions, .avat
 }
 html.vector-force-mobile .mobile-shell :is(
   .avatar-local-records strong, .avatar-local-records__actions button,
-  .past-bulk-editor-screen__footer button, .avatar-reliability-card button,
-  .avatar-memory-dialog__actions button, .avatar-organize-disclosure__confirm
+  .past-bulk-editor-screen__footer button, .avatar-organize-disclosure__confirm
 ) {
   font-weight: 500;
 }
@@ -1047,7 +1049,7 @@ html.vector-force-mobile :is(
   .now-anchor-point__summary, .now-visibility-choice, .now-upload-status,
   .mobile-past-empty, .mobile-past-search-result-count,
   .past-search-filters__fields label,
-  .avatar-library__limit, .avatar-local-records__copy, .avatar-local-records__copy span,
+  .avatar-local-records__copy, .avatar-local-records__copy span,
   .avatar-library__dimension-card-description, .avatar-data-model-center__note,
   .avatar-settings-row__copy > span, .avatar-settings-search > span, .avatar-memory-dialog__hint
 ) {
@@ -1603,10 +1605,6 @@ html.vector-force-web .desktop-main-module-frame--now .now-actions {
     --desktop-nav-width: 224px;
     --desktop-canvas-max: 1480px;
     --desktop-gutter: clamp(32px, 4vw, 72px);
-    --desktop-type-meta: 12px;
-    --desktop-type-body: 16px;
-    --desktop-type-section: 21px;
-    --desktop-type-page: 30px;
   }
 
   html.vector-force-web .desktop-main-module-frame.desktop-main-module-frame {
@@ -1642,25 +1640,6 @@ html.vector-force-web .desktop-main-module-frame--now .now-actions {
     width: 100%;
     min-width: 0;
   }
-  html.vector-force-web .desktop-workspace :is(p, textarea, input, select) {
-    font-size: var(--desktop-type-body);
-    line-height: 1.7;
-  }
-  html.vector-force-web .desktop-workspace small {
-    font-size: var(--desktop-type-meta);
-    line-height: 1.55;
-  }
-  html.vector-force-web .desktop-workspace :is(.now-page__title, .future-page__title) {
-    font-size: var(--desktop-type-page);
-    line-height: 1.22;
-  }
-  html.vector-force-web
-    .desktop-workspace
-    :is(.mobile-past-page__section-title, .avatar-library__dimension-card-title) {
-    font-size: var(--desktop-type-section);
-    line-height: 1.35;
-  }
-
   /* 现在：一个主编辑面，而不是外层大框中再放一个小框。 */
   html.vector-force-web
     .desktop-main-module-frame--now:not(.desktop-main-module-frame--avatar)

@@ -64,7 +64,7 @@ export function AvatarInboxProposals({
           ? aiAllowed
             ? t('已记下 · 允许分身引用', 'Saved · Avatar can reference')
             : t('已记下 · 仅自己可见', 'Saved · Private')
-          : t('已保留为观察线索，更多独立证据支持后再请你确认'),
+          : t('已留作线索，待更多经历印证', 'Kept as a tentative observation'),
       );
     } catch {
       showToast(t('保存失败，请重试', 'Save failed. Please try again.'));
@@ -141,9 +141,10 @@ export function AvatarInboxProposals({
               </p>
             )}
             {proposal.evidenceAnchors[0]?.verbatimQuote && (
-              <small className="avatar-inbox-proposals__quote">
-                {t('来自你的原话：', 'From your words: ')}“{proposal.evidenceAnchors[0].verbatimQuote}”
-              </small>
+              <details className="avatar-inbox-proposals__quote">
+                <summary>{t('出处摘录')}</summary>
+                <blockquote>{proposal.evidenceAnchors[0].verbatimQuote}</blockquote>
+              </details>
             )}
             <label className="avatar-inbox-proposals__visibility">
               <input

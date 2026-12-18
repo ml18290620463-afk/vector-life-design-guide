@@ -55,10 +55,7 @@ export const AvatarChatMessage = React.memo(function AvatarChatMessage({
           </p>
           {manifest.scopeTier === 'local_deterministic' && (
             <p>
-              {t(
-                '本地确定性处理 · 未向模型发送资料',
-                'Processed locally · No data sent to a model',
-              )}
+              {t('仅在本地处理，未向模型发送资料', 'Processed locally. No data was sent to a model.')}
             </p>
           )}
         </details>

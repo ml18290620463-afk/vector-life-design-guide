@@ -254,7 +254,6 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           entries={pastEntries}
           onRefresh={onRefreshKnowledge}
           showToast={showToast}
-          modelReady={hasLocalModel || hostedModelStatus === 'available'}
           onAdd={onAddMemory}
           onSelectEntry={onSelectEntry}
         />

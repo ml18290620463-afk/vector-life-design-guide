@@ -100,12 +100,6 @@ export function AvatarPortraitFeed({
               `Still observing (${observingCandidates.length})`,
             )}
           </summary>
-          <p className="avatar-inbox-proposals__hint">
-            {t(
-              '以下观察线索尚需更多独立经历或跨会话印证，达到门槛后才会请你确认。',
-              'These observations need more independent experiences or sessions before confirmation.',
-            )}
-          </p>
           {observingCandidates.map((memory) => (
             <p key={memory.id} className="avatar-library__observing-item">
               {selfMemoryVoice(memory.statement)}

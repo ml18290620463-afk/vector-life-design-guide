@@ -41,7 +41,6 @@ export function AvatarMemoryLibrary({
   entries = [],
   onRefresh,
   showToast,
-  modelReady = true,
   onRevise,
   onSelectEntry,
 }: {
@@ -58,7 +57,6 @@ export function AvatarMemoryLibrary({
   onRefresh: () => void;
   showToast: (message: string) => void;
   onAdd?: () => void;
-  modelReady?: boolean;
   onRevise: (memory: CognitiveObject, statement: string) => Promise<void>;
   onSelectEntry?: (entryId: string) => void;
 }) {
@@ -344,23 +342,6 @@ export function AvatarMemoryLibrary({
           }}
         />
       </div>
-      {!allMemories.length && !totalPendingCount &&
-        archiveScope !== 'changes' &&
-        !showingPending &&
-        !isDetail &&
-        !searching && (
-          <p id="avatar-library-limit" className="avatar-library__limit">
-            {modelReady
-              ? t(
-                  '在对话中选择「整理本段记忆」，确认后才会保存。',
-                  'After chatting, choose “Organize this chat” in Chat. Memories appear here once you confirm them.',
-                )
-              : t(
-                  '连接模型后可从对话中提炼记忆，确认后才会保存。',
-                  'Connect a model to extract memories from chat. Only confirmed memories are saved.',
-                )}
-          </p>
-        )}
       {totalPendingCount > 0 && (
         <button
           type="button"

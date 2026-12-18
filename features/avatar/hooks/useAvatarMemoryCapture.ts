@@ -212,13 +212,13 @@ export const useAvatarMemoryCapture = ({
   };
 
   const addMemory = () => {
-    showToast('请先在对话中表达要保存的信息，再提炼并确认');
+    showToast('对话中暂无可提炼的信息');
   };
 
   const generateCompanionSummary = async (sourceMessages: ChatMessage[], automatic = false, revision?: CognitiveObject, revalidation = false) => {
     if (extractionBusy.current || (summaryOpen.current && !revalidation)) return;
     if (!sourceMessages.some((message) => message.role === 'user')) {
-      showToast('先聊几句，再提炼个人信息');
+      showToast('暂无可整理的对话');
       return;
     }
     revisionTarget.current = revision ?? null;
@@ -237,7 +237,7 @@ export const useAvatarMemoryCapture = ({
         ) === index,
       );
       if (!uniqueCandidates.length) {
-        if (!automatic) showToast('这段对话更适合留在聊天记录中，暂未发现需要写入档案的长期信息');
+        if (!automatic) showToast('未发现新的长期记忆');
         return;
       }
       // One explicit revision action can replace the target only once.
@@ -342,9 +342,9 @@ export const useAvatarMemoryCapture = ({
       const object = saved.graph.objects.find((item) => item.id === saved.objectId)!;
       showToast(
         object.status === 'candidate'
-          ? '已保留为观察线索，更多独立证据支持后再请你确认'
+          ? '已留作线索，待更多经历印证'
           : candidateReplacementId
-            ? '已更新这条理解，旧版本已保留在我的变化中'
+            ? '记忆已更新'
             : '已存入记忆',
       );
     } catch (error) {

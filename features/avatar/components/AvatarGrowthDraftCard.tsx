@@ -45,6 +45,6 @@ export function AvatarGrowthDraftCard({ suggestion, onOpenFuture }: {
     </>}
     {status && <p role="status">{status}</p>}
   </>}>
-    <p>{t('复盘后可整理下一步行动。请先核对并修改内容，保存草稿不会创建正式规划。', 'After reviewing, edit the next action. Saving a draft does not create an active plan.')}</p>
+    {open && <p>{t('仅保存草稿，不会创建正式行动。', 'This saves a draft without starting an action.')}</p>}
   </UnifiedArtifactCard>;
 }

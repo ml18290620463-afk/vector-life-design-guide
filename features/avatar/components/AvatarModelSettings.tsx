@@ -230,13 +230,13 @@ export function AvatarModelSettings({
         setStatus(
           available.length
             ? manualModel && !available.includes(nextModel)
-              ? '列表中没有匹配的模型，请选择其他模型或保留输入后验证。'
-              : `已识别 ${available.length} 个模型，已选择 ${nextModel}。调用权限和额度将在保存时验证。`
-            : '接口没有返回模型列表，你仍可选择常用模型或自行输入。',
+              ? '列表中未找到此模型，仍可验证。'
+              : `已识别 ${available.length} 个模型，已选择 ${nextModel}。`
+            : '未获取到模型列表，可手动填写。',
         );
       } else {
         setConfig((c) => ({ ...c, model: value.model, endpoint: value.endpoint }));
-        setStatus('连接成功，已保存为分身对话模型。');
+        setStatus('模型已连接。');
       }
       return value;
     } catch (e) {
@@ -508,7 +508,6 @@ export function AvatarModelSettings({
                   change({ model: e.target.value });
                 }}
               />
-              {isGemini && <small>大小写、空格会自动整理，也可以直接识别后选择。</small>}
               {fieldErrors.model && (
                 <small id="avatar-model-id-error" className="avatar-model-error">
                   {fieldErrors.model}

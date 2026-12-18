@@ -548,11 +548,13 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
                     ? `已选 ${selectedEntryIds.size} 条`
                     : `${selectedEntryIds.size} selected`}
                 </span>
-                <small>
-                  {language === 'zh'
-                    ? `全选范围为当前结果的 ${visibleEntryIds.length} 条${hasMoreTimelineRows ? '，含尚未展开的记录' : ''}`
-                    : `Select all covers ${visibleEntryIds.length} results${hasMoreTimelineRows ? ', including those not yet shown' : ''}.`}
-                </small>
+                {hasMoreTimelineRows && (
+                  <small>
+                    {language === 'zh'
+                      ? `全选共 ${visibleEntryIds.length} 条，含未展开的记录`
+                      : `All ${visibleEntryIds.length} results, including those not yet shown.`}
+                  </small>
+                )}
               </p>
               {renderTimelineRows(true)}
             </div>

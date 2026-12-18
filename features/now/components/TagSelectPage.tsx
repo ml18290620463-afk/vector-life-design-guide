@@ -92,9 +92,9 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
     if (Array.from(tag).length < 2 || Array.from(tag).length > 12)
       return setError(t('标签需为 2～12 字', 'Use 2–12 characters'));
     if ([...defaults[adding], ...groups[adding], ...selected[adding]].includes(tag))
-      return setError(t('这个标签已存在，可直接选择', 'This tag already exists. Select it below.'));
+      return setError(t('标签已存在', 'This tag already exists.'));
     if (selected[adding].length >= limits[adding])
-      return setError(t('已选满 3 个，请先取消一个', 'Deselect a tag first. The limit is 3.'));
+      return setError(t('最多选择 3 个标签', 'Select up to 3 tags.'));
     if (!persist({ ...groups, [adding]: [...groups[adding], tag] })) return;
     toggle(adding, tag);
     reset();

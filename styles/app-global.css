@@ -445,8 +445,8 @@
   min-width: 0;
   overflow: hidden;
   color: var(--now-text-dim);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--reading-meta, 12px);
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -4276,8 +4276,8 @@ html.vector-force-mobile .mobile-shell .mobile-main-nav {
 }
 .now-exit-dialog h2 {
   margin: 0 0 20px;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--reading-title, 18px);
+  font-weight: 500;
 }
 .now-exit-dialog__actions {
   display: grid;

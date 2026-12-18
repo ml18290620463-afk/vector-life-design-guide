@@ -91,7 +91,7 @@ it('explains the device-local storage boundary before a key can be remembered', 
   fireEvent.click(screen.getByRole('button', { name: '高级设置（可选）' }));
   expect(
     screen.getByText(
-      '共用设备建议关闭。关闭后，Key 仅在本次会话有效。',
+      '共用设备请关闭此项。',
     ),
   ).toBeTruthy();
 });
@@ -377,7 +377,7 @@ it('explains blocked DNS without marking the model or key invalid', async () => 
   render(<AvatarModelSettings onClose={vi.fn()} onSaved={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: '高级设置（可选）' }));
   fireEvent.change(screen.getByLabelText('服务商'), { target: { value: '3' } });
-  expect(screen.getByText(/Gemini App 订阅不等同于 Gemini API Key 或 API 额度/)).toBeTruthy();
+  expect(screen.getByText(/Gemini App 订阅不含 API Key 或 API 额度/)).toBeTruthy();
   fireEvent.change(screen.getByLabelText('API Key'), { target: { value: 'test-key' } });
   fireEvent.click(screen.getByRole('button', { name: '验证并保存' }));
   expect((await screen.findByRole('alert')).textContent).toContain('填写内容仍保留');
@@ -418,7 +418,7 @@ it('keeps an unmatched manual version and allows choosing from the discovered li
   fireEvent.click(screen.getByRole('button', { name: '手动输入' }));
   fireEvent.change(screen.getByLabelText('模型名称'), { target: { value: 'Gemini 3.6 Flash' } });
   fireEvent.click(screen.getByRole('button', { name: '识别可用模型' }));
-  await screen.findByText('列表中没有匹配的模型，请选择其他模型或保留输入后验证。');
+  await screen.findByText('列表中未找到此模型，仍可验证。');
   expect((screen.getByLabelText('模型名称') as HTMLInputElement).value).toBe('gemini-3.6-flash');
   fireEvent.click(screen.getByRole('button', { name: '推荐' }));
   expect((screen.getByLabelText('模型') as HTMLInputElement).value).toBe('gemini-2.5-flash');
@@ -460,7 +460,7 @@ it('restores remembered Gemini settings without revalidation or automatic model 
   expect((screen.getByLabelText('API Key') as HTMLInputElement).value).toBe(workingGemini.apiKey);
   expect((screen.getByLabelText('模型') as HTMLSelectElement).value).toBe(workingGemini.model);
   expect(
-    (screen.getByLabelText('在此设备浏览器中记住 API Key，下次自动使用') as HTMLInputElement)
+    (screen.getByLabelText('在此浏览器记住 API Key') as HTMLInputElement)
       .checked,
   ).toBe(true);
   expect(fetcher).not.toHaveBeenCalled();

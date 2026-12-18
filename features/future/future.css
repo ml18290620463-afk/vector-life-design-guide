@@ -1,7 +1,7 @@
 .future-page {
   --future-text: color-mix(in srgb, var(--ink-1) 55%, var(--ink-2));
-  --future-body-size: 15px;
-  --future-meta-size: 12px;
+  --future-body-size: var(--reading-body, 15px);
+  --future-meta-size: var(--reading-meta, 12px);
   width: 100%;
   max-width: 760px;
   margin-inline: auto;
@@ -9,12 +9,8 @@
   color: var(--ink-1);
   overflow-wrap: anywhere;
 }
-html.vector-force-mobile .mobile-shell .future-page {
-  --future-body-size: var(--reading-body, 0.875rem);
-  --future-meta-size: var(--reading-meta, 0.75rem);
-}
-html.vector-force-mobile .future-page :is(.future-focus, .future-note-context, .future-editor-modal, .future-empty) h2 {
-  font-size: var(--reading-title, 1rem);
+.future-page :is(.future-focus, .future-note-context, .future-editor-modal, .future-empty) h2 {
+  font-size: var(--reading-title, 18px);
   line-height: 1.45;
   font-weight: 500;
 }
@@ -107,8 +103,6 @@ html.vector-force-mobile .future-page :is(
 }
 .future-empty h2 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 500;
   color: var(--future-text);
 }
 .future-empty p,
@@ -126,7 +120,7 @@ html.vector-force-mobile .future-page :is(
   padding: 0 24px;
   min-height: 44px;
   border-radius: 22px;
-  font-size: 15px;
+  font-size: var(--reading-control);
 }
 
 .future-draft-status {
@@ -157,7 +151,8 @@ html.vector-force-mobile .future-page :is(
 }
 .future-page .future-back {
   padding-inline: 0 12px;
-  font-size: 16px;
+  font-size: var(--reading-control);
+  font-weight: 400;
 }
 .future-page :is(.future-manage, .future-link-action, button.future-intention) {
   display: inline-flex;
@@ -432,10 +427,7 @@ html.dark .future-status[data-status='completed'] {
   min-width: 0;
 }
 .future-focus h2 {
-  font-size: clamp(20px, 1.6vw, 22px);
-  font-weight: 500;
   color: var(--future-text);
-  line-height: 1.5;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -447,7 +439,7 @@ html.dark .future-status[data-status='completed'] {
   max-width: 100%;
 }
 .future-page .future-intention {
-  font-size: 16px;
+  font-size: var(--future-body-size);
   white-space: pre-wrap;
   line-height: 1.65;
   font-weight: 400;
@@ -515,7 +507,7 @@ html.vector-force-web .future-page:has(.future-compose) {
   display: block;
   white-space: pre-wrap;
   color: var(--future-text);
-  font-size: 16px;
+  font-size: var(--future-body-size);
   font-weight: 400;
   line-height: 1.65;
   margin: 0;
@@ -619,9 +611,6 @@ html.vector-force-web .future-page:has(.future-compose) {
   width: min(100%, 456px);
 }
 .future-page .future-editor-modal h2 {
-  font-size: 17px;
-  line-height: 1.4;
-  font-weight: 500;
   margin-bottom: 20px;
 }
 .future-editor-form,
@@ -638,9 +627,9 @@ html.vector-force-web .future-page:has(.future-compose) {
 .future-editor-form label {
   gap: 7px;
   color: var(--ink-2);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.45;
+  font-size: var(--reading-control);
+  font-weight: 400;
+  line-height: 1.5;
 }
 .future-page .future-editor-form :is(input:not([type='hidden'], [type='checkbox']), textarea) {
   box-sizing: border-box;
@@ -649,7 +638,7 @@ html.vector-force-web .future-page:has(.future-compose) {
   min-height: 46px;
   padding: 11px 13px;
   font: inherit;
-  font-size: 16px;
+  font-size: var(--future-body-size);
   line-height: 1.5;
   font-weight: 400;
   background: var(--surface-stage);
@@ -824,6 +813,7 @@ html.dark .future-page .future-editor-form :is(input, textarea) {
 }
 .future-page .future-discard-trigger {
   color: var(--ink-2);
+  font-weight: 400;
   font-size: 13px;
   padding: 0;
   margin-left: auto;
@@ -892,7 +882,6 @@ html.dark .future-page .future-editor-form :is(input, textarea) {
   padding: 0;
 }
 .future-page .future-note-context h2 {
-  font-size: 20px;
   margin-bottom: 12px;
 }
 .future-note-context p,
@@ -1022,10 +1011,7 @@ html.dark .future-page .future-editor-form :is(input, textarea) {
   background: var(--danger-bg, #fdf4f4) !important;
   color: var(--danger-ink, #9e3a3a) !important;
   border: 1px solid var(--danger-border, #f2d4d4) !important;
-  font-weight: 600 !important;
-}
-html.vector-force-mobile .future-danger-confirm {
-  font-weight: 500 !important;
+  font-weight: 500;
 }
 html.dark .future-page .future-note-tag[data-kind='obstacle'] {
   background: #3a3020;

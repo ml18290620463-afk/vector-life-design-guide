@@ -57,13 +57,9 @@
   justify-self: end;
 }
 .tag-select-head h1 {
-  font-size: 20px;
+  font-size: var(--reading-title, 18px);
   font-weight: 500;
   margin: 0;
-}
-.desktop-workspace .now-tags-page .tag-select-head h1 {
-  font-size: 22px;
-  letter-spacing: 0.02em;
 }
 .tag-select-body {
   container-type: inline-size;
@@ -84,7 +80,7 @@
 }
 .tag-select-heading h2,
 .desktop-workspace .now-tags-page .tag-select-heading h2 {
-  font-size: 17px;
+  font-size: var(--reading-section, 15px);
   font-weight: 500;
   margin: 0;
   letter-spacing: 0;

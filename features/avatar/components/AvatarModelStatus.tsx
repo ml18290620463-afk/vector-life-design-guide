@@ -36,14 +36,12 @@ export function AvatarModelStatus({
   return (
     <section className="avatar-local-records">
       <p role="status">
-        {hostedModelStatus === 'unreachable' ? (
+        {t('本机尚未连接模型', 'No model on this device')}
+        {hostedModelStatus === 'unreachable' && (
           <>
-            {t('本机尚未连接模型', 'No model on this device')}
             <br />
             {t('暂时无法确认服务端模型状态', 'Could not verify the server connection.')}
           </>
-        ) : (
-          t('本机尚未连接模型，连接后即可对话', 'Connect a model on this device to start chatting.')
         )}
       </p>
       <button

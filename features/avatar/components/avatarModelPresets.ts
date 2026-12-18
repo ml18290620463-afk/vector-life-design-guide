@@ -15,7 +15,7 @@ export const presets: ProviderPreset[] = [
   {
     name: 'OpenAI',
     keyUrl: 'https://platform.openai.com/api-keys',
-    keyHint: 'ChatGPT 订阅不等同于 API 额度；请在 OpenAI API 平台创建 Key 并确认账户可用额度。',
+    keyHint: 'ChatGPT 订阅不含 API 额度。',
     baseUrl: 'https://api.openai.com/v1',
     model: 'gpt-4.1',
     models: [
@@ -27,7 +27,6 @@ export const presets: ProviderPreset[] = [
   {
     name: 'DeepSeek',
     keyUrl: 'https://platform.deepseek.com/api_keys',
-    keyHint: '请在 DeepSeek 开放平台创建 API Key，并确认账户余额或额度。',
     baseUrl: 'https://api.deepseek.com/v1',
     model: 'deepseek-chat',
     models: [
@@ -38,7 +37,7 @@ export const presets: ProviderPreset[] = [
   {
     name: 'OpenRouter',
     keyUrl: 'https://openrouter.ai/settings/keys',
-    keyHint: '请在 OpenRouter 创建 API Key；具体模型的可用性和价格以你的账户列表为准。',
+    keyHint: '可用模型和价格以 OpenRouter 账户为准。',
     baseUrl: 'https://openrouter.ai/api/v1',
     model: 'openai/gpt-4.1-mini',
     models: [
@@ -50,8 +49,7 @@ export const presets: ProviderPreset[] = [
   {
     name: 'Google Gemini',
     keyUrl: 'https://aistudio.google.com/apikey',
-    keyHint:
-      'Gemini App 订阅不等同于 Gemini API Key 或 API 额度；请在 Google AI Studio 创建 Key 后粘贴。',
+    keyHint: 'Gemini App 订阅不含 API Key 或 API 额度。',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     model: 'gemini-2.5-flash',
     models: [

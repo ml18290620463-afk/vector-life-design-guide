@@ -6,6 +6,61 @@ async function expectType(target: Locator, size: number, weight: 400 | 500) {
   await expect(target).toHaveCSS('font-weight', String(weight));
 }
 
+for (const width of [390, 1440]) {
+  test(`以写下此刻和回看为基准，四个模块区分阅读、标题、操作和说明 · ${width}`, async ({
+    page,
+  }) => {
+    const mobile = width === 390;
+    const reading = mobile ? 14 : 15;
+    const heading = mobile ? 16 : 18;
+    const action = mobile ? 13 : 14;
+    await page.setViewportSize({ width, height: 844 });
+    await page.route('**/api/v1/avatar/model/status', (route) =>
+      route.fulfill({ json: { configured: false } }),
+    );
+    await page.goto('/now?preview=' + (mobile ? 'mobile' : 'web'));
+    const nav = page.getByRole('navigation', { name: '主页面导航' });
+    const editor = page.getByPlaceholder('写下此刻');
+    await expectType(editor, mobile ? 14 : 18, 400);
+    expect(
+      await editor.evaluate((el) => {
+        const style = getComputedStyle(el, '::placeholder');
+        return [style.fontSize, style.fontWeight];
+      }),
+    ).toEqual([mobile ? '14px' : '18px', '400']);
+    await expectType(page.locator('.now-time'), 12, 400);
+    await expectType(page.locator('.now-anchor-point__summary'), 12, 400);
+    await editor.fill('沿河走了十分钟。');
+    await page.getByLabel('保存到过去').click();
+    const record = page.locator('.mobile-past-timeline__content p').first();
+    await expectType(record, reading, 400);
+    await expect(record).toHaveCSS('line-height', `${reading * 1.75}px`);
+    await nav.getByRole('button', { name: /^未来/ }).click();
+    await page.getByRole('button', { name: '+ 新建定向' }).click();
+    const dialog = page.getByRole('dialog');
+    await expectType(dialog.getByRole('heading'), heading, 500);
+    await expect(dialog.getByLabel('初衷（选填）')).not.toHaveAttribute('placeholder');
+    await page.keyboard.press('Escape');
+    await nav.getByRole('button', { name: /^分身/ }).click();
+    await expectType(page.locator('.avatar-local-records p').first(), reading, 400);
+    await page.getByRole('tab', { name: '记忆档案' }).click();
+    await expect(page.getByText(/确认后才会保存/)).toHaveCount(0);
+    const category = page.locator('.avatar-library__dimension-card-title').first();
+    await expectType(category, reading, 400);
+    await category.click();
+    await expectType(page.locator('.avatar-library__detail-heading h2'), heading, 500);
+    await page.getByRole('tab', { name: '设置与备份' }).click();
+    await expectType(page.getByRole('heading', { name: '设置与备份' }), heading, 500);
+    await expectType(page.locator('.avatar-settings-row__copy strong').first(), reading, 400);
+    await page.getByRole('button', { name: '备份与恢复' }).click();
+    await expectType(page.getByRole('button', { name: '恢复备份', exact: true }), action, 400);
+    await page.getByRole('button', { name: '配置模型' }).click();
+    await expectType(dialog.getByRole('heading'), heading, 500);
+    await expectType(dialog.locator('.avatar-model-required-hint').first(), mobile ? 12 : 13, 400);
+    await expectType(dialog.getByRole('button', { name: '验证并保存' }), action, 500);
+  });
+}
+
 for (const width of [390, 1280]) {
   test(`手机内页、浮层和设置使用相同字号 · ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

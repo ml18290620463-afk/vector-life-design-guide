@@ -3560,9 +3560,9 @@ html:is(.vector-force-mobile, .vector-force-web) .past-bulk-editor-screen__heade
 html:is(.vector-force-mobile, .vector-force-web) .past-bulk-editor-screen__header h2 {
   margin: 0;
   color: var(--experience-ink);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: var(--reading-title, 18px);
+  font-weight: 500;
+  line-height: 1.45;
 }
 html:is(.vector-force-mobile, .vector-force-web) .past-bulk-editor-screen__select-all {
   min-height: 44px;
