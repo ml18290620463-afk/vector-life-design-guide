@@ -1,7 +1,7 @@
 import { PastSupplements } from '../../components/PastSupplements';
 import { AIVisibleIcon } from '../../components/PrivateVisibilityIcon';
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Eye, PenLine } from 'lucide-react';
 import type { DiaryEntry, Language } from '../../types';
 import { PastEntryMedia } from '../../components/PastEntryMedia';
 import { PastEntryBody, PastEntryTags, PastEntryTitle } from '../../components/PastEntryText';
@@ -22,6 +22,7 @@ interface MobilePastTimelineEntryProps {
   entry: DiaryEntry;
   dayLabel?: string;
   highlight?: boolean;
+  initialExpanded?: boolean;
   language: Language;
   selectionMode?: boolean;
   selected?: boolean;
@@ -37,13 +38,15 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
   searchQuery = '',
   searchMatchKind = 'exact',
   highlight = false,
+  initialExpanded = false,
   language,
   selectionMode = false,
   selected = false,
   onToggleSelection,
 }) => {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(initialExpanded);
   const [supplementOpenCount, setSupplementOpenCount] = useState(0);
+  const supplementButton = useRef<HTMLButtonElement>(null);
   const contentId = useId();
   const date = new Date(entry.createdAt);
   const dateTime = Number.isNaN(date.getTime()) ? undefined : date.toISOString();
@@ -96,15 +99,24 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
   }, [body, expanded]);
 
   const interactive = !selectionMode && Boolean(onAppendSupplement || onChangeAIVisibility);
+  const supplementLabel = onAppendSupplement
+    ? language === 'zh' ? '补充' : 'Add supplement'
+    : language === 'zh' ? '可见范围' : 'Visibility';
+  const openSupplement = () => {
+    // Safari does not focus buttons on tap. Give both entry points the same
+    // return target without scrolling a long record back to its heading.
+    supplementButton.current?.focus({ preventScroll: true });
+    setSupplementOpenCount((count) => count + 1);
+  };
   const handleCardClick = (event: React.MouseEvent<HTMLElement>) => {
     if (!interactive) return;
     const target = event.target as HTMLElement | null;
-    if (!target) return;
+    if (!target || !event.currentTarget.contains(target)) return;
     if (target.closest('button, a, video, audio, input, textarea, select, label')) {
       return;
     }
     if (window.getSelection()?.toString()) return;
-    setSupplementOpenCount((count) => count + 1);
+    openSupplement();
   };
 
   return (
@@ -131,7 +143,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
         <div className="mobile-past-timeline__summary-row">
           <div className="mobile-past-timeline__summary-title">
             <span className="past-record__date-row">
-              <time className="past-record__date" dateTime={dateTime}>
+              <time id={`${contentId}-time`} className="past-record__date" dateTime={dateTime}>
                 {dayLabel && <span className="past-record__day">{dayLabel} </span>}
                 {dateLabel}
               </time>
@@ -139,6 +151,24 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
                 <span className="past-record__ai-badge">
                   <AIVisibleIcon label={language === 'zh' ? 'AI 可见' : 'Visible to AI'} size={12} />
                 </span>
+              )}
+              {interactive && (
+                <button
+                  type="button"
+                  ref={supplementButton}
+                  className="past-record__append"
+                  aria-label={supplementLabel}
+                  aria-describedby={`${contentId}-time`}
+                  aria-haspopup="dialog"
+                  title={supplementLabel}
+                  onClick={openSupplement}
+                >
+                  {onAppendSupplement ? (
+                    <PenLine size={14} strokeWidth={1.6} aria-hidden="true" />
+                  ) : (
+                    <Eye size={15} strokeWidth={1.6} aria-hidden="true" />
+                  )}
+                </button>
               )}
             </span>
             <PastEntryTitle

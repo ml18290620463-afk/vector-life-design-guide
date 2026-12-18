@@ -30,11 +30,6 @@ export function UnifiedArtifactCard({
         {labels[status]}
       </span>
       {children}
-      {status === 'draft' && (
-        <p className="unified-artifact-card__boundary">
-          {t('对话回复不会自动保存；请明确确认后再写入。', 'Chat replies are not saved automatically. Confirm to save.')}
-        </p>
-      )}
       {actions}
     </article>
   );

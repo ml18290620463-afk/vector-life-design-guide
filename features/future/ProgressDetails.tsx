@@ -87,7 +87,7 @@ export function ProgressDetails({
                 className="future-owner"
                 onClick={() => showDirection(d.id)}
               >
-                {d.title}
+                <span>{d.title}</span>
                 <ChevronRight size={14} aria-hidden="true" />
               </button>
             ))}

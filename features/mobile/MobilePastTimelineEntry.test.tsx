@@ -17,7 +17,7 @@ const renderEntry = (entry: DiaryEntry, options?: { highlight?: boolean }) =>
   render(<MobilePastTimelineEntry entry={entry} highlight={options?.highlight} language="zh" />);
 
 describe('MobilePastTimelineEntry', () => {
-  it('shows quiet bottom tags outside without an append button, and opens supplement dialog on click', () => {
+  it('keeps tags below the record and exposes a keyboard equivalent to tapping the text', () => {
     const onAppendSupplement = vi.fn().mockResolvedValue(undefined);
     const { container } = render(
       <MobilePastTimelineEntry
@@ -35,9 +35,15 @@ describe('MobilePastTimelineEntry', () => {
     expect(screen.getByText('#个人成长')).not.toBeNull();
     expect(screen.queryByText('心情:感动')).toBeNull();
     expect(screen.queryByText('事件:个人成长')).toBeNull();
-    expect(screen.queryByRole('button', { name: '补充' })).toBeNull();
+    const append = screen.getByRole('button', { name: '补充' });
+    expect(append.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(append.getAttribute('aria-describedby')).toBe(container.querySelector('time')?.id);
 
     fireEvent.click(screen.getByText('今天保存了一段录音。'));
+    expect(screen.getByRole('dialog', { name: '补充经历' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.activeElement).toBe(append);
+    fireEvent.click(append);
     expect(screen.getByRole('dialog', { name: '补充经历' })).toBeTruthy();
   });
 

@@ -98,7 +98,6 @@ export function AvatarMemoryDetail({
   const dialog = useRef<HTMLDialogElement>(null);
   const pending = memory.status === 'candidate';
   const isPatternObservation = memory.domain === 'my_understanding' && pending;
-  const isConfirmedPattern = memory.domain === 'my_understanding' && !pending;
   const timeSensitive = memory.validity.mode === 'staged';
   const updatedAt = memory.updatedAt;
   const retainedWithoutExperience = memory.status === 'retained_after_source_delete';
@@ -166,11 +165,6 @@ export function AvatarMemoryDetail({
             </div>
           )}
           <label htmlFor="avatar-memory-edit">{t('记忆内容')}</label>
-          {isConfirmedPattern && (
-            <p className="avatar-memory-detail__guidance">
-              {t('只有当这个规律持续变化时再修订；一次情绪或事件更适合留在记录中。')}
-            </p>
-          )}
           <textarea
             id="avatar-memory-edit"
             rows={3}

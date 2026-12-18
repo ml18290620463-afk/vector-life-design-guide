@@ -29,7 +29,25 @@ type DesktopNowFrameProps = {
   onNavigateIntent?: (tab: MobileMainTab) => void;
 };
 
-export const DesktopNowFrame: FC<DesktopNowFrameProps> = ({
+export const DesktopNowFrame: FC<DesktopNowFrameProps> = (props) => {
+  const tab = props.nowRoute.startsWith('avatar-') ? 'avatar' : 'now';
+  return (
+    <AppPageFrame
+      variant={tab}
+      activeTab={tab}
+      language={props.language}
+      onNavigate={props.onNavigate}
+      onNavigateIntent={props.onNavigateIntent}
+    >
+      <NowModuleContent {...props} />
+    </AppPageFrame>
+  );
+};
+
+export const NowModuleContent: FC<
+  Omit<DesktopNowFrameProps, 'onNavigateIntent'> & { mobileShell?: boolean }
+> = ({
+  mobileShell = false,
   onSetPassword,
   onUnlockAvatar,
   language,
@@ -46,44 +64,35 @@ export const DesktopNowFrame: FC<DesktopNowFrameProps> = ({
   avatarLaunchContext,
   onSelectEntry,
   onNavigate,
-  onNavigateIntent,
 }) => {
-  return (
-    <AppPageFrame
-      variant={nowRoute.startsWith('avatar-') ? 'avatar' : 'now'}
-      activeTab={nowRoute.startsWith('avatar-') ? 'avatar' : 'now'}
+  return nowRoute === 'avatar-chat' || nowRoute === 'avatar-settings' ? (
+    <AvatarWorkspace
+      mobileShell={mobileShell}
+      onSetPassword={onSetPassword}
+      onUnlockAvatar={onUnlockAvatar}
+      onNavigateModule={onNavigate}
+      route={nowRoute}
+      theme={theme}
       language={language}
-      onNavigate={onNavigate}
-      onNavigateIntent={onNavigateIntent}
-    >
-      {nowRoute === 'avatar-chat' || nowRoute === 'avatar-settings' ? (
-        <AvatarWorkspace
-          onSetPassword={onSetPassword}
-          onUnlockAvatar={onUnlockAvatar}
-          onNavigateModule={onNavigate}
-          route={nowRoute}
-          theme={theme}
-          language={language}
-          pastEntries={pastEntries}
-          principles={principles}
-          actions={actions}
-          onRouteChange={onRouteChange}
-          avatarLaunchContext={avatarLaunchContext}
-          onSelectEntry={onSelectEntry}
-        />
-      ) : (
-        <NowFlow
-          route={nowRoute}
-          theme={theme}
-          language={language}
-          pastEntries={pastEntries}
-          onRouteChange={onRouteChange}
-          onExit={onExit}
-          onPersistRecord={onPersistRecord}
-          onRecordComplete={onRecordComplete}
-          onReviewSavedRecord={onReviewSavedRecord}
-        />
-      )}
-    </AppPageFrame>
+      pastEntries={pastEntries}
+      principles={principles}
+      actions={actions}
+      onRouteChange={onRouteChange}
+      avatarLaunchContext={avatarLaunchContext}
+      onSelectEntry={onSelectEntry}
+    />
+  ) : (
+    <NowFlow
+      mobileShell={mobileShell}
+      route={nowRoute}
+      theme={theme}
+      language={language}
+      pastEntries={pastEntries}
+      onRouteChange={onRouteChange}
+      onExit={onExit}
+      onPersistRecord={onPersistRecord}
+      onRecordComplete={onRecordComplete}
+      onReviewSavedRecord={onReviewSavedRecord}
+    />
   );
 };

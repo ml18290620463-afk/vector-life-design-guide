@@ -17,14 +17,26 @@ export const removeObsoletePreviewQuery = (): void => {
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 };
 
+// Keep a phone in the same React tree when it turns sideways, including while
+// a draft, text selection or attachment picker is still in progress.
+const mobileQuery =
+  '(max-width: 767px), (pointer: coarse) and (max-width: 1024px) and (max-height: 500px)';
+
+export const subscribeToExperience = (changed: () => void) => {
+  const media = window.matchMedia?.(mobileQuery);
+  media?.addEventListener('change', changed);
+  window.addEventListener('popstate', changed);
+  return () => {
+    media?.removeEventListener('change', changed);
+    window.removeEventListener('popstate', changed);
+  };
+};
+
 export const isMobileExperience = (): boolean => {
   if (typeof window === 'undefined') return false;
   const mode = getPreviewMode();
   if (mode) return mode === 'mobile';
-  return (
-    document.documentElement.classList.contains('vector-force-mobile') ||
-    window.matchMedia('(max-width: 767px)').matches
-  );
+  return !!window.matchMedia?.(mobileQuery).matches;
 };
 
 export const buildPreviewAwarePath = (pathname: string): string => {

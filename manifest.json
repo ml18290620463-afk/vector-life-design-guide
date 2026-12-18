@@ -1,11 +1,11 @@
 {
   "name": "VECTOR: 矢量空间设计指南",
   "short_name": "VECTOR",
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f8f8",
-  "theme_color": "#f5f8f8",
-  "orientation": "portrait",
+  "background_color": "#fafbff",
+  "theme_color": "#fafbff",
+  "orientation": "any",
   "icons": [
     {
       "src": "/assets/vector-icon.svg",

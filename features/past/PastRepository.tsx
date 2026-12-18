@@ -38,6 +38,8 @@ export interface PastReadingPosition {
 }
 
 interface PastRepositoryProps {
+  source?: { id: string; close: () => void };
+  mobileShell?: boolean;
   readingPosition?: React.MutableRefObject<PastReadingPosition>;
   onOpenNow?: () => void;
   onOpenFutureAction?: (context: ActionDraftContext) => void;
@@ -103,10 +105,15 @@ const getSafeTimestamp = (value: unknown) =>
 
 const TIMELINE_RENDER_BATCH_SIZE = 100;
 
+const readingScroller = (body: HTMLElement) =>
+  body.closest<HTMLElement>('.desktop-workspace') ?? body;
+
 export const PastRepository: React.FC<PastRepositoryProps> = ({
+  source,
   onOpenFutureAction,
   archiveMode = false,
   readingPosition,
+  mobileShell,
   onOpenNow,
   onRelatedEntriesResolved,
   onAppendSupplement,
@@ -145,13 +152,40 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
     () => readingPosition?.current.limit ?? TIMELINE_RENDER_BATCH_SIZE,
   );
   const listBody = useRef<HTMLElement>(null);
+  const sourceBack = useRef<HTMLButtonElement>(null);
+  const sourceEntryId = source?.id;
+  const previousSource = useRef<string | undefined>(undefined);
   const [principleActions, setPrincipleActions] = useState<HTMLDivElement | null>(null);
+
+  const switchSection = (next: PastRepositorySection) => {
+    // A click can arrive before the browser dispatches the last scroll event.
+    if (readingPosition && listBody.current) {
+      readingPosition.current[section] = readingScroller(listBody.current).scrollTop;
+    }
+    setSection(next);
+  };
 
   // Each section has its own scroll position. Keep it only while this workspace is open.
   useLayoutEffect(() => {
     const body = listBody.current;
-    if (!body || !readingPosition) return;
-    const scroller = body.closest<HTMLElement>('.desktop-workspace') ?? body;
+    if (!body) return;
+    const scroller = readingScroller(body);
+    // Reading a linked original must not overwrite the last timeline query,
+    // scroll offset or the selected section, even if that entry is off-page.
+    if (sourceEntryId) {
+      if (previousSource.current === sourceEntryId) return;
+      scroller.scrollTop = 0;
+      sourceBack.current?.focus({ preventScroll: true });
+      previousSource.current = sourceEntryId;
+      return;
+    }
+    if (previousSource.current) {
+      body.parentElement
+        ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+        ?.focus({ preventScroll: true });
+      previousSource.current = undefined;
+    }
+    if (!readingPosition) return;
     const position = readingPosition.current;
     scroller.scrollTop = position[section] ?? 0;
     const remember = () => {
@@ -159,7 +193,7 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
     };
     scroller.addEventListener('scroll', remember, { passive: true });
     return () => scroller.removeEventListener('scroll', remember);
-  }, [section, readingPosition]);
+  }, [section, readingPosition, mobileShell, sourceEntryId]);
   useEffect(() => {
     onViewChange?.({ section, query: timelineQuery, filters });
   }, [section, timelineQuery, filters, onViewChange]);
@@ -178,11 +212,22 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
   const showTimelineTools = safeEntries.length > 0 || hasTimelineQuery;
   const safePrinciples = useMemo(() => (Array.isArray(principles) ? principles : []), [principles]);
   const timelineResults = useMemo(() => {
+    if (sourceEntryId) {
+      const entry = safeEntries.find((item) => item.id === sourceEntryId);
+      if (
+        !entry ||
+        entry.isLocked ||
+        entry.isEncrypted ||
+        (entry.unlockAt && entry.unlockAt > Date.now())
+      )
+        return [];
+      return [{ entry, match: 'exact' as const }];
+    }
     const active = filterPastEntries(safeEntries, filters).sort(
       (a, b) => getSafeTimestamp(b.createdAt) - getSafeTimestamp(a.createdAt),
     );
     return searchPastEntriesWithMatchKind(active, normalizedTimelineQuery);
-  }, [safeEntries, normalizedTimelineQuery, filters]);
+  }, [safeEntries, normalizedTimelineQuery, filters, sourceEntryId]);
   const visibleEntryIds = useMemo(
     () => timelineResults.map(({ entry }) => entry.id),
     [timelineResults],
@@ -301,6 +346,12 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
 
   const renderTimelineRows = (isManaging = false) => {
     if (timelineResults.length === 0) {
+      if (source)
+        return (
+          <p className="mobile-past-empty" role="status">
+            {language === 'zh' ? '暂时无法查看这条记录。' : 'This entry is unavailable.'}
+          </p>
+        );
       if (!hasTimelineQuery && onOpenNow && !isManaging)
         return <PastTimelineStart language={language} onOpenNow={onOpenNow} />;
       return (
@@ -323,13 +374,14 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
             <li key={row.id}>
               <MobilePastTimelineEntry
                 dayLabel={renderedTimelineRows[index - 1]?.day === row.day ? undefined : row.day}
-                searchQuery={normalizedTimelineQuery}
+                initialExpanded={Boolean(source)}
+                searchQuery={source ? '' : normalizedTimelineQuery}
                 draftPassword={draftPassword}
                 onAppendSupplement={onAppendSupplement}
                 onChangeAIVisibility={onChangeAIVisibility}
                 entry={row.entry}
                 searchMatchKind={row.match}
-                highlight={!isManaging && !hasTimelineQuery && index === 0}
+                highlight={!source && !isManaging && !hasTimelineQuery && index === 0}
                 language={language}
                 selectionMode={isManaging}
                 selected={selectedEntryIds.has(row.id)}
@@ -353,6 +405,28 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
     );
   };
 
+  if (source) {
+    const previous = sections.find((item) => item.id === section)?.label;
+    return (
+      <section
+        className="mobile-past-page"
+        data-testid="past-page"
+        onClickCapture={focusDialogTrigger}
+      >
+        <header className="past-section-bar past-source-heading">
+          <button type="button" ref={sourceBack} onClick={source.close}>
+            <ArrowLeft size={18} aria-hidden="true" />
+            {previous}
+          </button>
+          <h2>{language === 'zh' ? '原记录' : 'Original entry'}</h2>
+        </header>
+        <section ref={listBody} className="mobile-past-page__body">
+          <div className="mobile-past-timeline">{renderTimelineRows()}</div>
+        </section>
+      </section>
+    );
+  }
+
   return (
     <section
       className="mobile-past-page"
@@ -374,7 +448,7 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
           label={language === 'zh' ? '过去分区' : 'Past sections'}
           tabs={sections}
           value={section}
-          onChange={setSection}
+          onChange={switchSection}
         />
         {section === 'timeline' && timelineResults.length > 0 && (
           <button

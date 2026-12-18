@@ -21,12 +21,6 @@ export function AvatarMemoryChanges({
 }: AvatarMemoryChangesProps) {
   return (
     <section aria-label={t('已确认的变化', 'Confirmed revisions')}>
-      <p>
-        {t(
-          '仅展示你确认过的观点修订，不代表已经证明的成长。',
-          'These are revisions you confirmed, not proof of growth.',
-        )}
-      </p>
       {changes.map((change) => (
         <article className="avatar-library__candidate" key={change.id}>
           <time>

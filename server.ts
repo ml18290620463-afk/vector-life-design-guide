@@ -371,6 +371,17 @@ async function startServer() {
   }
 
   if (process.env.NODE_ENV !== 'production' && process.env.VECTOR_SERVE_BUILD !== '1') {
+    if (process.env.VITE_PWA_DEV !== '1') {
+      // Retire a cached build on this preview origin without reloading open editors.
+      app.get('/sw.js', (_req, res) => {
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(
+          "self.addEventListener('install', (e) => e.waitUntil(self.skipWaiting()));" +
+            "self.addEventListener('activate', (e) => e.waitUntil(self.registration.unregister()));",
+        );
+      });
+    }
     const vite = await createViteServer({
       server: { allowedHosts: true, middlewareMode: true },
       appType: 'spa',
@@ -386,7 +397,11 @@ async function startServer() {
       express.static(path.join(distPath, 'assets'), {
         immutable: true,
         maxAge: '1y',
-        setHeaders: (res) => {
+        setHeaders: (res, filePath) => {
+          if (path.basename(filePath) === 'vector-icon.svg') {
+            res.setHeader('Cache-Control', 'no-cache');
+            return;
+          }
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         },
       }),

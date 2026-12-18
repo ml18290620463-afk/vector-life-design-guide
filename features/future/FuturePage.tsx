@@ -433,7 +433,6 @@ export function FuturePage({
           <div className="future-empty">
             <FutureOrbit />
             <h2>{showDirections ? c.empty : c.noStep}</h2>
-            <p>{showDirections ? c.subtitle : c.progressHint}</p>
             {create}
           </div>
         )}

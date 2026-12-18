@@ -259,7 +259,9 @@ export function PastSupplements({
   };
   const lastOpenRequest = useRef(openRequest);
   const openEditorRef = useRef(openEditor);
-  openEditorRef.current = openEditor;
+  useLayoutEffect(() => {
+    openEditorRef.current = openEditor;
+  });
   useEffect(() => {
     if (openRequest > lastOpenRequest.current) {
       lastOpenRequest.current = openRequest;
@@ -372,6 +374,12 @@ export function PastSupplements({
                     />
                     {draftLoaded && content.trim() && !discarding && (
                       <div className="past-entry-editor__draft">
+                        {draftStatus === 'restored' && (
+                          <span role="status">{zh ? '已恢复草稿' : 'Draft restored'}</span>
+                        )}
+                        {draftStatus === 'saved' && (
+                          <span role="status">{zh ? '草稿已存本机' : 'Draft saved locally'}</span>
+                        )}
                         <button type="button" disabled={busy} onClick={() => setDiscarding(true)}>
                           {zh ? '放弃草稿' : 'Discard draft'}
                         </button>

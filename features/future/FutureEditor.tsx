@@ -434,14 +434,9 @@ export function FutureEditor({
                   {allowed ? c.allowed : c.private}
                 </span>
               )}
-              {draft.message &&
-                ![
-                  c.draftSaved,
-                  c.draftSavedEncrypted,
-                  c.draftRestored,
-                  c.draftRestoredEncrypted,
-                  c.draftSaving,
-                ].includes(draft.message) && <span role="status">{draft.message}</span>}
+              {draft.message && draft.message !== c.draftSaving && (
+                <span role="status">{draft.message}</span>
+              )}
             </div>
           )}
           {draft.hasDraft &&

@@ -1,6 +1,6 @@
 import { tagLabel } from '../constants/tags';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Anchor, ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { CONFIG } from '../constants/config';
 import { useMaterialPicker } from '../hooks/useMaterialPicker';
@@ -106,6 +106,8 @@ export const NowPage: React.FC<NowPageProps> = ({
     },
   });
   const canSend = getCanSend(draft) && !picker.failures.length;
+  const accessNoteId = useId();
+  const showAccessNote = draft.aiVisibility === 'allowed' && !picker.reading;
   const tagSummary = [...draft.event_tags, ...draft.mood_tags]
     .map((tag) => tagLabel(tag, language))
     .join(' · ');
@@ -447,6 +449,8 @@ export const NowPage: React.FC<NowPageProps> = ({
               <input
                 type="checkbox"
                 checked={draft.aiVisibility === 'allowed'}
+                aria-describedby={showAccessNote ? accessNoteId : undefined}
+                disabled={sending || exiting}
                 onChange={(event) =>
                   setDraft((current) => ({
                     ...current,
@@ -469,6 +473,12 @@ export const NowPage: React.FC<NowPageProps> = ({
         </div>
 
         <footer className="now-bottom-bar">
+          {showAccessNote && (
+            <span className="now-visibility-note" id={accessNoteId} role="status">
+              <span>{t('保存后分身可参考本条。', 'AI can use this entry once saved.')}</span>{' '}
+              <span>{t('已发送内容无法撤回。', 'Sent content cannot be recalled.')}</span>
+            </span>
+          )}
           {picker.reading && (
             <span className="now-upload-status">{t('素材处理中…', 'Processing attachments…')}</span>
           )}

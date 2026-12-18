@@ -103,12 +103,6 @@ export function AvatarInboxProposals({
 
   return (
     <section className="avatar-inbox-proposals" aria-label={t('待确认整理建议')}>
-      <small className="avatar-inbox-proposals__hint">
-        {t(
-          '待确认建议仅保存在本机加密库，确认后随记忆一起备份。',
-          'Pending suggestions are stored encrypted on this device and backed up once confirmed.',
-        )}
-      </small>
       {proposals.map((proposal) => {
         const isRevision =
           proposal.action === 'propose_supersede' && Boolean(proposal.targetObjectId);

@@ -1,5 +1,5 @@
 import { accountLocalStorage } from '../../../services/accountScope';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { SilkButton } from '../../../components/silk/SilkButton';
@@ -31,6 +31,7 @@ interface Props {
 export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, collapsible }: Props) {
   const { t } = useAvatarLanguage();
   const [expanded, setExpanded] = useState(!collapsible);
+  const backupHintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const { isUnlocked, masterPassword, userId } = useAppStore();
   const statusKey = `vector:backup-status:v1:${userId ?? 'local'}`;
@@ -275,16 +276,23 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
           aria-label="备份与恢复"
         >
           {!collapsible && <span className="avatar-reliability-card__eyebrow">备份与恢复</span>}
-          <p className="avatar-reliability-card__hint">
+          <p className="avatar-reliability-card__hint" id={backupHintId}>
             {masterPassword
-              ? '数据保存在本机浏览器，不自动跨设备同步。导出文件会用当前密令加密。'
-              : '数据保存在本机浏览器；当前未设密令，导出文件未加密。'}
+              ? t(
+                  '数据保存在本机。导出文件会用当前密令加密。',
+                  'Data is stored on this device. Your passphrase encrypts the backup.',
+                )
+              : t(
+                  '数据保存在本机。当前未设密令，导出文件未加密。',
+                  'Data is stored on this device. Without a passphrase, the backup is unencrypted.',
+                )}
           </p>
           <div className="avatar-reliability-card__actions">
             <SilkButton
               type="button"
               variant="primary"
               className="avatar-reliability-card__primary-action"
+              aria-describedby={backupHintId}
               onClick={() => void exportBackup()}
               disabled={busy}
             >
@@ -299,25 +307,29 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
               恢复备份
             </button>
           </div>
-          <div role="status" className="avatar-reliability-card__status">
-            <p>
-              {backupStatus.generatedAt
-                ? `最近备份：${new Date(backupStatus.generatedAt).toLocaleString()}`
-                : '尚无本机完整备份生成记录。'}
-              {backupStatus.drilledAt
-                ? ` · 最近演练：${backupStatus.canRestore ? '可恢复' : '存在冲突'}`
-                : ''}
-            </p>
-          </div>
+          {(!collapsible || backupStatus.drilledAt) && (
+            <div role="status" className="avatar-reliability-card__status">
+              {!collapsible && (
+                <p>
+                  {backupStatus.generatedAt
+                    ? `最近备份 · ${new Date(backupStatus.generatedAt).toLocaleString()}`
+                    : '尚无本机完整备份生成记录。'}
+                </p>
+              )}
+              {backupStatus.drilledAt && (
+                <p>最近演练 · {backupStatus.canRestore ? '可恢复' : '存在冲突'}</p>
+              )}
+            </div>
+          )}
           <details className="avatar-reliability-card__recovery">
             <summary>换设备说明与抢救备份</summary>
             <p>
-              更换浏览器或设备前请先生成备份并另存；在新设备「设置与备份 → 备份与恢复 →
-              恢复备份」中选择合并恢复即可。
+              换设备或浏览器前，请先另存备份。在新设备打开「备份与恢复」，选择「恢复备份」并合并。
             </p>
             <button
               type="button"
               className="avatar-reliability-card__text-action"
+              aria-describedby={backupHintId}
               onClick={() => void exportRecoverableBackup()}
               disabled={busy}
             >

@@ -15,12 +15,19 @@ for (const width of [390, 1280]) {
     await expectType(editor, 14, 400);
     await expectType(page.locator('.now-time'), 12, 400);
     await editor.fill('沿着河岸走了十分钟。');
-    await page.getByRole('checkbox', { name: '允许 AI 可见' }).click();
+    const consent = page.getByRole('checkbox', { name: '允许 AI 可见' });
+    const send = page.getByLabel('保存到过去');
+    const sendTop = (await send.boundingBox())!.y;
+    await consent.check();
     const dialog = page.getByRole('dialog');
-    await expectType(dialog.getByRole('heading'), 16, 500);
-    await expectType(dialog.getByRole('button', { name: '取消', exact: true }), 13, 500);
-    await page.keyboard.press('Escape');
-    await page.getByLabel('保存到过去').click();
+    await expect(dialog).toHaveCount(0);
+    const note = page.getByText(/保存后分身可参考本条/);
+    await expectType(note, 12, 400);
+    await expect(consent).toHaveAccessibleDescription(/已发送内容无法撤回/);
+    expect(Math.abs((await send.boundingBox())!.y - sendTop)).toBeLessThanOrEqual(1);
+    await consent.uncheck();
+    await expect(note).toBeHidden();
+    await send.click();
     await page.getByRole('button', { name: '补充', exact: true }).click();
     await expectType(dialog.getByRole('heading'), 16, 500);
     await expectType(dialog.getByLabel('补充内容'), 14, 400);
@@ -47,8 +54,22 @@ for (const width of [390, 1280]) {
     await navigation.getByRole('button', { name: /^分身/ }).click();
     await page.getByRole('tab', { name: '设置与备份' }).click();
     await expectType(page.getByRole('heading', { name: '设置与备份' }), 16, 500);
+    const backup = page.getByRole('button', { name: '备份与恢复' });
+    await backup.click();
+    await expect(
+      page.getByRole('button', { name: '生成备份', exact: true }),
+    ).toHaveAccessibleDescription(/导出文件未加密/);
+    const recovery = page.locator('.avatar-reliability-card__recovery summary');
+    await expect(recovery).toBeVisible();
+    expect((await recovery.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await recovery.click();
+    await expect(page.getByRole('button', { name: '生成可抢救备份' })).toHaveAccessibleDescription(
+      /导出文件未加密/,
+    );
+    await backup.click();
     await page.getByRole('button', { name: '配置模型' }).click();
     await expectType(dialog.getByRole('heading', { name: '模型连接' }), 16, 500);
+    await expect(dialog.getByText(/模型服务商按其政策/)).toBeVisible();
     for (const name of ['服务商', '模型']) {
       const select = dialog.getByRole('combobox', { name, exact: true });
       await expect(select).toBeVisible();

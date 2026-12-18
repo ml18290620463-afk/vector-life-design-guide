@@ -51,6 +51,8 @@ for (const viewport of [
       const dialog = page.getByRole('dialog', { name: '添加链接' });
       const link = dialog.getByRole('textbox', { name: '网页链接' });
       await expect(link).toBeFocused();
+      await expect(link).toHaveCSS('outline-offset', '-2px');
+      await expect(dialog.getByRole('heading')).toHaveCSS('font-size', mobile ? '16px' : '18px');
       expect(
         await dialog.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft)),
       ).toBeGreaterThanOrEqual(20);
@@ -78,6 +80,13 @@ for (const viewport of [
       await start.click();
       const note = '沿着河岸跑了五公里，比上周轻松了些。';
       await page.getByLabel('此刻发生了什么？').fill(note);
+      const actionColors = (btn: Locator) =>
+        btn.evaluate((el) => {
+          const { backgroundColor, backgroundImage, boxShadow, color } = getComputedStyle(el);
+          return { backgroundColor, backgroundImage, boxShadow, color };
+        });
+      const reference = await actionColors(page.getByLabel('保存到过去'));
+      expect(reference).toMatchObject({ backgroundImage: 'none', boxShadow: 'none' });
       await page.getByLabel('保存到过去').click();
       const row = page.locator('.past-record').filter({ hasText: note });
       await expect(row).toBeVisible();
@@ -85,11 +94,20 @@ for (const viewport of [
       const content = row.locator('.mobile-past-timeline__content p').first();
       await expect.poll(() => top(content)).toBeLessThanOrEqual(firstLine + 1);
       const originalTop = await top(content);
-      await row.getByRole('button', { name: '补充', exact: true }).click();
+      const append = row.getByRole('button', { name: '补充', exact: true });
+      expect((await append.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.locator('.past-search-filters summary').focus();
+      await page.keyboard.press('Tab');
+      await expect(append).toBeFocused();
+      await page.keyboard.press('Enter');
       const field = page.getByLabel('补充内容');
       await expect(field).toBeEditable();
+      await expect(field).toBeFocused();
+      await expect(field).toHaveCSS('border-left-width', '0px');
       const emptyTop = await top(field);
       await field.fill('到桥头时风已经停了。');
+      const submit = page.getByRole('dialog').locator('button[type="submit"]');
+      await expect.poll(() => actionColors(submit)).toEqual(reference);
       expect(Math.abs((await top(field)) - emptyTop)).toBeLessThanOrEqual(2);
       const permission = page.getByRole('checkbox', { name: '允许 AI 可见' });
       await expect(permission).not.toBeChecked();
@@ -97,13 +115,19 @@ for (const viewport of [
       await permission.click();
       await expect(page.getByRole('dialog')).toContainText('原文和全部补充');
       await expect(button(page, '保存并允许 AI 可见')).toBeInViewport({ ratio: 1 });
+      await expect.poll(() => actionColors(submit)).toEqual(reference);
       expect(Math.abs((await top(field)) - before)).toBeLessThanOrEqual(4);
       await permission.click();
       expect(Math.abs((await top(field)) - before)).toBeLessThanOrEqual(4);
       await expect(field).toHaveValue('到桥头时风已经停了。');
       await page.keyboard.press('Escape');
-      await expect(row.getByRole('button', { name: '补充', exact: true })).toBeFocused();
+      await expect(append).toBeFocused();
       expect(Math.abs((await top(content)) - originalTop)).toBeLessThanOrEqual(1);
+      await content.click();
+      await expect(field).toHaveValue('到桥头时风已经停了。');
+      await expect(page.getByText('已恢复草稿')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(append).toBeFocused();
     });
 
     test('先有推进，首条和长列表都不移动输入框，取消放弃返回原草稿', async ({ page }) => {
@@ -114,6 +138,9 @@ for (const viewport of [
       await page.getByLabel('推进名称').fill(title);
       await button(page, '保存').click();
       await button(page, title).click();
+      await expect(
+        page.getByRole('checkbox', { name: '允许 AI 可见' }),
+      ).toHaveAccessibleDescription('更改立即生效。已发送的内容无法撤回。');
       const input = page.getByRole('textbox', { name: '更新进展' });
       await expect(input).toBeInViewport({ ratio: 1 });
       const before = await top(input);
@@ -187,8 +214,89 @@ for (const viewport of [
   });
 }
 
+for (const width of [390, 1440]) {
+  test(`首次连接模型直接打开设置，返回对话后定向输入首字不跳动 ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/api/v1/avatar/model/status', (route) =>
+      route.fulfill({ json: { configured: false } }),
+    );
+    await page.goto('/avatar');
+    const open = button(page, '分身模型设置');
+    await expect(open).toBeVisible();
+    const frames = await page.evaluateHandle(() => {
+      const sample = { blank: 0, active: true };
+      function checkFrame() {
+        if (!sample.active) return;
+        const surfaces = document.querySelectorAll(
+          '.avatar-guide-page, .avatar-data-model-center, .avatar-model-dialog[open]',
+        );
+        if (![...surfaces].some((node) => node.getBoundingClientRect().height > 0)) sample.blank++;
+        requestAnimationFrame(checkFrame);
+      }
+      requestAnimationFrame(checkFrame);
+      return sample;
+    });
+    await open.click();
+    await expect(page.getByRole('dialog', { name: '模型连接', exact: true })).toBeVisible();
+    const blank = await frames.evaluate((sample) => {
+      sample.active = false;
+      return sample.blank;
+    });
+    await frames.dispose();
+    expect(blank).toBe(0);
+    await page.keyboard.press('Escape');
+    await button(page, '返回分身').click();
+    await expect(open).toBeVisible();
+    await goTo(page, '未来');
+    await button(page, '+ 新建定向').click();
+    const title = page.getByRole('textbox', { name: '定向', exact: true });
+    await expect(title).toBeFocused();
+    const initial = await top(title);
+    await title.fill('晨');
+    await expect(page.getByRole('dialog').getByRole('status')).toHaveText(
+      '草稿已保存在本机，未加密',
+    );
+    expect(Math.abs((await top(title)) - initial)).toBeLessThanOrEqual(1);
+  });
+}
+
 test.describe('手机书写卡片', () => {
   test.use({ hasTouch: true, contextOptions: { reducedMotion: 'reduce' } });
+
+  test('直接进入后横置手机，保留选区并能轻点保存', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/now');
+    const editor = page.getByLabel('此刻发生了什么？');
+    const save = page.getByLabel('保存到过去');
+    const text = '准备去湖边散步。';
+    await editor.fill(text);
+    await editor.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(2, 5));
+    for (const [width, height] of [
+      [568, 320],
+      [844, 390],
+      [932, 430],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect(editor).toBeFocused();
+      await expect(editor).toHaveValue(text);
+      expect(
+        await editor.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd]),
+      ).toEqual([2, 5]);
+      await expect(page.locator('html')).toHaveClass(/vector-force-mobile/);
+      await expect
+        .poll(async () => {
+          const box = (await save.boundingBox())!;
+          return (await top(page.locator('.mobile-main-nav'))) - box.y - box.height;
+        })
+        .toBeGreaterThanOrEqual(8);
+    }
+    await save.tap();
+    await expect(page.locator('.past-record')).toContainText(text);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.past-record')).toContainText(text);
+  });
 
   test('窄窗口保留完整时间，选标签前后工具同排且书写区不跳动', async ({ page }) => {
     await page.setViewportSize({ width: 290, height: 526 });
@@ -383,4 +491,62 @@ test('回看跨模块保留筛选、关键字和滚动位置', async ({ page }) 
   await search.press('Escape');
   await expect(search).toHaveValue('');
   await expect(search).toBeFocused();
+});
+
+test('跨过手机和桌面分界线不丢新输入、素材、选区和正在写的内容', async ({ page }) => {
+  const resize = (width: number) => page.setViewportSize({ width, height: 844 });
+  await resize(800);
+  await page.goto('/now');
+  const editor = page.getByLabel('此刻发生了什么？');
+  const text = '清晨沿着湖边散步。';
+  const data = await page.evaluate(
+    () => document.createElement('canvas').toDataURL().split(',')[1],
+  );
+  await page.locator('input[accept="image/*"]').setInputFiles({
+    name: 'lake.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(data, 'base64'),
+  });
+  await expect(page.locator('.now-material--image')).toHaveCount(1);
+  await editor.fill(text);
+  await editor.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(2, 5));
+  await resize(700);
+  await expect(page.locator('.mobile-main-nav')).toBeVisible();
+  await expect(editor).toHaveValue(text);
+  await expect(editor).toBeFocused();
+  expect(
+    await editor.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd]),
+  ).toEqual([2, 5]);
+  await expect(page.locator('.now-material--image')).toHaveCount(1);
+  await page.getByLabel('保存到过去').click();
+  await expect(page.locator('.past-record')).toContainText(text);
+  await page.getByRole('tab', { name: '沉淀' }).click();
+  await button(page, '写原则').click();
+  const principle = page.locator('#archive-principle-text');
+  await principle.fill('重要的决定，留到睡醒以后再做。');
+  await resize(840);
+  await expect(page.locator('.desktop-main-module-frame')).toBeVisible();
+  await expect(principle).toHaveValue('重要的决定，留到睡醒以后再做。');
+  const access = page.getByRole('checkbox', { name: '允许 AI 可见' });
+  await access.check();
+  await expect(page.getByText(/关联来源未授权/)).toHaveCount(0);
+  await page.getByLabel('来源记录').selectOption({ index: 1 });
+  await expect(access).toHaveAccessibleDescription(/关联来源未授权/);
+  await access.uncheck();
+  await expect(page.getByText(/关联来源未授权/)).toHaveCount(0);
+  await button(page, '保存').click();
+  await expect(principle).toBeHidden();
+  await goTo(page, '未来');
+  await button(page, '+ 新建定向').click();
+  const direction = page.getByRole('textbox', { name: '定向', exact: true });
+  await direction.fill('坚持晨跑');
+  await resize(767);
+  await expect(page.locator('.mobile-shell')).toBeVisible();
+  await expect(page.locator('.mobile-main-nav')).toBeHidden();
+  await expect(direction).toHaveValue('坚持晨跑');
+  await resize(768);
+  await expect(page.locator('.desktop-main-module-frame')).toBeVisible();
+  await expect(direction).toHaveValue('坚持晨跑');
+  await button(page, '保存').click();
+  await expect(button(page, '坚持晨跑')).toBeVisible();
 });

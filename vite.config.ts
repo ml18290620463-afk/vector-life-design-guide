@@ -50,6 +50,12 @@ export default defineConfig(({ mode }) => {
       sourcemap: false,
       rollupOptions: {
         output: {
+          // The hand-authored install manifest refers to the icon by its public URL.
+          assetFileNames({ names }) {
+            if (names.includes('manifest.json')) return 'manifest.json';
+            if (names.includes('vector-icon.svg')) return 'assets/vector-icon.svg';
+            return 'assets/[name]-[hash][extname]';
+          },
           manualChunks(id) {
             if (!id.includes('node_modules')) return;
 
@@ -154,7 +160,10 @@ export default defineConfig(({ mode }) => {
           // PDF and the semantic engine enter the runtime cache on demand.
           globPatterns: [
             'index.html',
-            '*.webmanifest',
+            'manifest.json',
+            'assets/vector-icon.svg',
+            'icon-192.png',
+            'icon-512.png',
             'assets/index-*.{js,css}',
             'assets/react-*.js',
             'assets/App-*.{js,css}',

@@ -147,7 +147,9 @@ it('shows confirmed revisions as revisions, never proof of growth or manual addi
     graph.edges.push({ id: 'revision', schemaVersion: 2, type: 'SUPERSEDES', fromId: 'after', toId: 'before', confirmedByUserAt: new Date().toISOString(), createdAt: new Date().toISOString() });
   });
   click('我的变化');
-  expect(screen.getByText(/不代表已经证明的成长/)).toBeInTheDocument();
+  const revisions = screen.getByRole('region', { name: '已确认的变化' });
+  expect(within(revisions).getAllByRole('article')).toHaveLength(1);
+  expect(revisions).not.toHaveTextContent('成长');
   expect(screen.getByText('此前看法')).toBeInTheDocument();
   expect(screen.getByText('以前偏好独处')).toBeInTheDocument();
   expect(screen.getByText('最新认识')).toBeInTheDocument();

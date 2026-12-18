@@ -1,8 +1,9 @@
 .demo-workspace {
   min-height: 100dvh;
-  background: #f4f7fb;
+  background: var(--surface-stage, #fafbff);
   color: #182236;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-sans, system-ui), sans-serif;
+  overflow-wrap: anywhere;
 }
 .demo-header {
   height: 76px;
@@ -23,7 +24,7 @@
 }
 .demo-header span,
 .demo-muted {
-  color: #626f84;
+  color: var(--ink-3, #566980);
   font-size: 14px;
 }
 .demo-layout {
@@ -43,9 +44,10 @@
 .demo-nav button,
 .demo-future-tabs button,
 .demo-back {
+  min-height: 44px;
   border: 0;
   background: transparent;
-  color: #626f84;
+  color: var(--ink-3, #566980);
   text-align: left;
   cursor: pointer;
   padding: 12px 14px;
@@ -59,15 +61,15 @@
 .demo-main {
   max-width: 740px;
   width: 100%;
-  margin: auto;
+  margin: 0 auto;
 }
 .demo-eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.19em;
-  color: #7d92ab;
+  color: var(--ink-3, #566980);
 }
 .demo-main h1 {
-  font-size: clamp(26px, 3vw, 36px);
+  font-size: clamp(22px, 2vw, 28px);
   font-weight: 500;
   line-height: 1.3;
   margin: 12px 0;
@@ -100,12 +102,13 @@
 .demo-row time,
 .demo-progress time {
   white-space: nowrap;
-  color: #7d92ab;
+  color: var(--ink-3, #566980);
   font-size: 12px;
 }
 .demo-row h2,
 .demo-principle h2,
-.demo-direction h2 {
+.demo-direction h2,
+.demo-direction-detail h2 {
   font-size: 18px;
   font-weight: 500;
   margin: 0 0 9px;
@@ -115,13 +118,13 @@
 .demo-direction-detail > p {
   margin: 0;
   line-height: 1.7;
-  color: #626f84;
+  color: var(--ink-3, #566980);
 }
 .demo-private {
   margin-left: auto;
   white-space: nowrap;
-  font-size: 11px;
-  color: #626f84;
+  font-size: 12px;
+  color: var(--ink-3, #566980);
   background: #eaf2fa;
   border-radius: 99px;
   padding: 5px 8px;
@@ -133,7 +136,7 @@
   padding: 27px 0;
 }
 .demo-principle span {
-  color: #91aac3;
+  color: var(--ink-3, #566980);
 }
 .demo-future-tabs {
   display: flex;
@@ -143,31 +146,46 @@
 .demo-direction {
   display: block;
   width: 100%;
-  padding: 25px;
-  margin: 12px 0;
+  padding: 20px 2px;
   text-align: left;
-  background: white;
-  border: 1px solid #d8e2ee;
-  border-radius: 18px;
-  color: #182236;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line-subtle, #d8e2ee);
+  color: var(--ink-1, #182236);
   cursor: pointer;
 }
-.demo-direction > span,
-.demo-direction small {
+.demo-direction > span {
   font-size: 12px;
-  color: #7d92ab;
+  color: var(--ink-3, #566980);
 }
 .demo-direction h2 {
-  margin-top: 12px;
+  margin: 6px 0 0;
 }
-.demo-direction small {
-  display: block;
-  margin-top: 18px;
+.demo-direction p {
+  margin-top: 6px;
+}
+.demo-direction-detail h3 {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 26px 0 0;
+}
+.demo-direction-detail .demo-list {
+  margin-top: 4px;
+}
+.demo-back {
+  padding-left: 0;
+  margin-bottom: 12px;
+}
+@media (hover: hover) {
+  .demo-direction:hover h2,
+  .demo-back:hover {
+    color: var(--accent-link);
+  }
 }
 .demo-progress {
   padding: 15px 0;
   border-bottom: 1px solid #d8e2ee;
-  color: #626f84;
+  color: var(--ink-3, #566980);
 }
 .demo-direction-detail form,
 .demo-chat-form {
@@ -191,7 +209,7 @@
   justify-self: end;
 }
 .demo-message small {
-  color: #7d92ab;
+  color: var(--ink-3, #566980);
 }
 .demo-message p {
   margin-bottom: 0;
@@ -415,16 +433,7 @@ body:has(.demo-workspace--phone),
   margin: 0;
 }
 .demo-workspace--phone .demo-direction {
-  margin: 0;
   padding: 16px 0;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--line-subtle);
-  border-radius: 0;
-}
-.demo-workspace--phone .demo-direction small {
-  margin-top: 8px;
-  color: var(--accent-link);
 }
 .demo-workspace--phone .demo-future-tabs {
   margin: 16px 0 8px;

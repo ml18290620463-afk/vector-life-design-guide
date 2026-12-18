@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronDown, ChevronUp, Plus, Link2 } from 'lucide-react';
 import { splitEntryContent } from '../../lib/entryContent';
 import type { useArchivePrinciples } from './useArchivePrinciples';
@@ -41,22 +41,15 @@ export function PrincipleEditorPanel({
     setSourceId,
   } = model;
   const detailsToggle = useRef<HTMLButtonElement>(null);
+  const sourceAccessId = useId();
   const zh = language === 'zh';
   const fields = [
-    [
-      'trigger',
-      zh ? '适用时刻' : 'When',
-      zh ? '例如，急着做决定时' : 'For example, when I feel rushed',
-    ],
-    [
-      'action',
-      zh ? '具体做法' : 'Action',
-      zh ? '例如，先给自己一晚时间' : 'For example, sleep on it first',
-    ],
+    ['trigger', zh ? '适用时刻' : 'When', zh ? '什么时候用得上？' : 'When would this help?'],
+    ['action', zh ? '具体做法' : 'Action', zh ? '先做哪一步？' : 'What’s the first step?'],
     [
       'exception',
       zh ? '例外情况' : 'Exceptions',
-      zh ? '例如，需要立即回应时' : 'For example, if it cannot wait',
+      zh ? '什么时候可以例外？' : 'When would you make an exception?',
     ],
   ] as const;
   const [selectedNote, setSelectedNote] = useState(() =>
@@ -65,7 +58,7 @@ export function PrincipleEditorPanel({
       fields.findIndex(([key]) => annotation[key]?.trim()),
     ),
   );
-  const [noteKey, noteLabel, noteHint] = fields[selectedNote];
+  const [noteKey, noteLabel, notePrompt] = fields[selectedNote];
   const open = managementOpen && (displayFirst || selectedSection === 'extract');
   useLayoutEffect(() => {
     const field = editorTextareaRef.current;
@@ -142,6 +135,14 @@ export function PrincipleEditorPanel({
     }
   };
   const source = sources.find((entry) => entry.id === sourceId);
+  const hasSource = editingPrinciple
+    ? Boolean(
+        editingPrinciple.derivedFromEntryIds?.length ||
+        editingPrinciple.derivedFromPracticeIds?.length ||
+        editingPrinciple.sourcePatternIds?.length,
+      )
+    : Boolean(source || practiceReflectionContext);
+  const showSourceAccess = visibility === 'allowed' && hasSource;
   const sourceLabel =
     source &&
     (
@@ -296,8 +297,8 @@ export function PrincipleEditorPanel({
                 onKeyDown={onNoteKeyDown}
                 autoFocus
                 aria-label={noteLabel}
+                placeholder={notePrompt}
                 rows={1}
-                placeholder={noteHint}
                 maxLength={240}
                 disabled={busy}
                 value={annotation[noteKey] ?? ''}
@@ -354,6 +355,7 @@ export function PrincipleEditorPanel({
             <input
               type="checkbox"
               checked={visibility === 'allowed'}
+              aria-describedby={showSourceAccess ? sourceAccessId : undefined}
               disabled={busy}
               onChange={(event) =>
                 setVisibilityOverride(event.target.checked ? 'allowed' : 'private')
@@ -362,8 +364,8 @@ export function PrincipleEditorPanel({
             {zh ? '允许 AI 可见' : 'Allow AI access'}
           </label>
         </div>
-        {visibility === 'allowed' && (
-          <p className="principle-writing__context">
+        {showSourceAccess && (
+          <p className="principle-writing__context" id={sourceAccessId} role="status">
             {zh
               ? '关联来源未授权时，AI 也不能读取这条原则。'
               : 'AI access also requires permission for the linked sources.'}

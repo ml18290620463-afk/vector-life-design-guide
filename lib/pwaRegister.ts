@@ -44,6 +44,22 @@ export const registerVectorServiceWorker = (): ServiceWorkerStatus => {
   // explicitly opted in via VITE_PWA_DEV=1 (matches the gate in
   // vite.config.ts).
   if (import.meta.env.DEV && import.meta.env.VITE_PWA_DEV !== '1') {
+    // A production preview may have used this dev origin. Leave other
+    // scopes and any active writing sessions alone.
+    void navigator.serviceWorker
+      .getRegistration('/')
+      .then((registration) => {
+        if (registration?.scope !== new URL('/', location.href).href) return;
+        const { active, waiting, installing } = registration;
+        const url = new URL('/sw.js', location.href).href;
+        if (
+          (active || waiting || installing) &&
+          [active, waiting, installing].every((worker) => !worker || worker.scriptURL === url)
+        ) {
+          return registration.unregister();
+        }
+      })
+      .catch(() => undefined);
     return status;
   }
 

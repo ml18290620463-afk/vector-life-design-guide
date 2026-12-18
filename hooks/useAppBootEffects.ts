@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { TRANSLATIONS } from '../constants';
 import type { Language } from '../types';
-import { getPreviewMode } from '../lib/previewMode';
+import { isMobileExperience, subscribeToExperience } from '../lib/previewMode';
 import { SecurityService } from '../services/securityService';
 
 type UseAppBootEffectsOptions = {
@@ -10,27 +10,18 @@ type UseAppBootEffectsOptions = {
 };
 
 export const useAppBootEffects = ({ language, setCurrentUser }: UseAppBootEffectsOptions) => {
+  const mobile = useSyncExternalStore(subscribeToExperience, isMobileExperience);
+
   useEffect(() => {
     setCurrentUser(TRANSLATIONS[language].localUser);
   }, [language, setCurrentUser]);
 
-  useEffect(() => {
-    const mode = getPreviewMode();
-    const mobileViewport = window.matchMedia('(max-width: 767px)');
-    const syncExperienceClass = () => {
-      const useMobileTheme = mode === 'mobile' || (mode !== 'web' && mobileViewport.matches);
-      document.documentElement.classList.toggle('vector-force-mobile', useMobileTheme);
-      document.documentElement.classList.toggle('vector-force-web', !useMobileTheme);
-    };
-
-    syncExperienceClass();
-    mobileViewport.addEventListener('change', syncExperienceClass);
-
-    return () => {
-      mobileViewport.removeEventListener('change', syncExperienceClass);
-      document.documentElement.classList.remove('vector-force-mobile', 'vector-force-web');
-    };
-  }, []);
+  useLayoutEffect(() => {
+    const classes = document.documentElement.classList;
+    classes.toggle('vector-force-mobile', mobile);
+    classes.toggle('vector-force-web', !mobile);
+    return () => classes.remove('vector-force-mobile', 'vector-force-web');
+  }, [mobile]);
 
   useEffect(() => {
     const flipped = SecurityService.applyArgon2idDefaults();
@@ -38,4 +29,6 @@ export const useAppBootEffects = ({ language, setCurrentUser }: UseAppBootEffect
       console.info('Argon2id defaults applied (Phase 4.5 §C rollout).');
     }
   }, []);
+
+  return mobile;
 };

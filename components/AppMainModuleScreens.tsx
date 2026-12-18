@@ -1,4 +1,3 @@
-import { MobileShell } from '../features/mobile/MobileShell';
 import type { FC } from 'react';
 import { useCallback, useRef, useState } from 'react';
 import type {
@@ -19,15 +18,15 @@ import type { MobileMainTab } from '../features/mobile/types';
 import type { AppNowRoutePath } from '../lib/appPathRules';
 import { isNowSurfaceState, isPastSurfaceState } from '../lib/appShellRules';
 import { FuturePage, PastRepository } from '../features/mobile/mobileLazyComponents';
-import { NowFlow } from '../features/now/nowLazyComponents';
-import { AvatarWorkspace } from '../features/avatar/avatarWorkspaceLazy';
-import { DesktopNowFrame } from './DesktopNowFrame';
-import { AppPageFrame, ModuleContent } from './AppPageFrame';
+import { NowModuleContent } from './DesktopNowFrame';
+import { AppPageFrame } from './AppPageFrame';
 import type { AvatarLaunchContext } from '../features/avatar/types';
 import type { ActionDraftContext, PracticeReflectionContext } from '../types/future';
 import type { PrincipleRevisionKind } from '../services/principleRevision';
 
 type AppMainModuleScreensProps = {
+  sourceEntryId?: string;
+  onCloseSource: () => void;
   onSetPassword?: (password: string) => Promise<void>;
   onUnlockAvatar?: () => void;
   actions: ActionItem[];
@@ -58,7 +57,6 @@ type AppMainModuleScreensProps = {
   deleteEntries: (ids: string[], retainDerivedKnowledge?: boolean) => Promise<void> | void;
   entries: DiaryEntry[];
   language: Language;
-  mobileMainTab: MobileMainTab | null;
   nowRoute: AppNowRoutePath;
   onExitNow: () => void;
   onMainModuleNavigate: (tab: MobileMainTab) => void;
@@ -89,11 +87,14 @@ type AppMainModuleScreensProps = {
     revisionKind: PrincipleRevisionKind,
     consent?: Pick<Principle, 'aiVisibility' | 'aiConsentAt' | 'application'>,
   ) => void | Promise<void>;
+  mobileMainTab: MobileMainTab | null;
   useMobileShell: boolean;
   avatarLaunchContext: AvatarLaunchContext;
 };
 
 export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
+  sourceEntryId,
+  onCloseSource,
   onSetPassword,
   onUnlockAvatar,
   actions,
@@ -103,7 +104,6 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
   deleteEntries,
   entries,
   language,
-  mobileMainTab,
   nowRoute,
   onExitNow,
   onMainModuleNavigate,
@@ -125,6 +125,7 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
   theme,
   updatePrinciple,
   revisePrinciple,
+  mobileMainTab,
   useMobileShell,
   avatarLaunchContext,
 }) => {
@@ -144,160 +145,75 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
   );
   const [practiceReflectionContext, setPracticeReflectionContext] =
     useState<PracticeReflectionContext | null>(null);
+  const navigate = useMobileShell ? onMobileTabChange : onMainModuleNavigate;
   const openFutureGoal = (goalId: string) => {
     setFutureGoalId(goalId);
-    (useMobileShell ? onMobileTabChange : onMainModuleNavigate)('future');
+    navigate('future');
   };
   const openFutureAction = (context: ActionDraftContext) => {
     setFutureActionContext(context);
-    (useMobileShell ? onMobileTabChange : onMainModuleNavigate)('future');
+    navigate('future');
   };
   const reviewSavedRecord = () => {
     pastPosition.current = { principle: pastPosition.current.principle };
     setPastSection('timeline');
     setPastQuery('');
     setPastFilters(undefined);
-    (useMobileShell ? onMobileTabChange : onMainModuleNavigate)('past');
+    navigate('past');
   };
   const openPastReflection = useCallback(
     (context: PracticeReflectionContext) => {
       setPracticeReflectionContext(context);
       pastPosition.current.principle = 0;
       setPastSection('principle');
-      (useMobileShell ? onMobileTabChange : onMainModuleNavigate)('past');
+      navigate('past');
     },
-    [onMainModuleNavigate, onMobileTabChange, useMobileShell],
+    [navigate],
   );
-  const openAvatar = () => {
-    (useMobileShell ? onMobileTabChange : onMainModuleNavigate)('avatar');
-  };
+  if (!mobileMainTab) return null;
   return (
-    <>
-      {useMobileShell && mobileMainTab && (
-        <MobileShell
-          activeTab={mobileMainTab}
+    <AppPageFrame
+      mobileShell={useMobileShell}
+      activeTab={mobileMainTab}
+      variant={mobileMainTab === 'avatar' || mobileMainTab === 'now' ? mobileMainTab : 'default'}
+      language={language}
+      onNavigate={navigate}
+      onNavigateIntent={onMainModuleIntent}
+    >
+      {isPastSurfaceState(appState) && (
+        <PastRepository
+          source={sourceEntryId ? { id: sourceEntryId, close: onCloseSource } : undefined}
+          mobileShell={useMobileShell}
+          onOpenFutureAction={openFutureAction}
+          draftPassword={draftPassword}
+          onAppendSupplement={onAppendSupplement}
+          onChangeAIVisibility={onChangeAIVisibility}
+          onRelatedEntriesResolved={onRelatedEntriesResolved}
+          initialSection={pastSection}
+          initialQuery={pastQuery}
+          initialFilters={pastFilters}
+          readingPosition={pastPosition}
+          onOpenNow={() => navigate('now')}
+          onViewChange={rememberPastView}
+          practiceReflectionContext={practiceReflectionContext}
+          onPracticeReflectionContextDismiss={() => setPracticeReflectionContext(null)}
+          onOpenFutureGoal={openFutureGoal}
           language={language}
-          onTabChange={onMobileTabChange}
-          onTabIntent={onMainModuleIntent}
-        >
-          <ModuleContent language={language}>
-            {isPastSurfaceState(appState) && (
-              <PastRepository
-                onOpenFutureAction={openFutureAction}
-                draftPassword={draftPassword}
-                onAppendSupplement={onAppendSupplement}
-                onChangeAIVisibility={onChangeAIVisibility}
-                onRelatedEntriesResolved={onRelatedEntriesResolved}
-                initialSection={pastSection}
-                initialQuery={pastQuery}
-                initialFilters={pastFilters}
-                readingPosition={pastPosition}
-                onOpenNow={() => onMobileTabChange('now')}
-                onViewChange={rememberPastView}
-                practiceReflectionContext={practiceReflectionContext}
-                onPracticeReflectionContextDismiss={() => setPracticeReflectionContext(null)}
-                onOpenFutureGoal={openFutureGoal}
-                language={language}
-                theme={theme}
-                entries={entries}
-                principles={principles}
-                onAddPrinciple={addPrinciple}
-                onDeletePrinciple={deletePrinciple}
-                onUpdatePrinciple={updatePrinciple}
-                onRevisePrinciple={revisePrinciple}
-                onSelectEntry={onSelectEntry}
-                onDeleteEntries={deleteEntries}
-              />
-            )}
-            {appState === AppState.FUTURE && (
-              <FuturePage
-                language={language}
-                initialGoalId={futureGoalId}
-                initialActionContext={futureActionContext}
-                onContextConsumed={() => setFutureActionContext(null)}
-                entries={entries}
-                principles={principles}
-                onSelectEntry={onSelectEntry}
-                onNavigateModule={onMobileTabChange}
-                onReflectInPast={openPastReflection}
-              />
-            )}
-            {isNowSurfaceState(appState) &&
-              (nowRoute === 'avatar-chat' || nowRoute === 'avatar-settings' ? (
-                <AvatarWorkspace
-                  onSetPassword={onSetPassword}
-                  onUnlockAvatar={onUnlockAvatar}
-                  onNavigateModule={onMobileTabChange}
-                  route={nowRoute}
-                  theme={theme}
-                  language={language}
-                  mobileShell
-                  pastEntries={entries}
-                  principles={principles}
-                  actions={actions}
-                  onRouteChange={onNowRouteChange}
-                  avatarLaunchContext={avatarLaunchContext}
-                  onSelectEntry={(entryId) => {
-                    const entry = entries.find((item) => item.id === entryId);
-                    if (entry) onSelectEntry(entry);
-                  }}
-                />
-              ) : (
-                <NowFlow
-                  route={nowRoute}
-                  theme={theme}
-                  language={language}
-                  mobileShell
-                  pastEntries={entries}
-                  onRouteChange={onNowRouteChange}
-                  onExit={onExitNow}
-                  onPersistRecord={onPersistNowRecord}
-                  onRecordComplete={onNowRecordComplete}
-                  onReviewSavedRecord={reviewSavedRecord}
-                />
-              ))}
-          </ModuleContent>
-        </MobileShell>
+          theme={theme}
+          entries={entries}
+          principles={principles}
+          onAddPrinciple={addPrinciple}
+          onDeletePrinciple={deletePrinciple}
+          onUpdatePrinciple={updatePrinciple}
+          onRevisePrinciple={revisePrinciple}
+          onSelectEntry={onSelectEntry}
+          onDeleteEntries={deleteEntries}
+        />
       )}
 
-      {!useMobileShell && isPastSurfaceState(appState) && (
-        <AppPageFrame
-          activeTab="past"
-          language={language}
-          onNavigate={onMainModuleNavigate}
-          onNavigateIntent={onMainModuleIntent}
-        >
-          <PastRepository
-            onOpenFutureAction={openFutureAction}
-            draftPassword={draftPassword}
-            onAppendSupplement={onAppendSupplement}
-            onChangeAIVisibility={onChangeAIVisibility}
-            onRelatedEntriesResolved={onRelatedEntriesResolved}
-            initialSection={pastSection}
-            initialQuery={pastQuery}
-            initialFilters={pastFilters}
-            readingPosition={pastPosition}
-            onOpenNow={() => onMainModuleNavigate('now')}
-            onViewChange={rememberPastView}
-            practiceReflectionContext={practiceReflectionContext}
-            onPracticeReflectionContextDismiss={() => setPracticeReflectionContext(null)}
-            onOpenFutureGoal={openFutureGoal}
-            language={language}
-            theme={theme}
-            entries={entries}
-            principles={principles}
-            onAddPrinciple={addPrinciple}
-            onDeletePrinciple={deletePrinciple}
-            onUpdatePrinciple={updatePrinciple}
-            onRevisePrinciple={revisePrinciple}
-            onSelectEntry={onSelectEntry}
-            onDeleteEntries={deleteEntries}
-          />
-        </AppPageFrame>
-      )}
-
-      {!useMobileShell && isNowSurfaceState(appState) && (
-        <DesktopNowFrame
+      {isNowSurfaceState(appState) && (
+        <NowModuleContent
+          mobileShell={useMobileShell}
           onSetPassword={onSetPassword}
           onUnlockAvatar={onUnlockAvatar}
           nowRoute={nowRoute}
@@ -316,31 +232,22 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
             const entry = entries.find((item) => item.id === entryId);
             if (entry) onSelectEntry(entry);
           }}
-          onNavigate={onMainModuleNavigate}
-          onNavigateIntent={onMainModuleIntent}
+          onNavigate={navigate}
         />
       )}
-
-      {!useMobileShell && appState === AppState.FUTURE && (
-        <AppPageFrame
-          activeTab="future"
+      {appState === AppState.FUTURE && (
+        <FuturePage
           language={language}
-          onNavigate={onMainModuleNavigate}
-          onNavigateIntent={onMainModuleIntent}
-        >
-          <FuturePage
-            language={language}
-            initialGoalId={futureGoalId}
-            initialActionContext={futureActionContext}
-            onContextConsumed={() => setFutureActionContext(null)}
-            entries={entries}
-            principles={principles}
-            onSelectEntry={onSelectEntry}
-            onNavigateModule={onMainModuleNavigate}
-            onReflectInPast={openPastReflection}
-          />
-        </AppPageFrame>
+          initialGoalId={futureGoalId}
+          initialActionContext={futureActionContext}
+          onContextConsumed={() => setFutureActionContext(null)}
+          entries={entries}
+          principles={principles}
+          onSelectEntry={onSelectEntry}
+          onNavigateModule={navigate}
+          onReflectInPast={openPastReflection}
+        />
       )}
-    </>
+    </AppPageFrame>
   );
 };

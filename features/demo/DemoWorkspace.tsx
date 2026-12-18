@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Search, X } from 'lucide-react';
-import { getPreviewMode } from '../../lib/previewMode';
+import { isMobileExperience, subscribeToExperience } from '../../lib/previewMode';
 import type { Language } from '../../types';
 import { SilkButton } from '../../components/silk/SilkButton';
 import {
@@ -17,15 +17,6 @@ type DemoMessage = { role: 'user' | 'avatar'; text: string };
 const text = (value: DemoText, language: Language) => value[language === 'en' ? 'en' : 'zh'];
 const copy = (language: Language, zh: string, en: string) => (language === 'en' ? en : zh);
 
-// Demo replaces the app shell, so its preview also needs to follow orientation changes.
-const phoneQuery = '(max-width: 767px)';
-function subscribeToWidth(changed: () => void) {
-  const media = window.matchMedia?.(phoneQuery);
-  media?.addEventListener('change', changed);
-  return () => media?.removeEventListener('change', changed);
-}
-const isPhone = () => getPreviewMode() === 'mobile' || !!window.matchMedia?.(phoneQuery).matches;
-
 export function DemoWorkspace({
   language,
   onExit,
@@ -35,11 +26,12 @@ export function DemoWorkspace({
   onExit: () => void;
   onStartRecording?: () => void;
 }) {
-  const phone = useSyncExternalStore(subscribeToWidth, isPhone);
+  const phone = useSyncExternalStore(subscribeToExperience, isMobileExperience);
   const [searching, setSearching] = useState(false);
   const searchButton = useRef<HTMLButtonElement>(null);
   const [section, setSection] = useState<Section>('past');
   const [query, setQuery] = useState('');
+  const [futureView, setFutureView] = useState<'directions' | 'progress'>('directions');
   const [selected, setSelected] = useState<string | null>(null);
   const [messages, setMessages] = useState<DemoMessage[]>(() =>
     demoSeedData.conversation.map((message) => ({
@@ -58,6 +50,7 @@ export function DemoWorkspace({
   const visibleEntries = entries.filter((entry) =>
     `${entry.title} ${entry.content}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
   );
+  const progressView = futureView === 'progress';
   const selectedDirection = directions.find((item) => item.id === selected);
   const submitQuestion = () => {
     const question = draft.trim();
@@ -90,7 +83,7 @@ export function DemoWorkspace({
     : {
         past: copy(language, '过去 · 回看', 'Past · Review'),
         principles: copy(language, '沉淀 · 原则', 'Principles'),
-        future: copy(language, '未来 · 设计与反馈', 'Future · Design & Feedback'),
+        future: copy(language, '未来 · 定向与推进', 'Future · Directions & Progress'),
         avatar: copy(language, '分身 · 对话', 'Avatar · Chat'),
       };
   const closeSearch = () => {
@@ -250,93 +243,101 @@ export function DemoWorkspace({
               <p className="demo-eyebrow">FUTURE</p>
               <h1>{copy(language, '把方向化成下一步', 'Turn direction into a next step')}</h1>
               <p className="demo-muted">
-                {phone
-                  ? copy(
-                      language,
-                      '退出演示后，改动不会保留。',
-                      'Changes disappear when you exit the demo.',
-                    )
-                  : copy(
-                      language,
-                      '设计负责编辑，反馈只记录行动推进。这里的改动仅存于本次演示内存。',
-                      'Design is for planning; feedback records progress. Changes live only in demo memory.',
-                    )}
+                {copy(
+                  language,
+                  '退出演示后，改动不会保留。',
+                  'Changes disappear when you exit the demo.',
+                )}
               </p>
               <div className="demo-future-tabs">
-                <button
-                  onClick={() => setSelected(null)}
-                  aria-current={!selected ? 'page' : undefined}
-                >
-                  {copy(language, '设计', 'Design')}
-                </button>
-                <button
-                  onClick={() => setSelected('f01')}
-                  aria-current={selected ? 'page' : undefined}
-                >
-                  {copy(language, '反馈', 'Feedback')}
-                </button>
+                {(['directions', 'progress'] as const).map((view) => (
+                  <button
+                    key={view}
+                    type="button"
+                    onClick={() => {
+                      setSelected(null);
+                      setFutureView(view);
+                    }}
+                    aria-current={futureView === view ? 'page' : undefined}
+                  >
+                    {view === 'directions'
+                      ? copy(language, '定向', 'Directions')
+                      : copy(language, '推进', 'Progress')}
+                  </button>
+                ))}
               </div>
-              {!selected
-                ? directions.map((direction) => (
-                    <DirectionCard
-                      key={direction.id}
-                      direction={direction}
-                      language={language}
-                      onSelect={() => setSelected(direction.id)}
+              {!selectedDirection ? (
+                directions.map((direction) => (
+                  <DirectionCard
+                    key={direction.id}
+                    direction={direction}
+                    language={language}
+                    progressView={progressView}
+                    update={progress[direction.id]?.[0]}
+                    onSelect={() => setSelected(direction.id)}
+                  />
+                ))
+              ) : (
+                <section className="demo-direction-detail">
+                  <button
+                    autoFocus
+                    type="button"
+                    className="demo-back"
+                    onClick={() => {
+                      setSelected(null);
+                      requestAnimationFrame(() =>
+                        document.getElementById(`demo-${selectedDirection.id}`)?.focus(),
+                      );
+                    }}
+                  >
+                    ←{' '}
+                    {progressView
+                      ? copy(language, '全部推进', 'All progress')
+                      : copy(language, '全部定向', 'All directions')}
+                  </button>
+                  <h2>{text(selectedDirection.title, language)}</h2>
+                  <p>{text(selectedDirection.step, language)}</p>
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const input = event.currentTarget.elements.namedItem(
+                        'progress',
+                      ) as HTMLInputElement;
+                      const value = input.value.trim();
+                      if (value) {
+                        setProgress((previous) => ({
+                          ...previous,
+                          [selectedDirection.id]: [
+                            value,
+                            ...(previous[selectedDirection.id] ?? []),
+                          ],
+                        }));
+                        input.value = '';
+                      }
+                    }}
+                  >
+                    <input
+                      name="progress"
+                      aria-label={copy(language, '记录推进', 'Record progress')}
+                      placeholder={copy(language, '这一步有什么进展？', 'What moved forward?')}
                     />
-                  ))
-                : selectedDirection && (
-                    <section className="demo-direction-detail">
-                      <button className="demo-back" onClick={() => setSelected(null)}>
-                        ← {copy(language, '全部方向', 'All directions')}
-                      </button>
-                      <h2>{text(selectedDirection.title, language)}</h2>
-                      <p>{text(selectedDirection.step, language)}</p>
-                      <h3>{copy(language, '推进记录', 'Progress')}</h3>
-                      <div className="demo-list">
-                        {progress[selectedDirection.id]?.map((item, index) => (
-                          <p key={`${index}-${item}`} className="demo-progress">
-                            {copy(language, '刚刚 · 推进', 'Just now · progress')} — {item}
-                          </p>
-                        ))}
-                        {selectedDirection.progress.map((item, index) => (
-                          <p key={index} className="demo-progress">
-                            <time>{item.date}</time> ·{' '}
-                            {item.kind === 'advance'
-                              ? copy(language, '推进', 'Progress')
-                              : copy(language, '阻力', 'Obstacle')}{' '}
-                            — {text(item.text, language)}
-                          </p>
-                        ))}
-                      </div>
-                      <form
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          const input = event.currentTarget.elements.namedItem(
-                            'progress',
-                          ) as HTMLInputElement;
-                          const value = input.value.trim();
-                          if (value) {
-                            setProgress((previous) => ({
-                              ...previous,
-                              [selectedDirection.id]: [
-                                value,
-                                ...(previous[selectedDirection.id] ?? []),
-                              ],
-                            }));
-                            input.value = '';
-                          }
-                        }}
-                      >
-                        <input
-                          name="progress"
-                          aria-label={copy(language, '记录推进', 'Record progress')}
-                          placeholder={copy(language, '这一步有什么进展？', 'What moved forward?')}
-                        />
-                        <SilkButton type="submit">{copy(language, '记录', 'Record')}</SilkButton>
-                      </form>
-                    </section>
-                  )}
+                    <SilkButton type="submit">{copy(language, '记录', 'Record')}</SilkButton>
+                  </form>
+                  <h3>{copy(language, '推进记录', 'Progress')}</h3>
+                  <div className="demo-list" aria-live="polite">
+                    {progress[selectedDirection.id]?.map((item, index) => (
+                      <p key={`${index}-${item}`} className="demo-progress">
+                        <time>{copy(language, '刚刚', 'Just now')}</time> · {item}
+                      </p>
+                    ))}
+                    {selectedDirection.progress.map((item, index) => (
+                      <p key={index} className="demo-progress">
+                        <time>{item.date}</time> · {text(item.text, language)}
+                      </p>
+                    ))}
+                  </div>
+                </section>
+              )}
             </>
           )}
           {section === 'avatar' && (
@@ -393,26 +394,28 @@ export function DemoWorkspace({
 function DirectionCard({
   direction,
   language,
+  progressView,
+  update,
   onSelect,
 }: {
   direction: DemoDirection;
+  progressView: boolean;
+  update?: string;
   language: Language;
   onSelect: () => void;
 }) {
+  const latest = direction.progress[0];
+  const status =
+    direction.status === 'archived'
+      ? copy(language, '已归档', 'Archived')
+      : copy(language, '进行中', 'In progress');
   return (
-    <button className="demo-direction" onClick={onSelect}>
+    <button type="button" id={`demo-${direction.id}`} className="demo-direction" onClick={onSelect}>
       <span>
-        {direction.status === 'archived'
-          ? language === 'en'
-            ? 'Archived'
-            : '已归档'
-          : language === 'en'
-            ? 'In progress'
-            : '进行中'}
+        {progressView ? (update ? copy(language, '刚刚', 'Just now') : latest?.date) : status}
       </span>
       <h2>{text(direction.title, language)}</h2>
-      <p>{text(direction.step, language)}</p>
-      <small>{language === 'en' ? 'View progress →' : '查看推进 →'}</small>
+      {progressView && <p>{update || (latest && text(latest.text, language))}</p>}
     </button>
   );
 }

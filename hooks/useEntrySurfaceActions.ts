@@ -1,24 +1,29 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState, type DiaryEntry } from '../types';
 import type { MobileMainTab } from '../features/mobile/types';
-import { isMobileExperience } from '../lib/previewMode';
 import { generateSecureId } from '../services/idGenerator';
 
 type EntryPayload = Omit<DiaryEntry, 'id' | 'createdAt' | 'isLocked'> & { id?: string };
 
 type UseEntrySurfaceActionsOptions = {
   addEntry: (data: EntryPayload & { id?: string }) => Promise<DiaryEntry>;
-  handleMobileTabChange: (tab: MobileMainTab) => void;
-  setAppState: (state: AppState) => void;
-  setSelectedEntry: (entry: DiaryEntry | null) => void;
+  appState: AppState;
+  navigate: (tab: MobileMainTab) => void;
 };
 
 export const useEntrySurfaceActions = ({
   addEntry,
-  handleMobileTabChange,
-  setAppState,
-  setSelectedEntry,
+  appState,
+  navigate,
 }: UseEntrySurfaceActionsOptions) => {
+  // Only carry an identifier across modules. Resolve the source from the
+  // current session's readable entries, never from a stored copy of the text.
+  const [sourceEntryId, setSourceEntryId] = useState<string>();
+  const closeSource = useCallback(() => setSourceEntryId(undefined), []);
+  useEffect(() => {
+    if (appState !== AppState.PAST) closeSource();
+  }, [appState, closeSource]);
+
   const persistNowRecord = useCallback(
     async (payload: EntryPayload) => {
       const id = payload.id ?? generateSecureId();
@@ -29,28 +34,16 @@ export const useEntrySurfaceActions = ({
 
   const selectEntry = useCallback(
     (entry: DiaryEntry) => {
-      if (entry.unlockAt && entry.unlockAt > Date.now()) return;
-      setSelectedEntry(null);
-      if (isMobileExperience()) {
-        handleMobileTabChange('past');
-      } else {
-        setAppState(AppState.PAST);
-      }
+      if (entry.isLocked || (entry.unlockAt && entry.unlockAt > Date.now())) return;
+      setSourceEntryId(entry.id);
+      if (appState !== AppState.PAST) navigate('past');
     },
-    [handleMobileTabChange, setAppState, setSelectedEntry],
+    [appState, navigate],
   );
 
-  const backToPast = useCallback(() => {
-    if (isMobileExperience()) {
-      handleMobileTabChange('past');
-    } else {
-      setAppState(AppState.PAST);
-    }
-    setSelectedEntry(null);
-  }, [handleMobileTabChange, setAppState, setSelectedEntry]);
-
   return {
-    handleBackToPast: backToPast,
+    sourceEntryId,
+    closeSource,
     handleMintEntry: persistNowRecord,
     handlePersistNowRecord: persistNowRecord,
     handleSelectEntry: selectEntry,

@@ -13,7 +13,7 @@ import { AppCommandPaletteLayer } from './components/AppCommandPaletteLayer';
 import { AppEntryGateScreens } from './components/AppEntryGateScreens';
 import { AppMainModuleScreens } from './components/AppMainModuleScreens';
 import { SpaceTimeBackground } from './components/appLazyComponents';
-import { isMobileExperience, removeObsoletePreviewQuery, replaceAppPath } from './lib/previewMode';
+import { removeObsoletePreviewQuery, replaceAppPath } from './lib/previewMode';
 import { getMobileMainTab } from './features/mobile/mobileRoutes';
 import { useAppEntryRouting } from './hooks/useAppEntryRouting';
 import { useAppMainNavigation } from './hooks/useAppMainNavigation';
@@ -56,7 +56,6 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
     setCurrentUser,
     setMasterPassword,
     setIsUnlocked,
-    setSelectedEntry,
     avatarLaunchContext,
     setAvatarLaunchContext,
   } = useAppStore(
@@ -74,13 +73,12 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
       setCurrentUser: state.setCurrentUser,
       setMasterPassword: state.setMasterPassword,
       setIsUnlocked: state.setIsUnlocked,
-      setSelectedEntry: state.setSelectedEntry,
       avatarLaunchContext: state.avatarLaunchContext,
       setAvatarLaunchContext: state.setAvatarLaunchContext,
     })),
   );
 
-  useAppBootEffects({ language, setCurrentUser });
+  const mobile = useAppBootEffects({ language, setCurrentUser });
 
   const { paletteOpen, setPaletteOpen } = useCommandPaletteToggle();
 
@@ -204,13 +202,14 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
   });
 
   const {
+    sourceEntryId,
+    closeSource,
     handlePersistNowRecord,
     handleSelectEntry: selectStoredEntry,
   } = useEntrySurfaceActions({
     addEntry,
-    handleMobileTabChange,
-    setAppState,
-    setSelectedEntry,
+    appState,
+    navigate: handleMainModuleNavigate,
   });
 
   const handleSelectEntry = (entry: DiaryEntry) => {
@@ -227,7 +226,7 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
     if (tab === 'avatar') setAvatarLaunchContext(DEFAULT_AVATAR_CONTEXT);
     handleMobileTabChange(tab);
   };
-  const useMobileShell = shouldUseMobileShell(isMobileExperience(), mobileMainTab);
+  const useMobileShell = shouldUseMobileShell(mobile, mobileMainTab);
   const showGlobalBackground = shouldShowGlobalBackground(appState);
 
 
@@ -309,6 +308,8 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
           />
 
           <AppMainModuleScreens
+            sourceEntryId={sourceEntryId}
+            onCloseSource={closeSource}
             onSetPassword={handleSetPassword}
             onUnlockAvatar={() => setAppState(AppState.LOGIN)}
             draftPassword={masterPassword}

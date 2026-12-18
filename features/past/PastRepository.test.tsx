@@ -22,6 +22,9 @@ const makeEntry = (overrides: Partial<DiaryEntry> = {}): DiaryEntry => ({
 
 const renderRepository = ({
   entries = [makeEntry()],
+  source,
+  readingPosition,
+  initialQuery,
   principles = [],
   onAddPrinciple = vi.fn(),
   onDeleteEntries = vi.fn(),
@@ -29,6 +32,9 @@ const renderRepository = ({
   onDeletePrinciple = vi.fn(),
 }: {
   entries?: DiaryEntry[];
+  source?: ComponentProps<typeof PastRepository>['source'];
+  readingPosition?: ComponentProps<typeof PastRepository>['readingPosition'];
+  initialQuery?: string;
   principles?: Principle[];
   onAddPrinciple?: ComponentProps<typeof PastRepository>['onAddPrinciple'];
   onDeleteEntries?: ComponentProps<typeof PastRepository>['onDeleteEntries'];
@@ -38,6 +44,9 @@ const renderRepository = ({
   render(
     <PastRepository
       language="zh"
+      source={source}
+      readingPosition={readingPosition}
+      initialQuery={initialQuery}
       entries={entries}
       principles={principles}
       onAddPrinciple={onAddPrinciple}
@@ -49,6 +58,47 @@ const renderRepository = ({
   );
 
 describe('PastRepository', () => {
+  it('captures each section at selection time even before the next scroll event', () => {
+    const readingPosition = { current: { timeline: 520, principle: 90 } };
+    const { container } = renderRepository({ readingPosition });
+    const body = container.querySelector<HTMLElement>('.mobile-past-page__body')!;
+    expect(body.scrollTop).toBe(520);
+    body.scrollTop = 48;
+    fireEvent.click(screen.getByRole('tab', { name: '沉淀' }));
+    expect(readingPosition.current.timeline).toBe(48);
+    expect(body.scrollTop).toBe(90);
+    body.scrollTop = 17;
+    fireEvent.click(screen.getByRole('tab', { name: '回看' }));
+    expect(readingPosition.current.principle).toBe(17);
+    expect(body.scrollTop).toBe(48);
+  });
+
+  it('opens just the linked record beyond the first batch, regardless of the previous search', () => {
+    const entries = Array.from({ length: 105 }, (_, index) =>
+      makeEntry({ id: String(index), content: '原文 ' + index, createdAt: index }),
+    );
+    const close = vi.fn();
+    renderRepository({ entries, source: { id: '0', close }, initialQuery: '找不到的关键词' });
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByText('原文 0').closest('article')?.dataset.expanded).toBe('true');
+    const back = screen.getByRole('button', { name: '回看' });
+    expect(document.activeElement).toBe(back);
+    fireEvent.click(back);
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it.each([{ isLocked: true }, { isEncrypted: true }, { unlockAt: Number.MAX_SAFE_INTEGER }])(
+    'keeps an unavailable source out of the reading view (%o)',
+    (fields) => {
+      renderRepository({
+        entries: [makeEntry({ ...fields, content: '不可读的来源' })],
+        source: { id: 'entry-video', close: vi.fn() },
+      });
+      expect(screen.queryByText('不可读的来源')).toBeNull();
+      expect(screen.getByText('暂时无法查看这条记录。')).toBeTruthy();
+    },
+  );
+
   it('keeps record cards free of action prompts and review annotations', () => {
     render(
       <PastRepository

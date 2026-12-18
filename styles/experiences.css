@@ -163,6 +163,9 @@ html.vector-force-mobile .mobile-shell.mobile-shell {
   display: flex;
   flex-direction: column;
 }
+.mobile-shell__stage {
+  display: contents;
+}
 html.vector-force-mobile .mobile-shell__heading {
   display: flex;
   flex-direction: row-reverse;
@@ -411,20 +414,39 @@ html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] .mobile-main-na
   padding: 4px 12px max(4px, env(safe-area-inset-bottom, 0px));
 }
 @media (max-height: 500px) and (min-width: 480px) {
-  html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] {
+  /* In landscape, give the writing area the space normally used by stacked nav labels. */
+  html.vector-force-mobile .mobile-shell.mobile-shell {
+    --mobile-device-max-width: 900px;
     width: 100%;
-    max-width: 900px;
+    max-width: var(--mobile-device-max-width);
+    box-sizing: border-box;
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    border-radius: 0;
   }
   html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] .mobile-shell__heading {
     display: none;
   }
-  html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] .mobile-main-nav__item {
+  html.vector-force-mobile .mobile-shell .mobile-main-nav__item {
     min-height: 44px;
     flex-direction: row;
     gap: 8px;
   }
-  html.vector-force-mobile .mobile-shell[data-mobile-tab='avatar'] .mobile-main-nav {
+  html.vector-force-mobile .mobile-shell .mobile-main-nav__item--active::after {
+    content: none;
+  }
+  html.vector-force-mobile .mobile-shell .mobile-main-nav.mobile-main-nav {
+    max-width: none;
     min-height: 52px;
+    padding: 4px 12px max(4px, env(safe-area-inset-bottom, 0px));
+  }
+  html.vector-force-mobile .mobile-shell .now-editor-container .now-page {
+    max-width: none;
+  }
+}
+@media (min-width: 480px) and (max-height: 350px) {
+  html.vector-force-mobile .mobile-shell .now-page:not(.avatar-guide-page) .now-header {
+    min-height: 44px;
+    margin-bottom: 6px;
   }
 }
 
@@ -941,11 +963,11 @@ html.vector-force-mobile:is(.mobile-product-active, :has(.onboarding-simple-card
   --text-body: var(--reading-body);
   --text-dense: var(--reading-control);
   --text-caption: var(--reading-meta);
-  --past-entry-size: var(--reading-body);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 html.vector-force-mobile .mobile-shell {
+  --past-entry-size: var(--reading-body);
   padding-top: env(safe-area-inset-top, 0px);
 }
 /* iPhone Safari enlarges the viewport on focus below 16px. Keep editing stable. */

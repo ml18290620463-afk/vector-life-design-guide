@@ -87,6 +87,7 @@ it('connects with only an API Key by applying the default provider and model', a
 
 it('explains the device-local storage boundary before a key can be remembered', () => {
   render(<AvatarModelSettings onClose={vi.fn()} onSaved={vi.fn()} />);
+  expect(screen.getByText(/模型服务商按其政策.*无法撤回/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: '高级设置（可选）' }));
   expect(
     screen.getByText(

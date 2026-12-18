@@ -12,8 +12,9 @@ import {
 } from './api/avatarModel';
 import { AvatarChatPage } from './avatarChatLazy';
 import { AvatarUpgradeBoundary } from './components/AvatarUpgradeBoundary';
-
-const AvatarDataModelCenter = React.lazy(() => import('./components/AvatarDataModelCenter').then((module) => ({ default: module.AvatarDataModelCenter })));
+// The workspace itself is lazy. Keep its settings ready for the first tap,
+// so hiding the chat never leaves an empty second loading boundary.
+import { AvatarDataModelCenter } from './components/AvatarDataModelCenter';
 
 interface AvatarWorkspaceProps {
   route: 'avatar-chat' | 'avatar-settings';
@@ -36,7 +37,7 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
   onSetPassword,
   onUnlockAvatar,
   theme,
-  language: _language,
+  language,
   mobileShell = false,
   onRouteChange,
   pastEntries = [],
@@ -129,13 +130,17 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
           inert={hideChat ? true : undefined}
         >
           <AvatarUpgradeBoundary
-            language={_language}
+            language={language}
             onSetPassword={onSetPassword}
             onUnlock={onUnlockAvatar}
             onBack={() => onRouteChange('now')}
           >
             <Suspense
-              fallback={<div className="now-shell" aria-busy="true" aria-label="正在打开分身" />}
+              fallback={
+                <div role="status" className="module-loading">
+                  {language === 'zh' ? '正在打开分身…' : 'Opening companion…'}
+                </div>
+              }
             >
               <AvatarChatPage
                 principles={principles}
@@ -158,14 +163,12 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
         </div>
       )}
       {route === 'avatar-settings' && (
-        <Suspense fallback={<div className="now-shell" aria-busy="true" />}>
-          <AvatarDataModelCenter
-            initialModelOpen={startWithModel}
-            onBack={() => onRouteChange('avatar-chat')}
-            onOpenDraft={() => onRouteChange('now')}
-            showToast={showToast}
-          />
-        </Suspense>
+        <AvatarDataModelCenter
+          initialModelOpen={startWithModel}
+          onBack={() => onRouteChange('avatar-chat')}
+          onOpenDraft={() => onRouteChange('now')}
+          showToast={showToast}
+        />
       )}
       {toastMessage && <div className="now-toast">{toastMessage}</div>}
     </div>

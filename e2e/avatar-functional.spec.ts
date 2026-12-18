@@ -127,9 +127,16 @@ async function openPendingMemory(page: import('@playwright/test').Page, category
   await page.getByRole('button', { name: '返回', exact: true }).click();
   await page.getByRole('button', { name: '待确认 · 1', exact: true }).click();
   const proposal = page.getByRole('region', { name: '待确认整理建议' });
-  const visibility = proposal.getByRole('checkbox', { name: '仅自己可见（默认）' });
+  const visibility = proposal.getByRole('checkbox', { name: '允许 AI 可见', exact: true });
   await expect(visibility).toBeVisible();
   await expect(visibility).not.toBeChecked();
+  const save = proposal.getByRole('button', { name: '记下', exact: true });
+  await page.mouse.move(0, 0);
+  await expect(save).toHaveCSS('background-color', 'rgb(213, 230, 246)');
+  await expect(save).toHaveCSS('color', 'rgb(48, 78, 107)');
+  await expect(save).toHaveCSS('background-image', 'none');
+  await expect(save).toHaveCSS('box-shadow', 'none');
+  expect((await visibility.locator('..').boundingBox())!.height).toBeGreaterThanOrEqual(44);
   return proposal;
 }
 
@@ -247,13 +254,18 @@ test('分身取消提炼和各层返回不会写入记忆，窄屏仍可继续�
   await page.getByLabel('对话内容', { exact: true }).fill('我喜欢清晨安静地完成重要工作。');
   await page.getByRole('button', { name: '发送', exact: true }).click();
   await expect(page.getByText('我记住了这段交流。', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '整理本段记忆', exact: true }).click();
-  const disclosure = page.getByRole('region', { name: '整理范围与费用说明' });
-  await disclosure.getByRole('button', { name: '取消', exact: true }).click();
-  await expect(disclosure).toHaveCount(0);
+  // Leaving without organizing does not create a suggestion. The current flow
+  // also lets people leave a suggestion pending without committing it.
+  await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
+  await expect(page.getByRole('button', { name: /待确认 ·/ })).toHaveCount(0);
   await expect(page.getByTestId('avatar-pending-dot')).toHaveCount(0);
+  await page.getByLabel('返回聊天', { exact: true }).click();
   const proposal = await openPendingMemory(page);
   await expect(proposal).toContainText('我偏好在清晨处理需要专注的工作。');
+  await page.getByRole('button', { name: '返回记忆库', exact: true }).click();
+  await expect(proposal).toBeHidden();
+  await expect(page.getByTestId('avatar-pending-dot')).toBeVisible();
+  await page.getByRole('button', { name: '待确认 · 1', exact: true }).click();
   await proposal.getByRole('button', { name: '不用', exact: true }).click();
   await expect(page.getByTestId('avatar-pending-dot')).toHaveCount(0);
   await page.getByRole('button', { name: /^偏好与边界/ }).click();

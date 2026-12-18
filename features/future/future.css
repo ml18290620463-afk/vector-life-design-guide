@@ -330,6 +330,13 @@ html.dark .future-status[data-status='completed'] {
   min-width: 0;
   gap: 0 12px;
 }
+.future-links .future-owner span {
+  min-width: 0;
+  text-wrap: balance;
+}
+.future-links .future-owner svg {
+  flex: none;
+}
 .future-related {
   border-top: 1px solid var(--line-subtle);
   margin-top: 26px;
@@ -665,9 +672,6 @@ html.vector-force-web .future-page:has(.future-compose) {
     padding: 18px;
   }
 }
-.future-draft-status:has(> span:only-child:empty) {
-  display: none;
-}
 .future-options,
 .future-source {
   display: grid;
@@ -770,6 +774,7 @@ html.dark .future-page .future-editor-form :is(input, textarea) {
 .future-focus .future-privacy {
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
   gap: 6px;
   min-height: 44px;
   margin-inline-start: auto;
@@ -782,7 +787,7 @@ html.dark .future-page .future-editor-form :is(input, textarea) {
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--ink-1);
+  accent-color: var(--ds-accent-pressed);
   cursor: pointer;
 }
 .future-meta time,
@@ -808,9 +813,14 @@ html.dark .future-page .future-editor-form :is(input, textarea) {
   align-items: center;
   flex-wrap: wrap;
   gap: 0 12px;
+  /* Keep the fields still when the first edit enables draft actions. */
+  min-height: 44px;
 }
-.future-editor-footer:has(.future-draft-status:only-child > span:only-child:empty) {
-  display: none;
+.future-editor-footer .future-draft-status {
+  flex: 1 1 0;
+  min-width: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .future-page .future-discard-trigger {
   color: var(--ink-2);
@@ -940,11 +950,7 @@ html.dark .future-page .future-editor-form :is(input, textarea) {
   line-height: 1.5;
 }
 .future-note-editor .future-draft-status {
-  flex: 1 1 190px;
-  gap: 6px 12px;
-}
-.future-note-editor .future-draft-status > span:empty {
-  display: none;
+  gap: 2px 12px;
 }
 @media (max-width: 600px) {
   .future-page .silk-modal-backdrop:has(.future-note-editor) {

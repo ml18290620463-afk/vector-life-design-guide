@@ -28,7 +28,12 @@ test('桌面端从分身管理备份，无需配置模型', async ({ page }) => 
   const center = await openBackup(page);
   await expect(center.getByRole('button', { name: '生成备份', exact: true })).toBeEnabled();
   await expect(center.getByRole('button', { name: '恢复备份', exact: true })).toBeEnabled();
-  await expect(center).toContainText('尚无本机完整备份生成记录');
+  await expect(center.getByRole('button', { name: '备份与恢复' })).toHaveAccessibleDescription(
+    '本机还没有生成过完整备份',
+  );
+  await expect(center.getByRole('button', { name: '生成备份', exact: true })).toHaveAccessibleDescription(
+    /导出文件未加密/,
+  );
 });
 
 // Exercise the actual downloaded encrypted file in a separate browser profile.
@@ -167,7 +172,16 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
     await fresh.getByRole('button', { name: '更多' }).click();
     await expect(fresh.getByRole('dialog')).toContainText(principle);
     await fresh.getByText('查看原记录').click();
+    await expect(fresh).toHaveURL(/\/past(?:\?|$)/);
+    await expect(fresh.getByRole('heading', { name: '原记录' })).toBeVisible();
     await expect(fresh.getByText(original, { exact: false }).first()).toBeVisible();
+    await expect(fresh.locator('.past-record')).toHaveCount(1);
+    await expect(fresh.locator('.past-video-player video')).toBeVisible();
+    const back = fresh.getByRole('button', { name: '沉淀', exact: true });
+    await expect(back).toBeFocused();
+    await back.click();
+    await expect(fresh.getByRole('tab', { name: '沉淀' })).toBeFocused();
+    await expect(fresh.getByText(principle, { exact: true })).toBeVisible();
   } finally {
     await freshContext.close();
   }

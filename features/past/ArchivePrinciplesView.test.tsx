@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ArchivePrinciplesView } from './ArchivePrinciplesView';
 import { TRANSLATIONS } from '../../constants';
 import type { Principle } from '../../types';

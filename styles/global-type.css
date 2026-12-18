@@ -609,8 +609,7 @@ html.light body .mobile-principles-view__manage-button {
 /* Tags carry meaning through text; use the same readable ink in both shells. */
 html.light.light .mobile-past-page .mobile-past-timeline__tags span {
   color: var(--ds-text-muted) !important;
-  background: var(--ds-selected) !important;
-  border-color: var(--ds-border) !important;
+  background: transparent !important;
 }
 
 /* Keep populated principle text legible on light surfaces. */
