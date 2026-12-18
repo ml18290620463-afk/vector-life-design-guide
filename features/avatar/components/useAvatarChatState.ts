@@ -165,13 +165,7 @@ export function useAvatarChatState({
     setUnderstanding(null);
     setChoosingCorrection(false);
     correctionIds.current = [];
-    setChatError(
-      t(
-        '记录权限已变化，历史对话保留在本机，后续回答将使用新的授权范围。',
-        'Record permissions changed. Local chat history is retained; future replies use the new permissions.',
-      ),
-    );
-  }, [privacyToken, t]);
+  }, [privacyToken]);
   const [storedMessages, setMessages] = useState<ChatMessage[]>(() => {
     const seed = launchAllowed ? launchContext.prompt || launchContext.query : undefined;
     if (launchContext.mode === 'general') {

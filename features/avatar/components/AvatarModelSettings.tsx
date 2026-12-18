@@ -555,29 +555,20 @@ export function AvatarModelSettings({
                   value={config.baseUrl}
                   placeholder="https://api.example.com/v1"
                   aria-invalid={Boolean(fieldErrors.baseUrl)}
-                  aria-describedby={
-                    fieldErrors.baseUrl ? 'avatar-base-url-error' : 'avatar-base-url-help'
-                  }
+                  aria-describedby={fieldErrors.baseUrl ? 'avatar-base-url-error' : undefined}
                   onChange={(e) => {
                     setPreset(customPresetIndex);
                     change({ baseUrl: e.target.value });
                   }}
                 />
-                {fieldErrors.baseUrl ? (
+                {fieldErrors.baseUrl && (
                   <small id="avatar-base-url-error" className="avatar-model-error">
                     {fieldErrors.baseUrl}
-                  </small>
-                ) : (
-                  <small id="avatar-base-url-help">
-                    内置服务商的 API 地址自动配置。只有代理、第三方或自定义兼容接口需要改。
                   </small>
                 )}
               </div>
             </div>
           )}
-          <p className="avatar-model-hint" role="note">
-            你确认发送的内容由模型服务商按其政策处理和保留。撤销授权或删除本地记录可阻止后续发送，无法撤回已发送的内容。
-          </p>
           {savedConfig && (
             <button type="button" disabled={busy} onClick={() => setDecision('clear')}>
               清除已保存的 API 配置

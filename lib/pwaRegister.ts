@@ -44,6 +44,10 @@ export const registerVectorServiceWorker = (): ServiceWorkerStatus => {
   // explicitly opted in via VITE_PWA_DEV=1 (matches the gate in
   // vite.config.ts).
   if (import.meta.env.DEV && import.meta.env.VITE_PWA_DEV !== '1') {
+    void navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => regs.forEach((reg) => void reg.unregister()))
+      .catch(() => undefined);
     return status;
   }
 

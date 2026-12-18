@@ -43,21 +43,9 @@ export function PrincipleEditorPanel({
   const detailsToggle = useRef<HTMLButtonElement>(null);
   const zh = language === 'zh';
   const fields = [
-    [
-      'trigger',
-      zh ? '适用时刻' : 'When',
-      zh ? '例如，急着做决定时' : 'For example, when I feel rushed',
-    ],
-    [
-      'action',
-      zh ? '具体做法' : 'Action',
-      zh ? '例如，先给自己一晚时间' : 'For example, sleep on it first',
-    ],
-    [
-      'exception',
-      zh ? '例外情况' : 'Exceptions',
-      zh ? '例如，需要立即回应时' : 'For example, if it cannot wait',
-    ],
+    ['trigger', zh ? '适用时刻' : 'When', ''],
+    ['action', zh ? '具体做法' : 'Action', ''],
+    ['exception', zh ? '例外情况' : 'Exceptions', ''],
   ] as const;
   const [selectedNote, setSelectedNote] = useState(() =>
     Math.max(
@@ -362,13 +350,6 @@ export function PrincipleEditorPanel({
             {zh ? '允许 AI 可见' : 'Allow AI access'}
           </label>
         </div>
-        {visibility === 'allowed' && (
-          <p className="principle-writing__context">
-            {zh
-              ? '关联来源未授权时，AI 也不能读取这条原则。'
-              : 'AI access also requires permission for the linked sources.'}
-          </p>
-        )}
       </div>
     </div>
   );

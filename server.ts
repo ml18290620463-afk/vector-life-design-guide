@@ -371,6 +371,14 @@ async function startServer() {
   }
 
   if (process.env.NODE_ENV !== 'production' && process.env.VECTOR_SERVE_BUILD !== '1') {
+    app.get('/sw.js', (_req, res) => {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(
+        "self.addEventListener('install', () => self.skipWaiting());" +
+          "self.addEventListener('activate', (e) => e.waitUntil(self.registration.unregister().then(() => self.clients.matchAll()).then((cs) => cs.forEach((c) => c.navigate(c.url)))));",
+      );
+    });
     const vite = await createViteServer({
       server: { allowedHosts: true, middlewareMode: true },
       appType: 'spa',

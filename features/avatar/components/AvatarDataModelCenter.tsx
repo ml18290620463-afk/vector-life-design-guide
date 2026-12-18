@@ -1,7 +1,7 @@
 import '../../../styles/lazy/avatar.css';
 import './avatarGuidance.css';
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { readAvatarModel, readAvatarModelPreference } from '../api/avatarModel';
 import { AvatarModelSettings } from './AvatarModelSettings';
 import { AvatarReliabilityAssistant } from './AvatarReliabilityAssistant';
@@ -67,13 +67,6 @@ export function AvatarDataModelCenter({
         </span>
         <ChevronRight aria-hidden="true" size={18} />
       </button>
-      <p className="avatar-data-model-center__note">
-        <Info size={16} aria-hidden="true" />
-        {t(
-          '资料保存在当前浏览器中，不会自动同步。请定期备份，并在导出前确认加密状态。',
-          'Data stays in this browser and does not sync automatically. Back up regularly and check encryption before exporting.',
-        )}
-      </p>
       {modelOpen && (
         <AvatarModelSettings
           onClose={() => setModelOpen(false)}

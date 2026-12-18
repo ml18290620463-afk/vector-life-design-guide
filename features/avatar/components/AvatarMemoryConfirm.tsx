@@ -61,7 +61,7 @@ export function AvatarMemoryConfirm({
   ) => void;
   sending: boolean;
 }) {
-  const { language, t } = useAvatarLanguage();
+  const { t } = useAvatarLanguage();
   const [directionKind, setDirectionKind] = useState<'vision' | 'goal' | 'action'>('goal');
   const [allowAI, setAllowAI] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -69,18 +69,6 @@ export function AvatarMemoryConfirm({
   const category =
     categoryOverride ?? categoryForMemory({ nature: resolvedNature, statement: text, facets });
   const isDirection = isDirectionCandidate({ nature: resolvedNature, category, facets });
-  const sourceSummary = (() => {
-    const entryCount = sourceRefs.filter((source) => source.source === 'entry').length;
-    const messageCount = sourceRefs.filter((source) => source.source === 'message').length;
-    if (language === 'en')
-      return `Based on ${entryCount} past record(s) and ${messageCount || sourceCount} chat statement(s). Only added to memory after your confirmation; this does not create a Past record.`;
-    if (entryCount && messageCount)
-      return `依据 ${entryCount} 条过往记录与 ${messageCount} 条聊天自述。确认后保存为分身记忆。`;
-    if (entryCount) return `依据 ${entryCount} 条过往记录。确认后保存为分身记忆。`;
-    if (messageCount)
-      return `依据本次对话中的 ${messageCount} 条自述。确认后保存为分身记忆，不会写入过去经历。`;
-    return `来源：聊天中的 ${sourceCount} 条自述。确认后才会加入记忆库。`;
-  })();
   useEffect(() => {
     const previous = document.activeElement;
     const element = dialog.current;
@@ -130,13 +118,6 @@ export function AvatarMemoryConfirm({
           {t('本段对话中的第', 'Candidate')} {candidatePosition + 1} / {candidateTotal}
         </p>
       )}
-      <details className="avatar-memory-dialog__context">
-        <summary>{t('提炼说明')}</summary>
-        <p className="avatar-memory-dialog__hint">
-          {sourceSummary}
-          {candidateKind === 'pattern_candidate' && t(' 这是暂定观察，确认前不会影响分身记忆。')}
-        </p>
-      </details>
       <label htmlFor="avatar-memory-candidate">
         {facets.includes('preference')
           ? t('你的喜好')

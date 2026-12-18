@@ -41,13 +41,13 @@ describe('TagSelectPage', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it('shows passive hints and preserves a historical tag when confirming', () => {
+  it('omits verbose tag tooltips and preserves a historical tag when confirming', () => {
     const setDraft = vi.fn();
     const draft = makeDraft({ event_tags: ['自我实现'] });
     render(
       <TagSelectPage draft={draft} setDraft={setDraft} onBack={vi.fn()} showToast={vi.fn()} />,
     );
-    expect(screen.getByText('居住 · 家务 · 出行')).not.toBeNull();
+    expect(screen.queryByText('居住 · 家务 · 出行')).toBeNull();
     expect(screen.getByRole('button', { name: '自我实现' }).getAttribute('aria-pressed')).toBe(
       'true',
     );

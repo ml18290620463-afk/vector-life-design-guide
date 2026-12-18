@@ -95,7 +95,6 @@ for (const viewport of [
       await expect(permission).not.toBeChecked();
       const before = await top(field);
       await permission.click();
-      await expect(page.getByRole('dialog')).toContainText('原文和全部补充');
       await expect(button(page, '保存并允许 AI 可见')).toBeInViewport({ ratio: 1 });
       expect(Math.abs((await top(field)) - before)).toBeLessThanOrEqual(4);
       await permission.click();

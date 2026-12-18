@@ -317,12 +317,6 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           {chatError && (
             <div role="alert" className="avatar-chat-alert">
               <p>{chatError}</p>
-              <p className="avatar-chat-alert__sub">
-                {t(
-                  '你的原始提问和已生成内容仍在对话记录中，可以重试。',
-                  'Your question and any generated text remain in the conversation. You can retry.',
-                )}
-              </p>
               <div className="avatar-chat-alert__actions">
                 <button
                   type="button"

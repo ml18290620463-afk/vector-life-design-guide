@@ -518,9 +518,6 @@ export function AvatarMemoryLibrary({
           className="avatar-library__memories"
           aria-label={showingPending ? t('待确认记忆') : t('已确认记忆')}
         >
-          {isDetail && detailDimension && !showingPending && !searching && (
-            <p className="avatar-library__limit">{t(detailDimension.description)}</p>
-          )}
           {visible.length === 0 && archiveScope !== 'changes' && (
             <p className="avatar-library__empty">
               {query

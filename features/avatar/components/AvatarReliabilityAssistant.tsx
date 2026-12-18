@@ -275,11 +275,6 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
           aria-label="备份与恢复"
         >
           {!collapsible && <span className="avatar-reliability-card__eyebrow">备份与恢复</span>}
-          <p className="avatar-reliability-card__hint">
-            {masterPassword
-              ? '数据保存在本机浏览器，不自动跨设备同步。导出文件会用当前密令加密。'
-              : '数据保存在本机浏览器；当前未设密令，导出文件未加密。'}
-          </p>
           <div className="avatar-reliability-card__actions">
             <SilkButton
               type="button"
