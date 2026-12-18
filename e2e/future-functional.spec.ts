@@ -42,13 +42,13 @@ for (const width of [390, 1440]) {
     const button = (name: string) => page.getByRole('button', { name, exact: true });
     async function finishAndOpenHistory() {
       await button('阅读第一章').click();
-      await button('更多').click();
+      await button('管理推进').click();
       await button('结束推进').click();
       await button('行动历史').click();
       await page.getByRole('article', { name: '阅读第一章' }).getByRole('button').click();
     }
     await finishAndOpenHistory();
-    await button('更多').click();
+    await button('管理推进').click();
     await button('恢复推进').click();
     await button('阅读第一章').click();
     const input = page.getByRole('textbox', { name: '更新进展' });
@@ -78,7 +78,7 @@ for (const width of [390, 1440]) {
       true,
     );
     await completed.click();
-    await button('更多').click();
+    await button('管理定向').click();
     await button('彻底删除').click();
     await page
       .getByRole('dialog', { name: '彻底删除' })

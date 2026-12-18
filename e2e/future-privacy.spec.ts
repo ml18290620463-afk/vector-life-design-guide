@@ -19,7 +19,7 @@ for (const width of [390, 1440]) {
     await expect(checkbox).not.toBeChecked();
     await checkbox.click();
     await expect(checkbox).toBeChecked();
-    await button('更多').click();
+    await button('管理定向').click();
     await button('编辑定向').click();
     await page.getByRole('textbox', { name: '定向' }).fill('新的计划');
     await button('保存').click();

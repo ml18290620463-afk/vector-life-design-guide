@@ -6,6 +6,7 @@ import { loadFutureDrafts } from '../../services/futureDraftRepository';
 import { FuturePage } from './FuturePage';
 import {
   readFutureSnapshot,
+  createProgress,
   updateProgress,
   saveDirection,
   setDirectionStatus,
@@ -56,16 +57,18 @@ it('keeps direction and progress separate and restores a paused direction', asyn
   await click('返回');
   expect(screen.getByRole('textbox')).toHaveValue('写了一半');
   change(screen.getByRole('textbox'), '');
-  await click('更多');
+  await click('管理推进');
   await click('结束推进');
   await waitFor(() => expect(screen.queryByText('第一章')).toBeNull());
   await click('行动历史');
   fireEvent.click(screen.getByRole('button', { name: /第一章/ }));
-  await click('更多');
-  await click('沉淀至过去');
-  expect(reflect).toHaveBeenCalledWith(expect.objectContaining({ actionTitle: '第一章' }));
+  await click('管理推进');
+  expect(screen.queryByRole('button', { name: '沉淀至过去' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '进展操作' })).toBeNull();
+  expect(reflect).not.toHaveBeenCalled();
+  await click('取消');
   await click('阅读');
-  await click('更多');
+  await click('管理定向');
   expect(button('编辑定向')).toBeVisible();
   expect(screen.queryByRole('button', { name: '暂停' })).toBeNull();
   await click('取消');
@@ -106,7 +109,7 @@ it('orders all directions by creation date across edits and filters, and keeps p
   expect(button('跑步')).toHaveAccessibleDescription('2026.12.03');
   await setStatus('跑步', 'active');
   await click('跑步');
-  await click('更多');
+  await click('管理定向');
   await click('编辑定向');
   await fillEditor('晨跑', '保存');
   await click('返回');
@@ -131,11 +134,11 @@ it('retains abandoned directions until permanent deletion is confirmed', async (
   await setStatus('写作', 'abandoned');
   expect((await readFutureSnapshot()).state.directions[0].status).toBe('abandoned');
   await click('写作');
-  await click('更多');
+  await click('管理定向');
   await click('彻底删除');
   await click('取消');
   expect((await readFutureSnapshot()).state.directions).toHaveLength(1);
-  await click('更多');
+  await click('管理定向');
   await click('彻底删除');
   await click('彻底删除');
   await screen.findByText('你想往哪里走？');
@@ -215,6 +218,44 @@ it('offers a single create button in the empty active view', async () => {
   await waitFor(() => expect(screen.getByRole('button', { name: '+ 新建定向' })).toBeEnabled());
   expect(screen.getAllByRole('button', { name: '+ 新建定向' })).toHaveLength(1);
 });
+it('reflects only the chosen update, including earlier updates on ended work', async () => {
+  const original = await createProgress('阅读计划', [], '读完第一章');
+  const progress = await updateProgress(original, { kind: 'append', text: '读完第二章' });
+  const reflect = vi.fn();
+  render(<FuturePage entries={[]} onSelectEntry={vi.fn()} onReflectInPast={reflect} />);
+  await click('阅读计划');
+  await click('管理推进');
+  expect(screen.queryByRole('button', { name: '沉淀至过去' })).toBeNull();
+  await click('取消');
+  const choose = (description: string) =>
+    fireEvent.click(screen.getByRole('button', { name: '进展操作', description }));
+  choose('读完第二章');
+  await click('沉淀至过去');
+  await waitFor(() => expect(reflect).toHaveBeenCalledTimes(1));
+  expect(reflect).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      practiceRecordId: progress.notes[0].id,
+      result: '读完第二章',
+      nextStep: 'continue',
+    }),
+  );
+  await click('管理推进');
+  await click('结束推进');
+  await click('行动历史');
+  fireEvent.click(screen.getByRole('button', { name: /阅读计划/ }));
+  choose('读完第一章');
+  expect(screen.queryByRole('button', { name: '修改进展' })).toBeNull();
+  await click('沉淀至过去');
+  await waitFor(() => expect(reflect).toHaveBeenCalledTimes(2));
+  expect(reflect).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      practiceRecordId: original.notes[0].id,
+      result: '读完第一章',
+      nextStep: 'end',
+    }),
+  );
+});
+
 it('ends and restores an ongoing item with all updates', async () => {
   await saveDirection({ title: '阅读', aiVisibility: 'allowed', nextStep: '第一章' });
   render(<FuturePage entries={[]} onSelectEntry={vi.fn()} />);
@@ -222,7 +263,7 @@ it('ends and restores an ongoing item with all updates', async () => {
   change(screen.getByRole('textbox'), '写了一页笔记');
   await click('更新进展');
   await screen.findByText('写了一页笔记');
-  await click('更多');
+  await click('管理推进');
   await click('结束推进');
   await screen.findByRole('button', { name: '新建推进' });
   expect(screen.queryByText('写了一页笔记')).toBeNull();
@@ -230,7 +271,7 @@ it('ends and restores an ongoing item with all updates', async () => {
   fireEvent.click(screen.getByRole('button', { name: /第一章/ }));
   expect(screen.getByText('写了一页笔记')).toBeVisible();
   expect(screen.queryByRole('textbox')).toBeNull();
-  await click('更多');
+  await click('管理推进');
   await click('恢复推进');
   await screen.findByRole('article', { name: '第一章' });
   await click('第一章');
@@ -322,7 +363,7 @@ it('confirms scope, edits tags after sending, reflects the committed update and 
   );
   await click('进展操作');
   await click('沉淀至过去');
-  expect(onReflectInPast).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(onReflectInPast).toHaveBeenCalledTimes(2));
 
   change(screen.getByRole('textbox', { name: '更新进展' }), '未发出的复盘草稿');
   await waitFor(async () =>

@@ -26,7 +26,7 @@ export const en = {
   futureDirection_historyTitle: 'Action history',
   futureDirection_send: 'Post update',
   futureDirection_editNote: 'Edit update',
-  futureDirection_more: 'More',
+  futureDirection_progressChanged: 'This progress changed. Reopen it to check the latest update.',
   futureDirection_manageDirection: 'Manage direction',
   futureDirection_manageProgress: 'Manage progress',
   futureDirection_emptyHistory: 'No ended items yet',

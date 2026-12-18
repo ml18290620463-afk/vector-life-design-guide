@@ -25,7 +25,7 @@ export const zh = {
   futureDirection_historyTitle: '行动历史',
   futureDirection_send: '更新进展',
   futureDirection_editNote: '修改进展',
-  futureDirection_more: '更多',
+  futureDirection_progressChanged: '推进已变更，请重新打开',
   futureDirection_manageDirection: '管理定向',
   futureDirection_manageProgress: '管理推进',
   futureDirection_emptyHistory: '还没有已结束的推进',

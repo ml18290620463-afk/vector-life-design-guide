@@ -240,19 +240,6 @@ export function FuturePage({
         }
       } else {
         const noteTag = String(data.get('noteTag') ?? '');
-        if (!noteTag && text === editor.event.content) {
-          // An unchanged reflection still needs to match the stored version.
-          const { state } = await readFutureSnapshot();
-          const current = progressView(state).items.find((row) => row.id === editor.item.id);
-          savedNote = current?.notes.find((row) => row.id === editor.event.id);
-          if (!savedNote || current?.updatedAt !== editor.item.updatedAt)
-            throw new Error(
-              language === 'zh'
-                ? '推进已变更，请重新打开'
-                : 'This progress changed. Reopen it to check the latest update.',
-            );
-          return;
-        }
         const noteKind =
           noteTag === 'obstacle'
             ? 'obstacle'
@@ -272,18 +259,29 @@ export function FuturePage({
     });
     return ok && (savedNote ?? true);
   };
-  const reflectProgressNote = (target: Progress, targetNote?: ProgressNote) => {
-    if (!onReflectInPast) return;
-    setPanel(null);
-    const chosen = targetNote ?? target.notes[0];
-    onReflectInPast({
+  const reflectProgressNote = (target: Progress, note: ProgressNote) => {
+    onReflectInPast?.({
       actionId: target.id,
-      practiceRecordId: chosen?.id ?? target.id,
+      practiceRecordId: note.id,
       actionTitle: target.title,
-      result: chosen?.content ?? target.title,
-      occurredOn: localDate(new Date(chosen?.createdAt ?? lastActivity(target))),
+      result: note.content,
+      occurredOn: localDate(new Date(note.createdAt)),
       nextStep: target.endedAt === undefined ? 'continue' : 'end',
     });
+  };
+  const reflectStoredNote = async (target: Progress, note: ProgressNote) => {
+    // The open menu may still show a note that was edited in another window.
+    const current = await run(async () => {
+      const { state } = await readFutureSnapshot();
+      const stored = progressView(state).items.find((row) => row.id === target.id);
+      if (
+        stored?.updatedAt !== target.updatedAt ||
+        !stored.notes.some((row) => row.id === note.id && row.content === note.content)
+      )
+        throw new Error(c.progressChanged);
+    });
+    if (current) reflectProgressNote(target, note);
+    return current;
   };
   const closePanel = () => {
     if (!busy) {
@@ -478,7 +476,7 @@ export function FuturePage({
               setNotice('');
               void run(() => changeVisibility(item));
             }}
-            onReflectNote={onReflectInPast ? (note) => reflectProgressNote(item, note) : undefined}
+            onReflectNote={onReflectInPast ? reflectStoredNote : undefined}
             send={(text) => run(() => updateProgress(item, { kind: 'append', text }))}
           />
         )}
@@ -522,7 +520,6 @@ export function FuturePage({
                   hasUnsentDraft={!!drafts.get(item.id)?.trim()}
                   onRename={() => open({ kind: 'progress', item })}
                   onLinkDirections={() => setPanel({ kind: 'progress', item })}
-                  onReflect={onReflectInPast ? () => reflectProgressNote(item) : undefined}
                   onToggleEnded={() =>
                     void finishOption(
                       () =>

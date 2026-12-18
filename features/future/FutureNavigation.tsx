@@ -29,14 +29,8 @@ export function FutureDetailNav({
         {previous === 'history' ? c.historyTitle : previous === 'direction' ? c.title : c.progress}
       </button>
       {manageLabel && (
-        <button
-          disabled={busy}
-          className="future-manage"
-          title={manageLabel}
-          aria-haspopup="dialog"
-          onClick={onManage}
-        >
-          {c.more}
+        <button disabled={busy} className="future-manage" aria-haspopup="dialog" onClick={onManage}>
+          {manageLabel}
           <ChevronDown aria-hidden="true" size={15} />
         </button>
       )}

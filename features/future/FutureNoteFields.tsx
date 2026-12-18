@@ -6,12 +6,10 @@ export function FutureNoteFields({
   note,
   language,
   reflect,
-  edited,
 }: {
   note: ProgressNote;
   language: 'zh' | 'en';
   reflect: boolean;
-  edited: boolean;
 }) {
   const c = futureCopy[language];
   const zh = language === 'zh';
@@ -32,24 +30,10 @@ export function FutureNoteFields({
         </select>
       </label>
       {reflect && (
-        <div>
-          <button
-            className="future-note-reflect-action"
-            type="submit"
-            name="intent"
-            value="reflect"
-          >
-            {edited ? (zh ? '保存并沉淀至过去' : 'Save and reflect in Past') : c.reflect}
-            <ArrowRight size={17} aria-hidden="true" />
-          </button>
-          {edited && (
-            <p className="future-note-explanation">
-              {zh
-                ? '先保存这次修改，再带着新内容去反思。'
-                : 'Save this change first, then reflect on the updated entry.'}
-            </p>
-          )}
-        </div>
+        <button className="future-note-reflect-action" type="submit" name="intent" value="reflect">
+          {zh ? '保存并沉淀至过去' : 'Save and reflect in Past'}
+          <ArrowRight size={17} aria-hidden="true" />
+        </button>
       )}
     </>
   );

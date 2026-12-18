@@ -25,7 +25,7 @@ const copy = (locale: typeof zh | typeof en) => ({
   historyTitle: locale.futureDirection_historyTitle,
   send: locale.futureDirection_send,
   editNote: locale.futureDirection_editNote,
-  more: locale.futureDirection_more,
+  progressChanged: locale.futureDirection_progressChanged,
   manageDirection: locale.futureDirection_manageDirection,
   manageProgress: locale.futureDirection_manageProgress,
   emptyHistory: locale.futureDirection_emptyHistory,

@@ -175,6 +175,9 @@ it('keeps an edited note in place on reflection failure and retries with the com
   );
   const text = screen.getByRole('textbox');
   await waitFor(() => expect(text).toBeEnabled());
+  expect(screen.queryByRole('button', { name: /沉淀至过去/ })).toBeNull();
+  fireEvent.change(text, { target: { value: '  走了十分钟  ' } });
+  expect(screen.queryByRole('button', { name: /沉淀至过去/ })).toBeNull();
   fireEvent.change(text, { target: { value: '  走了三十分钟  ' } });
   const save = screen.getByRole('button', { name: '保存并沉淀至过去' });
   fireEvent.click(save);

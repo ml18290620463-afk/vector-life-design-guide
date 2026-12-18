@@ -96,7 +96,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   await input.fill(effect);
   await input.press('Enter');
   await expect(page.getByText(effect, {exact:true})).toBeVisible();
-  await button('更多').click();
+  await button('管理推进').click();
   await button('结束推进').click();
   await button('行动历史').click();
   await page.getByRole('article', { name: action }).getByRole('button').click();
@@ -169,7 +169,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
     for (const item of [action, effect, '已结束'])
       await expect(fresh.locator('.future-action-detail')).toContainText(item);
     await fresh.getByRole('button', { name: goal, exact: true }).click();
-    await fresh.getByRole('button', { name: '更多' }).click();
+    await fresh.getByRole('button', { name: '管理定向' }).click();
     await expect(fresh.getByRole('dialog')).toContainText(principle);
     await fresh.getByText('查看原记录').click();
     await expect(fresh).toHaveURL(/\/past(?:\?|$)/);

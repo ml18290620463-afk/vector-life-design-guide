@@ -896,7 +896,6 @@ html.dark .future-page .future-editor-form :is(input, textarea) {
   margin-bottom: 12px;
 }
 .future-note-context p,
-.future-note-explanation,
 .future-compose [role='alert'] {
   color: var(--ink-2);
   font-size: 13px;
@@ -936,6 +935,8 @@ html.dark .future-page .future-editor-form :is(input, textarea) {
 }
 .future-page .future-note-reflect-action {
   display: inline-flex;
+  justify-self: start;
+  width: fit-content;
   align-items: center;
   gap: 8px;
   padding: 0;

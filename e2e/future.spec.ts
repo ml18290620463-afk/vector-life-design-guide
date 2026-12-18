@@ -95,7 +95,7 @@ for (const width of [320, 390, 1440]) {
       animations: 'disabled',
     });
     for (const action of [
-      btn('更多'),
+      btn('管理推进'),
       btn('更新进展'),
       btn('进展操作').first(),
       page.locator('label.future-privacy'),
@@ -104,7 +104,7 @@ for (const width of [320, 390, 1440]) {
       expect(bounds?.height).toBeGreaterThanOrEqual(44);
       expect(bounds?.width).toBeGreaterThanOrEqual(44);
     }
-    await btn('更多').click();
+    await btn('管理推进').click();
     await btn('修改名称').click();
     await dialog.getByRole('textbox').fill('读两页');
     await dialog.getByRole('button', { name: '保存' }).click();
@@ -119,7 +119,7 @@ for (const width of [320, 390, 1440]) {
       animations: 'disabled',
     });
     await changed.getByRole('button').click();
-    await btn('更多').click();
+    await btn('管理推进').click();
     await btn('结束推进').click();
     await expect(changed).toHaveCount(0);
     await btn('行动历史').click();
@@ -130,9 +130,9 @@ for (const width of [320, 390, 1440]) {
     await expect(card.locator('time')).toHaveText(/^\d{4}\.\d{2}\.\d{2}$/);
     await card.getByRole('button').click();
     await expect(input).toHaveCount(0);
-    await btn('更多').click();
+    await btn('管理定向').click();
     await page.keyboard.press('Escape');
-    await expect(btn('更多')).toBeFocused();
+    await expect(btn('管理定向')).toBeFocused();
     await btn('返回').click();
     await expect(card.getByRole('button')).toBeFocused();
     const status = card.getByRole('combobox');
@@ -206,7 +206,7 @@ test('从行动开始，之后关联多个定向、修改和解除关联', async
     animations: 'disabled',
   });
   await button('准备第一次半马').click();
-  await button('更多').click();
+  await button('管理推进').click();
   await page.screenshot({
     path: test.info().outputPath('vector-more.png'),
     animations: 'disabled',
@@ -223,7 +223,7 @@ test('从行动开始，之后关联多个定向、修改和解除关联', async
   });
   await button('让运动成为生活的一部分').click();
   await button('准备第一次半马').click();
-  await button('更多').click();
+  await button('管理推进').click();
   await button('关联定向').click();
   await editor.getByRole('checkbox', { name: '让运动成为生活的一部分' }).uncheck();
   await save();

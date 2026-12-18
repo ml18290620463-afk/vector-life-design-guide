@@ -18,7 +18,7 @@ test('one login allows future editing and all module navigation without another 
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await button('保存').click();
   await button('保持探索的生活').click();
-  await button('更多').click();
+  await button('管理定向').click();
   await button('编辑定向').click();
   const edit = page.getByRole('dialog', { name: '编辑定向' });
   await edit.getByRole('textbox', { name: '定向' }).fill('保持探索、亲近自然的生活');

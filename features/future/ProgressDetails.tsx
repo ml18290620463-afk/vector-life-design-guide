@@ -35,13 +35,16 @@ export function ProgressDetails({
   retryDraft: () => void;
   editNote: (note: ProgressNote) => void;
   visibility: () => void;
-  onReflectNote?: (note: ProgressNote) => void;
+  onReflectNote?: (item: Progress, note: ProgressNote) => Promise<boolean>;
   send: (text: string) => Promise<boolean>;
 }) {
   const done = item.endedAt !== undefined;
   const c = futureCopy[language];
-  const [activeNoteId, setActiveNoteId] = useState<string>();
-  const activeNote = item.notes.find((n) => n.id === activeNoteId);
+  const [selection, setSelection] = useState<{ item: Progress; note: ProgressNote }>();
+  const stale = selection && selection.item.updatedAt !== item.updatedAt;
+  const closeNoteMenu = () => {
+    if (!busy) setSelection(undefined);
+  };
   const actionsLabel = language === 'zh' ? '进展操作' : 'Update actions';
   const input = useRef<HTMLTextAreaElement>(null);
   const trail = useRef<HTMLOListElement>(null);
@@ -118,7 +121,7 @@ export function ProgressDetails({
                   aria-describedby={'future-note-' + note.id}
                   aria-haspopup="dialog"
                   disabled={busy}
-                  onClick={() => setActiveNoteId(note.id)}
+                  onClick={() => setSelection({ item, note })}
                 >
                   <MoreHorizontal size={20} aria-hidden="true" />
                 </button>
@@ -128,20 +131,21 @@ export function ProgressDetails({
           </li>
         ))}
       </ol>
-      {activeNote && (
+      {selection && (
         <FutureModal
           open
           title={actionsLabel}
           className="future-editor-modal future-menu"
-          onClose={() => setActiveNoteId(undefined)}
+          onClose={closeNoteMenu}
         >
           <div className="future-options">
-            <p className="future-excerpt">{activeNote.content}</p>
+            <p className="future-excerpt">{selection.note.content}</p>
             {!done && (
               <button
+                disabled={busy || stale}
                 onClick={() => {
-                  setActiveNoteId(undefined);
-                  editNote(activeNote);
+                  closeNoteMenu();
+                  editNote(selection.note);
                 }}
               >
                 {c.editNote}
@@ -149,15 +153,16 @@ export function ProgressDetails({
             )}
             {onReflectNote && (
               <button
-                onClick={() => {
-                  setActiveNoteId(undefined);
-                  onReflectNote(activeNote);
+                disabled={busy || stale}
+                onClick={async () => {
+                  if (await onReflectNote(selection.item, selection.note)) setSelection(undefined);
                 }}
               >
                 {c.reflect}
               </button>
             )}
-            <button data-cancel onClick={() => setActiveNoteId(undefined)}>
+            {(stale || notice) && <p role="alert">{stale ? c.progressChanged : notice}</p>}
+            <button data-cancel disabled={busy} onClick={closeNoteMenu}>
               {c.cancel}
             </button>
           </div>
@@ -165,7 +170,7 @@ export function ProgressDetails({
       )}
       {!done && (
         <div className="future-compose">
-          {notice && <div role="alert">{notice}</div>}
+          {!selection && notice && <div role="alert">{notice}</div>}
           {draftError && (
             <div role="alert">
               {c.draftFailed} <button onClick={retryDraft}>{c.retry}</button>
@@ -231,7 +236,6 @@ export function ProgressOptions({
   hasUnsentDraft,
   onRename,
   onLinkDirections,
-  onReflect,
   onToggleEnded,
   onRemove,
 }: {
@@ -241,7 +245,6 @@ export function ProgressOptions({
   hasUnsentDraft: boolean;
   onRename: () => void;
   onLinkDirections: () => void;
-  onReflect?: () => void;
   onToggleEnded: () => void;
   onRemove: () => void;
 }) {
@@ -254,11 +257,6 @@ export function ProgressOptions({
       <button disabled={busy} onClick={onLinkDirections}>
         {c.linkDirections}
       </button>
-      {onReflect && (
-        <button disabled={busy} onClick={onReflect}>
-          {c.reflect}
-        </button>
-      )}
       <button disabled={busy || hasUnsentDraft} onClick={onToggleEnded}>
         {item.endedAt === undefined ? c.endProgress : c.resume}
       </button>

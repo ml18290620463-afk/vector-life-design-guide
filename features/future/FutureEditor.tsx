@@ -299,10 +299,7 @@ export function FutureEditor({
             (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'reflect';
           setSubmitting(true);
           const saved = await draft.finish(async () => {
-            if (editor.kind === 'note' && !changedNote(data) && !reflect) {
-              savedNote.current = editor.event;
-              return true;
-            }
+            if (editor.kind === 'note' && !changedNote(data)) return !reflect;
             const result = await submit(data);
             if (typeof result === 'object') savedNote.current = result;
             return !!result;
@@ -410,8 +407,7 @@ export function FutureEditor({
             <FutureNoteFields
               note={editor.event}
               language={language}
-              reflect={!!onReflectNote}
-              edited={edited}
+              reflect={!!onReflectNote && edited}
             />
           )}
         </fieldset>

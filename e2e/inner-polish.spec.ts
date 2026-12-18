@@ -157,7 +157,7 @@ for (const viewport of [
         await input.press('Enter');
         await expect(page.locator('.future-trail p').first()).toHaveText(content);
         await expect(input).toHaveValue('');
-        await expect(button(page, '更多')).toBeInViewport({ ratio: 1 });
+        await expect(button(page, '管理推进')).toBeInViewport({ ratio: 1 });
         await expect(page.locator('.future-trail li time').first()).toBeInViewport({ ratio: 1 });
         await expect.poll(async () => Math.abs((await top(input)) - before)).toBeLessThanOrEqual(2);
       }
@@ -168,9 +168,10 @@ for (const viewport of [
       await expect(menu.getByRole('button', { name: '彻底删除' })).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(first).toBeFocused();
-      const manage = button(page, '更多');
+      const manage = button(page, '管理推进');
       await manage.click();
       await expect(page.getByRole('dialog', { name: '管理推进' })).toContainText(title);
+      await expect(page.getByRole('dialog')).not.toContainText('沉淀至过去');
       await button(page, '修改名称').click();
       const rename = page.getByRole('dialog').getByRole('textbox');
       await rename.fill('准备周末的比赛');
