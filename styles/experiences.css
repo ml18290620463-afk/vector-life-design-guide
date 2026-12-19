@@ -770,12 +770,6 @@ html.light.vector-force-mobile
   :is(.now-shell, .now-page, .mobile-past-page, .future-page) {
   background: transparent;
 }
-html.light.vector-force-mobile .mobile-shell .mobile-main-nav.mobile-main-nav {
-  background: var(--ds-sidebar) !important;
-  border-color: var(--mobile-line);
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-}
 html.light.vector-force-mobile .mobile-shell .mobile-main-nav__item {
   color: var(--mobile-muted);
   font-weight: 500;

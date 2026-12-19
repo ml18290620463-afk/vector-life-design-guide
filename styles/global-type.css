@@ -329,12 +329,6 @@ html.light.light
   background: var(--ds-page) !important;
   color: var(--ds-text) !important;
 }
-html.light.light :is(.desktop-main-nav, .mobile-main-nav) {
-  background: var(--ds-sidebar) !important;
-  border-color: var(--ds-border) !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-}
 html.light.light
   :is(
     .now-card,

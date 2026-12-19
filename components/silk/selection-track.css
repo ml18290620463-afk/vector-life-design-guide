@@ -1,3 +1,52 @@
+/* Keep the frosted surface stationary. Only the selection moves. */
+html.light #root :is(.desktop-main-nav, .mobile-main-nav, .silk-tabs) {
+  --nav-glass: var(--ds-sidebar);
+  --nav-blur: none;
+  --nav-edge:
+    inset 0 1px 1px #fff, inset 0 -1px 1px #7896b42b, 0 0 0 1px #6688a919, 0 5px 16px #3b5e8012;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    html.light #root :is(.desktop-main-nav, .mobile-main-nav, .silk-tabs) {
+      --nav-glass: linear-gradient(135deg, #ffffffbc, #d2e3f45e 48%, #edf5fc9c), #e5eff956;
+      --nav-blur: saturate(125%) blur(18px);
+    }
+  }
+}
+html.light #root .desktop-main-nav.v-sidebar,
+html.light #root .mobile-main-nav[data-track]::after,
+html.light #root .silk-tabs[data-track] {
+  background: var(--nav-glass);
+  -webkit-backdrop-filter: var(--nav-blur);
+  backdrop-filter: var(--nav-blur);
+  box-shadow: var(--nav-edge);
+}
+html.light #root .desktop-main-nav.v-sidebar {
+  border-color: transparent;
+  border-radius: 28px;
+}
+html.light #root .silk-tabs[data-track] {
+  border-radius: 25px;
+  box-shadow:
+    inset 0 1px #fff,
+    inset 0 0 0 1px #779ab71a;
+}
+html.light #root .mobile-shell .mobile-main-nav[data-track] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Inset the glass only, preserving the full touch area and safe-area spacing. */
+html.light #root .mobile-main-nav[data-track]::after {
+  content: '';
+  position: absolute;
+  inset: 2px 10px calc(5px + env(safe-area-inset-bottom, 0px));
+  border-radius: 40px;
+  pointer-events: none;
+  z-index: -2;
+}
 .desktop-main-nav__links {
   position: relative;
 }
@@ -13,26 +62,23 @@
   width: var(--track-w);
   height: var(--track-h);
   transform: translate3d(var(--track-x), var(--track-y), 0);
-  border-radius: 12px;
-  background: var(--surface-island, white);
+  border-radius: 999px;
+  background: linear-gradient(155deg, #ffffffef, #ffffff80 53%, #dcebf77a);
   box-shadow:
-    0 2px 5px #254a7012,
-    0 1px 1px #254a700a;
+    inset 0 1px 1px white,
+    inset 1px 0 1px #ffffffbf,
+    inset -1px -1px 2px #fff9,
+    0 1px 3px #3557761f,
+    0 4px 10px #3557760d;
 }
-.desktop-main-nav__links[data-track]::before,
-.mobile-main-nav[data-track]::before {
-  background: radial-gradient(ellipse at 28% 10%, #fff, #f5f9fd 56%, #eaf2fa);
-  border-radius: 17px;
-  box-shadow:
-    0 3px 10px #365f8712,
-    inset 0 1px #ffffff99;
+.desktop-main-nav__links[data-track]::before {
+  border-radius: 21px;
 }
 .mobile-main-nav[data-track]::before {
   inset-inline-start: 5px;
   top: 2px;
   width: calc(var(--track-w) - 10px);
   height: calc(var(--track-h) - 4px);
-  border-radius: 20px;
 }
 html.light #root [data-track] > :is([aria-current='page'], [aria-selected='true']) {
   background: transparent !important;
