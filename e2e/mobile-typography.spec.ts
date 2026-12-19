@@ -1,3 +1,4 @@
+import { entryDetails, chooseSupplement } from './pastEntryActions';
 import { enterPrivateSpace } from './seedHelpers';
 import { expect, test, type Locator } from '@playwright/test';
 
@@ -92,7 +93,7 @@ for (const width of [390, 1280]) {
     await consent.uncheck();
     await expect(page.locator('.now-bottom-bar')).toHaveText('保存');
     await send.click();
-    await page.getByRole('button', { name: '补充', exact: true }).click();
+    await chooseSupplement(entryDetails(page.locator('.past-record')));
     await expectType(dialog.getByRole('heading'), 16, 500);
     await expectType(dialog.getByLabel('补充内容'), 14, 400);
     await expectType(dialog.locator('time'), 12, 400);

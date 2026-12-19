@@ -1,3 +1,4 @@
+import { entryDetails, chooseSupplement } from './pastEntryActions';
 import { expect, test } from '@playwright/test';
 import { enterPrivateSpace } from './seedHelpers';
 
@@ -40,12 +41,11 @@ for (const zh of [true, false]) {
       await record(hidden);
       await open('now');
       await record(visible);
-      const append = page
-        .locator('.past-record')
-        .filter({ hasText: visible })
-        .getByRole('button', { name: zh ? '补充' : 'Add supplement', exact: true });
+      const detailsTrigger = entryDetails(
+        page.locator('.past-record').filter({ hasText: visible }),
+      );
       const dialog = page.getByRole('dialog');
-      await append.click();
+      await chooseSupplement(detailsTrigger);
       await dialog.getByRole('textbox').fill(extra);
       await dialog.getByRole('checkbox').check();
       await dialog.getByRole('button', { name: zh ? '保存' : 'Save', exact: true }).click();
@@ -87,7 +87,7 @@ for (const zh of [true, false]) {
       await expect(source).toContainText(visible);
       await expect(source).toContainText(extra);
       await source.getByRole('button').click();
-      await expect(append).toBeVisible();
+      await expect(detailsTrigger).toBeVisible();
       const other = await page.context().newPage();
       await other.goto('./?page=%2Favatar', { waitUntil: 'domcontentloaded' });
       await enterPrivateSpace(other);
@@ -96,7 +96,7 @@ for (const zh of [true, false]) {
       await expect(transcript).toContainText(extra);
       await transcript.locator('details summary').last().click();
       await page.bringToFront();
-      await append.click();
+      await chooseSupplement(detailsTrigger);
       await dialog.getByRole('checkbox').uncheck();
       await dialog.getByRole('button', { name: zh ? '保存权限' : 'Save access' }).click();
       await expect(dialog).toHaveCount(0);

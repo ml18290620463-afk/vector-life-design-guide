@@ -1,3 +1,4 @@
+import { entryDetails, chooseSupplement } from './pastEntryActions';
 import { expect, test, type Page } from '@playwright/test';
 import { enterPrivateSpace } from './seedHelpers';
 
@@ -8,8 +9,7 @@ test('两页编辑同一份补充，一页保存不覆盖另一页的草稿', as
     await p.goto(pages ? './?page=%2F' + where : '/' + where);
     await enterPrivateSpace(p);
   };
-  const open = (p: Page) =>
-    p.locator('.past-record').getByRole('button', { name: '补充', exact: true }).click();
+  const open = (p: Page) => chooseSupplement(entryDetails(p.locator('.past-record')));
   const input = (p: Page) => p.getByRole('textbox', { name: '补充内容' });
   const save = async (p: Page, close = false) => {
     const dialog = p.getByRole('dialog');
@@ -45,10 +45,13 @@ test('两页编辑同一份补充，一页保存不覆盖另一页的草稿', as
   await expect(input(page)).toHaveValue(second);
   await save(page);
   await visit(page, 'past');
-  const saved = page.locator('.past-supplement');
+  const trigger = entryDetails(page.locator('.past-record'));
+  await trigger.click();
+  const saved = page.locator('.past-reading .past-supplement');
   await expect(saved).toHaveCount(2);
   await expect(saved.filter({ hasText: first })).toHaveCount(1);
   await expect(saved.filter({ hasText: second })).toHaveCount(1);
+  await page.getByRole('dialog').getByRole('button', { name: '关闭' }).click();
   await open(page);
   await expect(input(page)).toBeEditable();
   await expect(input(page)).toHaveValue('');

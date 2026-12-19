@@ -1,6 +1,6 @@
 import { AIVisibleIcon, PrivateVisibilityIcon } from './PrivateVisibilityIcon';
 import { PastEntryExcerpt } from './PastEntryExcerpt';
-import { PenLine, Trash2, X } from 'lucide-react';
+import { PenLine, Trash2, ChevronLeft, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { formatEntryDateTime } from '../lib/dateFormat';
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -84,11 +84,12 @@ export function PastSupplements({
     return () => window.clearTimeout(timer);
   }, [appending, restored]);
   const [cleanupError, setCleanupError] = useState(false);
-  const supplementCount = entry.supplements?.length ?? 0;
-  const [showAll, setShowAll] = useState(false);
-  useEffect(() => {
-    if (revealedId) setShowAll(true);
-  }, [revealedId]);
+  const match = entry.supplements?.find((item) => item.id === revealedId);
+  const previews = hideTrigger
+    ? match
+      ? [match]
+      : entry.supplements?.slice(-1)
+    : entry.supplements;
   const submission = useRef('');
   const pending = useRef(false);
   const existingIds = useRef(entry.supplements);
@@ -390,7 +391,7 @@ export function PastSupplements({
   }, [openRequest, onAppend]);
   return (
     <div className="past-supplements">
-      {(showAll ? entry.supplements : entry.supplements?.slice(-3))?.map((item) => (
+      {previews?.map((item) => (
         <section key={item.id} data-supplement-id={item.id} className="past-supplement">
           <time dateTime={new Date(item.createdAt).toISOString()}>
             {zh ? '补充 · ' : 'Supplement · '}
@@ -399,18 +400,6 @@ export function PastSupplements({
           <p>{item.content}</p>
         </section>
       ))}
-      {supplementCount > 3 && (
-        <button
-          type="button"
-          className="past-supplements__open"
-          aria-expanded={showAll}
-          onClick={() => setShowAll((value) => !value)}
-        >
-          {showAll
-            ? copy('收起补充', 'Show less')
-            : copy(`查看全部 ${supplementCount} 条补充`, `Show all ${supplementCount} supplements`)}
-        </button>
-      )}
       {!hideTrigger && (
         <div className="past-supplements__actions">
           {onAppend && (
@@ -486,7 +475,13 @@ export function PastSupplements({
                   disabled={busy}
                   onClick={closeEditor}
                 >
-                  <X aria-hidden="true" size={19} />
+                  <ChevronLeft
+                    className="past-reading__back"
+                    size={21}
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                  />
+                  <X className="past-reading__close" aria-hidden="true" size={19} />
                 </button>
               </div>
               <PastEntryExcerpt

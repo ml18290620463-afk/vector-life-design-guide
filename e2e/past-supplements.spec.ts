@@ -1,3 +1,4 @@
+import { entryDetails, chooseSupplement } from './pastEntryActions';
 import { test, expect } from '@playwright/test';
 import { enterPrivateSpace, seedOnboardedApp } from './seedHelpers';
 
@@ -46,7 +47,7 @@ for (const width of [390, 1440]) {
     await page.getByLabel('此刻发生了什么？').fill('第二条记录：保留历史顺序');
     await page.getByLabel('保存到过去').click();
     await expect(page.locator('.past-record').first()).toContainText('第二条记录');
-    await original.getByRole('button', { name: '补充', exact: true }).click();
+    await chooseSupplement(entryDetails(original));
     await page.getByLabel('补充内容').fill('后来想起：摄影师是林先生');
     await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
     await expect(original.getByText('后来想起：摄影师是林先生', { exact: true })).toBeVisible();
@@ -95,10 +96,7 @@ for (const language of ['zh', 'en']) {
     await enterPrivateSpace(page);
     await page.locator('#now-record-text').fill(original.repeat(8));
     await page.getByLabel(zh ? '保存到过去' : 'Save to Past').click();
-    const append = page.locator('.past-record').getByRole('button', {
-      name: zh ? '补充' : 'Add supplement',
-      exact: true,
-    });
+    const detailsTrigger = entryDetails(page.locator('.past-record'));
     const dialog = page.getByRole('dialog', { name: zh ? '补充经历' : 'Add supplement' });
     const input = dialog.getByRole('textbox');
     const toggle = dialog.getByRole('checkbox');
@@ -133,8 +131,11 @@ for (const language of ['zh', 'en']) {
       [1440, 900],
     ]) {
       await page.setViewportSize({ width, height });
-      await append.click();
+      await chooseSupplement(detailsTrigger);
       await expect(input).toBeFocused();
+      if (width <= 640) {
+        await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, width, height });
+      }
       const source = dialog.getByRole('button', {
         name: zh ? '展开原记录' : 'Expand original entry',
       });
@@ -170,8 +171,8 @@ for (const language of ['zh', 'en']) {
         expect(state.width).toEqual(empty.width);
       }
       await page.keyboard.press('Escape');
-      await expect(append).toBeFocused();
-      await append.click();
+      await expect(detailsTrigger).toBeFocused();
+      await chooseSupplement(detailsTrigger);
       await expect(toggle).not.toBeChecked();
       await expect(input).toHaveValue(short);
       await snapshot('restored');
@@ -192,16 +193,16 @@ for (const language of ['zh', 'en']) {
       try {
         await save.click();
         await expect(dialog).toHaveCount(0);
-        await expect(append).toBeFocused();
+        await expect(detailsTrigger).toBeFocused();
       } finally {
         await page.context().setOffline(false);
       }
     }
-    await expect(page.locator('.past-supplement')).toHaveCount(3);
-    await page
-      .getByRole('button', { name: zh ? /查看全部 5 条补充/ : 'Show all 5 supplements' })
-      .click();
-    await expect(page.locator('.past-supplement')).toHaveCount(5);
+    await expect(page.locator('.past-supplement')).toHaveCount(1);
+    await expect(page.locator('.past-supplement')).toContainText(short + ' 1440');
+    await expect(page.locator('.past-record .past-supplements__open')).toHaveCount(0);
+    await detailsTrigger.click();
+    await expect(page.locator('.past-reading .past-supplement')).toHaveCount(5);
   });
 }
 
@@ -214,8 +215,12 @@ for (const width of [320, 1440]) {
     await page.locator('#now-record-text').fill('早晨出门散步。');
     await page.getByLabel('保存到过去').click();
     const record = page.locator('.past-record').filter({ hasText: '早晨出门散步。' });
-    const append = record.getByRole('button', { name: '补充', exact: true });
+    const detailsTrigger = entryDetails(record);
     await record.getByText('早晨出门散步。', { exact: true }).click();
+    await page
+      .getByRole('dialog', { name: '记录详情' })
+      .getByRole('button', { name: '补充' })
+      .click();
     const dialog = page.getByRole('dialog', { name: '补充经历' });
     const input = dialog.getByRole('textbox');
     const save = dialog.getByRole('button', { name: '保存', exact: true });
@@ -244,14 +249,14 @@ for (const width of [320, 1440]) {
     await expect(save).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialog).toHaveCount(0);
-    await expect(append).toBeFocused();
+    await expect(detailsTrigger).toBeFocused();
     await expect(record.locator('.past-supplement')).toHaveCount(1);
     await expect(record.locator('.past-supplement')).toContainText('回程遇到了一场雨。');
     await expect(record.locator('.past-record__ai-badge')).toBeVisible();
-    await append.click();
+    await chooseSupplement(detailsTrigger);
     await expect(dialog.getByRole('checkbox')).toBeChecked();
     await expect(input).toHaveValue('');
     await page.keyboard.press('Escape');
-    await expect(append).toBeFocused();
+    await expect(detailsTrigger).toBeFocused();
   });
 }

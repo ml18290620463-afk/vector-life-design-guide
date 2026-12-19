@@ -35,16 +35,46 @@ describe('MobilePastTimelineEntry', () => {
     expect(screen.getByText('#个人成长')).not.toBeNull();
     expect(screen.queryByText('心情:感动')).toBeNull();
     expect(screen.queryByText('事件:个人成长')).toBeNull();
-    const append = screen.getByRole('button', { name: '补充' });
-    expect(append.getAttribute('aria-haspopup')).toBe('dialog');
-    expect(append.getAttribute('aria-describedby')).toBe(container.querySelector('time')?.id);
-
+    const details = screen.getByRole('button', { name: '记录详情' });
+    expect(details.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(details.getAttribute('aria-describedby')).toBe(container.querySelector('time')?.id);
+    expect(screen.queryByText('补充')).toBeNull();
     fireEvent.click(screen.getByText('今天保存了一段录音。'));
-    expect(screen.getByRole('dialog', { name: '补充经历' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: '记录详情' })).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(document.activeElement).toBe(append);
-    fireEvent.click(append);
+    expect(document.activeElement).toBe(details);
+    fireEvent.click(details);
+    fireEvent.click(screen.getByRole('button', { name: '补充' }));
     expect(screen.getByRole('dialog', { name: '补充经历' })).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: '记录详情' })).toBeNull();
+  });
+
+  it('allows reading without suggesting a follow-up or starting a draft', () => {
+    const onExtract = vi.fn();
+    const onAppendSupplement = vi.fn();
+    const entry = makeEntry('看云。');
+    const props = { entry, onExtract, onAppendSupplement, language: 'zh' as const };
+    const view = render(<MobilePastTimelineEntry {...props} />);
+    expect(screen.queryByText('提炼原则')).toBeNull();
+    expect(screen.queryByText('补充')).toBeNull();
+    fireEvent.click(screen.getByText('看云。'));
+    expect(screen.getByText('提炼原则')).toBeTruthy();
+    expect(screen.getByText('补充')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('关闭'));
+    expect(onExtract).not.toHaveBeenCalled();
+    expect(onAppendSupplement).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('看云。'));
+    fireEvent.click(screen.getByText('提炼原则'));
+    expect(onExtract).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    view.rerender(<MobilePastTimelineEntry {...props} entry={{ ...entry, isLocked: true }} />);
+    fireEvent.click(screen.getByText('看云。'));
+    expect(screen.queryByText('提炼原则')).toBeNull();
+    fireEvent.click(screen.getByLabelText('关闭'));
+    view.rerender(<MobilePastTimelineEntry {...props} selectionMode />);
+    fireEvent.click(screen.getByText('看云。'));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('keeps original text intact while toggling the line preview', () => {

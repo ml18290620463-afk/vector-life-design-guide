@@ -43,11 +43,33 @@ for (const width of [320, 390, 1440]) {
       await enterPrivateSpace(page);
       await page.locator('#now-record-text').fill(record);
       await press('保存到过去');
-      const extract = button(page, '提炼原则');
-      await expect(extract).toHaveText('提炼');
+      const item = page.locator('.past-record');
+      await expect(item).toBeVisible();
+      await expect(item.getByRole('button', { name: /补充|提炼|更多/ })).toHaveCount(0);
+      await capture('entry');
+      await item.getByText(record, { exact: true }).click();
+      const details = page.getByRole('dialog', { name: '记录详情' });
+      await expect(details).toContainText(record);
+      await expect(details.getByRole('textbox')).toHaveCount(0);
+      if (width <= 640) {
+        await expect
+          .poll(() => details.boundingBox())
+          .toEqual({
+            x: 0,
+            y: 0,
+            width,
+            height: width === 320 ? 568 : 844,
+          });
+      }
+      await capture('detail');
+      await page.keyboard.press('Escape');
+      await expect(details).toHaveCount(0);
+      await expect(item.getByRole('button', { name: '记录详情' })).toBeFocused();
+      await item.getByText(record, { exact: true }).click();
+      const extract = details.getByRole('button', { name: '提炼原则' });
+      await expect(extract).toHaveText('提炼原则');
       const hitArea = await extract.boundingBox();
       expect(Math.min(hitArea!.width, hitArea!.height)).toBeGreaterThanOrEqual(44);
-      await capture('entry');
       await extract.click();
       const summary = page.locator('.principle-source-preview summary');
       const text = page.getByRole('textbox', { name: '写下原则' });
@@ -146,6 +168,7 @@ for (const width of [390, 1440]) {
     await go(page, '现在');
     await page.locator('#now-record-text').fill(record);
     await page.getByLabel('保存到过去').click();
+    await button(page, '记录详情').click();
     await button(page, '提炼原则').click();
     await expect(page.getByLabel('来源记录').locator('option:checked')).toContainText(record);
     const source = page.locator('.principle-source-preview');

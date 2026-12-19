@@ -1,3 +1,4 @@
+import { entryDetails, chooseSupplement } from './pastEntryActions';
 import { expect, test } from '@playwright/test';
 
 const entries = [
@@ -101,7 +102,7 @@ for (const mode of ['mobile', 'web'] as const) {
     await page.goto('/__past-reading');
     await expect(page.locator('.past-record')).toHaveCount(4, { timeout: 60_000 });
     await expect(page.locator('.past-record time')).toHaveCount(4);
-    await expect(page.getByRole('button', { name: '展开记录内容' })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: '展开记录内容' })).toHaveCount(0);
     const shortRecord = page.locator('.past-record').nth(1);
     await expect(
       shortRecord.getByRole('button', { name: /展开记录内容|收起记录内容/ }),
@@ -109,17 +110,18 @@ for (const mode of ['mobile', 'web'] as const) {
     // The record has one edit action. Private records have no public AI badge.
     await expect(shortRecord.getByRole('button', { name: '仅自己可见' })).toHaveCount(0);
     await expect(shortRecord.getByRole('img', { name: 'AI 可见' })).toHaveCount(0);
-    const append = shortRecord.getByRole('button', { name: '补充', exact: true });
-    await append.click();
+    const detailsTrigger = entryDetails(shortRecord);
+    await chooseSupplement(detailsTrigger);
     const visibility = page.getByRole('checkbox', { name: '允许 AI 可见' });
     await expect(visibility).toBeVisible();
     await expect(visibility).not.toBeChecked();
     await expect(visibility).toHaveAccessibleDescription('原文和全部补充仅自己可见。');
     await page.keyboard.press('Escape');
-    await expect(append).toBeFocused();
+    await expect(detailsTrigger).toBeFocused();
     await expect(page.getByText('2026年9月21日18点00分', { exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: '展开记录内容' }).click();
-    await expect(page.getByRole('button', { name: '收起记录内容' })).toBeVisible();
+    await entryDetails(page.locator('.past-record').first()).click();
+    await expect(page.getByRole('dialog', { name: '记录详情' })).toBeVisible();
+    await page.keyboard.press('Escape');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

@@ -1,3 +1,4 @@
+import { entryDetails, chooseSupplement } from './pastEntryActions';
 import { expect, test, type Page } from '@playwright/test';
 import { enterPrivateSpace, seedOnboardedApp } from './seedHelpers';
 
@@ -65,7 +66,7 @@ for (const width of [1440, 390]) {
     await search.fill('没有出现的事实');
     await expect(page.locator('.past-record')).toHaveCount(0);
     await search.fill('');
-    await first.getByRole('button', { name: '补充', exact: true }).click();
+    await chooseSupplement(entryDetails(first));
     await page.getByLabel('补充内容').fill('补充：会议纪要已发给三位负责人。');
     await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);

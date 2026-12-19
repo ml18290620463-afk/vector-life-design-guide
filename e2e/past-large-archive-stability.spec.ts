@@ -80,10 +80,11 @@ test('千条历史记录在浏览器中可稳定加载、检索、切换、展�
     await expect(records).toHaveCount(50);
     await expect(records.first()).toContainText(marker);
 
-    const toggle = records.first().getByRole('button', { name: '展开记录内容' });
-    await toggle.click();
-    await expect(records.first().getByRole('button', { name: '收起记录内容' })).toBeVisible();
-    await records.first().getByRole('button', { name: '收起记录内容' }).click();
+    const trigger = records.first().getByRole('button', { name: '记录详情' });
+    await trigger.click();
+    await expect(page.getByRole('dialog', { name: '记录详情' })).toContainText(marker);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
 
     await insightTab.click();
     await expect(insightTab).toHaveAttribute('aria-selected', 'true');

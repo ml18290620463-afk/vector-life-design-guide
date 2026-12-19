@@ -1,3 +1,4 @@
+import { entryDetails } from './pastEntryActions';
 import { enterPrivateSpace } from './seedHelpers';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
@@ -97,11 +98,17 @@ for (const viewport of [
       const content = row.locator('.mobile-past-timeline__content p').first();
       await expect.poll(() => top(content)).toBeLessThanOrEqual(firstLine + 1);
       const originalTop = await top(content);
-      const append = row.getByRole('button', { name: '补充', exact: true });
-      expect((await append.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const detailsTrigger = entryDetails(row);
+      expect((await detailsTrigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await page.locator('.past-search-filters summary').focus();
       await page.keyboard.press('Tab');
-      await expect(append).toBeFocused();
+      await expect(detailsTrigger).toBeFocused();
+      await page.keyboard.press('Enter');
+      const detail = page.getByRole('dialog', { name: '记录详情' });
+      await expect(detail.getByRole('button', { name: '关闭' })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await expect(detail.getByRole('button', { name: '补充' })).toBeFocused();
       await page.keyboard.press('Enter');
       const field = page.getByLabel('补充内容');
       await expect(field).toBeEditable();
@@ -125,13 +132,15 @@ for (const viewport of [
       expect(Math.abs((await top(field)) - before)).toBeLessThanOrEqual(4);
       await expect(field).toHaveValue('到桥头时风已经停了。');
       await page.keyboard.press('Escape');
-      await expect(append).toBeFocused();
+      await expect(detailsTrigger).toBeFocused();
       expect(Math.abs((await top(content)) - originalTop)).toBeLessThanOrEqual(1);
       await content.click();
+      await expect(detail).toBeVisible();
+      await detail.getByRole('button', { name: '补充' }).click();
       await expect(field).toHaveValue('到桥头时风已经停了。');
       await expect(page.getByText('已恢复草稿')).toBeVisible();
       await page.keyboard.press('Escape');
-      await expect(append).toBeFocused();
+      await expect(detailsTrigger).toBeFocused();
     });
 
     test('先有推进，首条和长列表都不移动输入框，取消放弃返回原草稿', async ({ page }) => {

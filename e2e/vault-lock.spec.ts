@@ -1,3 +1,4 @@
+import { entryDetails, chooseSupplement } from './pastEntryActions';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { seedOnboardedApp } from './seedHelpers';
@@ -103,8 +104,8 @@ test('a lock in another tab saves a pending supplement without changing AI visib
     .click();
   await page.locator('#now-record-text').fill('需要补充的测试记录');
   await page.getByLabel('保存到过去').click();
-  const append = page.getByRole('button', { name: '补充', exact: true });
-  await append.click();
+  const detailsTrigger = entryDetails(page.locator('.past-record'));
+  await chooseSupplement(detailsTrigger);
   const second = await page.context().newPage();
   await second.goto('/past');
   await unlock(second, password);
@@ -123,7 +124,7 @@ test('a lock in another tab saves a pending supplement without changing AI visib
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText(/部分修改可能未保存/)).toBeVisible();
   await unlock(page, password);
-  await append.click();
+  await chooseSupplement(detailsTrigger);
   await expect(supplement).toHaveValue(text);
   await expect(permission).not.toBeChecked();
   await expectLocked(second);

@@ -1,3 +1,4 @@
+import { entryDetails, chooseSupplement } from './pastEntryActions';
 import { enterPrivateSpace } from './seedHelpers';
 import { test, expect, type Page } from '@playwright/test';
 
@@ -36,19 +37,19 @@ for (const viewport of [
     await expect(page.getByTestId('past-page')).toBeVisible();
     const record = page.locator('.past-record').filter({ hasText: content });
     const time = await record.locator('.past-record__date').getAttribute('datetime');
-    const append = record.getByRole('button', { name: '补充', exact: true });
+    const detailsTrigger = entryDetails(record);
     const editor = page.getByRole('dialog', { name: '补充经历', exact: true });
     const toggle = page.getByRole('checkbox', { name: '允许 AI 可见' });
     const saved = async () => (await savedEntries(page)).find((e) => e.content === content);
     await expect.poll(async () => (await saved())?.aiVisibility).toBe('private');
     await expect(record.getByRole('img', { name: 'AI 可见' })).toHaveCount(0);
-    await append.click();
+    await chooseSupplement(detailsTrigger);
     await expect(toggle).not.toBeChecked();
     await toggle.click();
     await page.keyboard.press('Escape');
-    await expect(append).toBeFocused();
+    await expect(detailsTrigger).toBeFocused();
     expect((await saved())?.aiVisibility).toBe('private');
-    await append.click();
+    await chooseSupplement(detailsTrigger);
     await expect(toggle).not.toBeChecked();
     await toggle.click();
     await page.screenshot({ path: testInfo.outputPath('privacy-choice.png') });
@@ -56,7 +57,7 @@ for (const viewport of [
     await expect.poll(async () => (await saved())?.aiVisibility).toBe('allowed');
 
     await expect(record.getByRole('img', { name: 'AI 可见' })).toBeVisible();
-    await append.click();
+    await chooseSupplement(detailsTrigger);
     const input = editor.getByRole('textbox', { name: '补充内容' });
     await expect(input).toBeFocused();
     await expect(toggle).toBeChecked();
@@ -77,7 +78,7 @@ for (const viewport of [
     expect((await saved())?.supplements ?? []).toHaveLength(0);
     await editor.getByRole('button', { name: '保存', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(append).toBeFocused();
+    await expect(detailsTrigger).toBeFocused();
     await expect(record.getByRole('img', { name: 'AI 可见' })).toHaveCount(0);
     await expect(record.locator('.past-record__date')).toHaveAttribute('datetime', time!);
     await expect
@@ -104,8 +105,7 @@ for (const mode of ['撤权后补充', '新增私密内容后仅改权限']) {
   test('漏收跨页通知不能重新授权 · ' + mode, async ({ page, context }) => {
     test.setTimeout(60000);
     const appending = mode === '撤权后补充';
-    const open = (p: Page) =>
-      p.locator('.past-record').getByRole('button', { name: '补充', exact: true }).click();
+    const open = (p: Page) => chooseSupplement(entryDetails(p.locator('.past-record')));
     const toggle = (p: Page) => p.getByRole('dialog').getByRole('checkbox');
     const submit = (p: Page, text: boolean) =>
       p

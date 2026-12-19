@@ -107,11 +107,6 @@
   color: var(--experience-accent);
   background: transparent;
 }
-#root .past-record__date-row .past-record__extract {
-  font: 400 var(--reading-control, 13px) / 1 var(--ds-font-sans);
-  color: var(--ds-accent-pressed);
-  white-space: nowrap;
-}
 #root .principle-reading__year {
   gap: 0;
 }

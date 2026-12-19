@@ -1,3 +1,4 @@
+import { entryDetails, chooseSupplement } from './pastEntryActions';
 import { enterPrivateSpace } from './seedHelpers';
 import { recordVideo } from './mediaHelpers';
 import { expect, test, type Page } from '@playwright/test';
@@ -59,7 +60,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   const record = page.locator('.past-record').filter({ hasText: content });
   await expect(record.locator('img')).toHaveCount(1);
   const recordedAt = await record.locator('.past-record__date').getAttribute('datetime');
-  await record.getByRole('button', { name: '补充', exact: true }).click();
+  await chooseSupplement(entryDetails(record));
   await page.getByLabel('补充内容').fill('备份补充：保留当时的判断和图片。');
   await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -1,7 +1,10 @@
 import { PastSupplements } from '../../components/PastSupplements';
 import { AIVisibleIcon } from '../../components/PrivateVisibilityIcon';
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronDown, Eye, PenLine } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { SilkModal } from '../../components/silk/SilkModal';
+import { formatEntryDateTime } from '../../lib/dateFormat';
 import type { DiaryEntry, Language } from '../../types';
 import { PastEntryMedia } from '../../components/PastEntryMedia';
 import { PastEntryBody, PastEntryTags, PastEntryTitle } from '../../components/PastEntryText';
@@ -48,7 +51,10 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
 }) => {
   const [expanded, setExpanded] = useState(initialExpanded);
   const [supplementOpenCount, setSupplementOpenCount] = useState(0);
-  const supplementButton = useRef<HTMLButtonElement>(null);
+  const readingButton = useRef<HTMLButtonElement>(null);
+  const [reading, setReading] = useState(false);
+  const zh = language === 'zh';
+  const detailLabel = zh ? '记录详情' : 'Entry details';
   const contentId = useId();
   const date = new Date(entry.createdAt);
   const dateTime = Number.isNaN(date.getTime()) ? undefined : date.toISOString();
@@ -100,7 +106,11 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
     return () => observer?.disconnect();
   }, [body, expanded]);
 
-  const interactive = !selectionMode && Boolean(onAppendSupplement || onChangeAIVisibility);
+  const canSupplement = Boolean(onAppendSupplement || onChangeAIVisibility);
+  const canExtract = Boolean(
+    onExtract && !entry.isLocked && !(entry.unlockAt && entry.unlockAt > Date.now()),
+  );
+  const interactive = !selectionMode && (canSupplement || canExtract);
   const supplementLabel = onAppendSupplement
     ? language === 'zh'
       ? '补充'
@@ -108,11 +118,10 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
     : language === 'zh'
       ? '可见范围'
       : 'Visibility';
-  const openSupplement = () => {
-    // Safari does not focus buttons on tap. Give both entry points the same
-    // return target without scrolling a long record back to its heading.
-    supplementButton.current?.focus({ preventScroll: true });
-    setSupplementOpenCount((count) => count + 1);
+  const readEntry = () => {
+    // Safari does not focus buttons on tap. Return to this record after closing.
+    readingButton.current?.focus({ preventScroll: true });
+    setReading(true);
   };
   const handleCardClick = (event: React.MouseEvent<HTMLElement>) => {
     if (!interactive) return;
@@ -122,12 +131,20 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
       return;
     }
     if (window.getSelection()?.toString()) return;
-    openSupplement();
+    readEntry();
   };
+
+  const timestamp = (
+    <time id={contentId + '-time'} className="past-record__date" dateTime={dateTime}>
+      {dayLabel && <span className="past-record__day">{dayLabel} </span>}
+      {dateLabel}
+    </time>
+  );
 
   return (
     <article
       data-expanded={expanded}
+      data-long={canExpand}
       className={`mobile-past-timeline__item past-record ${interactive ? 'past-record--interactive' : ''} ${highlight ? 'mobile-past-timeline__item--latest' : ''} ${selectionMode ? 'mobile-past-timeline__item--selecting' : ''} ${selected ? 'mobile-past-timeline__item--selected' : ''}`}
     >
       {selectionMode && (
@@ -149,10 +166,21 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
         <div className="mobile-past-timeline__summary-row">
           <div className="mobile-past-timeline__summary-title">
             <span className="past-record__date-row">
-              <time id={`${contentId}-time`} className="past-record__date" dateTime={dateTime}>
-                {dayLabel && <span className="past-record__day">{dayLabel} </span>}
-                {dateLabel}
-              </time>
+              {interactive ? (
+                <button
+                  type="button"
+                  ref={readingButton}
+                  className="past-record__read"
+                  aria-label={detailLabel}
+                  aria-describedby={contentId + '-time'}
+                  aria-haspopup="dialog"
+                  onClick={readEntry}
+                >
+                  {timestamp}
+                </button>
+              ) : (
+                timestamp
+              )}
               {entry.aiVisibility === 'allowed' && (
                 <span className="past-record__ai-badge">
                   <AIVisibleIcon
@@ -160,37 +188,6 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
                     size={12}
                   />
                 </span>
-              )}
-              {interactive && (
-                <button
-                  type="button"
-                  ref={supplementButton}
-                  className="past-record__append"
-                  aria-label={supplementLabel}
-                  aria-describedby={`${contentId}-time`}
-                  aria-haspopup="dialog"
-                  title={supplementLabel}
-                  onClick={openSupplement}
-                >
-                  {onAppendSupplement ? (
-                    <PenLine size={14} strokeWidth={1.6} aria-hidden="true" />
-                  ) : (
-                    <Eye size={15} strokeWidth={1.6} aria-hidden="true" />
-                  )}
-                </button>
-              )}
-              {onExtract && !entry.isLocked && !(entry.unlockAt && entry.unlockAt > Date.now()) && (
-                <button
-                  type="button"
-                  className="past-record__append past-record__extract"
-                  aria-haspopup="dialog"
-                  aria-label={language === 'zh' ? '提炼原则' : 'Extract principle'}
-                  title={language === 'zh' ? '提炼原则' : 'Extract principle'}
-                  aria-describedby={contentId + '-time'}
-                  onClick={onExtract}
-                >
-                  {language === 'zh' ? '提炼' : 'Extract'}
-                </button>
               )}
             </span>
             <PastEntryTitle
@@ -200,7 +197,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
               showTimestamp={false}
             />
           </div>
-          {!selectionMode && canExpand && (
+          {!interactive && !selectionMode && canExpand && (
             <button
               type="button"
               className="mobile-past-timeline__fold"
@@ -258,6 +255,91 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
         />
         <PastEntryTags entry={entry} />
       </div>
+      {interactive &&
+        reading &&
+        createPortal(
+          <SilkModal
+            open
+            title={detailLabel}
+            className="past-reading"
+            dismissOnBackdrop
+            handleSystemClose
+            onClose={() => setReading(false)}
+          >
+            <div className="past-reading__header">
+              <time dateTime={dateTime}>
+                {dateTime ? formatEntryDateTime(entry.createdAt, language) : dateLabel}
+              </time>
+              <button
+                type="button"
+                data-initial-focus
+                aria-label={zh ? '关闭' : 'Close'}
+                onClick={() => setReading(false)}
+              >
+                <ChevronLeft
+                  className="past-reading__back"
+                  size={21}
+                  strokeWidth={1.6}
+                  aria-hidden="true"
+                />
+                <X className="past-reading__close" size={17} strokeWidth={1.6} aria-hidden="true" />
+              </button>
+            </div>
+            <div
+              className="past-reading__body"
+              role="region"
+              aria-label={zh ? '记录内容' : 'Entry content'}
+              // This scroll region must be keyboard reachable for long records.
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+              tabIndex={0}
+            >
+              <PastEntryTitle
+                entry={entry}
+                variant="mobile"
+                language={language}
+                showTimestamp={false}
+              />
+              {canExpand && <PastEntryMedia entry={entry} variant="mobile" language={language} />}
+              {body && <p className="past-reading__text">{body}</p>}
+              {!canExpand && <PastEntryMedia entry={entry} variant="mobile" language={language} />}
+              {entry.supplements?.map((item) => (
+                <section key={item.id} className="past-supplement">
+                  <time dateTime={new Date(item.createdAt).toISOString()}>
+                    {formatEntryDateTime(item.createdAt, language)}
+                  </time>
+                  <p>{item.content}</p>
+                </section>
+              ))}
+              <PastEntryTags entry={entry} />
+            </div>
+            <div className="past-reading__actions">
+              {canSupplement && (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setReading(false);
+                    setSupplementOpenCount((count) => count + 1);
+                  }}
+                >
+                  {supplementLabel}
+                </button>
+              )}
+              {canExtract && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReading(false);
+                    onExtract?.();
+                  }}
+                >
+                  {zh ? '提炼原则' : 'Extract principle'}
+                </button>
+              )}
+            </div>
+          </SilkModal>,
+          document.body,
+        )}
     </article>
   );
 };

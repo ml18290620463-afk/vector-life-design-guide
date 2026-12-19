@@ -151,7 +151,7 @@ for (const mode of ['web', 'mobile']) {
           await checkDesktopColumn(page, [
             '.mobile-past-page__body',
             '.mobile-past-search-row',
-            '.past-record:has(.mobile-past-timeline__fold)',
+            '.past-record[data-long="true"]',
           ]);
           const prose = page.locator('.past-record .mobile-past-timeline__content p').first();
           expect((await prose.boundingBox())!.width).toBeLessThanOrEqual(760);
@@ -162,13 +162,13 @@ for (const mode of ['web', 'mobile']) {
         const cards = page.locator('.past-record');
         const long = (await cards.first().boundingBox())!;
         const short = (await cards.last().boundingBox())!;
-        const fold = (await cards.first().locator('.mobile-past-timeline__fold').boundingBox())!;
+        const heading = (await cards.first().locator('.past-record__read').boundingBox())!;
         const body = (await cards
           .first()
           .locator('.mobile-past-timeline__content p')
           .first()
           .boundingBox())!;
-        expect(fold.y + fold.height).toBeLessThanOrEqual(body.y);
+        expect(heading.y + heading.height).toBeLessThanOrEqual(body.y);
         expect(short.x).toBeCloseTo(long.x, 0);
         if (mode === 'web') expect(short.width).toBeLessThan(long.width * 0.75);
         expect(short.width).toBeLessThanOrEqual(long.width);
@@ -183,9 +183,12 @@ for (const mode of ['web', 'mobile']) {
         expect((await search.boundingBox())!.y).toBeLessThan(
           (await cards.first().boundingBox())!.y,
         );
-        await cards.first().getByRole('button', { name: '展开记录内容' }).click();
-        await expect(cards.first().getByRole('button', { name: '收起记录内容' })).toBeVisible();
-        await cards.first().getByRole('button', { name: '收起记录内容' }).click();
+        await cards.first().getByRole('button', { name: '记录详情' }).click();
+        const detail = page.getByRole('dialog', { name: '记录详情' });
+        await expect(detail.locator('.past-reading__text')).toHaveText(
+          await cards.first().locator('.mobile-past-timeline__content p').innerText(),
+        );
+        await detail.getByRole('button', { name: '关闭' }).click();
         await page.getByRole('button', { name: '选择', exact: true }).click();
         const management = page.getByRole('dialog', { name: '管理记录' });
         await expect(management.getByRole('checkbox').first()).toBeVisible();

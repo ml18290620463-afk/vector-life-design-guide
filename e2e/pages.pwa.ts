@@ -1,3 +1,4 @@
+import { entryDetails, chooseSupplement } from './pastEntryActions';
 import { expect, test as base } from '@playwright/test';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
@@ -125,11 +126,11 @@ for (const width of [320, 390, 1440]) {
       const url = new URL(page.url());
       expect(url.pathname).toBe(new URL(site.url).pathname);
       expect(url.searchParams.get('page')).toBe('/past');
-      const open = record.getByRole('button', { name: '补充', exact: true });
+      const open = entryDetails(record);
       const dialog = page.getByRole('dialog', { name: '补充经历' });
       const toggle = dialog.getByRole('checkbox');
       const visible = record.getByRole('img', { name: 'AI 可见' });
-      await open.click();
+      await chooseSupplement(open);
       await expect(toggle).not.toBeChecked();
       await toggle.check();
       await dialog.getByRole('button', { name: '保存权限' }).click();
@@ -153,7 +154,7 @@ for (const width of [320, 390, 1440]) {
         if (browserName !== 'webkit')
           expect(await page.evaluate(() => navigator.onLine)).toBe(false);
         expect(await reachable()).toBe(false);
-        await open.click();
+        await chooseSupplement(open);
         await expect(toggle).toBeChecked();
         await toggle.uncheck();
         await dialog.getByRole('textbox').fill(later);
@@ -172,7 +173,7 @@ for (const width of [320, 390, 1440]) {
         await expect(record.locator('.past-supplement')).toHaveCount(1);
         await expect(record).toContainText(later);
         await expect(visible).toHaveCount(0);
-        await open.click();
+        await chooseSupplement(open);
         await expect(toggle).not.toBeChecked();
         await page.keyboard.press('Escape');
         await expect(dialog).toHaveCount(0);

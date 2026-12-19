@@ -420,6 +420,7 @@ const PastGallery: React.FC<{
               visibleCount === 1
                 ? {
                     width: Math.min(size?.width || 320, 320, 360 * ratio),
+                    ['--past-ratio' as string]: ratio,
                     aspectRatio: String(ratio),
                   }
                 : undefined
@@ -477,7 +478,11 @@ const ResolvedPastVideo: React.FC<{ blobId?: string; url?: string; meta?: MediaS
   return (
     <div
       className="past-video-player"
-      style={{ width: Math.min(320, 360 * ratio), aspectRatio: String(ratio) }}
+      style={{
+        width: Math.min(320, 360 * ratio),
+        aspectRatio: String(ratio),
+        ['--past-ratio' as string]: ratio,
+      }}
     >
       {url && (
         // eslint-disable-next-line jsx-a11y/media-has-caption -- user-uploaded video has no caption track
