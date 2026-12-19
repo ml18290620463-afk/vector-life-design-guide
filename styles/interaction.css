@@ -27,10 +27,67 @@
   color: var(--ds-accent-pressed);
 }
 @media (hover: hover) and (pointer: fine) {
+  /* Only clickable rows receive the wash. Leave selection mode and reading surfaces alone. */
+  #root
+    :is(.avatar-library__dimension-card, .avatar-library__row, .avatar-settings-row, .future-row) {
+    padding-inline: 16px;
+  }
   #root
     :is(
-      .future-row,
+      .avatar-library__dimension-card,
+      .avatar-library__row,
       .avatar-settings-row,
+      .future-row,
+      .past-record--interactive .mobile-past-timeline__reading-column
+    ) {
+    position: relative;
+    isolation: isolate;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 1px 0;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: 20px;
+      background: radial-gradient(
+        ellipse 72% 68% at 44% 50%,
+        #e3eef9,
+        #eaf2fbd9 49%,
+        transparent 91%
+      );
+      opacity: 0;
+    }
+    &:not(:disabled):is(:hover, :focus-visible) {
+      &::before {
+        opacity: 1;
+      }
+      & > :is(.avatar-library__dimension-card-title, .avatar-library__row-content, strong),
+      & > .avatar-settings-row__copy strong,
+      &.future-direction-title > span {
+        color: var(--ds-accent-pressed);
+      }
+      & > svg.lucide-chevron-right {
+        color: #356a98;
+        opacity: 1;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      html:not([data-still]) &::before {
+        transition: opacity 130ms ease;
+      }
+      html:not([data-still]) & > svg.lucide-chevron-right {
+        transition:
+          transform 130ms ease,
+          color 130ms ease;
+      }
+      html:not([data-still]) &:enabled:is(:hover, :focus-visible) > svg.lucide-chevron-right {
+        transform: translateX(2px);
+      }
+    }
+  }
+  #root
+    :is(
       .principle-reading-actions__options button,
       .now-tool-button,
       .future-back,

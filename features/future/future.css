@@ -760,7 +760,6 @@ html.vector-force-web .future-page:has(.future-compose) {
 @media (hover: hover) {
   .future-page
     :is(
-      .future-row,
       .future-manage,
       .future-filter,
       .future-icon,

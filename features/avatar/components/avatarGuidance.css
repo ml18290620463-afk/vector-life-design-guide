@@ -752,9 +752,6 @@ html.vector-force-mobile #root .avatar-library__toolbar input[type='search'] {
   flex-shrink: 0;
   color: var(--mobile-muted);
 }
-.avatar-library .avatar-library__row:hover {
-  background: var(--mobile-surface-muted);
-}
 .avatar-library .avatar-library__pending {
   display: flex;
   align-items: center;
@@ -1037,10 +1034,6 @@ html:is(.vector-force-web, .vector-force-mobile)
   border-radius: 18px;
   background: var(--mobile-surface);
   color: var(--mobile-ink);
-}
-.avatar-library .avatar-library__dimension-card:hover {
-  border-color: var(--mobile-line-strong);
-  background: var(--mobile-surface-muted);
 }
 .avatar-library__dimension-card-title {
   grid-area: title;
@@ -1585,11 +1578,6 @@ html.vector-force-mobile #root .avatar-data-model-center__header h1 {
   height: 20px;
   margin: 0;
   accent-color: #315d85;
-}
-@media (hover: hover) {
-  .avatar-data-model-center .avatar-settings-row:hover {
-    background: rgb(128 166 206 / 7%);
-  }
 }
 .avatar-data-model-center .avatar-reliability-card--backup {
   width: 100%;
@@ -2414,15 +2402,6 @@ html:is(.vector-force-mobile, .vector-force-web)
   min-height: 44px;
   min-width: 44px;
   font-size: var(--reading-control);
-}
-@media (hover: hover) {
-  html:is(.vector-force-mobile, .vector-force-web)
-    .avatar-guide-page
-    .avatar-library
-    .avatar-library__directory
-    .avatar-library__dimension-card:hover {
-    background: var(--state-hover);
-  }
 }
 @media (max-width: 640px) {
   .avatar-guide-page .avatar-library__toolbar input {
