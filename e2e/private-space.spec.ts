@@ -38,6 +38,20 @@ async function rejectOld(page: Page) {
 }
 test.describe('私人空间', () => {
   test.setTimeout(100_000);
+  test('创建页在短窄屏完整显示，输入框与提交按钮对齐', async ({ page }) => {
+    await page.setViewportSize({ width: 290, height: 526 });
+    await page.goto('/now');
+    await page.getByTestId('space-repeat').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('.space-heading p')).toHaveCount(0);
+    const input = (await page.getByTestId('space-pass').boundingBox())!;
+    const submit = (await page.getByTestId('space-submit').boundingBox())!;
+    expect(input.x).toBeCloseTo(submit.x);
+    expect(input.width).toBeCloseTo(submit.width);
+    expect(input.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('.space-links')).toBeInViewport({ ratio: 1 });
+  });
+
   test('密令长度提示支持悬停、移入提示与键盘，操作不挤动表单或提交', async ({ page }) => {
     await page.goto('/now');
     const loop = page.getByTestId('passphrase-loop');
