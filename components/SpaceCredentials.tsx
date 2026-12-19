@@ -147,7 +147,7 @@ export function SpaceField({
               setVisible((previous) => !previous);
             }}
           >
-            {visible ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
+            {visible ? <Eye size={17} aria-hidden /> : <EyeOff size={17} aria-hidden />}
           </button>
         )}
       </div>
