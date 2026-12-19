@@ -141,6 +141,7 @@ export function FutureActions({
       <button
         type="button"
         ref={trigger}
+        data-focus={noteId ? undefined : 'management'}
         disabled={busy}
         className={noteId ? 'future-icon' : 'future-manage'}
         aria-label={noteId ? label : undefined}

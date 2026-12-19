@@ -11,13 +11,13 @@ for (const width of [390, 1440]) {
     await enterPrivateSpace(page);
     const nav = page.getByRole('navigation', { name: '主页面导航' });
     await nav.getByRole('button', { name: /^现在/ }).click();
-    await page.getByLabel('此刻发生了什么？').fill('验证素材的原始比例');
+    await page.getByLabel('此刻发生了什么？').fill('验证素材的原始比例。'.repeat(22));
     await page.locator('input[accept="image/*"]').setInputFiles('public/icon-192.png');
     await expect(page.locator('.now-material img')).toBeVisible();
     await page.getByLabel('保存到过去').click();
     await expect(page.getByTestId('past-page')).toBeVisible();
     await nav.getByRole('button', { name: /^现在/ }).click();
-    await page.getByLabel('此刻发生了什么？').fill('视频预留画幅');
+    await page.getByLabel('此刻发生了什么？').fill('视频预留画幅。'.repeat(26));
     await page.locator('input[accept="video/*"]').setInputFiles(await recordVideo(page));
     await expect(page.locator('.now-material video')).toBeVisible();
     await page.evaluate(() => {
@@ -38,6 +38,15 @@ for (const width of [390, 1440]) {
     });
     await page.getByLabel('保存到过去').click();
     await expect(page.getByTestId('past-page')).toBeVisible();
+    const previews = page.locator('.past-record .mobile-past-timeline__content p');
+    await expect(previews).toHaveCount(2);
+    for (const preview of await previews.all()) {
+      await expect(preview).toHaveCSS('-webkit-line-clamp', '2');
+      const lines = await preview.evaluate(
+        (p) => p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight),
+      );
+      expect(lines).toBeCloseTo(2, 1);
+    }
     const image = page.locator('.past-record .mobile-past-image img');
     const video = page.locator('.past-record .past-video-player video');
     await image.scrollIntoViewIfNeeded();

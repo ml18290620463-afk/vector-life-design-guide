@@ -99,7 +99,7 @@ export function FuturePage({
   const draftKey = item?.id ?? '';
   const { drafts, hasDraft, writeDraft, draftError, retryDraft, flushComposeDraft } =
     useProgressComposeDraft(draftKey, protectedVault);
-  const focus = useFutureFocus(page, ready && !editor && !panel && !busy);
+  const focus = useFutureFocus(page, ready && !editor && !panel && !confirmDelete && !busy);
   useEffect(() => {
     if (!ready || initialized.current) return;
     initialized.current = true;
@@ -561,6 +561,7 @@ export function FuturePage({
           busy={busy}
           language={language}
           onCancel={() => {
+            focus.stay('management');
             setConfirmDelete(null);
             setNotice('');
           }}

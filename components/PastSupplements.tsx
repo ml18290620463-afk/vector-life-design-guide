@@ -28,6 +28,7 @@ export function PastSupplements({
   onChangeAIVisibility,
   draftPassword,
   revealedId,
+  fullHistory = false,
   hideTrigger = false,
   openRequest = 0,
 }: {
@@ -42,6 +43,7 @@ export function PastSupplements({
   onChangeAIVisibility?: (entryId: string, aiVisibility: 'private' | 'allowed') => Promise<void>;
   draftPassword?: string | null;
   revealedId?: string;
+  fullHistory?: boolean;
   hideTrigger?: boolean;
   openRequest?: number;
 }) {
@@ -85,11 +87,12 @@ export function PastSupplements({
   }, [appending, restored]);
   const [cleanupError, setCleanupError] = useState(false);
   const match = entry.supplements?.find((item) => item.id === revealedId);
-  const previews = hideTrigger
-    ? match
-      ? [match]
-      : entry.supplements?.slice(-1)
-    : entry.supplements;
+  const previews =
+    hideTrigger && !fullHistory
+      ? match
+        ? [match]
+        : entry.supplements?.slice(-1)
+      : entry.supplements;
   const submission = useRef('');
   const pending = useRef(false);
   const existingIds = useRef(entry.supplements);
@@ -491,7 +494,7 @@ export function PastSupplements({
               />
               {appending && (
                 <>
-                  <div className="past-entry-editor__writing">
+                  <label className="past-entry-editor__writing">
                     <textarea
                       ref={field}
                       data-initial-focus
@@ -512,7 +515,7 @@ export function PastSupplements({
                         setContent(event.target.value);
                       }}
                     />
-                  </div>
+                  </label>
                   {draftBlocked && (
                     <p role="alert">
                       {zh

@@ -156,6 +156,24 @@ for (const language of ['zh', 'en']) {
       await input.fill(short);
       const first = await measure();
       await snapshot('short');
+      if (width < 500) {
+        const writing = dialog.locator('.past-entry-editor__writing');
+        const area = await writing.boundingBox();
+        await input.blur();
+        await writing.click({ position: { x: 30, y: area!.height - 24 } });
+        await expect(input).toBeFocused();
+        await page.setViewportSize({ width: height, height: width });
+        await expect.poll(() => dialog.boundingBox()).toEqual({
+          x: 0,
+          y: 0,
+          width: height,
+          height: width,
+        });
+        await expect(input).toHaveValue(short);
+        await expect(save).toBeInViewport({ ratio: 1 });
+        await page.setViewportSize({ width, height });
+        await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, width, height });
+      }
       await toggle.check();
       await expect(
         dialog.getByText(zh ? /已发送的内容无法撤回/ : /You can’t unsend data/),
@@ -203,6 +221,17 @@ for (const language of ['zh', 'en']) {
     await expect(page.locator('.past-record .past-supplements__open')).toHaveCount(0);
     await detailsTrigger.click();
     await expect(page.locator('.past-reading .past-supplement')).toHaveCount(5);
+    await page.keyboard.press('Escape');
+    const search = page.getByRole('textbox', { name: zh ? '搜索记录' : 'Search records' });
+    await search.fill('320');
+    await page.locator('.past-search-match').click();
+    await expect(page.locator('.past-reading .past-supplement').first()).toContainText(
+      short + ' 320',
+    );
+    await expect(page.locator('.past-reading .past-supplement').first()).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await search.fill('');
+    await expect(page.locator('.past-supplement')).toContainText(short + ' 1440');
   });
 }
 

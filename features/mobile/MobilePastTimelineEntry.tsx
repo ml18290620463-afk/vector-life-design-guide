@@ -1,6 +1,6 @@
 import { PastSupplements } from '../../components/PastSupplements';
 import { AIVisibleIcon } from '../../components/PrivateVisibilityIcon';
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronLeft, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { SilkModal } from '../../components/silk/SilkModal';
@@ -66,11 +66,26 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
       });
   const body = splitEntryContent(entry.content).body;
   const searchMatch = getPastSearchMatch(entry, searchQuery);
-  const [revealedSupplement, setRevealedSupplement] = useState<string>();
+  const readingBody = useRef<HTMLDivElement>(null);
+  const selectedSupplement = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const scroller = readingBody.current;
+    const id = selectedSupplement.current;
+    if (!reading || !scroller || !id) return;
+    const target = Array.from(scroller.querySelectorAll<HTMLElement>('[data-supplement-id]')).find(
+      (node) => node.dataset.supplementId === id,
+    );
+    if (target) {
+      const top = target.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      scroller.scrollTop = Math.max(0, top - 20);
+    }
+  }, [reading]);
   const revealSearchMatch = () => {
     if (!searchMatch) return;
-    if (searchMatch.target === 'supplement' && searchMatch.id)
-      setRevealedSupplement(searchMatch.id);
+    if (interactive && searchMatch.target !== 'material') {
+      readEntry(searchMatch.target === 'supplement' ? searchMatch.id : undefined);
+      return;
+    }
     if (searchMatch.target === 'body') setExpanded(true);
     window.setTimeout(() => {
       const selector =
@@ -118,7 +133,8 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
     : language === 'zh'
       ? '可见范围'
       : 'Visibility';
-  const readEntry = () => {
+  const readEntry = (supplementId?: string) => {
+    selectedSupplement.current = supplementId;
     // Safari does not focus buttons on tap. Return to this record after closing.
     readingButton.current?.focus({ preventScroll: true });
     setReading(true);
@@ -131,7 +147,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
       return;
     }
     if (window.getSelection()?.toString()) return;
-    readEntry();
+    readEntry(target.closest<HTMLElement>('[data-supplement-id]')?.dataset.supplementId);
   };
 
   const timestamp = (
@@ -174,7 +190,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
                   aria-label={detailLabel}
                   aria-describedby={contentId + '-time'}
                   aria-haspopup="dialog"
-                  onClick={readEntry}
+                  onClick={() => readEntry()}
                 >
                   {timestamp}
                 </button>
@@ -245,7 +261,8 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
         </div>
         <PastSupplements
           draftPassword={draftPassword}
-          revealedId={revealedSupplement}
+          revealedId={searchMatch?.target === 'supplement' ? searchMatch.id : undefined}
+          fullHistory={initialExpanded}
           entry={entry}
           language={language}
           hideTrigger
@@ -286,6 +303,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
               </button>
             </div>
             <div
+              ref={readingBody}
               className="past-reading__body"
               role="region"
               aria-label={zh ? '记录内容' : 'Entry content'}
@@ -303,7 +321,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
               {body && <p className="past-reading__text">{body}</p>}
               {!canExpand && <PastEntryMedia entry={entry} variant="mobile" language={language} />}
               {entry.supplements?.map((item) => (
-                <section key={item.id} className="past-supplement">
+                <section key={item.id} data-supplement-id={item.id} className="past-supplement">
                   <time dateTime={new Date(item.createdAt).toISOString()}>
                     {formatEntryDateTime(item.createdAt, language)}
                   </time>
