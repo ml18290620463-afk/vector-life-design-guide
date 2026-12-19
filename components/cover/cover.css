@@ -295,7 +295,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .vector-silk-video video {
+  .vector-silk-video video:not([data-manual='true']) {
     display: none;
   }
   .vector-silk-video video,
@@ -307,4 +307,24 @@
   .vector-home-enter:is(:hover, :active, [data-pressed]) svg {
     transform: none;
   }
+}
+
+.vector-silk-control {
+  position: absolute;
+  right: max(20px, var(--home-gutter));
+  bottom: max(20px, var(--home-bottom, 4svh));
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 24px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  padding: 0 16px;
+  background: rgb(248 251 255 / 78%);
+  color: #31516e;
+  font-size: 13px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.vector-silk-control:focus-visible {
+  outline: 2px solid #426f9b;
+  outline-offset: 2px;
 }

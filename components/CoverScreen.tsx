@@ -69,9 +69,7 @@ export const CoverScreen = ({ onStart, language, onSetLanguage }: CoverScreenPro
             </button>
           </div>
         </div>
-        <div className="vector-home-art">
-          <SilkVideo />
-        </div>
+        <SilkVideo english={english} />
       </div>
     </main>
   );

@@ -53,11 +53,11 @@ function files(directory) {
 }
 const coverDir = join(root, 'assets', 'vector-home');
 const silkFiles = ['mobile', 'wide'].flatMap((size) =>
-  ['mp4', 'webp'].map((format) => `silk-flow-${size}.${format}`),
+  ['mp4', 'webm', 'webp'].map((format) => `silk-flow-${size}.${format}`),
 );
 const coverFiles = readdirSync(coverDir);
 if (coverFiles.length !== silkFiles.length || silkFiles.some((file) => !coverFiles.includes(file)))
-  throw new Error('The cover must ship only the two silk videos and their matching posters');
+  throw new Error('The cover must ship only the two silk animations (WebM and MP4) and matching posters');
 const models = files(join(root, 'models'));
 const wasm = files(join(root, 'assets')).filter((name) => /ort-.*\.(wasm|mjs)$/.test(name));
 const initialCssChunks = [...initial]
