@@ -85,6 +85,69 @@ function watchUpdate(registration: ServiceWorkerRegistration, workers: ServiceWo
   watchInstall();
 }
 
+// On WebKit a failed first install can leave an empty pre-cache that silently
+// drops the same URLs on retry. Only retire this exact, empty, orphaned cache.
+async function releaseEmptyInstall(workers: ServiceWorkerContainer, scope: string) {
+  if (workers.controller || !('caches' in window)) return;
+  const name = 'workbox-precache-v2-' + scope;
+  try {
+    if (!(await window.caches.has(name))) return;
+    const cache = await window.caches.open(name);
+    if ((await cache.keys()).length || (await workers.getRegistration(scope))) return;
+    if (!workers.controller) await window.caches.delete(name);
+  } catch {
+    // Browsers can disable window cache access independently of registration.
+  }
+}
+
+// register() resolves before precaching finishes. Losing one file can make the
+// first worker redundant while leaving a perfectly usable online editor. Retry
+// just this initial install, never reload the page or activate an update for it.
+function installWorker(workers: ServiceWorkerContainer, scope: string, dev: boolean) {
+  const backoff = [2000, 8000];
+  function retry(failedScope?: string) {
+    const delay = backoff.shift();
+    if (!delay) return;
+    const resume = () => {
+      if (failedScope) void releaseEmptyInstall(workers, failedScope).then(attempt);
+      else attempt();
+    };
+    window.setTimeout(() => {
+      if (navigator.onLine === false) window.addEventListener('online', resume, { once: true });
+      else resume();
+    }, delay);
+  }
+  function observe(registration: ServiceWorkerRegistration) {
+    if (registration.active) {
+      watchUpdate(registration, workers);
+      return;
+    }
+    const first = registration.installing ?? registration.waiting;
+    if (!first) return retry(registration.scope);
+    const changed = () => {
+      if (first.state !== 'activated' && first.state !== 'redundant') return;
+      first.removeEventListener('statechange', changed);
+      if (first.state === 'redundant' && !registration.active) retry(registration.scope);
+      else watchUpdate(registration, workers);
+    };
+    first.addEventListener('statechange', changed);
+    changed();
+  }
+  function attempt() {
+    void workers
+      .register(scope + (dev ? 'dev-sw.js?dev-sw' : 'sw.js'), {
+        scope,
+        type: dev ? 'module' : 'classic',
+        updateViaCache: 'none',
+      })
+      .then(observe, (error) => {
+        console.warn('[VECTOR SW] Registration failed:', error);
+        if (!workers.controller && error?.name !== 'SecurityError') retry();
+      });
+  }
+  attempt();
+}
+
 /** Register once at startup, scoped to the root of this deployment. */
 export const registerVectorServiceWorker = (): ServiceWorkerStatus => {
   // SW is a no-op in test environments and in browsers without it.
@@ -114,17 +177,7 @@ export const registerVectorServiceWorker = (): ServiceWorkerStatus => {
     return status;
   }
 
-  const workers = navigator.serviceWorker;
-  const scope = import.meta.env.BASE_URL;
-  const dev = import.meta.env.DEV;
-  void workers
-    .register(scope + (dev ? 'dev-sw.js?dev-sw' : 'sw.js'), {
-      scope,
-      type: dev ? 'module' : 'classic',
-      updateViaCache: 'none',
-    })
-    .then((registration) => watchUpdate(registration, workers))
-    .catch((error) => console.warn('[VECTOR SW] Registration failed:', error));
+  installWorker(navigator.serviceWorker, import.meta.env.BASE_URL, import.meta.env.DEV);
 
   return status;
 };

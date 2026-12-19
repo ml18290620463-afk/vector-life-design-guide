@@ -5,6 +5,53 @@ import { once } from 'node:events';
 import express from 'express';
 import { enterPrivateSpace } from './seedHelpers';
 
+test('首次缓存资源中断后自动恢复，不打断书写，断网重开后仍只有一份', async ({ page, baseURL }) => {
+  const app = express();
+  const path = new URL(baseURL!).pathname;
+  let requests = 0;
+  app.get(path + 'icon-512.png', (_, res, next) => {
+    if (++requests === 1) {
+      res.status(503).set('Cache-Control', 'no-store').end();
+      return;
+    }
+    next();
+  });
+  app.use(path, express.static('output/pages-build'));
+  const server = createServer(app);
+  const stop = async () => {
+    if (!server.listening) return;
+    const closed = once(server, 'close');
+    server.close();
+    server.closeAllConnections();
+    await closed;
+  };
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('No test port');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('http://127.0.0.1:' + address.port + path + '?page=%2Fnow');
+    await enterPrivateSpace(page);
+    const text = '走到桥边才想起，今天换了一条路。';
+    const input = page.locator('#now-record-text');
+    await input.fill(text);
+    await expect.poll(() => requests, { timeout: 18000 }).toBeGreaterThan(1);
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+    await expect(page.getByLabel('版本更新')).toHaveCount(0);
+    await expect(input).toHaveValue(text);
+    await page.getByLabel('保存到过去').click();
+    await expect(page.locator('.past-record')).toContainText(text);
+    await stop();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await enterPrivateSpace(page);
+    await expect(page.locator('.past-record')).toHaveCount(1);
+    await expect(page.locator('.past-record')).toContainText(text);
+  } finally {
+    await stop();
+  }
+});
+
 // Serve a real Pages bundle over a dedicated origin. Changing the worker's
 // bytes exercises browser activation without publishing a fake release.
 test('确认更新只重载本页，首次打开和其他窗口的书写均受保护', async ({ page, context, baseURL }) => {
