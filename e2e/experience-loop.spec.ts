@@ -57,6 +57,7 @@ for (const width of [390, 1440]) {
   test('演示以正式导航串联经历、原则和行动，退出不写入资料库 ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 840 });
     await page.goto('/');
+    await page.getByTestId('cover-initialize').click();
     await button(page, '体验演示数据').click();
     await button(page, '现在').click();
     await page.getByLabel('此刻发生了什么？').fill(record);

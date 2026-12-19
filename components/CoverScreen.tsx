@@ -8,9 +8,8 @@ interface CoverScreenProps {
   onStart: () => void;
   language: Language;
   onSetLanguage: (language: Language) => void;
-  onTryDemo?: () => void;
 }
-export const CoverScreen = ({ onStart, onTryDemo, language, onSetLanguage }: CoverScreenProps) => {
+export const CoverScreen = ({ onStart, language, onSetLanguage }: CoverScreenProps) => {
   const english = language === 'en';
   const [touchPressed, setTouchPressed] = useState(false);
   return (
@@ -68,11 +67,6 @@ export const CoverScreen = ({ onStart, onTryDemo, language, onSetLanguage }: Cov
                 />
               </svg>
             </button>
-            {onTryDemo && (
-              <button className="vector-home-demo" type="button" onClick={onTryDemo}>
-                {english ? 'Try Demo' : '体验演示数据'}
-              </button>
-            )}
           </div>
         </div>
         <div className="vector-home-art">

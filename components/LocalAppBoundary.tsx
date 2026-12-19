@@ -28,7 +28,6 @@ export default function LocalAppBoundary() {
     replaceAppPath('/');
     setSurface('cover');
   };
-  const demo = () => setSurface('demo');
   useEffect(() => {
     removeObsoletePreviewQuery();
     const onPop = () => {
@@ -90,14 +89,12 @@ export default function LocalAppBoundary() {
                 language={language}
                 onSetLanguage={setLanguage}
                 onStart={() => setSurface('gate')}
-                onTryDemo={demo}
               />
             ) : (
               <SpaceGate
                 language={language}
-                onSetLanguage={setLanguage}
                 onHome={home}
-                onDemo={demo}
+                onDemo={() => setSurface('demo')}
                 onEnter={enter}
                 warning={warning}
               />

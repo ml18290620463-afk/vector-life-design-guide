@@ -147,6 +147,7 @@ for (const width of [390, 1280]) {
 test('小屏演示保留两级标题，页头和退出按钮不超出实际视口', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/');
+  await page.getByTestId('cover-initialize').click();
   await page.getByRole('button', { name: '体验演示数据' }).click();
   const demo = page.getByTestId('demo-workspace');
   await expectType(demo.locator('h1'), 16, 500);
@@ -177,6 +178,7 @@ test('小屏演示保留两级标题，页头和退出按钮不超出实际视�
 test('电脑预览手机演示可以切换栏目并进入正式记录', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto('/?preview=mobile');
+  await page.getByTestId('cover-initialize').click();
   await page.getByRole('button', { name: '体验演示数据' }).click();
   const demo = page.getByTestId('demo-workspace');
   await expect(demo).toBeVisible();

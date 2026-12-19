@@ -11,6 +11,7 @@ test('demo enters the real recording flow without downloading a semantic model',
       modelRequests.push(request.url());
   });
   await resetPersistentAppState(page);
+  await page.getByTestId('cover-initialize').click();
   await page.getByRole('button', { name: '体验演示数据' }).click();
   await page.getByRole('button', { name: '结束演示，开始记录我自己的第一条' }).click();
   await expect(page).toHaveURL(/\/now/);

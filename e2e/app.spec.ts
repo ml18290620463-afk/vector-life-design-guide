@@ -30,7 +30,7 @@ test('renders the cover experience', async ({ page }) => {
   expect(captionBox.y + captionBox.height).toBeLessThanOrEqual(enterBox.y);
 });
 
-test('mobile cover keeps the caption under VECTOR and secondary controls at the bottom', async ({
+test('mobile cover keeps the caption under VECTOR and the language switch at the bottom', async ({
   page,
 }) => {
   const viewport = { width: 390, height: 844 };
@@ -40,13 +40,12 @@ test('mobile cover keeps the caption under VECTOR and secondary controls at the 
   await home.getByRole('button', { name: '中文' }).click();
   const caption = home.getByRole('paragraph');
   await expect(caption).toHaveText(['记录 ‖ 过去·此刻 ⇌ 未来']);
-  const [title, line, enter, language, demo] = await Promise.all(
+  const [title, line, enter, language] = await Promise.all(
     [
       home.getByRole('heading', { name: 'VECTOR' }),
       caption,
       home.getByTestId('cover-initialize'),
       home.getByRole('group', { name: '语言切换' }),
-      home.getByRole('button', { name: '体验演示数据' }),
     ].map(async (item) => {
       await expect(item).toBeInViewport({ ratio: 1 });
       return (await item.boundingBox())!;
@@ -57,9 +56,9 @@ test('mobile cover keeps the caption under VECTOR and secondary controls at the 
   expect(line.y).toBeGreaterThanOrEqual(title.y + title.height);
   expect(enter.y).toBeGreaterThanOrEqual(line.y + line.height);
   expect(enter.y + enter.height).toBeLessThan(viewport.height / 2);
-  expect(Math.min(language.y, demo.y)).toBeGreaterThan(viewport.height * 0.8);
+  expect(language.y).toBeGreaterThan(viewport.height * 0.8);
   expect(language.x + language.width).toBeLessThan(viewport.width / 2);
-  expect(demo.x).toBeGreaterThan(viewport.width / 2);
+  await expect(home.getByRole('button', { name: /体验演示数据|Try demo/i })).toHaveCount(0);
 });
 
 test('mobile cover respects reduced motion and releases a cancelled touch', async ({ page }) => {

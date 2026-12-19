@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Copy, Download, Globe2, Sparkles } from 'lucide-react';
+import { ArrowLeft, Copy, Download, Sparkles } from 'lucide-react';
 import { useAppStore } from '../stores/appStore';
 import {
   activeSpace,
@@ -29,21 +29,13 @@ import './privateSpace.css';
 
 interface Props {
   language: Language;
-  onSetLanguage: (language: Language) => void;
   onEnter: (session: SpaceSession, fresh: boolean) => void;
   onHome: () => void;
   onDemo: () => void;
   warning: boolean;
 }
 
-export default function PrivateSpaceGate({
-  language,
-  onSetLanguage,
-  onEnter,
-  onHome,
-  onDemo,
-  warning,
-}: Props) {
+export default function PrivateSpaceGate({ language, onEnter, onHome, onDemo, warning }: Props) {
   const t = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const [mode, setMode] = useState<Mode>('checking');
   const [slots, setSlots] = useState<SpaceSlots>();
@@ -338,14 +330,6 @@ export default function PrivateSpaceGate({
         <div className="space-tools">
           <button type="button" disabled={busy} onClick={back} aria-label={t('返回', 'Back')}>
             <ArrowLeft aria-hidden size={20} />
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => onSetLanguage(language === 'zh' ? 'en' : 'zh')}
-          >
-            <Globe2 size={15} aria-hidden />
-            {t('EN', '中文')}
           </button>
         </div>
         <div className="space-content">

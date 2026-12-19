@@ -43,12 +43,7 @@ export const AppEntryGateScreens: FC<AppEntryGateScreensProps> = ({
   <>
     {!loading && appState === AppState.COVER && (
       <Suspense fallback={<ScreenLoader language={language} />}>
-        <CoverScreen
-          onSetLanguage={onSetLanguage}
-          onStart={onStartFromCover}
-          language={language}
-          onTryDemo={onTryDemo}
-        />
+        <CoverScreen onSetLanguage={onSetLanguage} onStart={onStartFromCover} language={language} />
       </Suspense>
     )}
 
@@ -68,7 +63,6 @@ export const AppEntryGateScreens: FC<AppEntryGateScreensProps> = ({
         <MotionPreferences>
           <MasterLock
             language={language}
-            onSetLanguage={onSetLanguage}
             passwordHash={passwordHash}
             passwordSalt={passwordSalt}
             onUnlock={onReturningUserUnlock}

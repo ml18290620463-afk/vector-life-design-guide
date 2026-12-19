@@ -1,10 +1,8 @@
 import '../styles/lazy/lock.css';
-import { SUPPORTED_LANGUAGES } from '../i18n/translations';
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Globe } from 'lucide-react';
 import { Language } from '../types';
-import { NATIVE_LANG_NAMES, TRANSLATIONS } from '../constants';
+import { TRANSLATIONS } from '../constants';
 import { isMobileExperience } from '../lib/previewMode';
 import { useLockoutTimer } from '../hooks/useLockoutTimer';
 import { useRecoveryFlow } from '../hooks/useRecoveryFlow';
@@ -21,7 +19,6 @@ interface MasterLockProps {
   language: Language;
   passwordHash: string;
   passwordSalt: string | null;
-  onSetLanguage: (language: Language) => void;
   onUnlock: (password: string) => void;
   onResetPassword?: (password: string) => void | Promise<void>;
   onCancel?: () => void;
@@ -55,14 +52,12 @@ export const MasterLock: React.FC<MasterLockProps> = ({
   language,
   passwordHash,
   passwordSalt,
-  onSetLanguage,
   onUnlock,
   onResetPassword,
   onCancel,
   onTryDemo,
 }) => {
   const t = TRANSLATIONS[language];
-  const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const lockout = useLockoutTimer({
     maxAttempts: MAX_ATTEMPTS,
     lockoutDurationMs: LOCKOUT_DURATION_MS,
@@ -122,37 +117,6 @@ export const MasterLock: React.FC<MasterLockProps> = ({
               isConfirmingCancel={cancelConfirm.isConfirming}
               onCancelClick={cancelConfirm.trigger}
             />
-            <div className="master-lock-language relative z-50">
-              <button
-                type="button"
-                onClick={() => setShowLanguageMenu((prev) => !prev)}
-                aria-expanded={showLanguageMenu}
-                aria-label={language === 'zh' ? '选择语言' : 'Select language'}
-                className="flex min-h-11 items-center gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface-raised)] px-3 text-xs text-[var(--ds-text-muted)] transition-colors hover:border-[var(--ds-border-strong)] hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)]"
-              >
-                <Globe className="h-3.5 w-3.5" />
-                <span>{language === 'zh' ? '中文' : language.toUpperCase()}</span>
-              </button>
-
-              {showLanguageMenu && (
-                <div className="absolute right-0 mt-2 w-36 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface)] p-1 text-xs shadow-[var(--ds-shadow-float)]">
-                  {SUPPORTED_LANGUAGES.map((lang) => (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => {
-                        onSetLanguage(lang);
-                        setShowLanguageMenu(false);
-                      }}
-                      className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-2 text-left transition-colors ${language === lang ? 'bg-[var(--ds-selected)] text-[var(--ds-accent)]' : 'text-[var(--ds-text-muted)] hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)]'}`}
-                    >
-                      <span>{NATIVE_LANG_NAMES[lang]}</span>
-                      {language === lang && <Check className="h-3 w-3" />}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
 
           <div className="master-lock-content flex flex-col items-center text-center space-y-4">

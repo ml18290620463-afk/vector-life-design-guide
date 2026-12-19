@@ -218,12 +218,9 @@ html body .master-lock-refined .master-lock-card {
   gap: 16px;
   margin-bottom: 32px;
 }
-html body .master-lock-refined .master-lock-nav,
-html body .master-lock-refined .master-lock-language {
+html body .master-lock-refined .master-lock-nav {
   position: relative;
   inset: auto;
-}
-html body .master-lock-refined .master-lock-nav {
   flex: 1;
   min-width: 0;
   flex-wrap: wrap;
@@ -233,11 +230,6 @@ html body .master-lock-refined .master-lock-nav button {
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-}
-html body .master-lock-refined .master-lock-language > button {
-  font-size: 14px;
-  padding: 0 12px;
-  color: var(--ds-text);
 }
 html body .master-lock-refined .master-lock-content {
   padding: 0;

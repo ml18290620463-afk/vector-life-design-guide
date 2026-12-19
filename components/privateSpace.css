@@ -196,15 +196,11 @@
     background-color var(--dur-base),
     box-shadow var(--dur-base);
 }
-.space-form .space-tools button:first-child {
+.space-form .space-tools button {
   width: 44px;
   border-radius: 50%;
   background: rgb(255 255 255 / 70%);
   box-shadow: 0 0 0 1px var(--ds-line);
-}
-.space-form .space-tools button:last-child {
-  font-size: 13px;
-  color: var(--ds-text-muted);
 }
 .space-input .space-visibility {
   position: absolute;
@@ -258,7 +254,7 @@
   .space-input .space-visibility:enabled:hover {
     background: var(--ds-selected);
   }
-  .space-form .space-tools button:first-child:hover {
+  .space-form .space-tools button:hover {
     background: var(--ds-surface);
   }
 }
