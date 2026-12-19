@@ -143,7 +143,7 @@ test.describe('私人空间', () => {
       '符号校验',
       '一致校准',
     ]);
-    await expect(submit).toHaveAccessibleName('完成校准，签发恢复私钥');
+    await expect(submit).toHaveAccessibleName('生成恢复密钥');
     await expect(submit).toBeInViewport();
     await expect(loop.locator('li[data-met="true"]')).toHaveCount(0);
     await input.fill(sample);
@@ -325,11 +325,15 @@ test.describe('私人空间', () => {
     expect(raw).not.toContain(marker);
     expect(raw).not.toContain(pass);
     await expect(page.getByText('备份工具')).toHaveCount(0);
+    await page.getByRole('button', { name: '返回设置' }).click();
+    await page.getByRole('button', { name: '隐私与数据' }).click();
     const chooser = page.waitForEvent('filechooser');
     await page.getByText('核验下载文件').click();
     await (await chooser).setFiles(path);
     await expect(page.getByText('下载文件已核验')).toBeVisible();
     await expect(page.getByText('核验下载文件')).toHaveCount(0);
+    await page.getByRole('button', { name: '返回设置' }).click();
+    await expect(page.locator('#privacy-status')).toContainText('备份已核验');
     const ctx = await browser.newContext();
     try {
       const other = await ctx.newPage();

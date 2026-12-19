@@ -444,6 +444,8 @@ it('confirms scope, edits tags after sending, reflects the committed update and 
   );
   unmount();
   render(<FuturePage entries={[]} onSelectEntry={vi.fn()} onReflectInPast={onReflectInPast} />);
+  await screen.findByText('草稿', { exact: true });
+  expect(screen.queryByText('未发出的复盘草稿')).toBeNull();
   await click('夜跑两公里');
   await screen.findByDisplayValue('未发出的复盘草稿');
 });

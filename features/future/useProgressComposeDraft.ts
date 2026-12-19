@@ -4,6 +4,7 @@ import { loadFutureDrafts, saveFutureDraft } from '../../services/futureDraftRep
 
 export function useProgressComposeDraft(draftKey: string, protectedVault: boolean) {
   const [drafts, setDrafts] = useState(() => new Map<string, string>());
+  const [storedIds, setStoredIds] = useState<Set<string>>(() => new Set());
   const [failedKey, setFailedKey] = useState<string>();
   const failedWrite = useRef<string | undefined>(undefined);
   const draftQueue = useRef<Promise<unknown>>(Promise.resolve());
@@ -19,17 +20,28 @@ export function useProgressComposeDraft(draftKey: string, protectedVault: boolea
       failedWrite.current = undefined;
       setFailedKey(undefined);
       setDrafts(new Map());
+      setStoredIds(new Set());
       setLoadError(undefined);
     }
   }, [protectedVault]);
 
   useEffect(() => {
-    if (!draftKey || protectedVault) return;
+    if (protectedVault) return;
     let active = true;
     void draftQueue.current
       .then(() => loadFutureDrafts())
       .then((row) => {
         if (!active) return;
+        if (!draftKey) {
+          const prefix = 'v2:progress:compose:';
+          const ids = new Set<string>();
+          for (const [key, draft] of Object.entries(row.drafts)) {
+            if (key.startsWith(prefix) && draft?.fields?.text?.trim())
+              ids.add(key.slice(prefix.length));
+          }
+          setStoredIds(ids);
+          return;
+        }
         const savedText = row.drafts['v2:progress:compose:' + draftKey]?.fields?.text;
         if (savedText) {
           setDrafts((previous) => {
@@ -95,6 +107,7 @@ export function useProgressComposeDraft(draftKey: string, protectedVault: boolea
   };
   return {
     drafts,
+    hasDraft: (id: string) => (drafts.has(id) ? !!drafts.get(id)?.trim() : storedIds.has(id)),
     writeDraft,
     retryDraft,
     flushComposeDraft,

@@ -148,7 +148,7 @@ function PrivacyStatus() {
     let revision = 0;
     const refresh = async () => {
       const current = ++revision;
-      const manual = readBackupStatus(backupStatusKey(userId)).generatedAt;
+      const manual = readBackupStatus(backupStatusKey(userId));
       const [health, folder] = await Promise.all([
         storageHealth(),
         activeSpace() ? folderStatus().catch(() => undefined) : undefined,

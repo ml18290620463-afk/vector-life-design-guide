@@ -1,3 +1,4 @@
+import { useSelectionTrack } from '../../components/silk/useSelectionTrack';
 import React from 'react';
 import { getMainModules } from './mainModules';
 import type { Language } from '../../types';
@@ -16,28 +17,32 @@ export const MobileMainNav: React.FC<MobileMainNavProps> = ({
   language,
   onTabChange,
   onTabIntent,
-}) => (
-  <nav
-    className="mobile-main-nav m-dock"
-    aria-label={language === 'zh' ? '主页面导航' : 'Main page navigation'}
-  >
-    {getMainModules(language).map(({ id, title }) => {
-      const isActive = activeTab === id;
-      return (
-        <button
-          key={id}
-          type="button"
-          className={`mobile-main-nav__item ${isActive ? 'mobile-main-nav__item--active' : ''}`}
-          aria-label={title}
-          aria-current={isActive ? 'page' : undefined}
-          onClick={() => onTabChange(id)}
-          onTouchStart={() => onTabIntent?.(id)}
-          onFocus={() => onTabIntent?.(id)}
-        >
-          <SilkNavIcon name={id} className="mobile-main-nav__icon" />
-          <span className="mobile-main-nav__label">{title}</span>
-        </button>
-      );
-    })}
-  </nav>
-);
+}) => {
+  const track = useSelectionTrack<HTMLElement>(activeTab);
+  return (
+    <nav
+      ref={track}
+      className="mobile-main-nav m-dock"
+      aria-label={language === 'zh' ? '主页面导航' : 'Main page navigation'}
+    >
+      {getMainModules(language).map(({ id, title }) => {
+        const isActive = activeTab === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            className={`mobile-main-nav__item ${isActive ? 'mobile-main-nav__item--active' : ''}`}
+            aria-label={title}
+            aria-current={isActive ? 'page' : undefined}
+            onClick={() => onTabChange(id)}
+            onTouchStart={() => onTabIntent?.(id)}
+            onFocus={() => onTabIntent?.(id)}
+          >
+            <SilkNavIcon name={id} className="mobile-main-nav__icon" />
+            <span className="mobile-main-nav__label">{title}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+};

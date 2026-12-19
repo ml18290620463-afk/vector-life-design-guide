@@ -25,7 +25,7 @@ export interface ArchivePrinciplesViewProps {
     tags?: string[],
     derivedFromPracticeIds?: string[],
     aiVisibility?: 'private' | 'allowed',
-  ) => void | Promise<void>;
+  ) => void | Promise<void | string>;
   onDeletePrinciple: (id: string) => void | Promise<void>;
   onUpdatePrinciple: (principle: Principle) => void | Promise<void>;
   onRevisePrinciple?: (
@@ -87,6 +87,7 @@ export const useArchivePrinciples = ({
   const [revisionKind, setRevisionKind] = useState<PrincipleRevisionKind>('correction');
 
   const [busy, setBusy] = useState(false);
+  const [freshId, setFreshId] = useState<string>();
   const [saveError, setSaveError] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -257,6 +258,8 @@ export const useArchivePrinciples = ({
     setRevisionKind,
     busy,
     setBusy,
+    freshId,
+    setFreshId,
     saveError,
     setSaveError,
     deletingId,

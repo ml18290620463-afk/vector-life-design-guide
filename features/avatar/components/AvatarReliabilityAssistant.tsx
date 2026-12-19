@@ -77,7 +77,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
     restored: VaultBackupContentSummary;
   } | null>(null);
 
-  const [offerCheck, setOfferCheck] = useState(false);
+  const offerCheck = !!backupStatus.checksum && !backupStatus.verifiedAt && !!activeSpace();
   const [skipped, setSkipped] = useState(0);
   const ready =
     !!drill &&
@@ -86,7 +86,6 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
   const selectFile = (file: File | null) => {
     if (busy) return;
     setSkipped(0);
-    setOfferCheck(false);
     if (file && settings) setView('restore');
     setRestorePassword('');
     setResurrectionConfirmed(false);
@@ -103,7 +102,6 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
     setBusy(true);
     setError('');
     setSkipped(0);
-    setOfferCheck(false);
     setRestoreResult(null);
     const session = activeSpace();
     try {
@@ -119,7 +117,6 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
       if (activeSpace() !== session) return;
       await downloadTextFile(content, `vector-backup-${date}.json`, 'application/json');
       if (activeSpace() !== session) return;
-      setOfferCheck(!!checksum);
       remember({ generatedAt: Date.now(), checksum, verifiedAt: undefined });
       showToast(
         isEncryptedVaultBackup(backup)
@@ -162,7 +159,6 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
         );
       if (activeSpace() === session) {
         remember({ verifiedAt: Date.now() });
-        setOfferCheck(false);
         showToast(t('下载文件已核验', 'Download verified'));
       }
     } catch (e) {
@@ -318,7 +314,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
         >
           {!settings && <span className="avatar-reliability-card__eyebrow">备份与恢复</span>}
           <BackupActions
-            status={backupSummary(backupStatus.generatedAt, folder, t, language)}
+            status={backupSummary(backupStatus, folder, t, language)}
             view={view}
             busy={busy}
             settings={settings}

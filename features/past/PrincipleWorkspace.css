@@ -230,7 +230,7 @@
   border-radius: 10px;
   color: var(--ds-text);
 }
-#root .principle-reading-actions__options button:last-child {
+#root .principle-reading-actions__options button.principle-remove {
   color: var(--ds-danger, #b3434b);
 }
 /* Keep the editor independent of the archive and its navigation. */
@@ -671,4 +671,34 @@ html.vector-force-mobile #root .principle-reading__item :is(dl, .principle-readi
   font-size: 14px;
   color: var(--principle-action, #31577b);
   padding: 0 10px;
+}
+#root .principle-reading__item .principle-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  margin-top: 6px;
+  font-size: var(--reading-control, 14px);
+  color: var(--ds-accent-pressed);
+  background: var(--ds-selected);
+  border-radius: 14px;
+}
+
+#root .principle-choices button[aria-pressed] {
+  color: var(--ds-accent-pressed);
+  background: var(--ds-page-raised);
+}
+#root .principle-choices button[aria-pressed='true'] {
+  background: var(--ds-selected);
+}
+#root .principle-choices button[aria-pressed] small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (hover: hover) {
+  #root .principle-choices button[aria-pressed]:hover {
+    background: var(--task-action-fill);
+  }
 }

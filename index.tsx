@@ -6,6 +6,7 @@ import { AppUpdateNotice } from './components/AppUpdateNotice';
 import './index.css';
 import './styles/entrance-theme.css';
 import './styles/global-type.css';
+import './styles/interaction.css';
 import { registerVectorServiceWorker } from './lib/pwaRegister';
 import { ENABLE_BILLING, ENABLE_CLOUD_SYNC } from './lib/featureFlags';
 

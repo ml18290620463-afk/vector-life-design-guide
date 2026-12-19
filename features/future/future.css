@@ -231,6 +231,12 @@ html.vector-force-mobile
   align-self: start;
   padding-top: 3px;
 }
+.future-progress-action:has(.future-activity span):has(.future-excerpt) .future-activity {
+  grid-row: 1 / span 2;
+}
+.future-progress-action:has(.future-activity span) .future-excerpt {
+  grid-column: 1;
+}
 .future-progress-action .future-excerpt {
   grid-column: 1/-1;
 }
@@ -1079,4 +1085,36 @@ html.vector-force-web .future-page:has(.future-compose) {
   color: var(--danger-ink, #9e3a3a) !important;
   border: 1px solid var(--danger-border, #f2d4d4) !important;
   font-weight: 500;
+}
+.future-empty h2 + .future-cta {
+  margin-top: 22px;
+}
+.future-progress-action .future-activity {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  font-size: var(--future-meta-size);
+  color: var(--ds-accent-pressed);
+}
+.future-progress-action .future-activity span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.future-activity span::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* Disabled actions keep their label legible, with a neutral fill instead of the blue primary. */
+#root .future-editor-buttons button[type='submit']:disabled {
+  background: #edf1f6;
+  --ds-disabled: #52647a;
+  opacity: 1;
+  transition: none;
 }

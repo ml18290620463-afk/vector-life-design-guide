@@ -1,5 +1,5 @@
 import './components/archiveHistory.css';
-import { useMotionPreference } from './hooks/useMotionPreference';
+import { useMotionDisabled, useMotionPreference } from './hooks/useMotionPreference';
 import React, { Suspense, useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppState, type DiaryEntry } from './types';
@@ -429,6 +429,11 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
 };
 
 const App: React.FC = () => {
+  const motionOff = useMotionDisabled();
+  React.useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-still', motionOff);
+    return () => document.documentElement.removeAttribute('data-still');
+  }, [motionOff]);
   const [demoActive, setDemoActive] = useState(false);
   const language = useAppStore((state) => state.language);
   return demoActive ? (

@@ -8,7 +8,6 @@ import type {
   PatternPrincipleLinkStatus,
   PatternPrincipleRelation,
   Principle,
-  PrincipleApplication,
 } from '../types';
 import { AppState } from '../types';
 import type { PastReadingPosition } from '../features/past/PastRepository';
@@ -44,17 +43,7 @@ type AppMainModuleScreensProps = {
   ) => void;
   onUpdatePatternPrincipleLink: (link: PatternPrincipleLink) => void;
   onRemovePatternPrincipleLink: (id: string) => void;
-  addPrinciple: (
-    text: string,
-    year: number,
-    showOnHome: boolean,
-    derivedFromEntryIds?: string[],
-    application?: PrincipleApplication,
-    sourcePatternIds?: string[],
-    tags?: string[],
-    derivedFromPracticeIds?: string[],
-    aiVisibility?: 'private' | 'allowed',
-  ) => void;
+  addPrinciple: import('../features/past/useArchivePrinciples').ArchivePrinciplesViewProps['onAddPrinciple'];
   appState: AppState;
   deletePrinciple: (id: string) => void;
   deleteEntries: (ids: string[], retainDerivedKnowledge?: boolean) => Promise<void> | void;

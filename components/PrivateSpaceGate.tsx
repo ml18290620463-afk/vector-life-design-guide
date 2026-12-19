@@ -331,7 +331,7 @@ export default function PrivateSpaceGate({ language, onEnter, onHome, onDemo, wa
             <ArrowLeft aria-hidden size={20} />
           </button>
         </div>
-        <div className="space-content">
+        <div className="space-content" key={mode} data-step={mode}>
           <header className="space-heading">
             <h1 tabIndex={-1}>{copy.title}</h1>
             {copy.subtitle && <p>{copy.subtitle}</p>}

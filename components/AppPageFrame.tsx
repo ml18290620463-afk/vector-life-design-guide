@@ -122,6 +122,7 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
         role={stageIsMain ? 'main' : undefined}
         className={mobileShell ? 'mobile-shell__stage' : 'desktop-workspace v-stage'}
         data-workspace={mobileShell ? undefined : activeTab}
+        data-transition-direction={mobileShell ? undefined : direction}
       >
         <HeadingContainer
           className={

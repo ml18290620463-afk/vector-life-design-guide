@@ -50,3 +50,43 @@ for (const width of [1440, 390]) {
     if (initialDock) await expect.poll(dockGeometry).toEqual(initialDock);
   });
 }
+
+for (const width of [320, 1440]) {
+  test('导航选中背景跟随实际标签，减少动态时立即定位 ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await seedOnboardedApp(page);
+    const nav = page.getByRole('navigation', { name: '主页面导航' });
+    const aligned = async () => {
+      const rails = page.locator('[data-track=ready]:visible');
+      return rails.evaluateAll(
+        (nodes) =>
+          nodes.length >= 2 &&
+          nodes.every((node) => {
+            const target = node.querySelector<HTMLElement>(
+              '[aria-current=page],[aria-selected=true]',
+            );
+            const style = getComputedStyle(node, '::before');
+            const matrix = new DOMMatrixReadOnly(style.transform);
+            return (
+              !!target &&
+              style.transitionDuration === '0s' &&
+              matrix.m41 === target.offsetLeft &&
+              matrix.m42 === target.offsetTop &&
+              parseFloat(style.getPropertyValue('--track-w')) === target.offsetWidth
+            );
+          }),
+      );
+    };
+    await nav.getByRole('button', { name: '分身' }).click();
+    const memory = page.getByRole('tab', { name: '记忆档案' });
+    await memory.click();
+    await expect(memory).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(aligned).toBe(true);
+    await page.setViewportSize({ width: width === 320 ? 430 : 1080, height: 820 });
+    await expect.poll(aligned).toBe(true);
+    await nav.getByRole('button', { name: '未来' }).click();
+    await page.getByRole('tab', { name: '推进' }).click();
+    await expect.poll(aligned).toBe(true);
+  });
+}

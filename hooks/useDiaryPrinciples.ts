@@ -117,6 +117,7 @@ export function useDiaryPrinciples({
       ];
       await persistPrinciples(nextPrinciples);
       if (uniquePatternIds.length > 0) await persistPatternPrincipleLinks(nextLinks);
+      return newPrinciple.id;
     },
     [patternPrincipleLinks, persistPatternPrincipleLinks, principles, persistPrinciples],
   );

@@ -2466,3 +2466,29 @@ html:is(.vector-force-mobile, .vector-force-web)
     max-height: 22dvh;
   }
 }
+#root .avatar-local-records .avatar-signal {
+  margin-bottom: 12px;
+}
+#root .avatar-local-records .avatar-local-intro {
+  max-width: 28ch;
+  color: var(--ds-text);
+  font-size: var(--reading-body, 15px);
+  font-weight: 400;
+  text-align: center;
+  text-wrap: balance;
+}
+#root .avatar-local-records .avatar-model-link {
+  background: transparent;
+  color: var(--ds-accent-pressed);
+  font-weight: 500;
+  min-height: 44px;
+  padding-inline: 16px;
+}
+#root .avatar-local-records .avatar-model-link:hover {
+  background: var(--ds-selected);
+}
+@media (max-height: 550px) {
+  #root .avatar-local-records .avatar-signal {
+    display: none;
+  }
+}

@@ -37,7 +37,7 @@ export function readBackupStatus(statusKey: string): BackupStatus {
 
 export type FolderState = { verifiedAt?: number; failure?: boolean; granted: boolean } | undefined;
 export function backupSummary(
-  manual: number | undefined,
+  manual: BackupStatus,
   folder: FolderState,
   t: (zh: string, en: string) => string,
   language: 'zh' | 'en',
@@ -45,12 +45,14 @@ export function backupSummary(
   if (folder && (folder.failure || !folder.granted))
     return t('自动备份中断', 'Automatic backup interrupted');
   const automatic = folder?.verifiedAt ?? 0;
-  const latest = Math.max(manual ?? 0, automatic);
+  const latest = Math.max(manual.generatedAt ?? 0, automatic);
   if (!latest) return t('尚未备份', 'No backup yet');
   return (
     (latest === automatic
       ? t('自动备份已核验', 'Automatic backup verified')
-      : t('上次生成备份', 'Last backup generated')) +
+      : manual.verifiedAt && manual.verifiedAt >= latest && manual.checksum
+        ? t('备份已核验', 'Backup verified')
+        : t('上次生成备份', 'Last backup generated')) +
     ' · ' +
     backupTime(latest, language)
   );

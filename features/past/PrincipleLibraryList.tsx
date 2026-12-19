@@ -35,11 +35,17 @@ export function PrincipleLibraryList({
   const active = visiblePrinciples.find((p) => p.id === activeId);
   const zh = language === 'zh';
   const [picking, setPicking] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [direct, setDirect] = useState(false);
+  const [notice, setNotice] = useState<{ id: string; message: string }>();
+  const moreRef = React.useRef<HTMLButtonElement>(null);
+  React.useLayoutEffect(() => {
+    if (notice) moreRef.current?.focus({ preventScroll: true });
+  }, [notice]);
   const openNew = useCallback(() => {
     if (!active || !onOpenFutureAction) return;
     setActiveId(null);
     setPicking(false);
+    setDirect(false);
     onOpenFutureAction({
       principleId: active.id,
       sourceEntryId: active.derivedFromEntryIds?.[0],
@@ -105,6 +111,7 @@ export function PrincipleLibraryList({
                         aria-label={zh ? `更多操作：${text}` : `More actions: ${text}`}
                         aria-haspopup="dialog"
                         className="principle-reading__more"
+                        ref={notice?.id === id ? moreRef : undefined}
                         disabled={busy}
                         onClick={() => {
                           setSaveError('');
@@ -115,6 +122,27 @@ export function PrincipleLibraryList({
                       </button>
                     </div>
                   </div>
+                  {onOpenFutureAction && id === model.freshId && (
+                    <button
+                      type="button"
+                      className="principle-next"
+                      disabled={busy}
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        setNotice(undefined);
+                        setDirect(true);
+                        setActiveId(id);
+                        setPicking(true);
+                      }}
+                    >
+                      {zh ? '带到未来' : 'Bring to Future'} <ArrowUpRight size={16} aria-hidden />
+                    </button>
+                  )}
+                  {notice?.id === id && (
+                    <p role="status" className="principle-saved">
+                      {notice.message}
+                    </p>
+                  )}
                   {detail && (
                     <div className="principle-reading__actions">
                       {displayFirst ? (
@@ -137,19 +165,20 @@ export function PrincipleLibraryList({
             })}
         </section>
       ))}
-      {notice && (
-        <p className="principle-saved" role="status">
-          {notice}
-        </p>
-      )}
       {active && picking && (
         <PrincipleTargetPicker
           zh={zh}
           principle={active}
           onNew={openNew}
-          onClose={() => setPicking(false)}
+          onClose={() => {
+            setPicking(false);
+            if (direct) setActiveId(null);
+            setDirect(false);
+          }}
           onSaved={(message) => {
-            setNotice(message);
+            setNotice({ id: active.id, message });
+            model.setFreshId(undefined);
+            setDirect(false);
             setPicking(false);
             setActiveId(null);
           }}
@@ -190,7 +219,7 @@ export function PrincipleLibraryList({
                 disabled={busy}
                 aria-label={zh ? `带到未来：${active.text}` : `Bring to Future: ${active.text}`}
                 onClick={() => {
-                  setNotice('');
+                  setNotice(undefined);
                   setPicking(true);
                 }}
               >
@@ -201,6 +230,7 @@ export function PrincipleLibraryList({
             <button
               type="button"
               disabled={busy}
+              className="principle-remove"
               aria-label={zh ? `删除原则：${active.text}` : `Delete principle: ${active.text}`}
               onClick={() => {
                 setActiveId(null);

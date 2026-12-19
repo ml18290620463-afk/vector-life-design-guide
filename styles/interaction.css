@@ -1,0 +1,218 @@
+/* Spatial continuity for the working surfaces. Nothing waits for animationend. */
+:root {
+  --v-touch: 140ms ease-out;
+  --v-glide: 255ms cubic-bezier(0.2, 0.78, 0.2, 1);
+  --v-focus: #547da3;
+}
+:is(.v-stage, .mobile-shell, .space-screen, .silk-modal) :is(input, textarea) {
+  caret-color: var(--ds-accent-pressed);
+}
+:is(.v-stage, .mobile-shell, .space-screen, .silk-modal) ::selection {
+  background: #d7e8f8;
+  color: #203c58;
+}
+#root :is(.v-stage, .mobile-shell, .space-screen, .silk-modal) :is(button, summary):focus-visible {
+  outline: 2px solid var(--v-focus);
+  outline-offset: -2px;
+}
+:is(.future-row, .principle-reading-actions, .now-header, .backup-heading) time {
+  font-variant-numeric: tabular-nums;
+}
+#root .now-card:has(#now-record-text:focus) {
+  box-shadow:
+    0 8px 32px #365f870c,
+    inset 0 0 0 1px #799cbd42;
+}
+#root :is(.space-field, .space-pass-field):focus-within {
+  color: var(--ds-accent-pressed);
+}
+@media (hover: hover) and (pointer: fine) {
+  #root
+    :is(
+      .future-row,
+      .avatar-settings-row,
+      .principle-reading-actions__options button,
+      .now-tool-button,
+      .future-back,
+      .space-links button
+    ):enabled:hover {
+    background-color: #dceaf680;
+    color: var(--ds-accent-pressed);
+  }
+  #root
+    :is(
+      .now-send-button[data-state='enabled'],
+      .future-cta,
+      .space-primary,
+      .avatar-local-records__cta,
+      .avatar-reliability-card__primary-action
+    ):enabled:hover {
+    box-shadow: 0 3px 9px #365f8721;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-still])
+    :is(
+      .tag-select-options button,
+      .mobile-past-search,
+      .now-chat-input,
+      .future-compose,
+      .principle-next,
+      .now-card,
+      .now-tool-button,
+      .now-icon-button,
+      .now-send-button,
+      .now-anchor-point,
+      .future-row,
+      .future-cta,
+      .future-send,
+      .future-back,
+      .future-owner,
+      .avatar-settings-row,
+      .avatar-local-records button,
+      .avatar-reliability-card__actions button,
+      .principle-reading-actions__options button,
+      .space-primary,
+      .space-links button,
+      .space-field,
+      .space-pass-field,
+      .past-section-bar button:not([role='tab']),
+      .silk-modal button
+    ) {
+    transition:
+      color var(--v-touch),
+      background-color var(--v-touch),
+      box-shadow var(--v-glide),
+      scale var(--v-touch),
+      border-color var(--v-touch);
+  }
+  html:not([data-still])
+    #root
+    :is(.v-stage, .mobile-shell__content, .space-screen, .silk-modal)
+    button:enabled:active:not([role='tab'], .future-row, .avatar-settings-row) {
+    scale: 0.975;
+    transition-duration: 70ms;
+  }
+  html:not([data-still]) .mobile-shell .mobile-shell__content {
+    animation: v-arrive var(--v-glide);
+    --v-dx: 8px;
+  }
+  html:not([data-still]) .mobile-shell .mobile-shell__content--back {
+    --v-dx: -8px;
+  }
+  html:not([data-still]) .v-stage > .desktop-workspace__body {
+    animation: v-arrive var(--v-glide);
+    --v-dy: 5px;
+  }
+  html:not([data-still]) .v-stage[data-transition-direction='back'] > .desktop-workspace__body {
+    --v-dy: -5px;
+  }
+  html:not([data-still])
+    :is(
+      .future-action-detail,
+      .future-list,
+      .future-empty,
+      .mobile-past-timeline,
+      .space-content[data-step],
+      .avatar-local-records,
+      .space-preferences
+    ) {
+    animation: v-settle 175ms ease-out;
+  }
+  html:not([data-still]) :is(.now-material-popover, .silk-modal, .now-toast, .principle-saved) {
+    animation: v-arrive 195ms cubic-bezier(0.18, 0.8, 0.2, 1);
+    --v-dy: 6px;
+    --v-dx: 0px;
+  }
+  html:not([data-still])
+    :is(
+      .avatar-data-model-center,
+      .past-search-filters__fields,
+      .now-tags-page,
+      .privacy-page,
+      .storage-health details[open] > :not(summary),
+      .principle-reading details[open] dl
+    ) {
+    animation: v-arrive 180ms ease-out;
+    --v-dy: 4px;
+    --v-dx: 0px;
+  }
+  html:not([data-still])
+    :is(.material-viewer[open] .material-viewer__image, .past-video-player video) {
+    animation: v-media 205ms cubic-bezier(0.2, 0.78, 0.2, 1);
+  }
+  html:not([data-still]) .now-tool-button--add {
+    transition:
+      transform var(--v-glide),
+      background-color var(--v-touch);
+  }
+}
+@keyframes v-arrive {
+  from {
+    translate: var(--v-dx, 0px) var(--v-dy, 0px);
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes v-settle {
+  from {
+    opacity: 0.94;
+  }
+  to {
+    opacity: 1;
+  }
+}
+html[data-still] :is(.mobile-shell, .v-shell, .space-screen, .silk-modal-backdrop),
+html[data-still] :is(.mobile-shell, .v-shell, .space-screen, .silk-modal-backdrop) *,
+html[data-still] [data-track]::before {
+  transition: none !important;
+  animation: none !important;
+}
+
+@keyframes v-media {
+  from {
+    scale: 0.985;
+    opacity: 0.92;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+#root :is(.now-chat-input, .future-compose, .mobile-past-search):focus-within {
+  box-shadow:
+    inset 0 0 0 1px #789abb73,
+    0 3px 14px #365f870a;
+}
+#root .avatar-data-model-center :is(.backup-heading, .storage-health summary) {
+  column-gap: 14px;
+  row-gap: 4px;
+  flex-wrap: wrap;
+}
+#root .backup-heading span {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+html[data-still] .material-viewer * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-still]) .tag-select-options button[aria-pressed='true'] svg {
+    animation: v-check 160ms ease-out;
+  }
+  html:not([data-still]) .future-trail > li:first-child {
+    animation: v-arrive 160ms ease-out;
+    --v-dy: 3px;
+    --v-dx: 0px;
+  }
+}
+@keyframes v-check {
+  from {
+    scale: 0.75;
+  }
+  to {
+    scale: 1;
+  }
+}

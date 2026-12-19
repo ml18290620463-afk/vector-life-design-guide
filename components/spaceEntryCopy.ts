@@ -28,9 +28,7 @@ export function entryCopy(t: SpaceText, { mode, restoring, reset, hasKey }: Stat
     ...titles,
     create: hasKey
       ? ['查看恢复密钥', 'View recovery key']
-      : restoring
-        ? ['生成恢复密钥', 'Generate recovery key']
-        : ['完成校准，签发恢复私钥', 'Generate recovery key'],
+      : ['生成恢复密钥', 'Generate recovery key'],
     recover: hasKey ? ['查看新密钥', 'View new key'] : ['生成新密钥', 'Generate new key'],
     unlock: ['解锁', 'Unlock'],
     save: reset
@@ -61,8 +59,8 @@ export function entryCopy(t: SpaceText, { mode, restoring, reset, hasKey }: Stat
     save: reset
       ? t('更新后，旧密钥不再适用于本机。', 'Your old key will no longer unlock this space.')
       : t(
-          '忘记口令时用它解锁，请单独保管。',
-          'Keep this key separate in case you forget your passphrase.',
+          '密钥用于重设口令。记录需另行备份。',
+          'Use this key to reset your passphrase. Back up your entries separately.',
         ),
   };
 

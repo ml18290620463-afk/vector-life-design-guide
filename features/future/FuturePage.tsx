@@ -97,10 +97,8 @@ export function FuturePage({
   const related = selected ? ordered.filter((p) => p.directionIds.includes(selected.id)) : [];
   const validDetail = selected || item;
   const draftKey = item?.id ?? '';
-  const { drafts, writeDraft, draftError, retryDraft, flushComposeDraft } = useProgressComposeDraft(
-    draftKey,
-    protectedVault,
-  );
+  const { drafts, hasDraft, writeDraft, draftError, retryDraft, flushComposeDraft } =
+    useProgressComposeDraft(draftKey, protectedVault);
   const focus = useFutureFocus(page, ready && !editor && !panel && !busy);
   useEffect(() => {
     if (!ready || initialized.current) return;
@@ -452,6 +450,7 @@ export function FuturePage({
               <ProgressCard
                 key={d.id}
                 item={d}
+                draftLabel={hasDraft(d.id) ? (language === 'zh' ? '草稿' : 'Draft') : undefined}
                 open={() => push({ kind: 'action', id: d.id }, d.id)}
               />
             ))}

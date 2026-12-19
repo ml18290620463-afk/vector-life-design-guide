@@ -11,7 +11,7 @@ const principle = '约定时间先确认日期';
 const progress = '准备第一次访谈';
 
 for (const width of [390, 1440]) {
-  test('从原记录提炼，三击关联独立推进，可回看和取消关联 ' + width, async ({ page }) => {
+  test('从原记录提炼，两击关联独立推进，可回看和取消关联 ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 860 });
     await page.goto('/future');
     await enterPrivateSpace(page);
@@ -34,7 +34,9 @@ for (const width of [390, 1440]) {
       await button(page, label + ' · ' + progress).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
     };
-    await choose('关联推进');
+    await button(page, '带到未来').click();
+    await button(page, '关联推进 · ' + progress).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.goto('/future');
     await enterPrivateSpace(page);
     await tab('定向').click();

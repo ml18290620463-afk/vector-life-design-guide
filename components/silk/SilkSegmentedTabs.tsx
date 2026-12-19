@@ -1,3 +1,4 @@
+import { useSelectionTrack } from './useSelectionTrack';
 import type { ReactNode } from 'react';
 import './silk.css';
 
@@ -20,8 +21,10 @@ export function SilkSegmentedTabs<T extends string>({
   label,
   className = '',
 }: SilkSegmentedTabsProps<T>) {
+  const track = useSelectionTrack<HTMLDivElement>(value);
   return (
     <div
+      ref={track}
       className={`silk-tabs ${className}`.trim()}
       role="tablist"
       tabIndex={-1}

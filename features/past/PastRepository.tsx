@@ -10,7 +10,6 @@ import type {
   PatternPrincipleLinkStatus,
   PatternPrincipleRelation,
   Principle,
-  PrincipleApplication,
 } from '../../types';
 import { PastActionDialog } from '../../components/PastActionDialog';
 import { SilkButton } from '../../components/silk/SilkButton';
@@ -67,16 +66,7 @@ interface PastRepositoryProps {
   language: Language;
   entries: DiaryEntry[];
   principles: Principle[];
-  onAddPrinciple: (
-    text: string,
-    year: number,
-    showOnHome: boolean,
-    derivedFromEntryIds?: string[],
-    application?: PrincipleApplication,
-    sourcePatternIds?: string[],
-    tags?: string[],
-    derivedFromPracticeIds?: string[],
-  ) => void;
+  onAddPrinciple: import('./useArchivePrinciples').ArchivePrinciplesViewProps['onAddPrinciple'];
   onDeletePrinciple: (id: string) => void;
   onUpdatePrinciple: (principle: Principle) => void;
   onRevisePrinciple?: (

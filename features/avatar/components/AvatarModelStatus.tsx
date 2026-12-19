@@ -44,6 +44,21 @@ export function AvatarModelStatus({
   const retry = hostedModelStatus === 'unreachable' && onRetryModelCheck;
   return (
     <section className="avatar-local-records">
+      {emptyConversation && (
+        <svg
+          className="avatar-signal"
+          width="88"
+          height="54"
+          viewBox="0 0 88 54"
+          fill="none"
+          aria-hidden="true"
+        >
+          <ellipse cx="44" cy="27" rx="39" ry="12" transform="rotate(-21 44 27)" stroke="#b0cbe2" />
+          <ellipse cx="44" cy="27" rx="35" ry="10" transform="rotate(18 44 27)" stroke="#c9deef" />
+          <path d="M44 14Q45 26 56 27Q45 28 44 40Q43 28 32 27Q43 26 44 14" fill="#557fa6" />
+          <circle cx="65" cy="9" r="2.5" fill="#729dc3" />
+        </svg>
+      )}
       {canLookUp && (
         <>
           <p>{t('仅在本机查找已授权的记录', 'Search authorized entries on this device')}</p>
@@ -57,19 +72,26 @@ export function AvatarModelStatus({
         </>
       )}
       {!canLookUp && (
-        <p role="status">
-          {t('本机尚未连接模型', 'No model on this device')}
-          {hostedModelStatus === 'unreachable' && (
-            <>
-              <br />
-              {t('暂时无法确认服务端模型状态', 'Could not verify the server connection.')}
-            </>
+        <>
+          {emptyConversation && (
+            <p className="avatar-local-intro">
+              {t('已授权的记录可在本机查询', 'Authorized entries are searchable on this device')}
+            </p>
           )}
-        </p>
+          <p role="status">
+            {t('本机尚未连接模型', 'No model on this device')}
+            {hostedModelStatus === 'unreachable' && (
+              <>
+                <br />
+                {t('暂时无法确认服务端模型状态', 'Could not verify the server connection.')}
+              </>
+            )}
+          </p>
+        </>
       )}
       <button
         type="button"
-        className={canLookUp ? '' : 'avatar-local-records__cta'}
+        className={retry ? 'avatar-local-records__cta' : 'avatar-model-link'}
         onClick={retry || onOpenSettings}
       >
         {retry
