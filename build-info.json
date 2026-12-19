@@ -1,8 +1,8 @@
 {
-  "revision": "235551dda8da010c932abb92ccc4d758c517b46e",
+  "revision": "44fb00a7077031a63dbbfc90892072cffb486875",
   "branch": "feat/future-redesign-20261201",
-  "builtAt": "2026-12-19T15:42:01.844Z",
-  "modified": true,
+  "builtAt": "2026-12-19T18:30:32.615Z",
+  "modified": false,
   "deployment": "github-pages",
   "edition": "vector"
 }

@@ -1,0 +1,1 @@
+import{a}from"./index-ZSQ7avzD.js";function e(t,o){if(t!==void 0)return t;const r=a.getItem(o);return r===null?void 0:JSON.parse(r)}function i(t,o){const r=e(t,o);if(r!==void 0){if(!Array.isArray(r))throw new Error("资料库内容格式无效，请检查备份");return r}}export{i as s,e as w};
