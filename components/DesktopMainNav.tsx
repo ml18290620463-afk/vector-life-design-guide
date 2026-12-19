@@ -46,7 +46,6 @@ export const DesktopMainNav: FC<DesktopMainNavProps> = ({
             </button>
           );
         })}
-        <span aria-hidden="true" className="selection-light" />
       </div>
     </nav>
   );

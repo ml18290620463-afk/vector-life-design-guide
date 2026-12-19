@@ -21,11 +21,11 @@
 }
 .desktop-main-nav__links[data-track]::before,
 .mobile-main-nav[data-track]::before {
-  background: linear-gradient(112deg, #fff 0%, #edf5fc 82%, #e3effa);
+  background: radial-gradient(ellipse at 28% 10%, #fff, #f5f9fd 56%, #eaf2fa);
   border-radius: 17px;
   box-shadow:
     0 3px 10px #365f8712,
-    inset 0 1px #ffffffeb;
+    inset 0 1px #ffffff99;
 }
 .mobile-main-nav[data-track]::before {
   inset-inline-start: 5px;
@@ -90,30 +90,5 @@ html.light #root .mobile-main-nav[data-track] > [aria-current]::after {
   html:not([data-still]) #root [data-track] button:active svg {
     transform: scale(0.94);
     transition-duration: 80ms;
-  }
-}
-
-/* A small silver core in a translucent blue wake, behind the labels. */
-.selection-light {
-  display: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-still]) [data-track] > .selection-light {
-    display: block;
-    position: absolute;
-    pointer-events: none;
-    z-index: -1;
-    opacity: 0;
-    width: 54px;
-    height: 32px;
-    left: calc(var(--track-x) + var(--track-w) / 2 - 27px);
-    top: calc(var(--track-y) - 12px);
-    background:
-      radial-gradient(ellipse 42% 5%, white 8%, #88b7e5 50%, transparent 100%),
-      radial-gradient(ellipse closest-side, #8ebdeb99, #b4d6f54d 56%, transparent);
-  }
-  html:not([data-still]) .desktop-main-nav__links[data-track] > .selection-light {
-    left: calc(var(--track-x) - 22px);
-    top: calc(var(--track-y) + var(--track-h) / 2 - 16px);
   }
 }

@@ -43,7 +43,6 @@ export const MobileMainNav: React.FC<MobileMainNavProps> = ({
           </button>
         );
       })}
-      <span aria-hidden="true" className="selection-light" />
     </nav>
   );
 };
