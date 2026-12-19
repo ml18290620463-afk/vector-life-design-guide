@@ -1,12 +1,12 @@
 import { useId, useRef } from 'react';
-import { ChevronRight } from 'lucide-react';
+
 import { activeSpace } from '../../../services/spaceSession';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { SilkButton } from '../../../components/silk/SilkButton';
 import { StorageHealth } from './StorageHealth';
-import type { SettingsSection } from './settingsSection';
+import { backupTime, type SettingsSection } from './settingsSection';
 
-export type BackupView = 'home' | 'restore' | 'settings';
+export type BackupView = 'home' | 'restore';
 export type BackupStatus = {
   generatedAt?: number;
   checksum?: string;
@@ -42,28 +42,17 @@ export function BackupActions({
   verifyDownload,
   exportRecoverableBackup,
 }: Props) {
-  const { t } = useAvatarLanguage();
+  const { t, language } = useAvatarLanguage();
   const backupHintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <>
-      {view !== 'home' && (
+      {view === 'restore' && (
         <div className="backup-nav">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              onNavigate('home');
-            }}
-          >
-            <ChevronRight size={15} aria-hidden />
-            {t('返回', 'Back')}
+          <span>{t('恢复备份', 'Restore backup')}</span>
+          <button type="button" disabled={busy} onClick={() => onNavigate('home')}>
+            {t('取消恢复', 'Cancel restore')}
           </button>
-          <span>
-            {view === 'restore'
-              ? t('恢复备份', 'Restore backup')
-              : t('备份设置', 'Backup settings')}
-          </span>
         </div>
       )}
       <p hidden={view !== 'home'} className="avatar-reliability-card__hint" id={backupHintId}>
@@ -101,19 +90,6 @@ export function BackupActions({
           </button>
         </div>
       )}
-      {collapsible && view === 'home' && (
-        <button
-          type="button"
-          className="backup-more"
-          disabled={busy}
-          onClick={() => {
-            onNavigate('settings');
-          }}
-        >
-          {t('备份设置', 'Backup settings')}
-          <ChevronRight aria-hidden size={15} />
-        </button>
-      )}
       {view === 'restore' && !restoreFile && (
         <div className="storage-health">
           <button type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
@@ -130,8 +106,9 @@ export function BackupActions({
           onSummary={onSummary}
         />
       )}
-      {(view === 'settings' || !collapsible) && (
-        <>
+      {view === 'home' && (
+        <details name="backup-tools" className="avatar-reliability-card__recovery">
+          <summary>{t('备份工具', 'Backup tools')}</summary>
           {backupStatus.checksum && activeSpace() && (
             <div className="storage-health">
               {backupStatus.verifiedAt ? (
@@ -164,37 +141,33 @@ export function BackupActions({
               {!collapsible && (
                 <p>
                   {backupStatus.generatedAt
-                    ? `上次生成备份 · ${new Date(backupStatus.generatedAt).toLocaleString()}`
+                    ? `上次生成备份 · ${backupTime(backupStatus.generatedAt, language)}`
                     : '尚无本机完整备份生成记录。'}
                 </p>
               )}
               {backupStatus.drilledAt && (
                 <p>
-                  最近演练 · {new Date(backupStatus.drilledAt).toLocaleString()} ·{' '}
-                  {backupStatus.canRestore ? '可恢复' : '存在冲突'}
+                  {t('最近演练', 'Last restore check')} ·{' '}
+                  {backupTime(backupStatus.drilledAt, language)} ·{' '}
+                  {backupStatus.canRestore
+                    ? t('可恢复', 'Restorable')
+                    : t('存在冲突', 'Conflicts found')}
                 </p>
               )}
             </div>
           )}
-          <details name="backup-tools" className="avatar-reliability-card__recovery">
-            <summary>{t('换设备与数据抢救', 'Transfer and recovery')}</summary>
-            <p>
-              {t(
-                '换设备前先生成备份。仅在记录无法读取时使用抢救备份。',
-                'Back up before switching devices. Use salvage only for unreadable records.',
-              )}
-            </p>
-            <button
-              type="button"
-              className="avatar-reliability-card__text-action"
-              aria-describedby={backupHintId}
-              onClick={() => void exportRecoverableBackup()}
-              disabled={busy}
-            >
-              {t('生成可抢救备份', 'Create salvage backup')}
-            </button>
-          </details>
-        </>
+
+          <p>{t('仅在记录无法读取时使用抢救备份。', 'Use salvage only for unreadable records.')}</p>
+          <button
+            type="button"
+            className="avatar-reliability-card__text-action"
+            aria-describedby={backupHintId}
+            onClick={() => void exportRecoverableBackup()}
+            disabled={busy}
+          >
+            {t('生成可抢救备份', 'Create salvage backup')}
+          </button>
+        </details>
       )}
       <input
         ref={inputRef}

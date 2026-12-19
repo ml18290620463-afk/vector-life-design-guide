@@ -56,7 +56,7 @@ for (const width of [390, 1440]) {
     await category.click();
     await expectType(page.locator('.avatar-library__detail-heading h2'), heading, 500);
     await page.getByRole('tab', { name: '设置与备份' }).click();
-    await expectType(page.getByRole('heading', { name: '设置与备份' }), heading, 500);
+    await expectType(page.getByRole('heading', { name: '设置', exact: true }), heading, 500);
     await expectType(page.locator('.avatar-settings-row__copy strong').first(), reading, 400);
     await page.getByRole('button', { name: '备份与恢复' }).click();
     await expectType(page.getByRole('button', { name: '恢复备份', exact: true }), action, 400);
@@ -115,13 +115,13 @@ for (const width of [390, 1280]) {
     await page.keyboard.press('Escape');
     await navigation.getByRole('button', { name: /^分身/ }).click();
     await page.getByRole('tab', { name: '设置与备份' }).click();
-    await expectType(page.getByRole('heading', { name: '设置与备份' }), 16, 500);
+    await expectType(page.getByRole('heading', { name: '设置', exact: true }), 16, 500);
     const backup = page.getByRole('button', { name: '备份与恢复' });
     await backup.click();
     await expect(
       page.getByRole('button', { name: '生成备份', exact: true }),
     ).toHaveAccessibleDescription(/加密备份/);
-    await page.getByRole('button', { name: '备份设置' }).click();
+
     const recovery = page.locator('.avatar-reliability-card__recovery summary');
     await expect(recovery).toBeVisible();
     expect((await recovery.boundingBox())!.height).toBeGreaterThanOrEqual(44);

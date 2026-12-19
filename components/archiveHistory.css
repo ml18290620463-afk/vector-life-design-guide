@@ -16,7 +16,9 @@
   color: var(--ds-text);
   padding-inline: 10px;
 }
-:is(.space-form, .avatar-reliability-card) :is(.archive-history, .storage-health) button {
+:is(.space-form, .avatar-reliability-card, .avatar-data-model-center)
+  :is(.archive-history, .storage-health)
+  button {
   font: 500 13px/1.5 var(--ds-font-sans);
   color: var(--ds-accent);
   min-height: 44px;
@@ -79,7 +81,7 @@
 .avatar-data-model-center .avatar-reliability-card--backup .avatar-reliability-card__hint[hidden] {
   display: none;
 }
-.avatar-data-model-center .avatar-reliability-card--backup :is(.backup-more, .backup-nav button) {
+.avatar-data-model-center .avatar-reliability-card--backup .backup-nav button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -94,15 +96,52 @@
 .backup-nav {
   display: flex;
   align-items: center;
-  gap: 18px;
+  justify-content: space-between;
   color: var(--ds-text);
   font-size: 14px;
 }
-.backup-nav svg {
-  transform: rotate(180deg);
+
+.avatar-data-model-center__header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  justify-items: start;
+  align-items: center;
 }
+.avatar-data-model-center__header h1 {
+  grid-column: 1/-1;
+}
+.avatar-data-model-center__header .settings-lock {
+  padding: 0 4px;
+}
+.avatar-data-model-center #device-storage {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-subtle);
+}
+.avatar-data-model-center .avatar-settings-row__copy {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.avatar-data-model-center .avatar-settings-row__copy strong {
+  flex: none;
+}
+.avatar-data-model-center .avatar-settings-row__copy > span {
+  text-align: end;
+}
+@media (max-width: 640px) {
+  .avatar-data-model-center .avatar-settings-row__copy {
+    display: grid;
+    gap: 3px;
+  }
+  .avatar-data-model-center .avatar-settings-row__copy > span {
+    text-align: start;
+  }
+}
+
 .avatar-data-model-center details[name='backup-tools'] {
   margin: 0;
+  padding-inline-start: 16px;
   font-size: 14px;
   color: var(--ds-text);
 }
@@ -120,8 +159,12 @@
   display: none;
 }
 .avatar-data-model-center details[name='backup-tools'] summary span {
+  margin-inline-start: auto;
   color: var(--ds-text-muted);
   font-size: 13px;
+}
+.avatar-data-model-center details[name='backup-tools'] summary:has(span)::after {
+  margin-inline-start: 0;
 }
 .avatar-data-model-center details[name='backup-tools'] summary::after {
   content: '';

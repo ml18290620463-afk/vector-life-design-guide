@@ -19,7 +19,7 @@ import { downloadTextFile } from '../../../services/fileDownload';
 import { type VaultBackupInspection } from '../../../services/vaultBackupInspection';
 import type { VaultBackupContentSummary } from '../../../services/vaultBackupSummary';
 
-import type { SettingsSection } from './settingsSection';
+import { backupTime, type SettingsSection } from './settingsSection';
 
 interface Props {
   task: AvatarReliabilityTask;
@@ -29,7 +29,7 @@ interface Props {
 }
 
 export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, collapsible }: Props) {
-  const { t } = useAvatarLanguage();
+  const { t, language } = useAvatarLanguage();
   const expanded = collapsible?.expanded ?? true;
   const [view, setView] = useState<BackupView>('home');
   const { isUnlocked, masterPassword, userId } = useAppStore();
@@ -310,7 +310,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
                 (backupStatus.generatedAt
                   ? t('上次生成备份', 'Last backup generated') +
                     ' · ' +
-                    new Date(backupStatus.generatedAt).toLocaleString()
+                    backupTime(backupStatus.generatedAt, language)
                   : t('尚未备份', 'No complete backup on this device'))}
             </span>
           </span>

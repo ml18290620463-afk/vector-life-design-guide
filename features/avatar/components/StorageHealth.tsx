@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { activeSpace } from '../../../services/spaceSession';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { storageHealth, requestProtection } from '../../../services/storageHealth';
@@ -10,7 +11,7 @@ import {
   backupFolder,
   stopFolder,
 } from '../../../services/folderBackup';
-import type { SettingsSection } from './settingsSection';
+import { backupTime, type SettingsSection } from './settingsSection';
 import { ArchiveHistory } from '../../../components/ArchiveHistory';
 const size = (n: number) =>
   n >= 1024 ** 3 ? (n / 1024 ** 3).toFixed(1) + ' GB' : Math.ceil(n / 1024 ** 2) + ' MB';
@@ -22,19 +23,17 @@ export function StorageHealth({
   selected,
 }: {
   section: SettingsSection;
-  view: 'home' | 'settings' | 'restore';
+  view: 'home' | 'restore';
   onSelect: (file: File | null) => void;
   onSummary: (s: string) => void;
   selected?: File;
 }) {
-  const { t } = useAvatarLanguage();
-  const [health, setHealth] = useState<Awaited<ReturnType<typeof storageHealth>>>();
+  const { t, language } = useAvatarLanguage();
   const [config, setConfig] = useState<Awaited<ReturnType<typeof folderStatus>>>();
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const picker = directoryPicker();
   const refresh = async () => {
-    setHealth(await storageHealth());
     setConfig(await folderStatus());
   };
   useEffect(() => {
@@ -68,7 +67,6 @@ export function StorageHealth({
       section.setBusy(false);
     }
   };
-  const warn = health?.level === 'critical' || health?.level === 'high';
   const failed = config && (config.failure || !config.granted);
   useEffect(() => {
     onSummary(
@@ -77,23 +75,18 @@ export function StorageHealth({
         : config?.verifiedAt
           ? t('自动备份已核验', 'Folder backup checked') +
             ' · ' +
-            new Date(config.verifiedAt).toLocaleString()
+            backupTime(config.verifiedAt, language)
           : '',
     );
-  }, [config, failed, t, onSummary]);
+  }, [config, failed, t, language, onSummary]);
   return (
     <div className="storage-health">
-      {warn && (
-        <p role="alert">
-          {t('浏览器可用空间偏低，请先备份。', 'Browser storage is running low. Back up soon.')}
-        </p>
-      )}
       {failed && (
         <p role="alert">
-          {t('请在备份设置中重新选择文件夹。', 'Folder backup interrupted. Check permissions.')}
+          {t('请在「自动备份」中重新选择文件夹。', 'Folder backup interrupted. Check permissions.')}
         </p>
       )}
-      {view === 'settings' && (
+      {view === 'home' && (
         <>
           {((picker && navigator.locks) || config) && (
             <details name="backup-tools">
@@ -168,34 +161,6 @@ export function StorageHealth({
               {error && <p role="alert">{error}</p>}
             </details>
           )}
-          <details name="backup-tools">
-            <summary>
-              {t('本机存储', 'Device storage')}
-              <span>{health && health.level !== 'unknown' ? size(health.usage) : ''}</span>
-            </summary>
-            {health && health.level !== 'unknown' && (
-              <p>
-                {t('已用', 'Site usage')} {size(health.usage)} / {size(health.quota)}{' '}
-                {t('（估算）', '(estimate)')}
-              </p>
-            )}
-            <p>
-              {health?.persistent === true
-                ? t('浏览器已开启长期保留', 'Persistent storage granted')
-                : health?.persistent === false
-                  ? t('空间不足时，浏览器可能清理记录。', 'Best-effort storage')
-                  : t('无法确认持久存储状态', 'Persistence unknown')}
-            </p>
-            {health?.persistent === false && navigator.storage?.persist && (
-              <button
-                type="button"
-                disabled={section.busy}
-                onClick={() => void run(() => requestProtection(true))}
-              >
-                {t('申请长期保留', 'Request persistence')}
-              </button>
-            )}
-          </details>
         </>
       )}
       {view === 'restore' && !selected && (
@@ -208,5 +173,79 @@ export function StorageHealth({
         />
       )}
     </div>
+  );
+}
+
+export function DeviceStorage({ expanded, busy, onToggle, setBusy }: SettingsSection) {
+  const { t } = useAvatarLanguage();
+  const [health, setHealth] = useState<Awaited<ReturnType<typeof storageHealth>>>();
+  const warn = health?.level === 'critical' || health?.level === 'high';
+
+  useEffect(() => {
+    let live = true;
+    const update = () =>
+      void storageHealth().then((value) => {
+        if (live) setHealth(value);
+      });
+    update();
+    window.addEventListener('focus', update);
+    return () => {
+      live = false;
+      window.removeEventListener('focus', update);
+    };
+  }, [expanded]);
+  const protect = async () => {
+    setBusy(true);
+    try {
+      await requestProtection(true);
+      setHealth(await storageHealth());
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!activeSpace()) return null;
+  return (
+    <>
+      <button
+        className="avatar-settings-row"
+        type="button"
+        aria-expanded={expanded}
+        aria-controls="device-storage"
+        onClick={onToggle}
+        disabled={busy}
+      >
+        <span className="avatar-settings-row__copy">
+          <strong>{t('本机存储', 'Device storage')}</strong>
+          <span>
+            {warn
+              ? t('可用空间偏低，请先备份', 'Storage low. Back up soon.')
+              : health && health.level !== 'unknown'
+                ? t('已用 ', 'Used ') + size(health.usage)
+                : t('用量未知', 'Usage unavailable')}
+          </span>
+        </span>
+        <ChevronRight size={18} aria-hidden />
+      </button>
+      <div className="storage-health" hidden={!expanded} id="device-storage">
+        {health && health.level !== 'unknown' && (
+          <p>
+            {t('已用', 'Site usage')} {size(health.usage)} / {size(health.quota)}{' '}
+            {t('（估算）', '(estimate)')}
+          </p>
+        )}
+        <p>
+          {health?.persistent === true
+            ? t('浏览器已开启长期保留', 'Persistent storage granted')
+            : health?.persistent === false
+              ? t('空间不足时，浏览器可能清理记录。', 'Best-effort storage')
+              : t('无法确认持久存储状态', 'Persistence unknown')}
+        </p>
+        {health?.persistent === false && navigator.storage?.persist && (
+          <button type="button" disabled={busy} onClick={() => void protect()}>
+            {t('申请长期保留', 'Request persistence')}
+          </button>
+        )}
+      </div>
+    </>
   );
 }

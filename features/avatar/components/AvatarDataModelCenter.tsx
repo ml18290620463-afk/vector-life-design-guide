@@ -4,6 +4,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, LockKeyhole } from 'lucide-react';
 import { useLockVaultAction } from '../../../hooks/useVaultLock';
 import { readAvatarModel, readAvatarModelPreference } from '../api/avatarModel';
+import { DeviceStorage } from './StorageHealth';
 import { SpacePreferences } from './SpacePreferences';
 import { AvatarModelSettings } from './AvatarModelSettings';
 import { AvatarReliabilityAssistant } from './AvatarReliabilityAssistant';
@@ -22,9 +23,9 @@ export function AvatarDataModelCenter({
   showToast: (message: string) => void;
 }) {
   const [modelOpen, setModelOpen] = useState(initialModelOpen);
-  const [panel, setPanel] = useState<'backup' | 'privacy' | null>(null);
+  const [panel, setPanel] = useState<'backup' | 'privacy' | 'storage' | null>(null);
   const [busy, setBusy] = useState(false);
-  const section = (name: 'backup' | 'privacy') => ({
+  const section = (name: 'backup' | 'privacy' | 'storage') => ({
     expanded: panel === name,
     onToggle: () => setPanel((current) => (current === name ? null : name)),
     busy,
@@ -52,8 +53,16 @@ export function AvatarDataModelCenter({
           <ChevronLeft size={18} aria-hidden="true" />
           {t('分身', 'Companion')}
         </button>
-        <h1>{t('设置与备份', 'Settings and backup')}</h1>
+        {lockVault && (
+          <button type="button" className="settings-lock" onClick={lockVault}>
+            <LockKeyhole aria-hidden size={15} />
+            {t('立即锁定', 'Lock now')}
+          </button>
+        )}
+        <h1>{t('设置', 'Settings')}</h1>
       </header>
+      <SpacePreferences {...section('privacy')} />
+      <DeviceStorage {...section('storage')} />
       <section className="avatar-backup-workspace">
         <AvatarReliabilityAssistant
           task="backup"
@@ -83,15 +92,6 @@ export function AvatarDataModelCenter({
         </span>
         <ChevronRight aria-hidden="true" size={18} />
       </button>
-      <SpacePreferences {...section('privacy')} />
-      {lockVault && (
-        <button type="button" className="avatar-settings-row" onClick={lockVault}>
-          <span className="avatar-settings-row__copy">
-            <strong>{t('立即锁定', 'Lock now')}</strong>
-          </span>
-          <LockKeyhole aria-hidden="true" size={18} />
-        </button>
-      )}
       {modelOpen && (
         <AvatarModelSettings
           onClose={() => setModelOpen(false)}
