@@ -38,6 +38,88 @@ async function rejectOld(page: Page) {
 }
 test.describe('私人空间', () => {
   test.setTimeout(100_000);
+  test('密令长度提示支持悬停、移入提示与键盘，操作不挤动表单或提交', async ({ page }) => {
+    await page.goto('/now');
+    const loop = page.getByTestId('passphrase-loop');
+    const length = loop.getByRole('button', { name: /密令长度/ });
+    const hint = loop.getByRole('tooltip');
+    const repeat = page.getByTestId('space-repeat');
+    const submit = page.getByTestId('space-submit');
+    await repeat.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const formPositions = () =>
+      Promise.all([repeat.boundingBox(), loop.boundingBox(), submit.boundingBox()]);
+    const before = await formPositions();
+    await expect(hint).toBeHidden();
+    await expect(length).toHaveAccessibleDescription(/至少 12 个字符/);
+    await repeat.focus();
+    await length.hover();
+    await expect(hint).toHaveText(/至少 12 个字符，首尾空格不计/);
+    await expect(repeat).toBeFocused();
+    await hint.hover();
+    await expect(hint).toBeVisible();
+    expect(await formPositions()).toEqual(before);
+    await page.mouse.move(0, 0);
+    await expect(hint).toBeHidden();
+    await page.getByTestId('space-pass').fill(pass);
+    await repeat.fill(pass);
+    await expect(submit).toBeEnabled();
+    await page.keyboard.press('Tab');
+    await expect(length).toBeFocused();
+    await expect(hint).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(hint).toBeHidden();
+    await page.keyboard.press('Enter');
+    await expect(hint).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(hint).toBeHidden();
+    await expect(submit).toBeFocused();
+    await expect(page.getByTestId('space-key')).toHaveCount(0);
+  });
+
+  test.describe('窄屏触控', () => {
+    test.use({
+      hasTouch: true,
+      viewport: { width: 320, height: 568 },
+      contextOptions: { reducedMotion: 'reduce' },
+    });
+    test('轻触就近看英文长度说明，关闭后可直接输入，减少动态时仍能校验', async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'EN', exact: true }).tap();
+      await page.getByTestId('cover-initialize').tap();
+      const loop = page.getByTestId('passphrase-loop');
+      const length = loop.getByRole('button', { name: /Length/ });
+      const tip = loop.getByRole('tooltip');
+      const input = page.getByTestId('space-pass');
+      const repeat = page.getByTestId('space-repeat');
+      await length.tap();
+      await expect(tip).toContainText('12 characters');
+      await expect(tip).toBeInViewport({ ratio: 1 });
+      const box = (await tip.boundingBox())!;
+      const field = (await repeat.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(field.y + field.height);
+      await length.tap();
+      await expect(tip).toBeHidden();
+      await length.tap();
+      await input.tap();
+      await expect(tip).toBeHidden();
+      await input.fill(' abcdefghijk ');
+      await expect(loop.locator('li').first()).toHaveAttribute('data-met', 'false');
+      await input.fill('abcdefghijkl');
+      await repeat.fill('abcdefghijkl');
+      await expect(loop).toHaveAttribute('data-ready', 'true');
+      await expect(page.getByTestId('space-submit')).toBeEnabled();
+      expect(
+        await loop.evaluate((el) =>
+          el.getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation),
+        ),
+      ).toBe(false);
+      await repeat.clear();
+      await expect(loop).toHaveAttribute('data-ready', 'false');
+      await expect(page.getByTestId('space-submit')).toBeDisabled();
+    });
+  });
+
   test('从首页设密，连线校验、返回和找回口令沿用同一次设置的密钥', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
@@ -91,7 +173,10 @@ test.describe('私人空间', () => {
     await expect(page).toHaveURL(/\/now$/);
     await page.reload();
     await page.getByRole('button', { name: '忘记口令' }).click();
+    await loop.getByRole('button', { name: /密令长度/ }).hover();
+    await expect(loop.getByRole('tooltip')).toContainText('至少 12 个字符');
     await page.getByTestId('space-rescue').fill(first);
+    await expect(loop.getByRole('tooltip')).toBeHidden();
     expect((await create(page, changed)) === first).toBe(false);
     await expect(page.getByTestId('now-page')).toBeVisible();
   });

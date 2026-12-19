@@ -330,88 +330,6 @@
 .space-form[data-first-setup] .space-loop {
   margin: 8px 14px 0;
 }
-.space-loop {
-  position: relative;
-  height: 126px;
-  border-radius: 28px;
-  border: 1px solid transparent;
-  transition:
-    box-shadow 420ms var(--ease-silk),
-    border-color 420ms;
-}
-.space-loop[data-ready='true'] {
-  border-color: rgb(126 239 255 / 42%);
-  box-shadow:
-    inset 0 0 0 1px rgb(126 239 255 / 12%),
-    inset 0 0 26px rgb(126 239 255 / 8%),
-    0 0 28px rgb(34 211 238 / 18%),
-    0 0 38px rgb(168 85 247 / 10%);
-}
-.space-loop svg {
-  position: absolute;
-  inset: 2px 0 auto;
-  height: 100%;
-  width: 100%;
-  pointer-events: none;
-  stroke-linecap: round;
-}
-.space-loop-strands {
-  filter: brightness(1.22) saturate(1.12);
-}
-.space-loop path {
-  vector-effect: non-scaling-stroke;
-}
-.space-loop-echo {
-  opacity: 0;
-  transition: opacity 420ms;
-}
-.space-loop[data-ready='true'] .space-loop-echo {
-  opacity: 1;
-}
-/* The two rows follow the 58 unit interval in the original 308 × 124 drawing. */
-.space-loop ol {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  height: 100%;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(2, calc(50% - 4px));
-  align-content: end;
-}
-.space-loop li {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 12px;
-  gap: 8px;
-  color: #405560;
-  font: 600 10px/1.4 var(--ds-font-sans);
-  text-align: center;
-}
-.space-dot {
-  width: 12px;
-  height: 12px;
-  flex: none;
-  border-radius: 50%;
-  background: #f2f6f7;
-  border: 1px solid #bdcdd3;
-  transition:
-    background-color 220ms,
-    border-color 220ms;
-}
-.space-loop [data-met='true'] .space-dot {
-  background: #5a7f8c;
-  border-color: #9db4bc;
-}
-@media (prefers-reduced-motion: reduce) {
-  .space-loop,
-  .space-loop-echo,
-  .space-dot {
-    transition: none;
-  }
-}
 .space-key {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -633,12 +551,5 @@
   }
   .space-form[data-first-setup] fieldset {
     gap: 12px;
-  }
-  .space-loop {
-    height: 110px;
-  }
-  .space-loop li {
-    padding-top: 9px;
-    gap: 7px;
   }
 }

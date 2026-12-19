@@ -1,13 +1,16 @@
 import { useEffect, useState, type FocusEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import { passphraseIssue } from '../services/spaceKeys';
+import { MIN_PASSPHRASE_LENGTH, passphraseIssue } from '../services/spaceKeys';
 
 export type SpaceText = (zh: string, en: string) => string;
 
 export function passphraseHint(value: string, t: SpaceText) {
   switch (passphraseIssue(value)) {
     case 'short':
-      return t('至少 12 个字符', 'At least 12 characters');
+      return t(
+        `至少 ${MIN_PASSPHRASE_LENGTH} 个字符`,
+        `At least ${MIN_PASSPHRASE_LENGTH} characters`,
+      );
     case 'repeated':
       return t('至少用 4 个不同的字符', 'Use 4 different characters');
     case 'reserved':

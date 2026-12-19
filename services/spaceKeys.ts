@@ -17,11 +17,13 @@ export class SpaceCredentialError extends Error {
   }
 }
 
+export const MIN_PASSPHRASE_LENGTH = 12;
+
 /** One set of rules for live feedback, creation and key rotation. */
 export function passphraseChecks(value: string) {
   const trimmed = value.trim();
   return {
-    length: [...trimmed].length >= 12,
+    length: [...trimmed].length >= MIN_PASSPHRASE_LENGTH,
     variety: new Set(trimmed).size >= 4,
     prefix: !/^VECTOR-/i.test(trimmed),
     size: value.length <= 512,
@@ -130,7 +132,9 @@ async function makeSlots(
   recovery: string,
 ): Promise<SpaceSlots> {
   if (!validPassphrase(passphrase))
-    throw new Error('请使用至少 12 个字符的独立长口令，避免重复字符或以 VECTOR- 开头。');
+    throw new Error(
+      `请使用至少 ${MIN_PASSPHRASE_LENGTH} 个字符的独立长口令，避免重复字符或以 VECTOR- 开头。`,
+    );
   const [pass, rescue] = await Promise.all([
     wrap(id, master, passphrase, 'passphrase'),
     wrap(id, master, recovery, 'recovery'),
