@@ -1,64 +1,63 @@
 import { useId } from 'react';
 
-// The two strands share their six anchors with the HTML grid. Only the
-// confirmation pulse travels round the ends, from Length to Match.
-const upper = 'C106 20 129 34 180 27 S259 21 300 27';
-const lower = 'C105 91 146 79 180 85 S258 90 300 85';
-const left = 'C14 34 6 37 6 55 S18 80 60 85';
-const right = 'C346 34 354 37 354 55 S342 80 300 85';
-const paths = [`M60 27 ${upper} ${right}`, `M60 27 ${left} ${lower}`];
-
-export function PassphraseThreads({ ready }: { ready: boolean }) {
+export function PassphraseThreads() {
   const id = useId();
   return (
-    <svg
-      className="space-threads"
-      viewBox="0 0 360 126"
-      preserveAspectRatio="none"
-      fill="none"
-      aria-hidden="true"
-      focusable="false"
-    >
+    <svg viewBox="0 0 308 124" preserveAspectRatio="none" fill="none" aria-hidden>
       <defs>
-        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" x2="360">
-          <stop stopColor="var(--accent-silk-top)" stopOpacity="0" />
-          <stop offset=".17" stopColor="var(--ds-accent)" />
-          <stop offset=".34" stopColor="var(--accent-silk-bottom)" />
-          <stop offset=".5" stopColor="var(--ds-accent)" />
-          <stop offset=".67" stopColor="var(--accent-silk-bottom)" />
-          <stop offset=".83" stopColor="var(--ds-accent)" />
-          <stop offset="1" stopColor="var(--accent-silk-top)" stopOpacity="0" />
+        <linearGradient id={id + '-top'}>
+          <stop stopColor="#22d3ee" stopOpacity=".24" />
+          <stop offset=".5" stopColor="#d5fcff" stopOpacity=".90" />
+          <stop offset="1" stopColor="#86efac" stopOpacity=".38" />
         </linearGradient>
-        <radialGradient id={id + '-light'}>
-          <stop stopColor="var(--accent-link)" />
-          <stop offset=".21" stopColor="var(--accent-silk-hover-bottom)" stopOpacity=".77" />
-          <stop offset="1" stopColor="var(--accent-silk-top)" stopOpacity="0" />
-        </radialGradient>
+        <linearGradient id={id + '-bottom'}>
+          <stop stopColor="#a855f7" stopOpacity=".34" />
+          <stop offset=".54" stopColor="#60a5fa" stopOpacity=".76" />
+          <stop offset="1" stopColor="#22d3ee" stopOpacity=".44" />
+        </linearGradient>
+        <linearGradient id={id + '-loop'} x2="1" y2="1">
+          <stop stopColor="#22d3ee" stopOpacity=".38" />
+          <stop offset=".52" stopColor="#d5fcff" stopOpacity=".88" />
+          <stop offset="1" stopColor="#a855f7" stopOpacity=".5" />
+        </linearGradient>
       </defs>
-      <g className="space-strands" stroke={`url(#${id})`}>
-        <path d={`M2 30 Q33 31 60 27 ${upper} Q331 32 358 24`} />
-        <path d={`M2 81 Q35 82 60 85 ${lower} Q333 81 358 83`} />
+      <g className="space-loop-strands">
         <path
-          opacity=".38"
-          d="M22 26 Q38 29 60 27 C99 24 141 35 180 27 S252 24 300 27 Q332 30 340 30"
+          stroke={'url(#' + id + '-top)'}
+          strokeWidth="1.18"
+          d="M51 24 C82 11 116 38 154 24 C191 10 222 38 257 24"
         />
         <path
-          opacity=".38"
-          d="M27 85 Q44 83 60 85 C92 87 140 80 180 85 S269 94 300 85 Q319 80 342 79"
+          stroke={'url(#' + id + '-bottom)'}
+          strokeWidth="1.12"
+          d="M51 82 C87 97 116 68 154 82 C192 97 222 69 257 82"
+        />
+        <path stroke="#7eefff" strokeOpacity=".36" strokeWidth=".9" d="M51 24 C29 42 30 64 51 82" />
+        <path
+          stroke="#a855f7"
+          strokeOpacity=".38"
+          strokeWidth=".9"
+          d="M257 24 C280 41 278 64 257 82"
+        />
+        <path
+          stroke="#7eefff"
+          strokeOpacity=".2"
+          strokeWidth=".44"
+          d="M51 24 C34 17 23 21 12 18 M154 24 C166 12 188 12 212 17 M257 24 C276 15 289 15 300 10"
+        />
+        <path
+          stroke="#86abfa"
+          strokeOpacity=".23"
+          strokeWidth=".44"
+          d="M51 82 C74 102 97 104 118 94 M154 82 C174 100 196 102 214 94 M257 82 C276 94 291 88 300 98"
         />
       </g>
-      {ready && (
-        <g className="space-pulse">
-          <path d={`M60 27 ${left}`} />
-          <path d={`M300 27 ${right}`} />
-          {paths.map((d) => (
-            <g key={d} style={{ offsetPath: `path('${d}')` }}>
-              <ellipse rx="17" ry="4.5" fill={`url(#${id}-light)`} />
-              <ellipse rx="4" ry=".75" fill="var(--ds-surface)" />
-            </g>
-          ))}
-        </g>
-      )}
+      <path
+        className="space-loop-echo"
+        stroke={'url(#' + id + '-loop)'}
+        strokeWidth="1.06"
+        d="M51 24 C82 8 117 43 154 24 C192 7 221 43 257 24 C280 38 275 64 257 82 C221 64 191 104 154 82 C116 63 88 104 51 82 C30 66 29 41 51 24"
+      />
     </svg>
   );
 }

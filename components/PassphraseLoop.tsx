@@ -90,7 +90,7 @@ export function PassphraseLoop({
 
   return (
     <div className="space-loop" data-ready={ready} data-testid="passphrase-loop">
-      <PassphraseThreads ready={ready} />
+      <PassphraseThreads />
       <ol aria-label={t('密令特征与确认', 'Passphrase features and confirmation')}>
         {steps.map(([label, met], i) => {
           const node = (
