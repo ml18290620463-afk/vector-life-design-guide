@@ -144,18 +144,18 @@ test.describe('私人空间', () => {
     const key = page.getByTestId('space-key');
     const loop = page.getByTestId('passphrase-loop');
     const sample = 'DemoSample#29';
-    await expect(input).toHaveAccessibleName('设置接入密令');
-    await expect(repeat).toHaveAccessibleName('再次确认密令');
+    await expect(input).toHaveAccessibleName('设置密令');
+    await expect(repeat).toHaveAccessibleName('确认密令');
     await expect(input).toBeInViewport();
     await expect(repeat).toBeInViewport();
     await expect(page.locator('.space-panel .space-visibility')).toHaveCount(1);
     await expect(loop.locator('.space-loop-label')).toHaveText([
       '密令长度',
-      '大写信号',
-      '小写信号',
-      '数字锚点',
-      '符号校验',
-      '一致校准',
+      '大写字母',
+      '小写字母',
+      '数字',
+      '符号',
+      '两次输入一致',
     ]);
     await expect(submit).toHaveAccessibleName('生成恢复密钥');
     await expect(submit).toBeInViewport();
@@ -222,7 +222,7 @@ test.describe('私人空间', () => {
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(loop.locator('li[data-met="true"] .space-loop-label')).toHaveText([
       '密令长度',
-      '一致校准',
+      '两次输入一致',
     ]);
     await expect(loop).toHaveAttribute('data-ready', 'true');
     await expect(submit).toBeEnabled();

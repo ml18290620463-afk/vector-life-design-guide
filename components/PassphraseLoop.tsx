@@ -81,11 +81,11 @@ export function PassphraseLoop({
   // Character types describe the input. They do not restrict non-Latin passphrases.
   const steps: [string, boolean][] = [
     [t('密令长度', 'Length'), checks.length && checks.size],
-    [t('大写信号', 'Uppercase'), /[A-Z]/.test(pass)],
-    [t('小写信号', 'Lowercase'), /[a-z]/.test(pass)],
-    [t('数字锚点', 'Number'), /[0-9]/.test(pass)],
-    [t('符号校验', 'Symbol'), /[\p{P}\p{S}]/u.test(pass)],
-    [t('一致校准', 'Match'), matched],
+    [t('大写字母', 'Uppercase'), /[A-Z]/.test(pass)],
+    [t('小写字母', 'Lowercase'), /[a-z]/.test(pass)],
+    [t('数字', 'Number'), /[0-9]/.test(pass)],
+    [t('符号', 'Symbol'), /[\p{P}\p{S}]/u.test(pass)],
+    [t('两次输入一致', 'Match'), matched],
   ];
 
   return (

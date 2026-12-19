@@ -178,7 +178,7 @@ export function NewPassphraseFields({
         feedback="new"
         value={pass}
         onChange={setPass}
-        label={change ? t('新口令', 'New passphrase') : t('设置接入密令', 'Set passphrase')}
+        label={change ? t('新口令', 'New passphrase') : t('设置密令', 'Set passphrase')}
       />
       <SpaceField
         t={t}
@@ -189,9 +189,7 @@ export function NewPassphraseFields({
         value={repeat}
         onChange={setRepeat}
         label={
-          change
-            ? t('确认新口令', 'Confirm new passphrase')
-            : t('再次确认密令', 'Confirm passphrase')
+          change ? t('确认新口令', 'Confirm new passphrase') : t('确认密令', 'Confirm passphrase')
         }
       />
     </>
