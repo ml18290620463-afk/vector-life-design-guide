@@ -78,9 +78,9 @@ for (const mode of ['web', 'mobile']) {
       if (module === 'now') {
         const editor = page.locator('#now-record-text');
         await editor.fill('一段尚未完成的想法，留在这里继续写下去。');
-        await expect(editor).toHaveCSS('font-size', desktop ? '18px' : '14px');
+        await expect(editor).toHaveCSS('font-size', desktop ? '15px' : '14px');
         await expect(editor).toHaveCSS('font-weight', '400');
-        await expect(editor).toHaveCSS('line-height', desktop ? '29.7px' : '23.1px');
+        await expect(editor).toHaveCSS('line-height', desktop ? '24.75px' : '23.1px');
         expect((await editor.boundingBox())!.height).toBeGreaterThanOrEqual(440);
         expect((await page.locator('.now-card').boundingBox())!.height).toBeGreaterThanOrEqual(680);
       }

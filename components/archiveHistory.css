@@ -142,7 +142,7 @@
 .avatar-data-model-center details[name='backup-tools'] {
   margin: 0;
   padding-inline-start: 16px;
-  font-size: 14px;
+  font-size: var(--reading-body, 15px);
   color: var(--ds-text);
 }
 .avatar-data-model-center details[name='backup-tools'] summary {
@@ -153,7 +153,7 @@
   list-style: none;
   min-height: 46px;
   cursor: pointer;
-  font: 400 14px/1.5 var(--ds-font-sans);
+  font: 400 var(--reading-body, 15px)/1.5 var(--ds-font-sans);
 }
 .avatar-data-model-center details[name='backup-tools'] summary::-webkit-details-marker {
   display: none;
@@ -161,7 +161,7 @@
 .avatar-data-model-center details[name='backup-tools'] summary span {
   margin-inline-start: auto;
   color: var(--ds-text-muted);
-  font-size: 13px;
+  font-size: var(--reading-support, 13px);
 }
 .avatar-data-model-center details[name='backup-tools'] summary:has(span)::after {
   margin-inline-start: 0;
@@ -198,8 +198,8 @@
 }
 
 #root .privacy-page h2 {
-  font: 500 13px/1.5 var(--ds-font-sans);
-  color: var(--ds-text-muted);
+  font: 500 var(--reading-section, 15px)/1.5 var(--ds-font-sans);
+  color: var(--ink-1, var(--ds-text));
   margin: 0;
 }
 .privacy-page .space-preferences {
@@ -211,7 +211,7 @@
   align-items: center;
   justify-content: space-between;
   color: var(--ds-text);
-  font: 400 14px/1.5 var(--ds-font-sans);
+  font: 400 var(--reading-body, 15px)/1.5 var(--ds-font-sans);
   width: 100%;
   min-height: 48px;
   border-bottom: 1px solid var(--line-subtle);
@@ -274,5 +274,5 @@
   gap: 4px;
   margin: 22px 0 8px;
   color: var(--ds-text-muted);
-  font: 400 13px/1.5 var(--ds-font-sans);
+  font: 400 var(--reading-support, 13px)/1.5 var(--ds-font-sans);
 }

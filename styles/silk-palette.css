@@ -2,7 +2,6 @@
 html.light {
   --task-action-fill: var(--ds-selection);
   --task-action-hover: color-mix(in srgb, var(--ds-selection) 88%, var(--ds-accent));
-  --writing-size: clamp(16px, 1.35vw, 18px);
   --ds-material: linear-gradient(
     118deg,
     rgb(255 255 255 / 96%),

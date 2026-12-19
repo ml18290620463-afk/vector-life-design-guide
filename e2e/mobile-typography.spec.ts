@@ -8,11 +8,11 @@ async function expectType(target: Locator, size: number, weight: 400 | 500) {
   await expect(target).toHaveCSS('font-weight', String(weight));
 }
 
-for (const width of [390, 1440]) {
+for (const width of [320, 390, 1440]) {
   test(`以写下此刻和回看为基准，四个模块区分阅读、标题、操作和说明 · ${width}`, async ({
     page,
   }) => {
-    const mobile = width === 390;
+    const mobile = width < 860;
     const reading = mobile ? 14 : 15;
     const heading = mobile ? 16 : 18;
     const action = mobile ? 13 : 14;
@@ -27,13 +27,24 @@ for (const width of [390, 1440]) {
     await expect(editor).toHaveAttribute('placeholder', '此刻，正在成为过去。');
     await editor.focus();
     await expect(editor).toHaveAttribute('placeholder', '写下此刻');
-    await expectType(editor, mobile ? 14 : 18, 400);
+    await expectType(editor, reading, 400);
+    await expectType(
+      nav
+        .locator(
+          mobile
+            ? '.mobile-main-nav__item--active .mobile-main-nav__label'
+            : '.desktop-main-nav__item--active span',
+        )
+        .first(),
+      reading,
+      500,
+    );
     expect(
       await editor.evaluate((el) => {
         const style = getComputedStyle(el, '::placeholder');
         return [style.fontSize, style.fontWeight];
       }),
-    ).toEqual([mobile ? '14px' : '18px', '400']);
+    ).toEqual([`${reading}px`, '400']);
     await expectType(page.locator('.now-time'), 12, 400);
     await expectType(page.locator('.now-anchor-point__summary'), 12, 400);
     const consent = page.getByRole('checkbox', { name: '允许 AI 可见' });
@@ -41,28 +52,49 @@ for (const width of [390, 1440]) {
     await expect(page.locator('.now-bottom-bar')).toHaveText('保存');
     await consent.uncheck();
     await editor.fill('沿河走了十分钟。');
+    await expectType(editor, reading, 400);
     await page.getByLabel('保存到过去').click();
     const record = page.locator('.mobile-past-timeline__content p').first();
     await expectType(record, reading, 400);
+    await expectType(page.getByRole('tab', { name: '回看' }), reading, 500);
+    await expectType(page.getByRole('textbox', { name: '搜索记录' }), reading, 400);
+    await record.click();
+    await expectType(page.locator('.past-reading__text'), reading, 400);
+    await page.getByRole('button', { name: '补充', exact: true }).click();
+    const supplement = page.getByLabel('补充内容');
+    await expectType(supplement, reading, 400);
+    await supplement.fill('在桥头看见了白鹭。');
+    await expectType(supplement, reading, 400);
+    await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(record).toHaveCSS('line-height', `${reading * 1.75}px`);
     await nav.getByRole('button', { name: /^未来/ }).click();
     await page.getByRole('button', { name: '+ 新建定向' }).click();
     const dialog = page.getByRole('dialog');
     await expectType(dialog.getByRole('heading'), heading, 500);
     await expect(dialog.getByLabel('初衷（选填）')).not.toHaveAttribute('placeholder');
+    await expectType(dialog.getByLabel('初衷（选填）'), reading, 400);
+    await expectType(dialog.getByLabel('定向', { exact: true }), reading, 400);
     await page.keyboard.press('Escape');
     await nav.getByRole('button', { name: /^分身/ }).click();
     await expectType(page.locator('.avatar-local-records p').first(), reading, 400);
+    await expectType(page.getByRole('tab', { name: '对话' }), reading, 500);
+    await expectType(page.locator('.avatar-chat-textarea'), reading, 400);
     await page.getByRole('tab', { name: '记忆档案' }).click();
     await expect(page.getByText(/确认后才会保存/)).toHaveCount(0);
     const category = page.locator('.avatar-library__dimension-card-title').first();
     await expectType(category, reading, 400);
+    await expectType(page.getByRole('button', { name: '关于我', exact: true }), reading, 500);
     await category.click();
     await expectType(page.locator('.avatar-library__detail-heading h2'), heading, 500);
     await page.getByRole('tab', { name: '设置' }).click();
     await expectType(page.getByRole('heading', { name: '设置', exact: true }), heading, 500);
     await expectType(page.locator('.avatar-settings-row__copy strong').first(), reading, 400);
     await page.getByRole('button', { name: '隐私与数据' }).click();
+    for (const name of ['安全', '数据', '备份与恢复']) {
+      await expectType(page.getByRole('heading', { name, exact: true }), reading, 500);
+    }
+    await expectType(page.getByRole('button', { name: '更换口令' }), reading, 400);
     await expectType(page.getByRole('button', { name: '恢复备份', exact: true }), action, 400);
     await page.getByRole('button', { name: '返回设置', exact: true }).click();
     await page.getByRole('button', { name: '配置模型' }).click();

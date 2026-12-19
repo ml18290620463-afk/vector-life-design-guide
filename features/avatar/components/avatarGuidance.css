@@ -625,7 +625,7 @@
   width: 0;
   min-width: 0;
   padding-inline-start: 38px;
-  font-size: 15px;
+  font-size: var(--writing-size, 15px);
 }
 #root .avatar-guide-page .avatar-library__scopes {
   justify-content: flex-start;
@@ -816,6 +816,8 @@ html.vector-force-mobile #root .avatar-library__toolbar input[type='search'] {
 }
 .avatar-memory-dialog :is(input:not([type='checkbox']), textarea, select) {
   width: 100%;
+  font-size: var(--writing-size, 15px);
+  font-weight: 400;
 }
 html:is(.vector-force-web, .vector-force-mobile)
   .avatar-memory-dialog
@@ -2390,12 +2392,13 @@ html:is(.vector-force-mobile, .vector-force-web)
 .avatar-memory-dialog .avatar-memory-dialog__actions .avatar-memory-discard {
   color: var(--danger-ink);
 }
-.avatar-memory-dialog #avatar-memory-edit {
+.avatar-memory-dialog :is(#avatar-memory-edit, #avatar-memory-candidate) {
   min-height: 108px;
   max-height: 35dvh;
   field-sizing: content;
-  font-size: var(--reading-body);
+  font-size: var(--writing-size, 15px);
   line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 .avatar-memory-dialog .avatar-memory-dialog__actions button,
 .avatar-memory-dialog .avatar-memory-dialog__back {

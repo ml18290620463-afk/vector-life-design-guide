@@ -214,6 +214,8 @@ it('keeps both editors and links separate when moving between a direction and it
   await waitFor(() => expect(why).toBeEnabled());
   change(why, '想在水里更放松');
   await click('保存');
+  // The saved text can render behind the editor while its draft is still being cleared.
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
   await screen.findByText('想在水里更放松');
   await click('练习换气');
   await click('管理推进');

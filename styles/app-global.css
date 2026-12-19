@@ -3678,8 +3678,8 @@ html.mobile-product-active
 html.mobile-product-active .mobile-shell .mobile-main-nav__item {
   min-height: 3.4rem;
   color: var(--mobile-muted) !important;
-  font-size: var(--reading-meta, 0.75rem) !important;
-  line-height: 1.35 !important;
+  font-size: var(--reading-nav, 0.875rem) !important;
+  line-height: 1.2 !important;
   font-weight: 400 !important;
 }
 

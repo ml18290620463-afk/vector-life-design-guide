@@ -856,6 +856,18 @@ html:is(.vector-force-mobile, .vector-force-web) .avatar-memory-dialog label {
   color: var(--experience-muted);
   font-size: var(--reading-control);
 }
+.avatar-memory-dialog__artifact .unified-artifact-card__status {
+  color: var(--experience-muted);
+  font-size: var(--reading-meta);
+  font-weight: 400;
+  line-height: 1.5;
+}
+html:is(.vector-force-mobile, .vector-force-web) .avatar-memory-dialog label[for] {
+  color: var(--ink-2);
+  font-size: var(--reading-section);
+  font-weight: 500;
+  line-height: 1.5;
+}
 html:is(.vector-force-mobile, .vector-force-web) .avatar-memory-dialog :is(textarea, select) {
   box-sizing: border-box;
   width: 100%;

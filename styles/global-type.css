@@ -503,7 +503,7 @@ html.light.light .mobile-past-search {
 html.light.light .mobile-past-search input {
   color: var(--ds-text) !important;
   background: transparent !important;
-  font-size: 16px;
+  font-size: var(--writing-size, 15px);
 }
 html.light.light .mobile-past-search input::placeholder {
   color: var(--past-secondary-ink) !important;

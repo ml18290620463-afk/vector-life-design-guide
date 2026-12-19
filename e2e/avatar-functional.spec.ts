@@ -209,8 +209,16 @@ test('分身只在确认后保存记忆，档案支持修改、取消停用、�
   await page.getByRole('button', { name: '保存修改', exact: true }).click();
   const revised = page.getByLabel('提炼的信息', { exact: true });
   await expect(revised).toHaveValue('我在安静环境中更容易进入深度思考。');
+  await expect(page.locator('#avatar-memory-confirm-title')).toHaveCSS('font-size', '18px');
+  await expect(page.locator('label[for="avatar-memory-candidate"]')).toHaveCSS('font-size', '15px');
+  await expect(
+    page.locator('.avatar-memory-dialog__artifact .unified-artifact-card__status'),
+  ).toHaveCSS('font-size', '12px');
+  await expect(revised).toHaveCSS('font-size', '15px');
+  await expect(revised).toHaveCSS('font-weight', '400');
   expect(extractionRequests).toBe(2);
   await revised.fill('我在安静环境中更容易专注思考。');
+  await expect(revised).toHaveCSS('font-size', '15px');
   const confirm = page.getByRole('button', { name: '确认记住', exact: true });
   await confirm.click();
   await expect.poll(() => extractionRequests).toBe(3);
@@ -279,6 +287,10 @@ test('分身取消提炼和各层返回不会写入记忆，窄屏仍可继续�
   await page.getByLabel('返回聊天', { exact: true }).click();
   const proposal = await openPendingMemory(page);
   await expect(proposal).toContainText('我偏好在清晨处理需要专注的工作。');
+  await expect(proposal.locator('.avatar-library__candidate-statement')).toHaveCSS(
+    'font-size',
+    '14px',
+  );
   await page.getByRole('button', { name: '返回记忆库', exact: true }).click();
   await expect(proposal).toBeHidden();
   await expect(page.getByTestId('avatar-pending-dot')).toBeVisible();

@@ -2661,7 +2661,7 @@ html.mobile-product-active .mobile-shell .mobile-past-page {
 .past-reading__body .past-reading__text,
 .past-reading__body .past-supplement p {
   color: var(--ink-1);
-  font: 400 15px/1.8 var(--font-sans);
+  font: 400 var(--reading-body, 15px)/1.8 var(--font-sans);
   white-space: pre-wrap;
   margin: 0;
 }
@@ -2774,10 +2774,6 @@ html.mobile-product-active .mobile-shell .mobile-past-page {
   }
   .silk-modal .past-reading__close {
     display: none;
-  }
-  .past-reading__body .past-reading__text,
-  .past-reading__body .past-supplement p {
-    font-size: 14px;
   }
   .past-reading__actions button {
     font-size: 13px;
@@ -2896,7 +2892,7 @@ html.mobile-product-active .mobile-shell .mobile-past-page {
   min-height: 44px;
   padding-inline-end: 82px;
   margin: 0 0 var(--editor-gap);
-  font: 500 18px/1.4 var(--font-sans);
+  font: 500 var(--reading-title, 18px)/1.4 var(--font-sans);
 }
 .past-entry-editor form {
   display: grid;
@@ -3022,7 +3018,7 @@ html.mobile-product-active .mobile-shell .mobile-past-page {
   box-shadow: none;
   caret-color: var(--ds-accent);
   color: var(--ink-1);
-  font: 400 16px/1.75 var(--font-sans);
+  font: 400 var(--writing-size, 15px)/1.75 var(--font-sans);
   transition: none;
 }
 .past-entry-editor textarea:focus {

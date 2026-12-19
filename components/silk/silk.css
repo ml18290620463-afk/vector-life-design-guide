@@ -80,7 +80,7 @@
   color: var(--ink-2);
   background: transparent;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--reading-nav, 15px);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -96,7 +96,6 @@
 .avatar-navigation .silk-tabs__tab {
   min-width: 44px;
   padding: 0 clamp(6px, 1.8vw, 16px);
-  font-size: clamp(13px, 3.7vw, 15px);
 }
 
 .silk-focus-island {

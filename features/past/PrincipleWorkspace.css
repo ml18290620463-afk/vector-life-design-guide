@@ -339,7 +339,7 @@
   border-radius: 0;
   background: transparent !important;
   color: var(--ds-text);
-  font-size: 16px;
+  font-size: var(--writing-size, 15px);
   line-height: 1.75 !important;
   box-shadow: none !important;
 }
@@ -475,6 +475,7 @@
   overflow-wrap: anywhere;
 }
 #root .principle-writing__source select {
+  font-size: var(--writing-size, 15px);
   position: absolute;
   inset: 0;
   width: 100%;
@@ -674,7 +675,7 @@ html.vector-force-mobile #root .principle-reading__item :is(dl, .principle-readi
   border-radius: 10px;
   color: var(--ds-text, #223a51);
   padding: 8px 12px;
-  font-size: 16px;
+  font-size: var(--writing-size, 15px);
   min-height: 44px;
   width: 100%;
   min-width: 0;

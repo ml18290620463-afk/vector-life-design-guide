@@ -168,7 +168,7 @@
   width: 0;
   min-width: 90px;
   flex: 1;
-  font-size: 16px;
+  font-size: var(--writing-size, 15px);
   border-radius: 8px;
   border: 1px solid var(--line-control);
   background: var(--surface-island);

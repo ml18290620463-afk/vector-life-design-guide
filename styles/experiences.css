@@ -832,11 +832,16 @@ html.light.vector-force-mobile
   white-space: nowrap;
   border: 0;
 }
-/* Match the timeline's reading size. Desktop rem is 14px in the silk shell.
-   Keep dialog portals on the same scale and let the main writing surface use --writing-size. */
+/* One scale across module switches and dialogs. A sentence keeps its size
+   from the empty field through editing, preview and saved copy. */
+html:is(.vector-force-web, .vector-force-mobile) {
+  --reading-nav: var(--reading-body);
+  --writing-size: var(--reading-body);
+}
 html.vector-force-web {
   --reading-title: 18px;
   --reading-body: 15px;
+  --reading-size: var(--reading-body);
   --reading-section: var(--reading-body);
   --reading-control: 14px;
   --reading-support: 13px;
@@ -860,7 +865,7 @@ html.vector-force-web {
     .avatar-section-tabs button,
     .avatar-library__scopes button
   ) {
-  font-size: var(--reading-control) !important;
+  font-size: var(--reading-nav) !important;
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: 0;
@@ -911,10 +916,13 @@ html.vector-force-web {
     .mobile-shell,
     .future-dialog,
     .future-practice-panel,
-    .avatar-model-dialog
+    .avatar-model-dialog,
+    .avatar-memory-dialog,
+    .silk-modal
   )
-  :is(input, textarea, select) {
-  font-size: var(--reading-body);
+  :is(input:not([type='checkbox'], [type='radio'], [type='file']), textarea, select) {
+  font-size: var(--writing-size);
+  font-weight: 400;
   line-height: 1.65;
 }
 :is(html.vector-force-mobile, html.vector-force-web)
@@ -939,7 +947,6 @@ html.vector-force-mobile,
   --reading-control: 0.8125rem;
   --reading-meta: 0.75rem;
   --reading-support: var(--reading-meta);
-  --writing-size: var(--reading-body);
 }
 html.vector-force-mobile:is(
     .mobile-product-active,
@@ -976,10 +983,19 @@ html.vector-force-mobile
   :is(textarea, input:not([type='checkbox'], [type='radio'], [type='file']), select) {
   font-size: var(--writing-size) !important;
 }
-html.vector-force-mobile
-  :is(#root .mobile-shell, .silk-modal, .onboarding-simple-card, .master-lock-card)
+html:is(.vector-force-web, .vector-force-mobile)
+  :is(
+    .desktop-main-module-frame,
+    .mobile-shell,
+    .silk-modal,
+    .avatar-memory-dialog,
+    .avatar-model-dialog,
+    .onboarding-simple-card,
+    .master-lock-card
+  )
   :is(textarea, input)::placeholder {
-  font-size: var(--reading-body);
+  font-size: inherit;
+  font-weight: inherit;
 }
 html:is(.vector-force-web, .vector-force-mobile)
   :is(
@@ -1019,7 +1035,6 @@ html:is(.vector-force-web, .vector-force-mobile)
 html.vector-force-mobile
   .mobile-shell
   :is(
-    .silk-tabs__tab,
     .now-tags-page button,
     .past-bulk-editor-screen__select-all,
     .avatar-data-model-center__header button,
@@ -1101,7 +1116,7 @@ html.vector-force-mobile .mobile-shell .avatar-library__scopes button:not([aria-
   font-weight: 400;
 }
 .desktop-main-module-frame .desktop-main-nav__item span {
-  font-size: 15px;
+  font-size: var(--reading-nav, 15px);
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: 0;
@@ -1111,7 +1126,7 @@ html.vector-force-mobile .mobile-shell .avatar-library__scopes button:not([aria-
   line-height: 1.5;
 }
 .desktop-main-module-frame .now-editor textarea {
-  font-size: 16px;
+  font-size: var(--writing-size);
   line-height: 1.8;
 }
 
@@ -1186,7 +1201,7 @@ html:is(.vector-force-mobile, .vector-force-web)
   width: 100%;
   min-height: clamp(200px, 32dvh, 360px);
   padding: 16px;
-  font-size: 16px;
+  font-size: var(--writing-size);
   line-height: 1.8;
   resize: vertical;
 }
@@ -1194,7 +1209,7 @@ html:is(.vector-force-mobile, .vector-force-web)
   :is(.future-editor-screen, .principle-editor-screen, .future-practice-panel)
   :is(input, select) {
   min-height: 48px;
-  font-size: 16px;
+  font-size: var(--writing-size);
 }
 @media (max-width: 600px) {
   html:is(.vector-force-mobile, .vector-force-web)
@@ -1533,7 +1548,7 @@ html.vector-force-web .desktop-main-module-frame--now .now-actions {
   height: auto;
   flex: 1 1 auto;
   padding: 4px 0;
-  font-size: 17px;
+  font-size: var(--writing-size);
   line-height: 1.8;
 }
 
