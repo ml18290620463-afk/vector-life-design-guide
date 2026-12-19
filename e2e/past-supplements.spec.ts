@@ -163,12 +163,14 @@ for (const language of ['zh', 'en']) {
         await writing.click({ position: { x: 30, y: area!.height - 24 } });
         await expect(input).toBeFocused();
         await page.setViewportSize({ width: height, height: width });
-        await expect.poll(() => dialog.boundingBox()).toEqual({
-          x: 0,
-          y: 0,
-          width: height,
-          height: width,
-        });
+        await expect
+          .poll(() => dialog.boundingBox())
+          .toEqual({
+            x: 0,
+            y: 0,
+            width: height,
+            height: width,
+          });
         await expect(input).toHaveValue(short);
         await expect(save).toBeInViewport({ ratio: 1 });
         await page.setViewportSize({ width, height });
