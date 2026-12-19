@@ -1,0 +1,12 @@
+#root canvas[data-silk-illustration] {
+  display: block;
+  width: clamp(132px, 14vw, 152px);
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 2;
+  pointer-events: none;
+}
+#root canvas[data-silk-illustration='avatar'] {
+  width: clamp(96px, 10vw, 112px);
+  margin-inline: auto;
+}

@@ -1,3 +1,4 @@
+import { SilkIllustration } from '../../../components/silk/SilkIllustration';
 import { canAIReadEntry } from '../../../services/aiEntryAccess';
 import type { DiaryEntry } from '../../../types';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
@@ -25,7 +26,10 @@ export function AvatarModelStatus({
   const invitation = t('从另一个角度，看见自己。', 'See yourself from another angle.');
   if (hasLocalModel || hostedModelStatus === 'available') {
     return emptyConversation ? (
-      <p className="avatar-conversation-invitation">{invitation}</p>
+      <div className="avatar-conversation-invitation">
+        <SilkIllustration shape="avatar" className="avatar-signal" />
+        {invitation}
+      </div>
     ) : null;
   }
   if (hostedModelStatus === 'unknown') {
@@ -43,21 +47,7 @@ export function AvatarModelStatus({
   const retry = hostedModelStatus === 'unreachable' && onRetryModelCheck;
   return (
     <section className="avatar-local-records">
-      {emptyConversation && (
-        <svg
-          className="avatar-signal"
-          width="88"
-          height="54"
-          viewBox="0 0 88 54"
-          fill="none"
-          aria-hidden="true"
-        >
-          <ellipse cx="44" cy="27" rx="39" ry="12" transform="rotate(-21 44 27)" stroke="#b0cbe2" />
-          <ellipse cx="44" cy="27" rx="35" ry="10" transform="rotate(18 44 27)" stroke="#c9deef" />
-          <path d="M44 14Q45 26 56 27Q45 28 44 40Q43 28 32 27Q43 26 44 14" fill="#557fa6" />
-          <circle cx="65" cy="9" r="2.5" fill="#729dc3" />
-        </svg>
-      )}
+      {emptyConversation && <SilkIllustration shape="avatar" className="avatar-signal" />}
       {emptyConversation && <p className="avatar-local-intro">{invitation}</p>}
       {canLookUp && (
         <>

@@ -6,6 +6,22 @@ const go = (page: Page, name: string) =>
     .getByRole('navigation', { name: '主页面导航' })
     .getByRole('button', { name: new RegExp('^' + name) })
     .click();
+async function expectIllustration(page: Page, shape: string) {
+  const art = page.locator('canvas[data-silk-illustration="' + shape + '"]');
+  await expect(art).toBeVisible();
+  await expect(art).toHaveAttribute('aria-hidden', 'true');
+  const dimensions = await art.evaluate((canvas: HTMLCanvasElement) => {
+    const { width, height } = canvas;
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, width, height).data;
+    return {
+      width: canvas.clientWidth,
+      painted: pixels.some((value, index) => index % 4 === 3 && value > 0),
+    };
+  });
+  expect(dimensions.width).toBeLessThanOrEqual(shape === 'avatar' ? 112 : 152);
+  expect(dimensions.painted).toBe(true);
+}
+
 const record = '审核提交前先和对方核对了日期。';
 const principle = '约定时间先确认日期';
 const progress = '准备第一次访谈';
@@ -16,13 +32,17 @@ for (const width of [390, 1440]) {
     await page.route('**/api/v1/avatar/model/status', (route) =>
       route.fulfill({ json: { configured: false } }),
     );
+    if (width === 390) await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/past');
     await enterPrivateSpace(page);
     await expect(page.getByText('过去，从未真正过去。')).toBeVisible();
+    await expectIllustration(page, 'review');
     await page.getByRole('tab', { name: '沉淀' }).click();
     await expect(page.getByText('经历之后，留下些什么？')).toBeVisible();
+    await expectIllustration(page, 'insight');
     await go(page, '分身');
     await expect(page.getByText('从另一个角度，看见自己。')).toBeVisible();
+    await expectIllustration(page, 'avatar');
     await expect(button(page, '分身模型设置')).toBeVisible();
     await expect(page.getByText(/已授权的记录可在本机查询|本机尚未连接模型/)).toHaveCount(0);
   });
@@ -34,6 +54,7 @@ for (const width of [390, 1440]) {
     const tab = (name: string) => page.getByRole('tab', { name, exact: true });
     await tab('推进').click();
     await expect(page.getByText('行动，让可能发生。')).toBeVisible();
+    await expectIllustration(page, 'progress');
     await button(page, '新建推进').click();
     await page.getByLabel('推进名称').fill(progress);
     await button(page, '保存').click();
@@ -58,6 +79,7 @@ for (const width of [390, 1440]) {
     await enterPrivateSpace(page);
     await tab('定向').click();
     await expect(page.getByText('选择，赋予时间方向。')).toBeVisible();
+    await expectIllustration(page, 'direction');
     await tab('推进').click();
     await button(page, progress).click();
     await expect(page.locator('.future-source')).toContainText(principle);

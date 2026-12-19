@@ -1,3 +1,4 @@
+import { IllustrationTransition, type PreviousIllustration } from './silk/illustrationTransition';
 import { CharmeuseSilkBackdrop } from './CharmeuseSilkBackdrop';
 import { Suspense, useEffect, useLayoutEffect, useRef, type FC, type ReactNode } from 'react';
 import type { MobileMainTab } from '../features/mobile/types';
@@ -83,6 +84,7 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
   onNavigate,
   onNavigateIntent,
 }) => {
+  const illustration = useRef<PreviousIllustration | null>(null);
   const direction = useMobileTransition(activeTab, mobileShell);
   // Now and Avatar already supply a main element. Past and Future use this
   // shared stage as their main landmark, with the title inside it.
@@ -139,7 +141,9 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
           }
           data-transition-direction={mobileShell ? direction : undefined}
         >
-          <ModuleContent language={language}>{children}</ModuleContent>
+          <IllustrationTransition.Provider value={illustration}>
+            <ModuleContent language={language}>{children}</ModuleContent>
+          </IllustrationTransition.Provider>
         </div>
       </div>
       {mobileShell && (

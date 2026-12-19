@@ -24,9 +24,6 @@
 #root .past-first-record {
   min-height: clamp(230px, 56dvh - 92px, 458px);
 }
-#root .past-start > svg {
-  width: clamp(132px, 16vw, 158px);
-}
 #root .past-start p {
   margin: 22px 0 24px;
   color: var(--ds-text);

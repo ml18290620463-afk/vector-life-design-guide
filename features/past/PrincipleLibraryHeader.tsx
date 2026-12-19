@@ -1,3 +1,4 @@
+import { SilkIllustration } from '../../components/silk/SilkIllustration';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { Pencil, X } from 'lucide-react';
@@ -7,47 +8,6 @@ import { PastActionDialog } from '../../components/PastActionDialog';
 import type { useArchivePrinciples } from './useArchivePrinciples';
 const UNCATEGORIZED_SECTION = '__uncategorized__';
 const ALL_SECTION = '__all__';
-
-/** A folded ribbon coming to rest in a pen stroke. */
-function PrincipleMark() {
-  return (
-    <svg viewBox="0 0 184 104" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient
-          id="principle-fold"
-          x1="57"
-          y1="83"
-          x2="142"
-          y2="12"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop stopColor="#679aca" />
-          <stop offset=".45" stopColor="#b6d7f5" />
-          <stop offset="1" stopColor="#e1edfc" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M8 95C23 90 54 86 69 88C85 90 47 98 57 99C68 100 108 84 167 89"
-        stroke="#b1cbe5"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-      <path
-        d="M51 90C68 75 56 47 100 30C118 23 144 21 161 6C142 42 122 61 100 67C78 73 63 73 51 90Z"
-        fill="url(#principle-fold)"
-      />
-      <path d="M51 90C91 48 131 56 161 6C133 67 87 63 51 90Z" fill="#7ba8d4" />
-      <path d="M51 90C89 46 132 53 161 6" stroke="#f8fcff" strokeWidth="2" />
-      <path d="M44 95C65 75 78 65 101 55" stroke="#416e9c" strokeWidth="2" strokeLinecap="round" />
-      <path
-        d="M66 63C79 32 120 26 141 21"
-        stroke="#fff"
-        strokeOpacity=".75"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 export function PrincipleLibraryHeader({
   model,
@@ -178,7 +138,7 @@ export function PrincipleLibraryHeader({
         !managementOpen &&
         (showInvitation ? (
           <div className="past-start">
-            <PrincipleMark />
+            <SilkIllustration shape="insight" />
             <p>
               {language === 'zh'
                 ? '经历之后，留下些什么？'

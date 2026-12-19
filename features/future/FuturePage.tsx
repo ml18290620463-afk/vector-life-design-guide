@@ -467,7 +467,7 @@ export function FuturePage({
         )}
         {ready && empty && (
           <div className="future-empty">
-            <FutureOrbit />
+            <FutureOrbit direction={showDirections} />
             <h2>{showDirections ? c.empty : c.noStep}</h2>
             {create}
           </div>
