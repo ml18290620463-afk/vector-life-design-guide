@@ -94,7 +94,7 @@ async function openImport(page: Page, protect = false) {
   await page.getByRole('tab', { name: '设置与备份' }).click();
   await page.getByRole('button', { name: /隐私与口令/ }).click();
   await button(page, '导入本机旧资料').click();
-  await expect(button(page, '保存加密备份')).toBeDisabled();
+  await expect(button(page, '保存加密迁移文件')).toBeDisabled();
   if (!protect) await page.getByLabel('我确认本机未设口令的旧资料属于我').check();
 }
 async function source(page: Page) {
@@ -120,7 +120,7 @@ async function source(page: Page) {
 }
 async function download(page: Page) {
   const downloaded = page.waitForEvent('download');
-  await button(page, '保存加密备份').click();
+  await button(page, '保存加密迁移文件').click();
   const file = await downloaded;
   const buffer = await readFile(await file.path());
   expect(buffer.toString()).not.toContain(marker);
@@ -130,7 +130,7 @@ async function download(page: Page) {
 async function cleanup(page: Page, file: Awaited<ReturnType<typeof download>>) {
   await button(page, '核对旧版副本').click();
   await page.getByLabel('当前口令', { exact: true }).fill(password);
-  await page.getByLabel('迁移备份', { exact: true }).setInputFiles(file);
+  await page.getByLabel('迁移文件', { exact: true }).setInputFiles(file);
   await page.getByLabel(/已核对记录与附件/).check();
   await button(page, '删除旧版副本').click();
 }
@@ -138,6 +138,25 @@ const original = { original: true, media: ['petal'], other: 'other', tenant: 'ke
 
 test.describe('旧版独立库迁移', () => {
   test.setTimeout(90_000);
+  test('手机上备份与迁移互斥，切换后保留确认，取消后返回隐私设置', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await seed(page, false);
+    await openImport(page);
+    const backup = button(page, '备份与恢复');
+    const privacy = page.getByRole('button', { name: /隐私与口令/ });
+    await backup.click();
+    await expect(button(page, '生成备份')).toBeVisible();
+    await expect(button(page, '保存加密迁移文件')).toBeHidden();
+    await privacy.click();
+    await expect(button(page, '生成备份')).toBeHidden();
+    await expect(button(page, '保存加密迁移文件')).toBeEnabled();
+    await expect(page.getByLabel('我确认本机未设口令的旧资料属于我')).toBeChecked();
+    const panel = page.locator('#space-settings');
+    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await button(page, '取消').click();
+    await expect(button(page, '导入本机旧资料')).toBeVisible();
+    expect(await source(page)).toEqual(original);
+  });
   for (const protect of [false, true]) {
     test(
       '验证归属、整包、媒体与主动清理 ' + (protect ? '有旧口令' : '无旧口令'),
@@ -146,12 +165,12 @@ test.describe('旧版独立库迁移', () => {
         await openImport(page, protect);
         if (protect) {
           await page.getByTestId('space-old').fill('test-incorrect');
-          await button(page, '保存加密备份').click();
+          await button(page, '保存加密迁移文件').click();
           await expect(page.getByRole('alert')).toContainText('原口令不正确');
           await page.getByTestId('space-old').fill(old);
         }
         const file = await download(page);
-        const field = page.getByLabel('选择备份文件');
+        const field = page.getByLabel('选择迁移文件');
         await field.setInputFiles({ ...file, buffer: Buffer.from('{}') });
         await submit(page);
         await expect(page.getByRole('alert')).toContainText('文件不匹配');
@@ -184,7 +203,7 @@ test.describe('旧版独立库迁移', () => {
     await openImport(page);
     const file = await download(page);
     await page.evaluate((k) => localStorage.setItem(k, '[]'), entries);
-    await page.getByLabel('选择备份文件').setInputFiles(file);
+    await page.getByLabel('选择迁移文件').setInputFiles(file);
     await submit(page);
     await expect(page.getByRole('alert')).toContainText('发生变动');
     await page.reload();
@@ -202,7 +221,7 @@ test.describe('旧版独立库迁移', () => {
     await seed(page);
     await openImport(page);
     const file = await download(page);
-    await page.getByLabel('选择备份文件').setInputFiles(file);
+    await page.getByLabel('选择迁移文件').setInputFiles(file);
     await page.evaluate((k) => {
       const put = IDBObjectStore.prototype.put;
       IDBObjectStore.prototype.put = function (value, key) {
@@ -247,7 +266,7 @@ test.describe('旧版独立库迁移', () => {
     await expect(page.locator('.past-record')).toContainText(newer);
     await openImport(page);
     const file = await download(page);
-    await page.getByLabel('选择备份文件').setInputFiles(file);
+    await page.getByLabel('选择迁移文件').setInputFiles(file);
     await submit(page);
     await expect(page.getByText('旧资料已合并，原件已保留。')).toBeVisible();
     await nav(/过去/).click();
@@ -274,7 +293,7 @@ test.describe('旧版独立库迁移', () => {
       ]);
     }, entries);
     await openImport(page);
-    await button(page, '保存加密备份').click();
+    await button(page, '保存加密迁移文件').click();
     await expect(page.getByRole('alert')).toContainText('冲突');
     const result = await page.evaluate(async (key) => {
       const path = '/services/accountIdb.ts';
@@ -293,7 +312,7 @@ test.describe('旧版独立库迁移', () => {
       const { putMediaBlob } = await import(/* @vite-ignore */ path);
       await putMediaBlob('petal', new Blob(['new image'], { type: 'image/png' }));
     });
-    await page.getByLabel('选择备份文件').setInputFiles(file);
+    await page.getByLabel('选择迁移文件').setInputFiles(file);
     await submit(page);
     await expect(page.getByRole('alert')).toContainText('媒体编号冲突');
     const result = await page.evaluate(async (key) => {
@@ -313,7 +332,7 @@ test.describe('旧版独立库迁移', () => {
     await seed(page, false, true);
     await openImport(page);
     const file = await download(page);
-    await page.getByLabel('选择备份文件').setInputFiles(file);
+    await page.getByLabel('选择迁移文件').setInputFiles(file);
     await submit(page);
     await expect(page.getByText('旧资料已合并，原件已保留。')).toBeVisible();
     await cleanup(page, file);

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { useLockVaultAction } from '../../../hooks/useVaultLock';
 import { activeSpace, checkSession, legacyCheckpoint } from '../../../services/spaceSession';
@@ -20,13 +20,14 @@ import {
 import { RecoveryKeyCard } from '../../../components/RecoveryKeyCard';
 import '../../../components/privateSpace.css';
 
+import type { SettingsSection } from './settingsSection';
+
 const immediate = 'vector:lock-on-hide';
 type Action = 'password' | 'cleanup' | 'import' | null;
 
-export function SpacePreferences() {
+export function SpacePreferences({ expanded, onToggle, busy, setBusy }: SettingsSection) {
   const { t } = useAvatarLanguage();
   const lock = useLockVaultAction();
-  const [expanded, expand] = useState(false);
   const [auto, setAuto] = useState(() => {
     try {
       return accountLocalStorage.getItem(immediate) === '1';
@@ -42,7 +43,6 @@ export function SpacePreferences() {
   const [key, setKey] = useState('');
   const [file, setFile] = useState<File>();
   const [confirmed, setConfirmed] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | SpaceCredentialError>('');
   const [notice, setNotice] = useState('');
   const session = activeSpace();
@@ -126,10 +126,7 @@ export function SpacePreferences() {
         aria-expanded={expanded}
         aria-controls="space-settings"
         disabled={busy}
-        onClick={() => {
-          reset();
-          expand(!expanded);
-        }}
+        onClick={onToggle}
       >
         <span className="avatar-settings-row__copy">
           <strong>{t('隐私与口令', 'Privacy and passphrase')}</strong>
@@ -141,10 +138,10 @@ export function SpacePreferences() {
                 : t('闲置 5 分钟锁定', 'Locks after 5 minutes idle')}
           </span>
         </span>
-        {expanded ? <ChevronDown size={18} aria-hidden /> : <ChevronRight size={18} aria-hidden />}
+        <ChevronRight size={18} aria-hidden />
       </button>
       <section id="space-settings" className="space-preferences" hidden={!expanded}>
-        {expanded && (
+        {(expanded || mode) && (
           <>
             {!mode && (
               <>
@@ -249,12 +246,12 @@ export function SpacePreferences() {
                     <>
                       <p>
                         {t(
-                          '关闭其他旧版页面，选择迁移时保存的加密备份。清理后无法撤销。',
-                          'Close older tabs and select the encrypted migration backup. Removal is permanent.',
+                          '关闭其他旧版页面，选择已保存的加密迁移文件。清理后无法撤销。',
+                          'Close older tabs and select the encrypted migration file. Removal is permanent.',
                         )}
                       </p>
                       <label className="space-pass-field">
-                        {t('迁移备份', 'Migration backup')}
+                        {t('迁移文件', 'Migration file')}
                         <input
                           type="file"
                           required

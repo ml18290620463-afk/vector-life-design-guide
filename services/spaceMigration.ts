@@ -175,7 +175,7 @@ export async function mergeLegacy(staged: LegacyImport, backup: File) {
   const session = await requireCurrentSpace();
   const { fileHash, count, fingerprint } = staged;
   if ((await digest(await backup.arrayBuffer())) !== fileHash)
-    throw new Error('文件不匹配，请选择刚保存的加密备份。');
+    throw new Error('文件不匹配，请选择刚保存的迁移文件。');
   const file: unknown = JSON.parse(await backup.text());
   if (!isEncryptedVaultBackup(file) || file.space?.id !== session.slots.id) throw changed();
   const value = await decryptVaultBackupFile(file, session.secret);
@@ -198,7 +198,7 @@ export async function removeVerifiedLegacyCopy(passphrase: string, backup: File)
   await verifySpaceCredential(session.slots, passphrase);
   const receipt = await get<{ fingerprint: string; fileHash: string }>(legacyCheckpoint);
   if (!receipt || (await digest(await backup.arrayBuffer())) !== receipt.fileHash)
-    throw new Error('请选择迁移时已核对的加密备份。');
+    throw new Error('请选择已核对的迁移文件。');
   const source = await readSource();
   if (source.fingerprint !== receipt.fingerprint) throw changed();
   if (hasIndependentCopy(source))
@@ -217,7 +217,7 @@ export async function removeVerifiedLegacyCopy(passphrase: string, backup: File)
   validateVaultBackup(saved);
   validateBackupMedia(saved);
   if (ids.some((id) => !Object.hasOwn(saved.mediaBlobs?.items ?? {}, id)))
-    throw new Error('备份未包含全部旧媒体，已保留副本。');
+    throw new Error('迁移文件未包含全部旧媒体，已保留副本。');
   await confirmStagedSpace(receipt.fingerprint);
   const verifyMirrors = () => {
     checkSession(session);

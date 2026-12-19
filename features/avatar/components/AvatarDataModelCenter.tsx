@@ -22,6 +22,14 @@ export function AvatarDataModelCenter({
   showToast: (message: string) => void;
 }) {
   const [modelOpen, setModelOpen] = useState(initialModelOpen);
+  const [panel, setPanel] = useState<'backup' | 'privacy' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const section = (name: 'backup' | 'privacy') => ({
+    expanded: panel === name,
+    onToggle: () => setPanel((current) => (current === name ? null : name)),
+    busy,
+    setBusy,
+  });
   const backButton = useRef<HTMLButtonElement>(null);
   const modelButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -49,7 +57,7 @@ export function AvatarDataModelCenter({
       <section className="avatar-backup-workspace">
         <AvatarReliabilityAssistant
           task="backup"
-          collapsible
+          collapsible={section('backup')}
           onOpenDraft={onOpenDraft}
           showToast={showToast}
         />
@@ -75,7 +83,7 @@ export function AvatarDataModelCenter({
         </span>
         <ChevronRight aria-hidden="true" size={18} />
       </button>
-      <SpacePreferences />
+      <SpacePreferences {...section('privacy')} />
       {lockVault && (
         <button type="button" className="avatar-settings-row" onClick={lockVault}>
           <span className="avatar-settings-row__copy">

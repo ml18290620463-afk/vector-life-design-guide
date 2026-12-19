@@ -21,16 +21,18 @@ import {
 } from '../../../services/vaultBackupInspection';
 import type { VaultBackupContentSummary } from '../../../services/vaultBackupSummary';
 
+import type { SettingsSection } from './settingsSection';
+
 interface Props {
   task: AvatarReliabilityTask;
-  collapsible?: boolean;
+  collapsible?: SettingsSection;
   onOpenDraft: () => void;
   showToast: (message: string) => void;
 }
 
 export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, collapsible }: Props) {
   const { t } = useAvatarLanguage();
-  const [expanded, setExpanded] = useState(!collapsible);
+  const expanded = collapsible?.expanded ?? true;
   const backupHintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const { isUnlocked, masterPassword, userId } = useAppStore();
@@ -73,7 +75,9 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
     }
   };
   const [reminderHidden, setReminderHidden] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [localBusy, setLocalBusy] = useState(false);
+  const busy = collapsible?.busy ?? localBusy;
+  const setBusy = collapsible?.setBusy ?? setLocalBusy;
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const [restorePassword, setRestorePassword] = useState('');
   const [restoreMode, setRestoreMode] = useState<'merge' | 'replace'>('merge');
@@ -254,7 +258,8 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
           aria-controls="avatar-backup-options"
           aria-label={t('备份与恢复', 'Backup and restore')}
           aria-describedby="avatar-backup-summary"
-          onClick={() => setExpanded((wasOpen) => !wasOpen)}
+          disabled={busy}
+          onClick={collapsible.onToggle}
         >
           <span className="avatar-settings-row__copy">
             <strong>{t('备份与恢复', 'Backup and restore')}</strong>

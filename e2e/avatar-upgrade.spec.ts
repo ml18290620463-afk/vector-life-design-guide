@@ -84,11 +84,11 @@ test('legacy account upgrades through the real app navigation and returns to ava
   await page.getByRole('button', { name: '导入本机旧资料' }).click();
   await page.getByLabel('我确认本机未设口令的旧资料属于我').check();
   const saved = page.waitForEvent('download');
-  await page.getByRole('button', { name: '保存加密备份' }).click();
+  await page.getByRole('button', { name: '保存加密迁移文件' }).click();
   const file = await saved;
   const path = test.info().outputPath('legacy.json');
   await file.saveAs(path);
-  await page.getByLabel('选择备份文件').setInputFiles(path);
+  await page.getByLabel('选择迁移文件').setInputFiles(path);
   await page.getByRole('button', { name: '核对并合并' }).click();
   await expect(page.getByText('旧资料已合并，原件已保留。')).toBeVisible();
   expect(

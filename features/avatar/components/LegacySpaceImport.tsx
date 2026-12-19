@@ -90,7 +90,7 @@ export function LegacySpaceImport({ open, busy, setBusy, onOpen, onCancel, onMer
           : t(
               e instanceof Error && !(e instanceof SyntaxError) && /[\u4e00-\u9fa5]/.test(e.message)
                 ? e.message
-                : '请检查原口令、备份和本机存储。原件已保留。',
+                : '请检查原口令、迁移文件和本机存储。原件已保留。',
               'Check the original passphrase, file and storage. Original records retained.',
             ),
       );
@@ -101,16 +101,12 @@ export function LegacySpaceImport({ open, busy, setBusy, onOpen, onCancel, onMer
   return (
     <form onSubmit={submit} onChange={() => setError('')}>
       <fieldset disabled={busy}>
+        <legend>{t('导入本机旧资料', 'Import old records')}</legend>
         {staged ? (
           <>
-            <p>
-              {t(
-                '选择刚保存的备份。合并后保留原件。',
-                'Select the backup you just saved. Originals will remain.',
-              )}
-            </p>
+            <p>{t('合并后保留原件。', 'Original records will be kept.')}</p>
             <label className="space-pass-field">
-              {t('选择备份文件', 'Backup file')}
+              {t('选择迁移文件', 'Migration file')}
               <input
                 type="file"
                 required
@@ -155,7 +151,7 @@ export function LegacySpaceImport({ open, busy, setBusy, onOpen, onCancel, onMer
               ? t('处理中…', 'Working…')
               : staged
                 ? t('核对并合并', 'Verify and merge')
-                : t('保存加密备份', 'Save encrypted backup')}
+                : t('保存加密迁移文件', 'Save encrypted migration file')}
           </button>
         </div>
       </fieldset>
