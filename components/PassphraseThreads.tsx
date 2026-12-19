@@ -6,19 +6,19 @@ export function PassphraseThreads() {
     <svg viewBox="0 0 308 124" preserveAspectRatio="none" fill="none" aria-hidden>
       <defs>
         <linearGradient id={id + '-top'}>
-          <stop stopColor="#22d3ee" stopOpacity=".24" />
-          <stop offset=".5" stopColor="#d5fcff" stopOpacity=".90" />
-          <stop offset="1" stopColor="#86efac" stopOpacity=".38" />
+          <stop stopColor="var(--ds-accent)" stopOpacity=".24" />
+          <stop offset=".5" stopColor="var(--ds-selection)" stopOpacity=".90" />
+          <stop offset="1" stopColor="var(--ds-accent)" stopOpacity=".38" />
         </linearGradient>
         <linearGradient id={id + '-bottom'}>
-          <stop stopColor="#a855f7" stopOpacity=".34" />
-          <stop offset=".54" stopColor="#60a5fa" stopOpacity=".76" />
-          <stop offset="1" stopColor="#22d3ee" stopOpacity=".44" />
+          <stop stopColor="var(--ds-accent-hover)" stopOpacity=".34" />
+          <stop offset=".54" stopColor="var(--ds-border-strong)" stopOpacity=".76" />
+          <stop offset="1" stopColor="var(--ds-accent)" stopOpacity=".44" />
         </linearGradient>
         <linearGradient id={id + '-loop'} x2="1" y2="1">
-          <stop stopColor="#22d3ee" stopOpacity=".38" />
-          <stop offset=".52" stopColor="#d5fcff" stopOpacity=".88" />
-          <stop offset="1" stopColor="#a855f7" stopOpacity=".5" />
+          <stop stopColor="var(--ds-accent)" stopOpacity=".38" />
+          <stop offset=".52" stopColor="var(--ds-selection)" stopOpacity=".88" />
+          <stop offset="1" stopColor="var(--ds-accent-hover)" stopOpacity=".5" />
         </linearGradient>
       </defs>
       <g className="space-loop-strands">
@@ -32,21 +32,26 @@ export function PassphraseThreads() {
           strokeWidth="1.12"
           d="M51 82 C87 97 116 68 154 82 C192 97 222 69 257 82"
         />
-        <path stroke="#7eefff" strokeOpacity=".36" strokeWidth=".9" d="M51 24 C29 42 30 64 51 82" />
         <path
-          stroke="#a855f7"
+          stroke="var(--ds-border-strong)"
+          strokeOpacity=".36"
+          strokeWidth=".9"
+          d="M51 24 C29 42 30 64 51 82"
+        />
+        <path
+          stroke="var(--ds-accent-hover)"
           strokeOpacity=".38"
           strokeWidth=".9"
           d="M257 24 C280 41 278 64 257 82"
         />
         <path
-          stroke="#7eefff"
+          stroke="var(--ds-border-strong)"
           strokeOpacity=".2"
           strokeWidth=".44"
           d="M51 24 C34 17 23 21 12 18 M154 24 C166 12 188 12 212 17 M257 24 C276 15 289 15 300 10"
         />
         <path
-          stroke="#86abfa"
+          stroke="var(--ds-accent)"
           strokeOpacity=".23"
           strokeWidth=".44"
           d="M51 82 C74 102 97 104 118 94 M154 82 C174 100 196 102 214 94 M257 82 C276 94 291 88 300 98"

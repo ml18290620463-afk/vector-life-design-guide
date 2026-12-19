@@ -260,15 +260,9 @@
 }
 /* The first setup uses the original two-input card. Keep subsequent steps independent. */
 .space-form[data-first-setup] .space-panel {
-  --ds-text: #405560;
-  --ds-surface-raised: #f8fbfb;
-  --ds-border: #9aafb6;
-  --ds-border-strong: #547c8b;
-  --ds-accent: #426c7d;
-  --state-focus-ring: rgb(75 116 132 / 12%);
   padding: 32px 18px 16px;
-  background: #fff;
-  border: 1px solid #c9d5d8;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
   border-radius: 18px;
   box-shadow: none;
 }
@@ -297,9 +291,9 @@
 }
 .space-form[data-first-setup] .space-input .space-visibility {
   right: 15px;
-  color: var(--ds-text);
+  color: var(--ds-accent);
   border-radius: 999px;
-  background: rgb(0 0 0 / 18%);
+  background: var(--ds-selected);
   border-inline: 2px solid transparent;
   background-clip: padding-box;
 }
@@ -307,24 +301,16 @@
   min-height: 44px;
   margin-top: 8px;
   gap: 8px;
-  color: #fff;
-  background: linear-gradient(95deg, #4b7484 8%, #5d8492 26%, #4b7484 42%);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 .space-form[data-first-setup] .space-primary:disabled {
-  color: #506875 !important;
-  background: #ebf0f1;
-  box-shadow: inset 0 0 0 1px #c9d5d8;
+  box-shadow: inset 0 0 0 1px var(--ds-border);
 }
 @media (hover: hover) {
-  .space-form[data-first-setup] .space-primary:enabled:hover {
-    color: white;
-    background: #426c7d;
-  }
   .space-form[data-first-setup] .space-input .space-visibility:enabled:hover {
-    background-color: rgb(0 0 0 / 22%);
+    background-color: var(--ds-selection);
   }
 }
 .space-form[data-first-setup] .space-loop {

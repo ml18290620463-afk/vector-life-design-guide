@@ -8,12 +8,12 @@
     border-color 420ms;
 }
 .space-loop[data-ready='true'] {
-  border-color: rgb(145 219 234 / 42%);
+  border-color: rgb(159 183 206 / 42%);
   box-shadow:
-    inset 0 0 0 1px rgb(145 219 234 / 12%),
-    inset 0 0 26px rgb(145 219 234 / 8%),
-    0 0 28px rgb(76 183 207 / 14%),
-    0 0 38px rgb(159 124 212 / 8%);
+    inset 0 0 0 1px rgb(159 183 206 / 12%),
+    inset 0 0 26px rgb(159 183 206 / 8%),
+    0 0 28px rgb(112 153 195 / 14%),
+    0 0 38px rgb(131 153 194 / 8%);
 }
 .space-loop svg {
   position: absolute;
@@ -57,7 +57,7 @@
   align-items: center;
   padding-top: 12px;
   gap: 8px;
-  color: #405560;
+  color: var(--ds-accent-pressed);
   font: 600 10px/1.4 var(--ds-font-sans);
   text-align: center;
 }
@@ -66,15 +66,15 @@
   height: 12px;
   flex: none;
   border-radius: 50%;
-  background: #f2f6f7;
-  border: 1px solid #bdcdd3;
+  background: var(--ds-page-raised);
+  border: 1px solid var(--ds-border-strong);
   transition:
     background-color 220ms,
     border-color 220ms;
 }
 .space-loop [data-met='true'] .space-dot {
-  background: #5a7f8c;
-  border-color: #9db4bc;
+  background: var(--ds-accent);
+  border-color: var(--ds-border-strong);
 }
 @media (prefers-reduced-motion: reduce) {
   .space-loop,
