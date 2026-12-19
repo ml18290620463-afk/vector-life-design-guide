@@ -28,6 +28,10 @@ Updated 2026-12-19 · 默认本机版 / Default local build
 - Lock manually in Avatar settings or after five idle minutes. The app conceals background pages and offers immediate locking on hide. System previews, clipboard history, screenshots and device backups are outside its control. Unsaved forms may be lost.
 - 在清理网站数据或换机前，保存加密备份并验证恢复。备份文件与恢复密钥分开存放。新设备需要备份文件和导出时的口令或恢复密钥。两种凭据都丢失无法恢复。更新口令不会改变旧文件的解锁方式。
 - Verify a backup before clearing site data. Store the file and recovery key separately. A new device requires the file plus either credential valid when it was made. Old exports keep their original credentials. Loss of both credentials prevents recovery.
+- 首次进入私人空间时会尝试申请浏览器持久存储，授权由浏览器决定。容量数值为站点估算，不能保证每次写入成功。手动清除网站数据仍会删除本机资料。
+- 目录备份默认关闭。主动授权后，浏览器在本空间数据库保存用于再次访问的目录句柄，目录名和文件名可见，索引、媒体和备份状态加密。应用只在解锁使用期间按计划检查更改。关闭自动备份会移除应用保存的句柄，既有文件仍保留。如需撤销浏览器权限，请在浏览器网站设置中操作。
+- 备份恢复时，选择文件夹会让页面读取该目录的文件列表。请单独使用 VECTOR 子文件夹。应用在本机处理备份，不主动上传。若选择了系统云盘目录，文件可能由系统同步。恢复密钥请独立保存。
+- Browser persistence is requested on a best-effort basis. Folder backup is opt-in. The browser stores a directory handle. Names and timestamps are visible, while private contents and status are encrypted. Disabling automatic backups retains exported files. A system sync provider may copy a folder selected by the user.
 - 浏览器可能回收本机存储。默认不启用云账号或云备份。已解锁设备、恶意扩展、脚本和受控部署超出本机加密的保护范围。详见[安全说明](SECURITY.md)。
 - Browser storage may be evicted. Cloud accounts and backup are off by default. Compromised devices, extensions, scripts and deployments can access unlocked data. See [security notes](SECURITY.md).
 

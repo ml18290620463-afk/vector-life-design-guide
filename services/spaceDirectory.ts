@@ -104,7 +104,12 @@ export async function changeSpacePassphrase(
       other.destroy();
     }
     await verifySpaceDatabase(session);
-    if (method === 'passphrase' && activeSpace()?.secret !== session.secret) throw changed();
+    if (method === 'passphrase') {
+      const unlocked = activeSpace();
+      if (!unlocked || unlocked.secret !== session.secret) throw changed();
+      await (await import('./folderBackup')).beforeRisk();
+      if (activeSpace() !== unlocked) throw changed();
+    }
     await publish(slots, next);
   } finally {
     session.destroy();

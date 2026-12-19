@@ -1,3 +1,4 @@
+import { ArchiveHistory } from './ArchiveHistory';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Copy, Download, Sparkles } from 'lucide-react';
 import { useAppStore } from '../stores/appStore';
@@ -179,14 +180,11 @@ export default function PrivateSpaceGate({ language, onEnter, onHome, onDemo, wa
     if (restoring) {
       useAppStore.setState({ masterPassword: session.secret, isUnlocked: true });
       if (!file) throw new Error('请选择备份文件。');
-      const { openBackupFile, isEncryptedVaultBackup } =
-        await import('../services/vaultBackupFile');
       const backups: typeof import('../services/vaultBackup') =
         await import('../services/vaultBackup');
-      const raw: unknown = JSON.parse(await file.text());
-      const { value, sourcePassword } = isEncryptedVaultBackup(raw)
-        ? await openBackupFile(raw, restoreCredential)
-        : { value: raw, sourcePassword: undefined };
+      const { value, sourcePassword } = await (
+        await import('../services/folderArchive')
+      ).openSelection(file, restoreCredential);
       backups.validateVaultBackup(value);
       const drill = await backups.drillVaultBackupRestore(
         value,
@@ -221,8 +219,9 @@ export default function PrivateSpaceGate({ language, onEnter, onHome, onDemo, wa
         enter(await openSpace(slots, pass), false);
       } else if (mode === 'restore') {
         if (!file) throw new Error('请选择备份文件。');
-        const { inspectVaultBackup } = await import('../services/vaultBackupInspection');
-        const info = await inspectVaultBackup(JSON.parse(await file.text()), restoreCredential);
+        const info = await (
+          await import('../services/folderArchive')
+        ).inspectSelection(file, restoreCredential);
         if (info.needsPassword) throw new Error('请输入备份时的口令或恢复密钥。');
         setRestoring(true);
         go('create');
@@ -401,9 +400,28 @@ export default function PrivateSpaceGate({ language, onEnter, onHome, onDemo, wa
                   <input
                     type="file"
                     accept=".json,application/json"
-                    onChange={(e) => setFile(e.target.files?.[0])}
+                    onChange={(e) => {
+                      setFile(e.target.files?.[0]);
+                      setError('');
+                      setRestoreCredential('');
+                    }}
                   />
                 </label>
+              )}
+              {mode === 'restore' && (
+                <ArchiveHistory
+                  t={t}
+                  selected={file}
+                  onSelect={(f) => {
+                    const input = form.current?.querySelector<HTMLInputElement>(
+                      'input[type=file]:not([webkitdirectory])',
+                    );
+                    if (input) input.value = '';
+                    setFile(f);
+                    setError('');
+                    setRestoreCredential('');
+                  }}
+                />
               )}
               {mode === 'restore' && (
                 <SpaceField

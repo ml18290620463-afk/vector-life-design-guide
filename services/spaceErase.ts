@@ -47,36 +47,40 @@ export async function erasePrivateContent(password: string) {
   await verifySpaceCredential(session.slots, password);
   if (!(await directoryMatches(session))) throw new Error('空间已变更，请重新解锁。');
   checkSession(session);
-  const id = session.slots.id;
-  const vault = createStore(spaceDatabase(id), 'keyval');
-  localStorage.setItem(eraseEvent(id), crypto.randomUUID());
-  await vault(
-    'readwrite',
-    (store) =>
-      new Promise<void>((resolve, reject) => {
-        const tx = store.transaction;
-        tx.oncomplete = () => resolve();
-        tx.onabort = () => reject(tx.error ?? new Error('清理中断。'));
-        const receipt = store.get(prior);
-        receipt.onsuccess = () => {
-          try {
-            checkSession(session);
-            store.clear();
-            if (receipt.result !== undefined) store.put(receipt.result, prior);
-            for (const [key, value] of Object.entries({
-              [K.passwordHash]: session.hash,
-              [K.passwordSalt]: session.salt,
-              [K.initializedFlag]: true,
-              [eraseJob]: true,
-            }))
-              store.put(session.seal('idb:' + key, value), key);
-          } catch {
-            tx.abort();
-          }
-        };
-      }),
-  );
-  // If storage is interrupted after commit the next unlock completes cleanup
-  // before any editor, draft or model settings are read.
-  await resumeSpaceErase(session);
+  const { withBackupLock } = await import('./folderBackup');
+  return withBackupLock(session, async () => {
+    checkSession(session);
+    const id = session.slots.id;
+    const vault = createStore(spaceDatabase(id), 'keyval');
+    localStorage.setItem(eraseEvent(id), crypto.randomUUID());
+    await vault(
+      'readwrite',
+      (store) =>
+        new Promise<void>((resolve, reject) => {
+          const tx = store.transaction;
+          tx.oncomplete = () => resolve();
+          tx.onabort = () => reject(tx.error ?? new Error('清理中断。'));
+          const receipt = store.get(prior);
+          receipt.onsuccess = () => {
+            try {
+              checkSession(session);
+              store.clear();
+              if (receipt.result !== undefined) store.put(receipt.result, prior);
+              for (const [key, value] of Object.entries({
+                [K.passwordHash]: session.hash,
+                [K.passwordSalt]: session.salt,
+                [K.initializedFlag]: true,
+                [eraseJob]: true,
+              }))
+                store.put(session.seal('idb:' + key, value), key);
+            } catch {
+              tx.abort();
+            }
+          };
+        }),
+    );
+    // If storage is interrupted after commit the next unlock completes cleanup
+    // before any editor, draft or model settings are read.
+    await resumeSpaceErase(session);
+  });
 }

@@ -1,3 +1,4 @@
+import './components/archiveHistory.css';
 import { useMotionPreference } from './hooks/useMotionPreference';
 import React, { Suspense, useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -121,7 +122,33 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
     sessionOpen && !!passwordHash,
     setAppState,
   );
+  const [lowStorage, setLowStorage] = useState(false);
   const workspaceOpen = sessionOpen && !locking && isWorkspaceState(appState);
+  useEffect(() => {
+    if (!workspaceOpen || loading || loadError || !activeSpace()) return;
+    let cancelled = false;
+    let dispose: (() => void) | undefined;
+    let stopMonitoring: (() => void) | undefined;
+    void import('./services/storageHealth')
+      .then(({ requestProtection, monitorCapacity }) => {
+        if (!cancelled) {
+          void requestProtection();
+          stopMonitoring = monitorCapacity(() => setLowStorage(true));
+        }
+      })
+      .catch(() => undefined);
+    void import('./services/folderBackup')
+      .then(({ startBackups }) => {
+        if (!cancelled) dispose = startBackups();
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      dispose?.();
+      stopMonitoring?.();
+      setLowStorage(false);
+    };
+  }, [workspaceOpen, loading, loadError]);
   const { paletteOpen, setPaletteOpen } = useCommandPaletteToggle(workspaceOpen);
   const {
     entries,
@@ -271,6 +298,18 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
           </Suspense>
         )}
 
+        {workspaceOpen && lowStorage && (
+          <aside role="alert" className="storage-pressure">
+            <span>
+              {language === 'zh'
+                ? '浏览器存储空间偏低，请到分身设置中备份。'
+                : 'Browser storage is low. Back up in Companion settings.'}
+            </span>
+            <button type="button" onClick={() => setLowStorage(false)}>
+              {language === 'zh' ? '关闭' : 'Dismiss'}
+            </button>
+          </aside>
+        )}
         <AppCommandPaletteLayer
           open={paletteOpen}
           onOpenChange={setPaletteOpen}

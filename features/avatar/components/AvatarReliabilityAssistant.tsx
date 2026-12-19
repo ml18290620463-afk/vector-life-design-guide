@@ -1,3 +1,5 @@
+import { StorageHealth } from './StorageHealth';
+import { activeSpace } from '../../../services/spaceSession';
 import { accountLocalStorage } from '../../../services/accountScope';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -13,12 +15,9 @@ import {
   type VaultRecoveryDrill,
   type VaultBackup,
 } from '../../../services/vaultBackup';
-import { openBackupFile, isEncryptedVaultBackup } from '../../../services/vaultBackupFile';
+import { isEncryptedVaultBackup } from '../../../services/vaultBackupFile';
 import { downloadTextFile } from '../../../services/fileDownload';
-import {
-  inspectVaultBackup,
-  type VaultBackupInspection,
-} from '../../../services/vaultBackupInspection';
+import { type VaultBackupInspection } from '../../../services/vaultBackupInspection';
 import type { VaultBackupContentSummary } from '../../../services/vaultBackupSummary';
 
 import type { SettingsSection } from './settingsSection';
@@ -42,6 +41,8 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
       const value = JSON.parse(accountLocalStorage.getItem(statusKey) || '{}');
       if (!value || typeof value !== 'object') return {};
       return {
+        checksum: typeof value.checksum === 'string' ? value.checksum : undefined,
+        verifiedAt: typeof value.verifiedAt === 'number' ? value.verifiedAt : undefined,
         generatedAt:
           Number.isFinite(value.generatedAt) && value.generatedAt > 0
             ? (value.generatedAt as number)
@@ -59,6 +60,8 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
   }, [statusKey]);
   const [backupStatus, setBackupStatus] = useState<{
     generatedAt?: number;
+    checksum?: string;
+    verifiedAt?: number;
     drilledAt?: number;
     canRestore?: boolean;
   }>(readStatus);
@@ -74,6 +77,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
       /* Status is advisory; the file operation remains valid. */
     }
   };
+  const [folderSummary, setFolderSummary] = useState('');
   const [reminderHidden, setReminderHidden] = useState(false);
   const [localBusy, setLocalBusy] = useState(false);
   const busy = collapsible?.busy ?? localBusy;
@@ -91,18 +95,31 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
     restored: VaultBackupContentSummary;
   } | null>(null);
 
+  const selectFile = (file: File | null) => {
+    setRestorePassword('');
+    setResurrectionConfirmed(false);
+    setRestoreFile(file);
+    setInspection(null);
+    setDrill(null);
+    setRestoreResult(null);
+    setReplaceConfirmed(false);
+    setRestoreMode('merge');
+    setError('');
+  };
   const exportBackup = async () => {
     setBusy(true);
     setError('');
     try {
       const backup = await exportVaultBackupFile('1.1.0', userId);
       const date = new Date().toISOString().slice(0, 10);
-      await downloadTextFile(
-        JSON.stringify(backup),
-        `vector-backup-${date}.json`,
-        'application/json',
-      );
-      remember({ generatedAt: Date.now() });
+      const content = JSON.stringify(backup);
+      await downloadTextFile(content, `vector-backup-${date}.json`, 'application/json');
+      const checksum = activeSpace()
+        ? await (
+            await import('../../../services/folderArchive')
+          ).digest(new TextEncoder().encode(content).buffer as ArrayBuffer)
+        : undefined;
+      remember({ generatedAt: Date.now(), checksum, verifiedAt: undefined });
       showToast(
         isEncryptedVaultBackup(backup)
           ? t('已生成加密备份，请核对下载文件', 'Encrypted backup generated. Check your downloads.')
@@ -115,6 +132,37 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
     }
   };
 
+  const verifyDownload = async (file: File) => {
+    const session = activeSpace();
+    if (!session || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const { digest } = await import('../../../services/folderArchive');
+      const bytes = await file.arrayBuffer();
+      if ((await digest(bytes)) !== backupStatus.checksum)
+        throw new Error(t('请选择上次生成的备份文件。', 'Choose the most recent download.'));
+      const { decryptVaultBackupFile } = await import('../../../services/vaultBackupFile');
+      const backup = await decryptVaultBackupFile(
+        JSON.parse(new TextDecoder().decode(bytes)),
+        session.secret,
+      );
+      if (activeSpace() !== session) return;
+      const result = await drillVaultBackupRestore(
+        backup as VaultBackup,
+        'replace',
+        userId,
+        session.secret,
+      );
+      if (!result.canRestore)
+        throw new Error(t('恢复演练发现冲突，请检查备份。', 'Restore check found conflicts.'));
+      if (activeSpace() === session) remember({ verifiedAt: Date.now() });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('文件未通过核验', 'File verification failed'));
+    } finally {
+      setBusy(false);
+    }
+  };
   const exportRecoverableBackup = async () => {
     setBusy(true);
     setError('');
@@ -157,10 +205,9 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
     setBusy(true);
     setError('');
     try {
-      const raw: unknown = JSON.parse(await restoreFile.text());
-      const { value: backup, sourcePassword } = isEncryptedVaultBackup(raw)
-        ? await openBackupFile(raw, restorePassword || (raw.space ? '' : masterPassword || ''))
-        : { value: raw, sourcePassword: restorePassword || masterPassword || undefined };
+      const { value: backup, sourcePassword } = await (
+        await import('../../../services/folderArchive')
+      ).openSelection(restoreFile, restorePassword, masterPassword ?? undefined);
       const summary = await importVaultBackup(
         backup as VaultBackup,
         restoreMode,
@@ -190,7 +237,9 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
     setInspection(null);
     try {
       setInspection(
-        await inspectVaultBackup(JSON.parse(await restoreFile.text()), restorePassword),
+        await (
+          await import('../../../services/folderArchive')
+        ).inspectSelection(restoreFile, restorePassword),
       );
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '检查失败，请确认备份文件或密令');
@@ -205,10 +254,9 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
     setError('');
     setDrill(null);
     try {
-      const raw: unknown = JSON.parse(await restoreFile.text());
-      const { value: backup, sourcePassword } = isEncryptedVaultBackup(raw)
-        ? await openBackupFile(raw, restorePassword || (raw.space ? '' : masterPassword || ''))
-        : { value: raw, sourcePassword: restorePassword || masterPassword || undefined };
+      const { value: backup, sourcePassword } = await (
+        await import('../../../services/folderArchive')
+      ).openSelection(restoreFile, restorePassword, masterPassword ?? undefined);
       const result = await drillVaultBackupRestore(
         backup as VaultBackup,
         restoreMode,
@@ -264,11 +312,12 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
           <span className="avatar-settings-row__copy">
             <strong>{t('备份与恢复', 'Backup and restore')}</strong>
             <span id="avatar-backup-summary">
-              {backupStatus.generatedAt
-                ? t('上次生成备份', 'Last backup generated') +
-                  ' · ' +
-                  new Date(backupStatus.generatedAt).toLocaleString()
-                : t('本机还没有生成过完整备份', 'No complete backup on this device')}
+              {folderSummary ||
+                (backupStatus.generatedAt
+                  ? t('上次生成备份', 'Last backup generated') +
+                    ' · ' +
+                    new Date(backupStatus.generatedAt).toLocaleString()
+                  : t('本机还没有生成过完整备份', 'No complete backup on this device'))}
             </span>
           </span>
           <ChevronRight aria-hidden="true" size={18} />
@@ -308,6 +357,33 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
               恢复备份
             </button>
           </div>
+          {backupStatus.checksum && activeSpace() && (
+            <div className="storage-health">
+              {backupStatus.verifiedAt ? (
+                <p role="status">
+                  {t('下载文件已通过恢复演练', 'Downloaded file passed restore check')}
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const origin = activeSpace();
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.accept = '.json,application/json';
+                    input.onchange = () => {
+                      const file = input.files?.[0];
+                      if (file && activeSpace() === origin) void verifyDownload(file);
+                    };
+                    input.click();
+                  }}
+                >
+                  {t('核验上次下载的备份', 'Verify last download')}
+                </button>
+              )}
+            </div>
+          )}
           {(!collapsible || backupStatus.drilledAt) && (
             <div role="status" className="avatar-reliability-card__status">
               {!collapsible && (
@@ -318,9 +394,20 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
                 </p>
               )}
               {backupStatus.drilledAt && (
-                <p>最近演练 · {backupStatus.canRestore ? '可恢复' : '存在冲突'}</p>
+                <p>
+                  最近演练 · {new Date(backupStatus.drilledAt).toLocaleString()} ·{' '}
+                  {backupStatus.canRestore ? '可恢复' : '存在冲突'}
+                </p>
               )}
             </div>
+          )}
+          {collapsible && activeSpace() && (
+            <StorageHealth
+              section={collapsible}
+              onSelect={selectFile}
+              selected={restoreFile ?? undefined}
+              onSummary={setFolderSummary}
+            />
           )}
           <details className="avatar-reliability-card__recovery">
             <summary>换设备说明与抢救备份</summary>
@@ -341,15 +428,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
             type="file"
             accept="application/json,.json"
             onChange={(event) => {
-              setRestorePassword('');
-              setResurrectionConfirmed(false);
-              setRestoreFile(event.target.files?.[0] ?? null);
-              setInspection(null);
-              setDrill(null);
-              setRestoreResult(null);
-              setReplaceConfirmed(false);
-              setRestoreMode('merge');
-              setError('');
+              selectFile(event.target.files?.[0] ?? null);
               event.currentTarget.value = '';
             }}
           />

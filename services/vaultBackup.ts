@@ -70,6 +70,7 @@ async function snapshotVaultBackup(
   userId?: string,
   allowProtected = false,
   allowUnreadableEntries = false,
+  includeMedia = true,
 ) {
   const domains = domainsFor(userId);
   await loadNowDraft();
@@ -153,8 +154,16 @@ async function snapshotVaultBackup(
     },
     true,
   );
-  await attachBackupMedia(snapshot.backup);
+  if (includeMedia) await attachBackupMedia(snapshot.backup);
   return snapshot;
+}
+// Private folder writer streams encrypted media separately, one attachment at a time.
+export async function folderSnapshot(userId?: string) {
+  const session = activeSpace();
+  if (!session) throw new Error('请先解锁私人空间');
+  const { backup } = await snapshotVaultBackup('1.1.0', userId, true, false, false);
+  if (activeSpace() !== session) throw new Error('私人空间已锁定');
+  return backup;
 }
 /** Legacy plaintext API deliberately rejects a protected vault. UI uses the file API. */
 export async function exportVaultBackup(version: string, userId?: string) {
@@ -331,6 +340,8 @@ export async function importVaultBackup(
     const domains = domainsFor(userId);
     validateVaultBackup(backup);
     const media = decodeBackupMedia(backup);
+    if (activeSpace()) await (await import('./folderBackup')).beforeRisk();
+    assertCurrent();
     backup.vault = {
       ...backup.vault,
       ...(await normalizeAvatarBackupPayload(backup.vault, backupPassword ?? null)),

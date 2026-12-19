@@ -1,3 +1,4 @@
+import { checkMediaCapacity } from './storageHealth';
 import { useAppStore } from '../stores/appStore';
 import { dataSession, checkSession } from './spaceSession';
 import { currentAccountId } from './accountScope';
@@ -87,13 +88,15 @@ async function transact<T>(
   }
 }
 
-function mediaBinding(record: Omit<MediaBlobRecord, 'encryption' | 'data'>) {
-  const space = dataSession();
-  if (!space) return;
+export function mediaBinding(
+  record: Omit<MediaBlobRecord, 'encryption' | 'data'>,
+  spaceId = dataSession()?.slots.id,
+) {
+  if (!spaceId) return;
   const { blobId, mimeType, size, createdAt } = record;
   return new Uint8Array(
     new TextEncoder().encode(
-      JSON.stringify(['vector-media-v1', space.slots.id, blobId, mimeType, size, createdAt]),
+      JSON.stringify(['vector-media-v1', spaceId, blobId, mimeType, size, createdAt]),
     ),
   );
 }
@@ -116,6 +119,8 @@ async function prepareMediaRecord(
 
 export async function putMediaBlob(blobId: string, blob: Blob): Promise<void> {
   const active = await session();
+  await checkMediaCapacity(blob.size);
+  active.assertSession();
   const record = await prepareMediaRecord(blobId, blob, active.password);
   active.assertSession();
   await transact<void>('readwrite', (store) => {
@@ -124,12 +129,16 @@ export async function putMediaBlob(blobId: string, blob: Blob): Promise<void> {
   });
 }
 
-export async function getMediaBlob(blobId: string): Promise<Blob | undefined> {
-  const active = await session();
+export async function readMediaRecord(blobId: string) {
   const record = await transact<MediaBlobRecord | undefined>('readonly', (store, done) => {
     const request = store.get(blobId);
     request.onsuccess = () => done(request.result as MediaBlobRecord | undefined);
   });
+  return record;
+}
+export async function getMediaBlob(blobId: string): Promise<Blob | undefined> {
+  const active = await session();
+  const record = await readMediaRecord(blobId);
   active.assertSession();
   if (!record) return undefined;
   if (dataSession() && (!record.encryption || record.data || record.blobId !== blobId))

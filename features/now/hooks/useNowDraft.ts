@@ -17,6 +17,8 @@ export const useNowDraft = () => {
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const alive = useRef(true);
   const dirty = useRef(false);
+  const saving = useRef(false);
+  const failed = useRef(false);
   const clearing = useRef(false);
   const generation = useRef(0);
   const removedMedia = useRef(new Set<string>());
@@ -64,7 +66,9 @@ export const useNowDraft = () => {
       const serialized = JSON.stringify(snapshot);
       if (snapshot && saved.current === serialized) return true;
       try {
+        saving.current = true;
         const result = await saveNowDraft(snapshot, revision.current);
+        failed.current = false;
         revision.current = result.revision;
         saved.current = serialized;
         dirty.current = snapshot !== null && JSON.stringify(current.current) !== serialized;
@@ -74,12 +78,21 @@ export const useNowDraft = () => {
         }
         return true;
       } catch (err) {
+        failed.current = true;
         dirty.current = true;
         if (alive.current) {
-          setError(err instanceof Error ? err.message : '草稿保存失败，请重试');
+          setError(
+            err instanceof DOMException && err.name === 'QuotaExceededError'
+              ? '本机空间不足，草稿未保存。请先复制内容，再备份并释放空间。'
+              : err instanceof Error
+                ? err.message
+                : '草稿保存失败，请重试',
+          );
           setStatus('草稿尚未保存');
         }
         return false;
+      } finally {
+        saving.current = false;
       }
     };
     const task = queue.current.then(run, run);
@@ -120,10 +133,15 @@ export const useNowDraft = () => {
     const hidden = () => {
       if (document.visibilityState === 'hidden') flush();
     };
+    // Bound the unsaved window even when continuous typing never pauses for debounce.
+    const interval = window.setInterval(() => {
+      if (dirty.current && !clearing.current && !saving.current && !failed.current) flush();
+    }, 3000);
     window.addEventListener('beforeunload', protect);
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', hidden);
     return () => {
+      window.clearInterval(interval);
       window.removeEventListener('beforeunload', protect);
       window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', hidden);

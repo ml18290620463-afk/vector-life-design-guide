@@ -126,7 +126,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
     await seedOnboardedApp(fresh, { password: 'FreshVector456!' });
     const restore = await openBackup(fresh);
     await restore.getByRole('button', { name: '恢复备份', exact: true }).click();
-    await restore.locator('input[type=file]').setInputFiles(backupPath);
+    await restore.locator('input[type=file]:not([webkitdirectory])').setInputFiles(backupPath);
     await restore.getByLabel('备份密令', { exact: true }).fill('VectorVisual123!');
     await expect(restore.getByRole('button', { name: '合并恢复', exact: true })).toBeDisabled();
     await restore.getByRole('button', { name: '检查备份', exact: true }).click();

@@ -60,6 +60,7 @@ export async function deleteSourceEntries(
   retainProgress: boolean,
 ) {
   await recoverSourceDeletion();
+  if (ids.length > 1) await (await import('./folderBackup')).beforeRisk();
   const deleted = new Set(ids);
   const occurredAt = new Date().toISOString();
   const tombstones: DeletionTombstone[] = await Promise.all(

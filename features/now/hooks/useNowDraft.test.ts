@@ -88,3 +88,23 @@ describe('draft recovery lifecycle', () => {
     expect(cleanupDeletedEntryMedia).toHaveBeenCalledWith(new Set(['shared']));
   });
 });
+
+it('flushes continuous typing even without a debounce pause', async () => {
+  vi.useFakeTimers();
+  try {
+    const { result, unmount } = renderHook(useNowDraft);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    for (let i = 0; i < 10; i++) {
+      act(() => result.current.setDraft((d) => ({ ...d, text: 'continuous-' + i })));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(300);
+      });
+    }
+    expect(saveNowDraft).toHaveBeenCalledWith(expect.objectContaining({ text: 'continuous-9' }), 4);
+    unmount();
+  } finally {
+    vi.useRealTimers();
+  }
+});

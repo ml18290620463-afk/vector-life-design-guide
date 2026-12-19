@@ -54,7 +54,10 @@ export function entryCopy(t: SpaceText, { mode, restoring, reset, hasKey }: Stat
   const subtitles: Partial<Record<Mode, string>> = {
     create: restoring
       ? t('用新口令保护这台设备上的记录。', 'Protect the entries on this device.')
-      : t('记录仅在当前浏览器中加密保存。', 'Your entries stay encrypted in this browser.'),
+      : t(
+          '记录在本机浏览器中加密保存，请定期备份。',
+          'Encrypted in this browser. Back up regularly.',
+        ),
     save: reset
       ? t('更新后，旧密钥不再适用于本机。', 'Your old key will no longer unlock this space.')
       : t(

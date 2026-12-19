@@ -10,7 +10,10 @@ const mocks = vi.hoisted(() => ({
   drill: vi.fn(),
 }));
 vi.mock('../../../stores/appStore', () => ({
-  useAppStore: () => ({ isUnlocked: true, masterPassword: 'target-key', userId: 'account' }),
+  useAppStore: Object.assign(
+    () => ({ isUnlocked: true, masterPassword: 'target-key', userId: 'account' }),
+    { subscribe: vi.fn() },
+  ),
 }));
 vi.mock('../../../services/vaultBackupInspection', () => ({ inspectVaultBackup: mocks.inspect }));
 vi.mock('../../../services/vaultBackupFile', () => ({
