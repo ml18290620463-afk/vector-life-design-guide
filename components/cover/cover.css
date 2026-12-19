@@ -261,7 +261,7 @@
   .vector-home-art {
     inset: 0;
     mask-image: none;
-    background: linear-gradient(#e9ebf3, #e6e5ee 56%, #e3e5ef);
+    background: linear-gradient(#e6e4ec, #dfe0e9 38%, #dcdde8 64%, #dadce7);
   }
   /* Keep the leaf and the lower turn in frame on shorter phones. */
   .vector-silk-video {
