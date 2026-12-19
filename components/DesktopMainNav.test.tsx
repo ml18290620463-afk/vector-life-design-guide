@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DesktopMainNav } from './DesktopMainNav';
 
@@ -20,4 +20,22 @@ describe('DesktopMainNav', () => {
 
     expect(onNavigate).toHaveBeenCalledWith('avatar');
   });
+
+  it.each([
+    ['zh', '主页面导航', '调整侧栏宽度', '方向键', '像素'],
+    ['en', 'Main page navigation', 'Resize sidebar', 'arrow keys', 'pixels'],
+  ] as const)(
+    'associates the %s keyboard splitter with its panel and instructions',
+    (language, label, name, tip, unit) => {
+      render(<DesktopMainNav activeTab="now" language={language} onNavigate={vi.fn()} />);
+      const nav = screen.getByRole('navigation', { name: label });
+      const handle = within(nav).getByRole('separator', { name });
+      const panel = document.getElementById(handle.getAttribute('aria-controls')!);
+      expect(panel).toBe(nav.querySelector('.v-sidebar'));
+      expect(handle.getAttribute('aria-valuetext')).toContain(unit);
+      expect(
+        document.getElementById(handle.getAttribute('aria-describedby')!)?.textContent,
+      ).toContain(tip);
+    },
+  );
 });

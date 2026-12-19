@@ -1,5 +1,5 @@
 /* The visible edge and the workspace track always share one measurement. */
-html.vector-force-web #root .v-shell > .v-sidebar {
+html.vector-force-web #root .v-shell .v-sidebar {
   width: var(--sidebar-width);
 }
 html.vector-force-web #root .v-shell {

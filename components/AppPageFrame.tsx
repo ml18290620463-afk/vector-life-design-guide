@@ -1,4 +1,3 @@
-import { SidebarResize } from './SidebarResize';
 import { IllustrationTransition, type PreviousIllustration } from './silk/illustrationTransition';
 import { CharmeuseSilkBackdrop } from './CharmeuseSilkBackdrop';
 import {
@@ -140,7 +139,6 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
             onNavigate={onNavigate}
             onNavigateIntent={onNavigateIntent}
           />
-          <SidebarResize language={language} />
         </>
       )}
       {/* Keep the boundary mounted so a transition can retain the previous page until ready. */}

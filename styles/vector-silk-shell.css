@@ -5,6 +5,7 @@
     z-index: 1;
     display: grid;
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: var(--shell-gap);
     width: 100%;
     height: 100dvh;
@@ -12,9 +13,14 @@
     padding: var(--shell-pad);
     background: transparent;
   }
-  .v-shell > .v-sidebar {
+  .v-shell > .desktop-nav-region {
     grid-column: 1;
     grid-row: 1;
+    align-self: stretch;
+    height: 100%;
+    min-height: 0;
+  }
+  .v-shell .v-sidebar {
     position: relative;
     z-index: 1;
     inset: auto;
@@ -26,8 +32,7 @@
     grid-template-columns: none;
     gap: 24px;
     width: auto;
-    height: auto;
-    min-height: calc(100dvh - 48px);
+    overflow-y: auto;
     align-self: stretch;
     padding: 22px 12px;
     background: var(--surface-nav);
@@ -98,22 +103,12 @@
   html.vector-force-web .v-shell > .v-stage[data-workspace] {
     padding-inline: clamp(24px, 4vw, 48px);
   }
-  /* A tall attachment grid must scroll inside the stage, not above the viewport. */
-  html.vector-force-web .v-shell > .v-stage[data-workspace='now'] {
-    max-height: calc(100dvh - 2 * var(--shell-pad));
-  }
-  /* Heights belong to the padded frame. The sidebar must not add a second
-     viewport-height row or push the bottom of the reading area off screen. */
-  html.vector-force-web .v-shell:has(> .v-stage:not([data-workspace='now'])) {
-    grid-template-rows: minmax(0, 1fr);
-  }
-  html.vector-force-web .v-shell:has(> .v-stage:not([data-workspace='now'])) > .v-sidebar,
-  html.vector-force-web .v-shell > .v-stage:not([data-workspace='now']) {
+  /* The sidebar and all four stages share the padded row. Scroll attachments
+     inside the stage so a tall draft never pushes navigation off screen. */
+  html.vector-force-web .v-shell .v-sidebar,
+  html.vector-force-web .v-shell > .v-stage[data-workspace] {
     height: 100%;
     min-height: 0;
-  }
-  html.vector-force-web .v-shell:has(> .v-stage:not([data-workspace='now'])) > .v-sidebar {
-    overflow-y: auto;
   }
   .v-shell > .v-stage .desktop-workspace__body {
     position: relative;

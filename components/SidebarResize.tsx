@@ -16,7 +16,7 @@ function limits() {
   };
 }
 
-export function SidebarResize({ language }: { language: Language }) {
+export function SidebarResize({ language, panelId }: { language: Language; panelId: string }) {
   const handle = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; width: number } | null>(null);
   const [bounds, setBounds] = useState(limits);
@@ -32,7 +32,7 @@ export function SidebarResize({ language }: { language: Language }) {
     return () => window.removeEventListener('resize', update);
   }, []);
   useLayoutEffect(() => {
-    const shell = handle.current?.parentElement;
+    const shell = handle.current?.closest<HTMLElement>('.v-shell');
     shell?.style.setProperty('--sidebar-width', width + 'px');
     return () => {
       shell?.style.removeProperty('--sidebar-width');
@@ -53,12 +53,14 @@ export function SidebarResize({ language }: { language: Language }) {
       ref={handle}
       className="sidebar-resize"
       role="separator"
+      aria-controls={panelId}
+      aria-describedby={panelId + '-keys'}
       aria-orientation="vertical"
       aria-label={language === 'zh' ? '调整侧栏宽度' : 'Resize sidebar'}
       aria-valuemin={minimum}
       aria-valuemax={bounds.max}
       aria-valuenow={width}
-      aria-valuetext={width + ' px'}
+      aria-valuetext={width + (language === 'zh' ? ' 像素' : ' pixels')}
       title={language === 'zh' ? '拖动调整宽度，双击还原' : 'Drag to resize, double-click to reset'}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}

@@ -45,7 +45,11 @@ test('sidebar follows the pointer, remembers width and resets without disturbing
   const editor = page.locator('#now-record-text');
   await editor.fill('draft');
   const sidebar = page.locator('.v-sidebar');
-  const splitter = page.locator('.sidebar-resize');
+  const splitter = page
+    .getByRole('navigation', { name: '主页面导航' })
+    .getByRole('separator', { name: '调整侧栏宽度' });
+  await expect(splitter).toHaveAccessibleDescription(/左右方向键/);
+  await expect(splitter).toHaveAttribute('aria-controls', (await sidebar.getAttribute('id'))!);
   const stage = page.locator('.v-stage');
   const start = (await stage.boundingBox())!.x;
   const drag = async (dx: number) => {
@@ -72,6 +76,15 @@ test('sidebar follows the pointer, remembers width and resets without disturbing
   await expect(sidebar).toHaveCSS('width', '284px');
   await splitter.press('ArrowLeft');
   await expect(sidebar).toHaveCSS('width', '276px');
+  await expect(splitter).toHaveAttribute('aria-valuetext', '276 像素');
+  await splitter.press('Home');
+  await expect(sidebar).toHaveCSS('width', '156px');
+  await splitter.press('End');
+  await expect(sidebar).toHaveCSS('width', '340px');
+  await splitter.press('Enter');
+  await expect(sidebar).toHaveCSS('width', '224px');
+  await splitter.press('ArrowRight');
+  await expect(sidebar).toHaveCSS('width', '232px');
   await splitter.dblclick();
   await expect(sidebar).toHaveCSS('width', '224px');
   await page.setViewportSize({ width: 768, height: 844 });

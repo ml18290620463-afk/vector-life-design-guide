@@ -63,9 +63,14 @@ for (const viewport of [
       if (viewport.width >= 860) {
         const sidebar = page.locator('.v-sidebar:visible');
         await expect(sidebar).toBeVisible();
-        expect((await sidebar.boundingBox())!.height).toBeGreaterThanOrEqual(
-          viewport.height * 0.85,
-        );
+        const stage = page.locator('.v-stage');
+        const rail = (await sidebar.boundingBox())!;
+        const panel = (await stage.boundingBox())!;
+        expect(rail.height).toBeGreaterThanOrEqual(viewport.height * 0.85);
+        expect(rail.y).toBeGreaterThan(0);
+        expect(rail.y * 2 + rail.height).toBeCloseTo(viewport.height, 1);
+        expect(panel.y).toBeCloseTo(rail.y, 1);
+        expect(panel.height).toBeCloseTo(rail.height, 1);
       } else {
         const main = page.locator('.mobile-shell__content:visible');
         await expect(main).toBeVisible();
