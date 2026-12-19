@@ -137,3 +137,37 @@ for (const width of [390, 1440]) {
     expect(await duration()).toBe('0s');
   });
 }
+
+test('手机首次切换时保留原页，慢请求返回不会覆盖后一次选择', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/features/future/FuturePage.tsx*', async (route) => {
+    await blocked;
+    await route.continue();
+  });
+  try {
+    await seedOnboardedApp(page);
+    await expect(page.getByTestId('past-page')).toBeVisible();
+    const nav = page.getByRole('navigation', { name: '主页面导航' });
+    const future = nav.getByRole('button', { name: '未来' });
+    await future.click();
+    await expect(future).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.mobile-shell__stage')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('past-page')).toBeVisible();
+    await expect(page.locator('.module-loading')).toHaveCount(0);
+    await nav.getByRole('button', { name: '现在' }).click();
+    await expect(page.getByTestId('now-page')).toBeVisible();
+    const response = page.waitForResponse('**/features/future/FuturePage.tsx*');
+    release();
+    await (await response).finished();
+    await expect(page.getByTestId('now-page')).toBeVisible();
+    await expect(page).toHaveURL(/\/now$/);
+    await future.click();
+    await expect(page.locator('.future-page')).toBeVisible();
+  } finally {
+    release();
+  }
+});

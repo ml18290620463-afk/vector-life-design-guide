@@ -175,6 +175,12 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
     preloadMainModule,
   } = useAppMainNavigation({ setAppState, setNowRoute });
 
+  const warmDelay =
+    mobile && getMobileMainTab(appState) !== null
+      ? 700
+      : [AppState.PAST, AppState.FUTURE, AppState.NOW_AVATAR_CHAT].includes(appState)
+        ? 4000
+        : null;
   // Stagger background loading so it does not compete with the initial render.
   useEffect(() => {
     const connection = (
@@ -198,15 +204,15 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
           void warm(index + 1);
         }, 500);
     };
-    if (![AppState.PAST, AppState.FUTURE, AppState.NOW_AVATAR_CHAT].includes(appState)) return;
+    if (warmDelay === null) return;
     timer = window.setTimeout(() => {
       void warm(0);
-    }, 4000);
+    }, warmDelay);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [appState, preloadMainModule]);
+  }, [preloadMainModule, warmDelay]);
 
   // Phase 5 (5.1 + 5.2) — license + Stripe Checkout composite hook.
   const billing = useAppBilling();

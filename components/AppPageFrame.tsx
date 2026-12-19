@@ -1,7 +1,16 @@
 import { SidebarResize } from './SidebarResize';
 import { IllustrationTransition, type PreviousIllustration } from './silk/illustrationTransition';
 import { CharmeuseSilkBackdrop } from './CharmeuseSilkBackdrop';
-import { Suspense, useLayoutEffect, useRef, type FC, type ReactNode } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  useLayoutEffect,
+  useRef,
+  type FC,
+  type ReactNode,
+} from 'react';
 import type { MobileMainTab } from '../features/mobile/types';
 import type { Language } from '../types';
 import { getMainModules } from '../features/mobile/mainModules';
@@ -27,14 +36,18 @@ const MOBILE_TAB_ORDER: MobileMainTab[] = ['past', 'now', 'future', 'avatar'];
 
 function useMobileTransition(activeTab: MobileMainTab, mobile: boolean) {
   const previousTabRef = useRef(activeTab);
-  const stage = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const previous = previousTabRef.current;
-    if (!stage.current || activeTab === previous) return;
-    stage.current.dataset.transitionDirection =
-      MOBILE_TAB_ORDER.indexOf(activeTab) > MOBILE_TAB_ORDER.indexOf(previous) ? 'forward' : 'back';
-    previousTabRef.current = activeTab;
-  }, [activeTab]);
+  const stage = useCallback(
+    (node: HTMLDivElement | null) => {
+      const previous = previousTabRef.current;
+      if (!node || activeTab === previous) return;
+      node.dataset.transitionDirection =
+        MOBILE_TAB_ORDER.indexOf(activeTab) > MOBILE_TAB_ORDER.indexOf(previous)
+          ? 'forward'
+          : 'back';
+      previousTabRef.current = activeTab;
+    },
+    [activeTab],
+  );
 
   // Keep the mobile type scale in place while another tab restores its scroll offset.
   useLayoutEffect(() => {
@@ -87,10 +100,19 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
   onNavigateIntent,
 }) => {
   const illustration = useRef<PreviousIllustration | null>(null);
-  const stage = useMobileTransition(activeTab, mobileShell);
+  // The route store updates synchronously. Defer only the mobile page swap,
+  // never the dock, editor keystrokes, or the lock boundary outside this frame.
+  const page = useMemo(
+    () => (mobileShell ? { activeTab, children } : null),
+    [activeTab, children, mobileShell],
+  );
+  const deferred = useDeferredValue(page);
+  const pending = deferred && deferred.activeTab !== activeTab ? deferred : null;
+  const shown = pending?.activeTab ?? activeTab;
+  const stage = useMobileTransition(shown, mobileShell);
   // Now and Avatar already supply a main element. Past and Future use this
   // shared stage as their main landmark, with the title inside it.
-  const stageIsMain = activeTab === 'past' || activeTab === 'future';
+  const stageIsMain = shown === 'past' || shown === 'future';
   const HeadingContainer = stageIsMain ? 'div' : 'header';
   const desktopClass = [
     'desktop-main-module-frame',
@@ -107,7 +129,7 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
   return (
     <div
       className={mobileShell ? 'mobile-shell' : desktopClass}
-      data-mobile-tab={mobileShell ? activeTab : undefined}
+      data-mobile-tab={mobileShell ? shown : undefined}
     >
       {!mobileShell && (
         <>
@@ -121,26 +143,30 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
           <SidebarResize language={language} />
         </>
       )}
-      <div
-        key={activeTab}
-        role={stageIsMain ? 'main' : undefined}
-        className={mobileShell ? 'mobile-shell__stage' : 'desktop-workspace v-stage'}
-        data-workspace={mobileShell ? undefined : activeTab}
-        ref={stage}
-      >
-        <HeadingContainer
-          className={
-            mobileShell ? 'mobile-shell__accessible-title' : 'desktop-workspace__accessible-title'
-          }
+      {/* Keep the boundary mounted so a transition can retain the previous page until ready. */}
+      <ModuleContent language={language}>
+        <div
+          key={shown}
+          aria-busy={pending ? true : undefined}
+          role={stageIsMain ? 'main' : undefined}
+          className={mobileShell ? 'mobile-shell__stage' : 'desktop-workspace v-stage'}
+          data-workspace={mobileShell ? undefined : activeTab}
+          ref={stage}
         >
-          <h1>{getMainModules(language).find((item) => item.id === activeTab)?.title}</h1>
-        </HeadingContainer>
-        <div className={mobileShell ? 'mobile-shell__content' : 'desktop-workspace__body'}>
-          <IllustrationTransition.Provider value={illustration}>
-            <ModuleContent language={language}>{children}</ModuleContent>
-          </IllustrationTransition.Provider>
+          <HeadingContainer
+            className={
+              mobileShell ? 'mobile-shell__accessible-title' : 'desktop-workspace__accessible-title'
+            }
+          >
+            <h1>{getMainModules(language).find((item) => item.id === shown)?.title}</h1>
+          </HeadingContainer>
+          <div className={mobileShell ? 'mobile-shell__content' : 'desktop-workspace__body'}>
+            <IllustrationTransition.Provider value={illustration}>
+              {pending ? pending.children : children}
+            </IllustrationTransition.Provider>
+          </div>
         </div>
-      </div>
+      </ModuleContent>
       {mobileShell && (
         <MobileMainNav
           activeTab={activeTab}

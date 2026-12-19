@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Search, X } from 'lucide-react';
 import { isMobileExperience, subscribeToExperience } from '../../lib/previewMode';
 import type { Language } from '../../types';
+import { useSelectionTrack } from '../../components/silk/useSelectionTrack';
 import { SilkButton } from '../../components/silk/SilkButton';
 import {
   demoSeedData,
@@ -12,7 +13,8 @@ import {
 } from './demoSeedData';
 import './demo.css';
 
-type Section = 'past' | 'now' | 'future' | 'avatar';
+const sections = ['past', 'now', 'future', 'avatar'] as const;
+type Section = (typeof sections)[number];
 type DemoMessage = { role: 'user' | 'avatar'; text: string };
 const text = (value: DemoText, language: Language) => value[language === 'en' ? 'en' : 'zh'];
 const copy = (language: Language, zh: string, en: string) => (language === 'en' ? en : zh);
@@ -29,7 +31,14 @@ export function DemoWorkspace({
   const phone = useSyncExternalStore(subscribeToExperience, isMobileExperience);
   const [searching, setSearching] = useState(false);
   const searchButton = useRef<HTMLButtonElement>(null);
-  const [section, setSection] = useState<Section>('past');
+  const [section, setCurrentSection] = useState<Section>('past');
+  const track = useSelectionTrack<HTMLElement>(phone ? section : '');
+  const [direction, setDirection] = useState<'forward' | 'back'>();
+  const setSection = (next: Section) => {
+    if (next === section) return;
+    setDirection(sections.indexOf(next) > sections.indexOf(section) ? 'forward' : 'back');
+    setCurrentSection(next);
+  };
   const [pastView, setPastView] = useState<'review' | 'principles'>('review');
   const [example, setExample] = useState(() =>
     copy(
@@ -168,8 +177,12 @@ export function DemoWorkspace({
         </div>
       </header>
       <div className="demo-layout">
-        <nav className="demo-nav" aria-label={copy(language, '演示导航', 'Demo navigation')}>
-          {(['past', 'now', 'future', 'avatar'] as const).map((item) => (
+        <nav
+          ref={track}
+          className="demo-nav"
+          aria-label={copy(language, '演示导航', 'Demo navigation')}
+        >
+          {sections.map((item) => (
             <button
               key={item}
               type="button"
@@ -183,7 +196,11 @@ export function DemoWorkspace({
             </button>
           ))}
         </nav>
-        <main className="demo-main" key={section + pastView}>
+        <main
+          data-transition-direction={phone ? direction : undefined}
+          className="demo-main"
+          key={section + pastView}
+        >
           {section === 'now' && (
             <form
               className="demo-write"

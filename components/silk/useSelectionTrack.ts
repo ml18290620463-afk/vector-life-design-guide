@@ -10,7 +10,7 @@ export function useSelectionTrack<T extends HTMLElement>(value: string) {
     const item = rail.querySelector<HTMLElement>(
       ':scope > [aria-current="page"], :scope > [aria-selected="true"]',
     );
-    if (!item) {
+    if (!value || !item) {
       delete rail.dataset.track;
       return;
     }

@@ -1,12 +1,4 @@
-import React, {
-  Suspense,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ActionItem, DiaryEntry, Language, Principle } from '../../types';
 import type { AppNowRoutePath } from '../../lib/appPathRules';
 import { useFuture } from '../../hooks/useFuture';
@@ -143,30 +135,23 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
             onUnlock={onUnlockAvatar}
             onBack={() => onRouteChange('now')}
           >
-            <Suspense
-              fallback={
-                <div role="status" className="module-loading">
-                  {language === 'zh' ? '正在打开分身…' : 'Opening companion…'}
-                </div>
-              }
-            >
-              <AvatarChatPage
-                principles={principles}
-                actions={actions}
-                future={future}
-                hostedModelStatus={hostedModelStatus}
-                onRetryModelCheck={() => checkHostedModel(true)}
-                onNavigateModule={onNavigateModule}
-                pastEntries={pastEntries}
-                mobileShell={mobileShell}
-                onBack={() => onRouteChange('now')}
-                onOpenSettings={() => openSettings(false)}
-                onOpenModel={() => openSettings(true)}
-                showToast={showToast}
-                launchContext={avatarLaunchContext}
-                onSelectEntry={onSelectEntry}
-              />
-            </Suspense>
+            {/* The shared page boundary keeps the previous module visible while chat loads. */}
+            <AvatarChatPage
+              principles={principles}
+              actions={actions}
+              future={future}
+              hostedModelStatus={hostedModelStatus}
+              onRetryModelCheck={() => checkHostedModel(true)}
+              onNavigateModule={onNavigateModule}
+              pastEntries={pastEntries}
+              mobileShell={mobileShell}
+              onBack={() => onRouteChange('now')}
+              onOpenSettings={() => openSettings(false)}
+              onOpenModel={() => openSettings(true)}
+              showToast={showToast}
+              launchContext={avatarLaunchContext}
+              onSelectEntry={onSelectEntry}
+            />
           </AvatarUpgradeBoundary>
         </div>
       )}

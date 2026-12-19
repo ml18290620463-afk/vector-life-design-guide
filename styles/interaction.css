@@ -149,14 +149,16 @@
     scale: 0.975;
     transition-duration: 70ms;
   }
+  html:not([data-still]) .demo-main[data-transition-direction],
   html:not([data-still]) .mobile-shell__stage[data-transition-direction] > .mobile-shell__content {
-    animation: v-arrive var(--v-glide);
-    --v-dx: 8px;
+    animation: v-mobile-arrive var(--v-glide);
+    --v-dx: 10px;
   }
+  html:not([data-still]) .demo-main[data-transition-direction='back'],
   html:not([data-still])
     .mobile-shell__stage[data-transition-direction='back']
     > .mobile-shell__content {
-    --v-dx: -8px;
+    --v-dx: -10px;
   }
   html:not([data-still]) .v-stage[data-transition-direction] > .desktop-workspace__body {
     animation: v-arrive var(--v-glide);
@@ -213,6 +215,16 @@
     transition:
       transform var(--v-glide),
       background-color var(--v-touch);
+  }
+}
+@keyframes v-mobile-arrive {
+  from {
+    opacity: 0.68;
+    transform: translate3d(var(--v-dx, 0px), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 @keyframes v-arrive {
