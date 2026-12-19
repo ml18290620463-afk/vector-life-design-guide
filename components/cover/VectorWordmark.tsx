@@ -1,62 +1,51 @@
 import { useId } from 'react';
 
-/** Optically balanced contours: lighter stems, open counters, and the signature split E. */
 export function VectorWordmark() {
-  const silkId = useId();
+  const id = useId();
   return (
-    <svg viewBox="0 0 654 112" role="img" aria-label="VECTOR" fill="currentColor">
+    <svg viewBox="0 0 654 112" role="img" aria-label="VECTOR">
       <defs>
-        <linearGradient id={`${silkId}-body`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#abc6da" />
-          <stop offset="0.36" stopColor="#c4d9e7" />
-          <stop offset="0.58" stopColor="#9fbfd5" />
-          <stop offset="1" stopColor="#88acc5" />
+        <linearGradient id={`${id}-sky`} x1="0" y1="1" x2="1" y2="0">
+          <stop stopColor="#5782a5" />
+          <stop offset="0.57" stopColor="#95b9d3" />
+          <stop offset="1" stopColor="#759fbe" />
         </linearGradient>
-        <linearGradient id={`${silkId}-light`}>
-          <stop offset="0" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.45" stopColor="#fff" stopOpacity="0.38" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        <linearGradient
+          id={`${id}-silver`}
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1="0"
+          x2="0"
+          y2="112"
+        >
+          <stop stopColor="#fbfdff" />
+          <stop offset="0.5" stopColor="#d5dfea" />
+          <stop offset="1" stopColor="#a6b6c9" />
         </linearGradient>
-        <clipPath id={`${silkId}-clip`}>
-          <rect x="126" y="46" width="34" height="18" rx="9" />
-        </clipPath>
       </defs>
-      <path d="M2 1H19Q22 1 23 4L56 88 89 4Q90 1 94 1H110L69 106Q68 109 64 109H48Q44 109 43 106Z" />
-      <rect x="126" y="1" width="75" height="18" rx="9" />
-      <g clipPath={`url(#${silkId}-clip)`}>
-        <rect x="126" y="46" width="34" height="18" rx="9" fill={`url(#${silkId}-body)`} />
+      {/* Paint the silver rim behind the ink to preserve the original letter weight. */}
+      <g
+        fill="#1a3c5e"
+        stroke={`url(#${id}-silver)`}
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        paintOrder="stroke fill"
+      >
+        <path d="M0 4H15L51 94L87 4H101L57 108H44Z" />
+        <path d="M121 4H197V15H121ZM121 97H197V108H121Z" />
         <path
-          d="M125 58C136 47 148 58 162 48"
-          fill="none"
-          stroke={`url(#${silkId}-light)`}
-          strokeWidth="1.1"
+          fill={`url(#${id}-sky)`}
+          strokeWidth="0.85"
+          d="M121 61C139 41 160 60 184 48C166 71 145 51 121 61Z"
         />
+        <path d="M316 26L306 33C298 20 287 13 270 13C246 13 229 31 229 56C229 81 246 99 270 99C287 99 299 91 307 78L317 84C307 101 292 110 270 110C239 110 216 87 216 56C216 25 239 2 270 2Q301 2 316 26Z" />
+        <path d="M333 4H420V15H383V108H370V15H333Z" />
+        <path fillRule="evenodd" d="M488 2a54 54 0 1 0 .01 0ZM488 13a41 43 0 1 0 .01 0Z" />
         <path
-          d="M127 61C140 53 149 62 162 53"
-          fill="none"
-          stroke="#f4f9fc"
-          strokeOpacity="0.24"
-          strokeWidth="0.6"
-        />
-        <path
-          d="M128 59C138 56 150 61 159 54"
-          fill="none"
-          stroke="#547f9e"
-          strokeOpacity="0.2"
-          strokeWidth="0.65"
+          fillRule="evenodd"
+          d="M564 108V4H604C629 4 643 16 643 35Q643 58 619 65L653 108H637L605 67H577V108ZM577 15V56H603Q630 56 630 35Q630 15 603 15Z"
         />
       </g>
-      <rect x="126" y="91" width="75" height="18" rx="9" />
-      <path d="M316 34L298 37C293 25 283 18 270 18C248 18 234 34 234 56S248 93 270 93C283 93 293 86 298 74L316 77C310 98 294 111 270 111C238 111 215 88 215 56S238 0 270 0C293 0 310 13 316 34Z" />
-      <path d="M332 1H415V19H383V109H365V19H332Z" />
-      <path
-        fillRule="evenodd"
-        d="M481 0C513 0 536 24 536 56S513 111 481 111S427 88 427 56S449 0 481 0ZM481 18C459 18 445 34 445 56S459 93 481 93S518 78 518 56S503 18 481 18Z"
-      />
-      <path
-        fillRule="evenodd"
-        d="M555 1H593C619 1 634 14 634 35C634 51 626 62 612 67L653 109H628L590 70H573V109H555ZM573 19V52H592C608 52 616 46 616 35S608 19 592 19Z"
-      />
     </svg>
   );
 }

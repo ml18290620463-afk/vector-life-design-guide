@@ -59,7 +59,8 @@
   display: block;
   width: 100%;
   height: auto;
-  fill: var(--vector-brand-ink, #103967);
+  overflow: visible;
+  filter: drop-shadow(0 1px 1.3px rgb(99 122 150 / 23%));
 }
 .vector-light-home .vector-home-time {
   margin: clamp(24px, 4.5svh, min(2.5em, 48px)) 0 0;
@@ -235,9 +236,6 @@
   }
   .vector-home-brand {
     width: min(100%, calc(var(--home-caption-size) * 19));
-  }
-  .vector-home-brand svg {
-    fill: #24486b;
   }
   .vector-light-home .vector-home-time {
     margin-top: clamp(22px, 4svh, 2 * var(--home-caption-size));
