@@ -100,6 +100,8 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   await input.fill(effect);
   await input.press('Enter');
   await expect(page.getByText(effect, { exact: true })).toBeVisible();
+  await expect(input).toBeFocused();
+  await expect(page.locator('.future-compose')).toHaveCSS('box-shadow', 'none');
   await button('管理推进').click();
   await button('结束推进').click();
   await button('行动历史').click();
@@ -111,11 +113,38 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   const download = await downloadPromise;
   const backupPath = info.outputPath('encrypted-backup.json');
   await download.saveAs(backupPath);
-  await expect(panel).toContainText('上次生成备份 ·');
+  await expect(panel).toContainText('待核验 ·');
+  await expect(panel.getByRole('button', { name: '核验下载文件' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('backup-mobile.png'), fullPage: true });
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     .toBe(true);
+
+  const wrongFile = page.waitForEvent('filechooser');
+  await panel.getByRole('button', { name: '核验下载文件' }).click();
+  await (
+    await wrongFile
+  ).setFiles({
+    name: 'unrelated.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{}'),
+  });
+  await expect(panel.getByRole('alert')).toContainText('请选择上次生成的备份文件');
+  await expect(panel).toContainText('待核验 ·');
+  await panel.getByRole('button', { name: '恢复备份', exact: true }).click();
+  await panel.locator('input[type=file]:not([webkitdirectory])').setInputFiles(backupPath);
+  await expect(panel.getByText('已选择：', { exact: false })).toBeVisible();
+  await panel.getByRole('button', { name: '取消恢复' }).click();
+  await expect(panel.getByText('已选择：', { exact: false })).toHaveCount(0);
+  await expect(panel).toContainText('待核验 ·');
+  const correctFile = page.waitForEvent('filechooser');
+  await panel.getByRole('button', { name: '核验下载文件' }).click();
+  await (await correctFile).setFiles(backupPath);
+  await expect(panel).toContainText('备份已核验 ·');
+  await navigate(page, /^过去/);
+  await page.getByRole('tab', { name: '回看', exact: true }).click();
+  await expect(page.locator('.past-record').filter({ hasText: content })).toHaveCount(1);
+  await expect(page.locator('.past-record').filter({ hasText: original })).toHaveCount(1);
 
   const freshContext = await browser.newContext({
     baseURL: info.project.use.baseURL,

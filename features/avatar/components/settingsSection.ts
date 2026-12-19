@@ -52,7 +52,9 @@ export function backupSummary(
       ? t('自动备份已核验', 'Automatic backup verified')
       : manual.verifiedAt && manual.verifiedAt >= latest && manual.checksum
         ? t('备份已核验', 'Backup verified')
-        : t('上次生成备份', 'Last backup generated')) +
+        : manual.checksum
+          ? t('待核验', 'Awaiting verification')
+          : t('上次生成备份', 'Last backup generated')) +
     ' · ' +
     backupTime(latest, language)
   );

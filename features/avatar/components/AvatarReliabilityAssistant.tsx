@@ -118,11 +118,13 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
       await downloadTextFile(content, `vector-backup-${date}.json`, 'application/json');
       if (activeSpace() !== session) return;
       remember({ generatedAt: Date.now(), checksum, verifiedAt: undefined });
-      showToast(
-        isEncryptedVaultBackup(backup)
-          ? t('已生成加密备份', 'Encrypted backup generated.')
-          : t('备份已生成', 'Backup generated.'),
-      );
+      if (!checksum || !settings) {
+        showToast(
+          isEncryptedVaultBackup(backup)
+            ? t('已生成加密备份', 'Encrypted backup generated.')
+            : t('备份已生成', 'Backup generated.'),
+        );
+      }
     } catch (caught) {
       if (caught instanceof UnreadableRecordsError) setSkipped(caught.count);
       else setError(caught instanceof Error ? caught.message : '生成备份失败，请重试');

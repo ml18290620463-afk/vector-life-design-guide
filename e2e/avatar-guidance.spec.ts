@@ -61,7 +61,11 @@ for (const width of [320, 393, 440]) {
     const sendBounds = await page.getByRole('button', { name: '发送', exact: true }).boundingBox();
     expect(sendBounds?.width).toBeGreaterThanOrEqual(44);
     expect(sendBounds?.height).toBeGreaterThanOrEqual(44);
-    expect(await page.locator('canvas:visible').count()).toBe(0);
+    // The approved empty state has one decorative illustration and no other canvas.
+    const art = page.locator('canvas[data-silk-illustration="avatar"]');
+    await expect(art).toBeVisible();
+    await expect(art).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('canvas:visible')).toHaveCount(1);
     await expect(page.locator('.now-chat-list')).toBeVisible();
     await expect(page.getByRole('button', { name: '发送', exact: true })).toBeDisabled();
     await input.fill('我想记录一个新的发现');

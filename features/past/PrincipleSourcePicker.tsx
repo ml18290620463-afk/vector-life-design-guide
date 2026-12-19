@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Link2 } from 'lucide-react';
+import { ChevronDown, Link2 } from 'lucide-react';
 import type { DiaryEntry, Language } from '../../types';
 import { splitEntryContent } from '../../lib/entryContent';
 
@@ -53,15 +53,13 @@ export function PrincipleSourcePicker({
     setLimit(batch);
     select.current?.focus();
   };
-  const label =
-    selected &&
-    (summary(selected) || new Date(selected.createdAt).toLocaleDateString(language)).slice(0, 32);
+  const body = selected && summary(selected);
   return (
     <>
       <label className="principle-writing__source" data-linked={selected ? true : undefined}>
         <Link2 size={16} aria-hidden />
-        <span aria-hidden title={label}>
-          {label || (zh ? '关联经历' : 'Link entry')}
+        <span aria-hidden>
+          {selected ? (zh ? '更换来源' : 'Change source') : zh ? '关联经历' : 'Link entry'}
         </span>
         <select
           aria-label={zh ? '来源记录' : 'Source record'}
@@ -89,6 +87,19 @@ export function PrincipleSourcePicker({
           )}
         </select>
       </label>
+      {selected && !search && (
+        <details className="principle-source-preview" key={selected.id}>
+          <summary>
+            <ChevronDown size={14} aria-hidden />
+            <span>{zh ? '原记录' : 'Original entry'}</span>
+            <span>{body || selected.title || (zh ? '素材记录' : 'Media entry')}</span>
+          </summary>
+          <time dateTime={new Date(selected.createdAt).toISOString()}>
+            {new Date(selected.createdAt).toLocaleString(language)}
+          </time>
+          {body && <p>{body}</p>}
+        </details>
+      )}
       {search && (
         <div
           role="group"

@@ -2458,8 +2458,8 @@ html:is(.vector-force-mobile, .vector-force-web)
 }
 #root .avatar-local-records .avatar-model-link {
   background: transparent;
-  color: var(--ds-accent-pressed);
-  font-weight: 500;
+  color: var(--ds-text-muted);
+  font-weight: 400;
   min-height: 44px;
   padding-inline: 16px;
 }

@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { SilkIllustration } from '../../../components/silk/SilkIllustration';
 import { canAIReadEntry } from '../../../services/aiEntryAccess';
 import type { DiaryEntry } from '../../../types';
@@ -49,9 +50,25 @@ export function AvatarModelStatus({
     <section className="avatar-local-records">
       {emptyConversation && <SilkIllustration shape="avatar" className="avatar-signal" />}
       {emptyConversation && <p className="avatar-local-intro">{invitation}</p>}
+      {emptyConversation && !canLookUp && onLocalQuestion && (
+        <details>
+          <summary>
+            {t('如何查找本机记录？', 'How do I search on this device?')}
+            <ChevronDown size={14} aria-hidden />
+          </summary>
+          <p>
+            {t(
+              '写下记录时勾选「允许 AI 可见」，就能在本机查找。',
+              'Select “Allow AI access” on an entry to include it in local searches.',
+            )}
+          </p>
+        </details>
+      )}
       {canLookUp && (
         <>
-          <p>{t('仅在本机查找已授权的记录', 'Search authorized entries on this device')}</p>
+          <p className="avatar-local-processing">
+            {t('本机查找 · 仅限已授权记录', 'On this device · Authorized entries only')}
+          </p>
           <button
             type="button"
             className="avatar-local-records__cta"
@@ -62,13 +79,11 @@ export function AvatarModelStatus({
         </>
       )}
       {!canLookUp && hostedModelStatus === 'unreachable' && (
-        <p role="status">
-          {t('暂时无法确认服务端模型状态', 'Could not verify the server connection.')}
-        </p>
+        <p role="status">{t('暂时无法连接模型服务', 'Could not verify the server connection.')}</p>
       )}
       <button
         type="button"
-        className={retry ? 'avatar-local-records__cta' : 'avatar-model-link'}
+        className={retry && !canLookUp ? 'avatar-local-records__cta' : 'avatar-model-link'}
         onClick={retry || onOpenSettings}
       >
         {retry

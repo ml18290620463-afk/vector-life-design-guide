@@ -78,7 +78,7 @@ export function BackupActions({
       {settings && (
         <div className="backup-heading">
           {view === 'home' && <h2>{t('备份与恢复', 'Backup and restore')}</h2>}
-          <span>{status}</span>
+          <span role="status">{status}</span>
         </div>
       )}
       <p
@@ -94,17 +94,54 @@ export function BackupActions({
           : t('导出文件未加密', 'Unencrypted backup')}
       </p>
       {view === 'home' && (
-        <div className="avatar-reliability-card__actions">
-          <SilkButton
-            type="button"
-            variant="primary"
-            className="avatar-reliability-card__primary-action"
-            aria-describedby={backupHintId}
-            onClick={() => void exportBackup()}
-            disabled={busy}
-          >
-            {t('生成备份', 'Create backup')}
-          </SilkButton>
+        <div
+          className="avatar-reliability-card__actions"
+          data-verify={(offerCheck && !restoreFile) || undefined}
+        >
+          {offerCheck && !restoreFile ? (
+            <>
+              <SilkButton
+                type="button"
+                variant="primary"
+                className="avatar-reliability-card__primary-action"
+                disabled={busy}
+                onClick={() => verifyRef.current?.click()}
+              >
+                {t('核验下载文件', 'Verify downloaded file')}
+              </SilkButton>
+              <input
+                ref={verifyRef}
+                hidden
+                type="file"
+                accept=".json,application/json"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file && activeSpace() === origin) void verifyDownload(file);
+                }}
+              />
+              <button
+                type="button"
+                className="avatar-reliability-card__secondary-action"
+                aria-describedby={backupHintId}
+                disabled={busy}
+                onClick={() => void exportBackup()}
+              >
+                {t('生成备份', 'Create backup')}
+              </button>
+            </>
+          ) : (
+            <SilkButton
+              type="button"
+              variant="primary"
+              className="avatar-reliability-card__primary-action"
+              aria-describedby={backupHintId}
+              onClick={() => void exportBackup()}
+              disabled={busy}
+            >
+              {t('生成备份', 'Create backup')}
+            </SilkButton>
+          )}
           <button
             type="button"
             className="avatar-reliability-card__secondary-action"
@@ -118,24 +155,6 @@ export function BackupActions({
           >
             {t('恢复备份', 'Restore backup')}
           </button>
-        </div>
-      )}
-      {view === 'home' && !restoreFile && offerCheck && (
-        <div className="storage-health">
-          <button type="button" disabled={busy} onClick={() => verifyRef.current?.click()}>
-            {t('核验下载文件', 'Verify downloaded file')}
-          </button>
-          <input
-            ref={verifyRef}
-            hidden
-            type="file"
-            accept=".json,application/json"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (file && activeSpace() === origin) void verifyDownload(file);
-            }}
-          />
         </div>
       )}
       {view === 'home' && !restoreFile && skipped > 0 && (

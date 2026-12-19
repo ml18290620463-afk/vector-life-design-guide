@@ -1140,6 +1140,8 @@ describe('AvatarChatPage', () => {
       />,
     );
     expect(screen.queryByText(/可查看的本地记录/)).toBeNull();
+    expect(screen.getByText('如何查找本机记录？').tagName).toBe('SUMMARY');
+    expect(screen.queryByRole('button', { name: '我最近记录了什么？' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '重试连接检查' }));
     expect(onRetryModelCheck).toHaveBeenCalledTimes(1);
   });

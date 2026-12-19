@@ -109,6 +109,13 @@ export function PrincipleLibraryList({
                         aria-label={zh ? `更多操作：${text}` : `More actions: ${text}`}
                         aria-haspopup="dialog"
                         className="principle-reading__more"
+                        title={
+                          onOpenFutureAction
+                            ? zh
+                              ? '带到未来、编辑或删除'
+                              : 'Bring to Future, edit or delete'
+                            : undefined
+                        }
                         ref={notice?.id === id ? moreRef : undefined}
                         disabled={busy}
                         onClick={() => {
@@ -172,6 +179,20 @@ export function PrincipleLibraryList({
             {zh ? `形成于 ${active.year}` : `Formed in ${active.year}`}
           </time>
           <div className="principle-reading-actions__options">
+            {onOpenFutureAction && (
+              <button
+                type="button"
+                disabled={busy}
+                aria-label={zh ? `带到未来：${active.text}` : `Bring to Future: ${active.text}`}
+                onClick={() => {
+                  setNotice(undefined);
+                  setPicking(true);
+                }}
+              >
+                <ArrowUpRight size={17} aria-hidden="true" />
+                {zh ? '带到未来' : 'Bring to Future'}
+              </button>
+            )}
             <button
               type="button"
               disabled={busy}
@@ -189,20 +210,6 @@ export function PrincipleLibraryList({
               <Pencil size={17} aria-hidden="true" />
               {zh ? '编辑原则' : 'Edit principle'}
             </button>
-            {onOpenFutureAction && (
-              <button
-                type="button"
-                disabled={busy}
-                aria-label={zh ? `带到未来：${active.text}` : `Bring to Future: ${active.text}`}
-                onClick={() => {
-                  setNotice(undefined);
-                  setPicking(true);
-                }}
-              >
-                <ArrowUpRight size={17} aria-hidden="true" />
-                {zh ? '带到未来' : 'Bring to Future'}
-              </button>
-            )}
             <button
               type="button"
               disabled={busy}

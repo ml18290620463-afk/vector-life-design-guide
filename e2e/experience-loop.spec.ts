@@ -64,6 +64,10 @@ for (const width of [390, 1440]) {
     await page.getByLabel('保存到过去').click();
     await button(page, '提炼原则').click();
     await expect(page.getByLabel('来源记录').locator('option:checked')).toContainText(record);
+    const source = page.locator('.principle-source-preview');
+    await source.locator('summary').click();
+    await expect(source.locator('p')).toHaveText(record);
+    await source.locator('summary').click();
     await page.locator('#archive-principle-text').fill(principle);
     await button(page, '保存').click();
     const choose = async (label: string) => {
@@ -138,6 +142,11 @@ test('分身无需外部模型，授权前没有推荐题，授权后可查证�
   await enterPrivateSpace(page);
   await expect(button(page, '分身模型设置')).toBeVisible();
   const local = button(page, '我最近记录了什么？');
+  await expect(local).toHaveCount(0);
+  const hint = page.locator('.avatar-local-records details');
+  await expect(hint.locator('p')).toBeHidden();
+  await hint.locator('summary').click();
+  await expect(hint.locator('p')).toContainText('允许 AI 可见');
   await expect(local).toHaveCount(0);
   await page.evaluate(async () => {
     const path = '/services/accountIdb.ts';

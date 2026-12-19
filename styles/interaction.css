@@ -248,7 +248,7 @@ html[data-still] [data-track]::before {
     opacity: 1;
   }
 }
-#root :is(.now-chat-input, .future-compose, .mobile-past-search):focus-within {
+#root :is(.now-chat-input, .mobile-past-search):focus-within {
   box-shadow:
     inset 0 0 0 1px #789abb73,
     0 3px 14px #365f870a;

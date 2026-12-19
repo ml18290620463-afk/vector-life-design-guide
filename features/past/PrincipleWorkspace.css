@@ -421,17 +421,47 @@
   max-width: 100%;
 }
 #root .principle-writing__source[data-linked] {
-  flex: 1 1 5.6em;
-  min-width: 4.5em;
-  max-width: 18em;
   color: var(--principle-action);
 }
-#root .principle-writing__source svg {
+#root .principle-source-preview {
+  order: 1;
+  flex: 0 0 100%;
+  min-width: 0;
+  color: var(--principle-secondary);
+  font: 400 13px/1.6 var(--ds-font-sans);
+}
+#root .principle-source-preview summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+}
+#root .principle-source-preview summary::-webkit-details-marker {
+  display: none;
+}
+#root .principle-source-preview summary svg,
+#root .principle-source-preview summary span:first-of-type {
   flex: none;
 }
-#root .principle-writing__source[data-linked] span {
+#root .principle-source-preview summary span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#root .principle-source-preview[open] summary span:last-child {
+  display: none;
+}
+#root .principle-source-preview[open] summary svg {
+  transform: rotate(180deg);
+}
+#root .principle-source-preview p {
+  margin: 6px 0;
+  color: var(--ds-text);
+  font-size: var(--reading-body, 15px);
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 #root .principle-writing__source select {
   position: absolute;
