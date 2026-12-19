@@ -41,16 +41,12 @@
 .desktop-main-nav__brand {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 0 16px;
-  color: var(--experience-accent);
-  font-size: 28px;
-  font-weight: 300;
+  height: 44px;
+  padding-inline: 14px;
 }
-.desktop-main-nav__brand span {
-  font-size: 13px;
-  letter-spacing: 3px;
-  color: var(--experience-ink);
+.desktop-main-nav__brand img {
+  width: min(158px, 100%);
+  height: auto;
 }
 .desktop-main-nav__links {
   display: grid;
@@ -478,10 +474,6 @@ html.vector-force-web .desktop-main-module-frame .desktop-main-nav {
   box-shadow: none;
   backdrop-filter: none;
 }
-html.vector-force-web .desktop-main-nav__brand {
-  color: var(--experience-accent);
-}
-html.vector-force-web .desktop-main-nav__brand span,
 html.vector-force-web .desktop-main-nav__item {
   color: var(--experience-ink);
 }
@@ -1662,10 +1654,6 @@ html.vector-force-web .desktop-main-module-frame--now .now-actions {
     padding: 32px 14px;
   }
 
-  html.vector-force-web .desktop-main-nav__brand {
-    padding-inline: 14px;
-    font-size: 26px;
-  }
   html.vector-force-web .desktop-main-module-frame .desktop-main-nav__item {
     min-height: 64px;
     padding: 10px 14px;

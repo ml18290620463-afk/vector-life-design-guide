@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 44" role="img" aria-label="VECTOR">
+  <defs>
+    <linearGradient id="history" gradientUnits="userSpaceOnUse" x1="0" x2="31" y1="0" y2="0">
+      <stop stop-color="#98b8d4" stop-opacity=".65" />
+      <stop offset=".48" stop-color="#658db4" />
+      <stop offset="1" stop-color="#284f79" />
+    </linearGradient>
+    <linearGradient id="ahead" gradientUnits="userSpaceOnUse" x1="31" x2="60" y1="0" y2="0">
+      <stop stop-color="#214569" />
+      <stop offset=".55" stop-color="#346490" />
+      <stop offset="1" stop-color="#7ca4c7" />
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#history)" stroke-linecap="round">
+    <path d="M1 8C13 8 15 39.3 31 29" stroke-width="1.15" opacity="1" />
+    <path d="M.8 13.1C13 12 16 38.8 31 29" stroke-width="0.76" opacity="0.95" />
+    <path d="M.5 18C13 15.8 17 38.3 31 29" stroke-width="0.67" opacity="0.87" />
+    <path d="M1 22.8C14 19.5 18 37.6 31 29" stroke-width="0.62" opacity="0.82" />
+    <path d="M2.8 27.5C15 23.2 20 36.9 31 29" stroke-width="0.57" opacity="0.75" />
+    <path d="M5.7 32C16 27.6 22 36 31 29" stroke-width="0.5" opacity="0.68" />
+  </g>
+  <path d="M30.7 28.6C40 22.8 43 7.3 60.8 4.1C46.1 8.3 42.8 23.6 31.3 29.5Z" fill="url(#ahead)" />
+  <circle cx="31" cy="29" r="2.66" stroke="#f4f9ff" stroke-width="1.05" fill="#214b74" />
+  <g transform="translate(69 15.15) scale(.634)" fill="none" stroke="#223f60" stroke-width="2.25" stroke-linejoin="round">
+    <path d="M1 1.1 10.1 21.3H10.6L19.7 1.1M29 2H43.7M29 21H43.7 M70.4 5.85C65.25 -1.6 52.8 .94 52.8 11.5S65.25 24.6 70.4 17.15M78 2H95M86.5 2V22M132 22V2H140.9C149.15 2 149.15 13.25 140.9 13.25H132M139.3 13.25L147.9 21.85" />
+    <path stroke="#7ca1bf" stroke-linecap="round" d="M30 11.5H37.3" />
+    <circle cx="113" cy="11.5" r="10" />
+  </g>
+</svg>

@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import { getMainModules } from '../features/mobile/mainModules';
 import type { MobileMainTab } from '../features/mobile/types';
 import type { Language } from '../types';
+import sidebarBrand from '../assets/vector-sidebar.svg';
 import { SilkNavIcon } from './silk/SilkNavIcons';
 
 type DesktopMainNavProps = {
@@ -24,8 +25,8 @@ export const DesktopMainNav: FC<DesktopMainNavProps> = ({
       className="desktop-main-nav v-sidebar"
       aria-label={language === 'zh' ? '主页面导航' : 'Main page navigation'}
     >
-      <div className="desktop-main-nav__brand" aria-label="VECTOR">
-        V<span>VECTOR</span>
+      <div className="desktop-main-nav__brand">
+        <img src={sidebarBrand} alt="VECTOR" width="164" height="44" />
       </div>
       <div ref={track} className="desktop-main-nav__links">
         {getMainModules(language).map(({ id, title }) => {
