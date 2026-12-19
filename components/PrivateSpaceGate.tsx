@@ -73,7 +73,7 @@ export default function PrivateSpaceGate({ language, onEnter, onHome, onDemo, wa
     };
     const conceal = () => {
       if (document.hidden) hide();
-      else delete root.dataset.privateHidden;
+      else if (!delivered.current) delete root.dataset.privateHidden;
     };
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) location.reload();
@@ -101,7 +101,8 @@ export default function PrivateSpaceGate({ language, onEnter, onHome, onDemo, wa
       document.removeEventListener('visibilitychange', conceal);
       window.removeEventListener('pagehide', hide);
       window.removeEventListener('pageshow', restore);
-      delete root.dataset.privateHidden;
+      // Once handed off, only the vault lock may reveal the workspace.
+      if (!delivered.current) delete root.dataset.privateHidden;
       alive.current = false;
       saving.current?.abort();
       if (!delivered.current) cancelSession();
@@ -299,8 +300,10 @@ export default function PrivateSpaceGate({ language, onEnter, onHome, onDemo, wa
               ),
       );
     } finally {
-      running.current = false;
-      setBusy(false);
+      if (!delivered.current) {
+        running.current = false;
+        setBusy(false);
+      }
     }
   };
   if (mode === 'checking') return <SpaceOpening language={language} />;

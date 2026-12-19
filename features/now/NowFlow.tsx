@@ -2,6 +2,7 @@ import { useAvatarLanguage } from '../../hooks/useSharedLanguage';
 import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { generateSecureId } from '../../services/idGenerator';
 import type { DiaryEntry, Language } from '../../types';
+import { useWorkspaceReady } from '../../hooks/useWorkspaceReady';
 import { useNowDraft } from './hooks/useNowDraft';
 import { useToast } from './hooks/useToast';
 import { NowPage } from './components/NowPage';
@@ -95,6 +96,7 @@ export const NowFlow: React.FC<NowFlowProps> = ({
   }, [route]);
   const inFlight = useRef(false);
   const savedSubmission = pastEntries.some((entry) => entry.id === draft.submission_id);
+  useWorkspaceReady(!!draftError || (ready && !savedSubmission));
   const cleanupStarted = useRef(false);
   useEffect(() => {
     if (!ready || !savedSubmission || inFlight.current || cleanupStarted.current) return;

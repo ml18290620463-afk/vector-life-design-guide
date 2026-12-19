@@ -1,0 +1,40 @@
+/* The visible edge and the workspace track always share one measurement. */
+html.vector-force-web #root .v-shell > .v-sidebar {
+  width: var(--sidebar-width);
+}
+html.vector-force-web #root .v-shell {
+  column-gap: 6px;
+}
+.sidebar-resize {
+  position: absolute;
+  left: calc(var(--shell-pad) + var(--sidebar-width) - 5px);
+  top: calc(var(--shell-pad) + 22px);
+  bottom: calc(var(--shell-pad) + 22px);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.sidebar-resize::before {
+  content: '';
+  width: 3px;
+  height: 36px;
+  border-radius: 3px;
+  background: #6484a5;
+  opacity: 0.28;
+}
+.sidebar-resize:is(:hover, :active, :focus-visible)::before {
+  opacity: 0.9;
+}
+@media (max-width: 859px) {
+  html.vector-force-web #root .v-shell {
+    padding-left: var(--sidebar-width);
+  }
+  .sidebar-resize {
+    position: fixed;
+    left: calc(var(--sidebar-width) - 7px);
+  }
+}

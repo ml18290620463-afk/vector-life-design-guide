@@ -1,3 +1,4 @@
+import { SidebarResize } from './SidebarResize';
 import { IllustrationTransition, type PreviousIllustration } from './silk/illustrationTransition';
 import { CharmeuseSilkBackdrop } from './CharmeuseSilkBackdrop';
 import { Suspense, useLayoutEffect, useRef, type FC, type ReactNode } from 'react';
@@ -94,7 +95,6 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
   const desktopClass = [
     'desktop-main-module-frame',
     'v-shell',
-    'app-page-transition',
     variant === 'now' || variant === 'avatar' ? 'desktop-main-module-frame--now' : '',
     variant === 'avatar' ? 'desktop-main-module-frame--avatar' : '',
     className,
@@ -118,6 +118,7 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
             onNavigate={onNavigate}
             onNavigateIntent={onNavigateIntent}
           />
+          <SidebarResize language={language} />
         </>
       )}
       <div

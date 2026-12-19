@@ -11,6 +11,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppOverlayLayer } from './components/AppOverlayLayer';
 import { AppCommandPaletteLayer } from './components/AppCommandPaletteLayer';
 import { AppEntryGateScreens } from './components/AppEntryGateScreens';
+import { useWorkspaceReady } from './hooks/useWorkspaceReady';
 import { SpaceOpening } from './components/SpaceOpening';
 import { AppMainModuleScreens } from './components/AppMainModuleScreens';
 import { SpaceTimeBackground } from './components/appLazyComponents';
@@ -252,6 +253,7 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
   };
 
   const mobileMainTab = getMobileMainTab(appState);
+  useWorkspaceReady(!!loadError || (workspaceOpen && mobileMainTab !== 'now'));
   const navigateMainModule = (tab: Parameters<typeof handleMainModuleNavigate>[0]) => {
     if (tab === 'avatar') setAvatarLaunchContext(DEFAULT_AVATAR_CONTEXT);
     handleMainModuleNavigate(tab);

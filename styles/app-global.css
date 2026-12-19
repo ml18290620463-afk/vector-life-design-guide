@@ -1095,22 +1095,6 @@ body {
   background: color-mix(in srgb, var(--app-accent) 28%, transparent);
 }
 
-@keyframes app-page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.app-page-transition {
-  animation: app-page-enter var(--app-motion-page) var(--app-ease-out) both;
-}
-
 .custom-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: rgba(34, 211, 238, 0.28) transparent;
