@@ -252,50 +252,125 @@
     background: var(--ds-surface);
   }
 }
-/* The two rows follow a single clockwise path, with each point aligned to its SVG endpoint. */
+/* The first setup uses the original two-input card. Keep subsequent steps independent. */
+.space-form[data-first-setup] .space-panel {
+  --ds-text: #405560;
+  --ds-surface-raised: #f8fbfb;
+  --ds-border: #9aafb6;
+  --ds-border-strong: #547c8b;
+  --ds-accent: #426c7d;
+  --state-focus-ring: rgb(75 116 132 / 12%);
+  padding: 32px 18px 16px;
+  background: #fff;
+  border: 1px solid #c9d5d8;
+  border-radius: 18px;
+  box-shadow: none;
+}
+.space-form[data-first-setup] fieldset {
+  gap: 17px;
+}
+.space-form[data-first-setup] .space-field {
+  margin-inline: 12px;
+  gap: 8px;
+  line-height: 21px;
+  font-weight: 500;
+}
+.space-form[data-first-setup] .space-field-label {
+  padding-inline: 2px;
+}
+.space-form[data-first-setup] .space-input input {
+  height: 56px;
+  padding-inline: 20px;
+  font-size: 17px;
+}
+.space-form[data-first-setup] .space-input input[name='space-pass'] {
+  padding-right: 64px;
+}
+.space-form[data-first-setup] .space-input input[type='password'] {
+  letter-spacing: 0.18em;
+}
+.space-form[data-first-setup] .space-input .space-visibility {
+  right: 15px;
+  color: var(--ds-text);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 18%);
+  border-inline: 2px solid transparent;
+  background-clip: padding-box;
+}
+.space-form[data-first-setup] .space-primary {
+  min-height: 44px;
+  margin-top: 8px;
+  gap: 8px;
+  color: #fff;
+  background: linear-gradient(95deg, #4b7484 8%, #5d8492 26%, #4b7484 42%);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.space-form[data-first-setup] .space-primary:disabled {
+  color: #506875 !important;
+  background: #ebf0f1;
+  box-shadow: inset 0 0 0 1px #c9d5d8;
+}
+@media (hover: hover) {
+  .space-form[data-first-setup] .space-primary:enabled:hover {
+    color: white;
+    background: #426c7d;
+  }
+  .space-form[data-first-setup] .space-input .space-visibility:enabled:hover {
+    background-color: rgb(0 0 0 / 22%);
+  }
+}
+.space-form[data-first-setup] .space-loop {
+  margin: 8px 14px 0;
+}
 .space-loop {
   position: relative;
-  height: 122px;
-  border-radius: 27px;
-  background: linear-gradient(148deg, var(--ds-surface) 34%, var(--ds-surface-raised));
-  border: 1px solid var(--ds-line);
-  box-shadow: 0 3px 14px rgb(103 155 202 / 8%);
+  height: 126px;
+  border-radius: 28px;
+  border: 1px solid transparent;
   transition:
-    box-shadow 300ms var(--ease-silk),
-    border-color 300ms;
+    box-shadow 420ms var(--ease-silk),
+    border-color 420ms;
 }
 .space-loop[data-ready='true'] {
-  border-color: #c6e2f8;
+  border-color: rgb(126 239 255 / 42%);
   box-shadow:
-    0 2px 22px rgb(131 188 238 / 26%),
-    inset 0 0 16px rgb(195 225 249 / 15%);
+    inset 0 0 0 1px rgb(126 239 255 / 12%),
+    inset 0 0 26px rgb(126 239 255 / 8%),
+    0 0 28px rgb(34 211 238 / 18%),
+    0 0 38px rgb(168 85 247 / 10%);
 }
 .space-loop svg {
   position: absolute;
-  inset: 0;
+  inset: 2px 0 auto;
   height: 100%;
   width: 100%;
   pointer-events: none;
+  stroke-linecap: round;
+}
+.space-loop-strands {
+  filter: brightness(1.22) saturate(1.12);
 }
 .space-loop path {
   vector-effect: non-scaling-stroke;
-  stroke-width: 1.25;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 360ms var(--ease-silk);
 }
-.space-loop .space-loop-echo {
-  stroke: #c0dbee;
-  stroke-width: 0.9;
-  opacity: 0.46;
+.space-loop-echo {
+  opacity: 0;
+  transition: opacity 420ms;
 }
+.space-loop[data-ready='true'] .space-loop-echo {
+  opacity: 1;
+}
+/* The two rows follow the 58 unit interval in the original 308 × 124 drawing. */
 .space-loop ol {
   list-style: none;
   padding: 0;
   margin: 0;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: 45% 45%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, calc(50% - 4px));
   align-content: end;
 }
 .space-loop li {
@@ -303,44 +378,33 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 6px;
-  gap: 9px;
-  color: var(--ds-text-muted);
-  font: 400 12px/1.3 var(--ds-font-sans);
+  padding-top: 12px;
+  gap: 8px;
+  color: #405560;
+  font: 600 10px/1.4 var(--ds-font-sans);
   text-align: center;
 }
-.space-loop li:nth-child(4) {
-  grid-column: 3;
-  grid-row: 2;
-}
-.space-loop li:nth-child(5) {
-  grid-column: 2;
-  grid-row: 2;
-}
-.space-loop li:nth-child(6) {
-  grid-column: 1;
-  grid-row: 2;
-}
 .space-dot {
-  display: block;
   width: 12px;
   height: 12px;
+  flex: none;
   border-radius: 50%;
-  background: white;
-  border: 1.25px solid var(--ds-border-strong);
+  background: #f2f6f7;
+  border: 1px solid #bdcdd3;
   transition:
     background-color 220ms,
-    border-color 220ms,
-    box-shadow 300ms;
-}
-.space-loop li[data-met='true'] {
-  color: var(--ds-accent-pressed);
-  font-weight: 500;
+    border-color 220ms;
 }
 .space-loop [data-met='true'] .space-dot {
-  background: #557fa5;
-  border-color: #7398ba;
-  box-shadow: 0 0 0 3px rgb(184 216 244 / 20%);
+  background: #5a7f8c;
+  border-color: #9db4bc;
+}
+@media (prefers-reduced-motion: reduce) {
+  .space-loop,
+  .space-loop-echo,
+  .space-dot {
+    transition: none;
+  }
 }
 .space-key {
   display: grid;
@@ -487,6 +551,11 @@
     font-size: 13px;
   }
 }
+@media (max-height: 740px) {
+  .space-form[data-first-setup] {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+}
 @media (max-height: 720px) {
   .space-form {
     padding-block: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom));
@@ -506,6 +575,21 @@
   .space-form .space-input input {
     height: 46px;
   }
+  .space-form[data-first-setup] .space-panel {
+    padding-block: 18px 14px;
+  }
+  .space-form[data-first-setup] fieldset {
+    gap: 14px;
+  }
+  .space-form[data-first-setup] .space-input input {
+    height: 48px;
+  }
+  .space-form[data-first-setup] .space-loop {
+    margin-top: 4px;
+  }
+  .space-form[data-first-setup] .space-primary {
+    margin-top: 4px;
+  }
   .space-links {
     margin-top: 4px;
   }
@@ -514,6 +598,7 @@
   .space-form {
     padding-inline: 14px;
   }
+  .space-form[data-first-setup] .space-panel,
   .space-panel {
     padding-inline: 16px;
   }
@@ -535,11 +620,20 @@
   .space-panel {
     padding-block: 12px;
   }
+  .space-form[data-first-setup] .space-panel {
+    padding-block: 12px;
+  }
+  .space-form[data-first-setup] {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .space-form[data-first-setup] fieldset {
+    gap: 12px;
+  }
   .space-loop {
     height: 110px;
   }
   .space-loop li {
-    padding-top: 5px;
+    padding-top: 9px;
     gap: 7px;
   }
 }

@@ -49,9 +49,25 @@ test.describe('私人空间', () => {
     const key = page.getByTestId('space-key');
     const confirmed = page.getByTestId('space-confirm');
     const loop = page.getByTestId('passphrase-loop');
-    const sample = '测试春天的花开秋天的月光';
+    const sample = 'DemoSample#29';
+    await expect(input).toHaveAccessibleName('设置接入密令');
+    await expect(repeat).toHaveAccessibleName('再次确认密令');
+    await expect(input).toBeInViewport();
+    await expect(repeat).toBeInViewport();
+    await expect(page.locator('.space-panel .space-visibility')).toHaveCount(1);
+    await expect(loop.locator('.space-loop-label')).toHaveText([
+      '密令长度',
+      '大写信号',
+      '小写信号',
+      '数字锚点',
+      '符号校验',
+      '一致校准',
+    ]);
+    await expect(submit).toHaveAccessibleName('完成校准，签发恢复私钥');
+    await expect(submit).toBeInViewport();
     await expect(loop.locator('li[data-met="true"]')).toHaveCount(0);
     await input.fill(sample);
+    await expect(loop.locator('li[data-met="true"]')).toHaveCount(5);
     await page.getByRole('button', { name: '显示口令', exact: true }).click();
     await expect(input).toHaveAttribute('type', 'text');
     await expect(repeat).toHaveAttribute('type', 'password');
@@ -81,6 +97,36 @@ test.describe('私人空间', () => {
     await page.getByRole('button', { name: '忘记口令' }).click();
     await page.getByTestId('space-rescue').fill(first);
     expect((await create(page, changed)) === first).toBe(false);
+    await expect(page.getByTestId('now-page')).toBeVisible();
+  });
+
+  test('六点只反映输入特征，中文密令可直接创建和解锁', async ({ page }) => {
+    await page.goto('/now');
+    const sample = '测试春天的花开秋天的月光';
+    const input = page.getByTestId('space-pass');
+    const repeat = page.getByTestId('space-repeat');
+    const submit = page.getByTestId('space-submit');
+    const loop = page.getByTestId('passphrase-loop');
+    await input.fill('Aa1Aa1Aa1Aa1');
+    await repeat.fill('Aa1Aa1Aa1Aa1');
+    await expect(submit).toBeDisabled();
+    await expect(page.getByRole('alert')).toContainText('4 个不同');
+    await input.fill(sample);
+    await repeat.fill(sample);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(loop.locator('li[data-met="true"] .space-loop-label')).toHaveText([
+      '密令长度',
+      '一致校准',
+    ]);
+    await expect(loop).toHaveAttribute('data-ready', 'true');
+    await expect(submit).toBeEnabled();
+    await repeat.press('Enter');
+    await page.getByTestId('space-confirm').check();
+    await submit.click();
+    await expect(page.getByTestId('now-page')).toBeVisible();
+    await page.reload();
+    await input.fill(sample);
+    await input.press('Enter');
     await expect(page.getByTestId('now-page')).toBeVisible();
   });
 

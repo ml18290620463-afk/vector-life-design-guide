@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, Download, Globe2 } from 'lucide-react';
+import { ArrowLeft, Download, Globe2, Sparkles } from 'lucide-react';
 import { useAppStore } from '../stores/appStore';
 import {
   activeSpace,
@@ -319,6 +319,7 @@ export default function PrivateSpaceGate({
   };
   if (mode === 'checking') return <SpaceOpening language={language} />;
   const newPass = mode === 'create' || mode === 'recover';
+  const firstSetup = mode === 'create' && legacy === 'empty' && !restoring;
   const copy = entryCopy(t, {
     mode,
     restoring,
@@ -346,6 +347,7 @@ export default function PrivateSpaceGate({
         onChange={() => setError('')}
         aria-busy={busy}
         data-mode={mode}
+        data-first-setup={firstSetup || undefined}
       >
         <div className="space-tools">
           <button type="button" disabled={busy} onClick={back} aria-label={t('返回', 'Back')}>
@@ -441,7 +443,7 @@ export default function PrivateSpaceGate({
                     repeat={repeat}
                     setPass={setPass}
                     setRepeat={setRepeat}
-                    change={mode === 'recover' || restoring || legacy !== 'empty'}
+                    change={!firstSetup}
                   />
                   <PassphraseLoop pass={pass} repeat={repeat} t={t} />
                 </>
@@ -520,6 +522,7 @@ export default function PrivateSpaceGate({
                     ((mode === 'verify' || mode === 'restore') && !file)
                   }
                 >
+                  {firstSetup && <Sparkles size={16} aria-hidden />}
                   {busy ? copy.busy : copy.button}
                 </button>
               )}
@@ -537,7 +540,7 @@ export default function PrivateSpaceGate({
                 {t('忘记口令', 'Forgot passphrase')}
               </button>
             )}
-            {mode === 'create' && legacy === 'empty' && !restoring && (
+            {firstSetup && (
               <button
                 type="button"
                 onClick={() => {

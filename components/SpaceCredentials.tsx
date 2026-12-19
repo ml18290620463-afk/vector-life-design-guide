@@ -28,6 +28,7 @@ interface FieldProps {
   onChange: (value: string) => void;
   auto?: 'new-password' | 'current-password' | 'off';
   required?: boolean;
+  revealable?: boolean;
   feedback?: 'new' | 'confirm';
   original?: string;
   verificationError?: string;
@@ -43,6 +44,7 @@ export function SpaceField({
   onChange,
   auto = 'new-password',
   required = true,
+  revealable = true,
   feedback,
   original,
   verificationError,
@@ -121,28 +123,30 @@ export function SpaceField({
           autoCorrect="off"
           autoCapitalize="none"
         />
-        <button
-          type="button"
-          className="space-visibility"
-          aria-label={
-            visible
-              ? t('隐藏' + fieldName, 'Hide ' + fieldName)
-              : t('显示' + fieldName, 'Show ' + fieldName)
-          }
-          aria-controls={id}
-          onBlur={conceal}
-          onMouseDown={(event) => {
-            if (document.activeElement?.id === id) event.preventDefault();
-          }}
-          onClick={(event) => {
-            if (!event.currentTarget.parentElement?.contains(document.activeElement)) {
-              event.currentTarget.focus({ preventScroll: true });
+        {revealable && (
+          <button
+            type="button"
+            className="space-visibility"
+            aria-label={
+              visible
+                ? t('隐藏' + fieldName, 'Hide ' + fieldName)
+                : t('显示' + fieldName, 'Show ' + fieldName)
             }
-            setVisible((previous) => !previous);
-          }}
-        >
-          {visible ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
-        </button>
+            aria-controls={id}
+            onBlur={conceal}
+            onMouseDown={(event) => {
+              if (document.activeElement?.id === id) event.preventDefault();
+            }}
+            onClick={(event) => {
+              if (!event.currentTarget.parentElement?.contains(document.activeElement)) {
+                event.currentTarget.focus({ preventScroll: true });
+              }
+              setVisible((previous) => !previous);
+            }}
+          >
+            {visible ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -171,17 +175,20 @@ export function NewPassphraseFields({
         feedback="new"
         value={pass}
         onChange={setPass}
-        label={change ? t('新口令', 'New passphrase') : t('设置口令', 'Passphrase')}
+        label={change ? t('新口令', 'New passphrase') : t('设置接入密令', 'Set passphrase')}
       />
       <SpaceField
         t={t}
         name="space-repeat"
         feedback="confirm"
+        revealable={change}
         original={pass}
         value={repeat}
         onChange={setRepeat}
         label={
-          change ? t('确认新口令', 'Confirm new passphrase') : t('确认口令', 'Confirm passphrase')
+          change
+            ? t('确认新口令', 'Confirm new passphrase')
+            : t('再次确认密令', 'Confirm passphrase')
         }
       />
     </>
