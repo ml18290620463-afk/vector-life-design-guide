@@ -78,7 +78,7 @@ it('keeps direction and progress separate and restores a paused direction', asyn
   await click('返回');
   fireEvent.click(screen.getByRole('tab', { name: '定向' }));
   await setStatus('阅读', 'paused');
-  expect(screen.queryByText('你想往哪里走？')).toBeNull();
+  expect(screen.queryByText('选择，赋予时间方向。')).toBeNull();
   await setStatus('阅读', 'active');
   expect((await readFutureSnapshot()).state.directions[0]).toMatchObject({
     status: 'active',
@@ -143,7 +143,7 @@ it('retains abandoned directions until permanent deletion is confirmed', async (
   await click('管理定向');
   await click('删除定向');
   await click('彻底删除');
-  await screen.findByText('你想往哪里走？');
+  await screen.findByText('选择，赋予时间方向。');
   expect((await readFutureSnapshot()).state).toMatchObject({ directions: [], events: [] });
   expect(screen.queryByText('已放弃')).toBeNull();
 });

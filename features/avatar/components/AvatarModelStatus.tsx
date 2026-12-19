@@ -22,11 +22,10 @@ export function AvatarModelStatus({
   emptyConversation?: boolean;
 }) {
   const { t } = useAvatarLanguage();
+  const invitation = t('从另一个角度，看见自己。', 'See yourself from another angle.');
   if (hasLocalModel || hostedModelStatus === 'available') {
     return emptyConversation ? (
-      <p className="avatar-conversation-invitation">
-        {t('最近，有什么事让你反复想起？', 'What’s been on your mind lately?')}
-      </p>
+      <p className="avatar-conversation-invitation">{invitation}</p>
     ) : null;
   }
   if (hostedModelStatus === 'unknown') {
@@ -59,6 +58,7 @@ export function AvatarModelStatus({
           <circle cx="65" cy="9" r="2.5" fill="#729dc3" />
         </svg>
       )}
+      {emptyConversation && <p className="avatar-local-intro">{invitation}</p>}
       {canLookUp && (
         <>
           <p>{t('仅在本机查找已授权的记录', 'Search authorized entries on this device')}</p>
@@ -74,7 +74,7 @@ export function AvatarModelStatus({
       {!canLookUp && (
         <>
           {emptyConversation && (
-            <p className="avatar-local-intro">
+            <p>
               {t('已授权的记录可在本机查询', 'Authorized entries are searchable on this device')}
             </p>
           )}

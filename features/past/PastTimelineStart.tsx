@@ -34,7 +34,9 @@ export function PastTimelineStart({
         <path d="M91 84Q117 55 167 48" stroke="#4a7cae" strokeWidth="2" strokeLinecap="round" />
         <circle cx="91" cy="84" r="4.5" fill="#4480b4" stroke="#fff" strokeWidth="2" />
       </svg>
-      <p role="status">{language === 'zh' ? '还没有记录' : 'No records yet'}</p>
+      <p role="status">
+        {language === 'zh' ? '过去，从未真正过去。' : 'The past is never truly past.'}
+      </p>
       <button type="button" onClick={onOpenNow}>
         {language === 'zh' ? '去记录此刻' : 'Write in Now'}
       </button>

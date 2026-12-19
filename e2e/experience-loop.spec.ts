@@ -11,12 +11,28 @@ const principle = '约定时间先确认日期';
 const progress = '准备第一次访谈';
 
 for (const width of [390, 1440]) {
+  test('空白回看、沉淀与分身显示各自的引导语 ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.route('**/api/v1/avatar/model/status', (route) =>
+      route.fulfill({ json: { configured: false } }),
+    );
+    await page.goto('/past');
+    await enterPrivateSpace(page);
+    await expect(page.getByText('过去，从未真正过去。')).toBeVisible();
+    await page.getByRole('tab', { name: '沉淀' }).click();
+    await expect(page.getByText('经历之后，留下些什么？')).toBeVisible();
+    await go(page, '分身');
+    await expect(page.getByText('从另一个角度，看见自己。')).toBeVisible();
+    await expect(page.getByText('本机尚未连接模型')).toBeVisible();
+  });
+
   test('从原记录提炼，两击关联独立推进，可回看和取消关联 ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 860 });
     await page.goto('/future');
     await enterPrivateSpace(page);
     const tab = (name: string) => page.getByRole('tab', { name, exact: true });
     await tab('推进').click();
+    await expect(page.getByText('行动，让可能发生。')).toBeVisible();
     await button(page, '新建推进').click();
     await page.getByLabel('推进名称').fill(progress);
     await button(page, '保存').click();
@@ -40,7 +56,7 @@ for (const width of [390, 1440]) {
     await page.goto('/future');
     await enterPrivateSpace(page);
     await tab('定向').click();
-    await expect(page.getByText('你想往哪里走？')).toBeVisible();
+    await expect(page.getByText('选择，赋予时间方向。')).toBeVisible();
     await tab('推进').click();
     await button(page, progress).click();
     await expect(page.locator('.future-source')).toContainText(principle);

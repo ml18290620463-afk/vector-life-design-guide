@@ -181,8 +181,8 @@ export function PrincipleLibraryHeader({
             <PrincipleMark />
             <p>
               {language === 'zh'
-                ? '下一次，你想提醒自己什么？'
-                : 'What would you like to remember next time?'}
+                ? '经历之后，留下些什么？'
+                : 'What stays with you after the experience?'}
             </p>
             {writeButton}
           </div>

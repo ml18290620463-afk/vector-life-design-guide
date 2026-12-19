@@ -40,6 +40,7 @@ export const NowPage: React.FC<NowPageProps> = ({
   mobileShell = false,
 }) => {
   const { t, language } = useAvatarLanguage();
+  const [editorFocused, setEditorFocused] = useState(false);
   const [pastedUrl, setPastedUrl] = useState('');
   const [linkEditing, setLinkEditing] = useState<MaterialLinkEdit | null>(null);
   const [linkError, setLinkError] = useState('');
@@ -315,7 +316,13 @@ export const NowPage: React.FC<NowPageProps> = ({
                   handleSendClick();
                 }
               }}
-              placeholder={t('写下此刻', 'Write about this moment')}
+              onFocus={() => setEditorFocused(true)}
+              onBlur={() => setEditorFocused(false)}
+              placeholder={
+                editorFocused || !isDraftEmpty(draft)
+                  ? t('写下此刻', 'Write about this moment')
+                  : t('此刻，正在成为过去。', 'This moment is becoming the past.')
+              }
               aria-describedby={
                 draft.text.length >= CONFIG.MAX_TEXT_LENGTH * 0.9 ? 'now-record-count' : undefined
               }

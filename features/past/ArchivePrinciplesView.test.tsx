@@ -175,7 +175,7 @@ describe('ArchivePrinciplesView', () => {
       />,
     );
 
-    expect(screen.getByText('下一次，你想提醒自己什么？')).toBeTruthy();
+    expect(screen.getByText('经历之后，留下些什么？')).toBeTruthy();
     expect(screen.queryByText('0 条原则')).toBeNull();
     expect(screen.queryByText(t.noPrinciples)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '写原则' }));

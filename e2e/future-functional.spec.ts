@@ -107,7 +107,7 @@ for (const width of [390, 1440]) {
       .getByRole('dialog', { name: '彻底删除' })
       .getByRole('button', { name: '彻底删除' })
       .click();
-    const empty = page.getByRole('heading', { name: '你想往哪里走？' });
+    const empty = page.getByRole('heading', { name: '选择，赋予时间方向。' });
     await expect(empty).toBeVisible();
     await reloadAndUnlock(page);
     await expect(empty).toBeVisible();

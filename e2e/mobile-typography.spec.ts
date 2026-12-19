@@ -22,7 +22,10 @@ for (const width of [390, 1440]) {
     await page.goto('/now?preview=' + (mobile ? 'mobile' : 'web'));
     await enterPrivateSpace(page);
     const nav = page.getByRole('navigation', { name: '主页面导航' });
-    const editor = page.getByPlaceholder('写下此刻');
+    const editor = page.locator('#now-record-text');
+    await expect(editor).toHaveAttribute('placeholder', '此刻，正在成为过去。');
+    await editor.focus();
+    await expect(editor).toHaveAttribute('placeholder', '写下此刻');
     await expectType(editor, mobile ? 14 : 18, 400);
     expect(
       await editor.evaluate((el) => {

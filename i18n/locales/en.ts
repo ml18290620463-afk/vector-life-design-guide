@@ -80,7 +80,7 @@ export const en = {
   futureDirection_locked: 'Unlock to view your directions.',
   futureDirection_softLimit:
     'You have several directions. Consider focusing on the ones that matter most now.',
-  futureDirection_empty: 'Where do you want to go?',
+  futureDirection_empty: 'Choice gives time direction.',
   futureDirection_edit: 'Edit Direction',
   futureDirection_title: 'Direction',
   futureDirection_why: 'Reason',
@@ -94,7 +94,7 @@ export const en = {
   futureDirection_allowed: 'Allow Avatar reference',
   futureDirection_next: 'Next action',
   futureDirection_progressHint: 'Give it a name and add updates whenever you like.',
-  futureDirection_noStep: 'What are you working on?',
+  futureDirection_noStep: 'Action turns possibility into reality.',
   futureDirection_stalled: 'This step has waited {days} days. A smaller step may help.',
   futureDirection_complete: 'Complete this step',
   futureDirection_record: 'Update progress',
