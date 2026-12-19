@@ -45,7 +45,9 @@ export function SilkIllustration({
         half.height = high / 4;
       }
       const t =
-        from === shape || reduced.matches ? 1 : Math.min(1, Math.max(0, (now - start) / 980));
+        from === shape || reduced.matches || document.documentElement.hasAttribute('data-still')
+          ? 1
+          : Math.min(1, Math.max(0, (now - start) / 980));
       paintIllustration(ctx, width, from, shape, t * t * t * (10 + t * (6 * t - 15)));
       // Halve in stages: a single GPU resize can skip an entire 0.15px diagonal.
       let source = buffer;

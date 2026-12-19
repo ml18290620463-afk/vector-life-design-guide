@@ -93,14 +93,16 @@
     scale: 0.975;
     transition-duration: 70ms;
   }
-  html:not([data-still]) .mobile-shell .mobile-shell__content {
+  html:not([data-still]) .mobile-shell__stage[data-transition-direction] > .mobile-shell__content {
     animation: v-arrive var(--v-glide);
     --v-dx: 8px;
   }
-  html:not([data-still]) .mobile-shell .mobile-shell__content--back {
+  html:not([data-still])
+    .mobile-shell__stage[data-transition-direction='back']
+    > .mobile-shell__content {
     --v-dx: -8px;
   }
-  html:not([data-still]) .v-stage > .desktop-workspace__body {
+  html:not([data-still]) .v-stage[data-transition-direction] > .desktop-workspace__body {
     animation: v-arrive var(--v-glide);
     --v-dy: 5px;
   }

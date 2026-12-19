@@ -45,7 +45,14 @@ for (const width of [1440, 390]) {
     await navigation.getByRole('button', { name: '过去', exact: true }).click();
     await expect(page).toHaveURL(/\/past$/);
     await expect(page.getByTestId('past-page')).toBeVisible();
-    if (width === 390) await expect(page.locator('canvas')).toHaveCount(0);
+    if (width === 390) {
+      await expect(page.locator('canvas:not([data-silk-illustration])')).toHaveCount(0);
+      const illustrations = await page
+        .locator('canvas[data-silk-illustration]')
+        .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
+      expect(illustrations.length).toBeLessThanOrEqual(1);
+      expect(illustrations.every((size) => size <= 152)).toBe(true);
+    }
     await expect(page.getByText(loaderText)).toHaveCount(0);
     if (initialDock) await expect.poll(dockGeometry).toEqual(initialDock);
   });
@@ -71,6 +78,7 @@ for (const width of [320, 1440]) {
             return (
               !!target &&
               style.transitionDuration === '0s' &&
+              node.querySelector('.selection-light')?.getAnimations().length === 0 &&
               matrix.m41 === target.offsetLeft &&
               matrix.m42 === target.offsetTop &&
               parseFloat(style.getPropertyValue('--track-w')) === target.offsetWidth
@@ -88,5 +96,54 @@ for (const width of [320, 1440]) {
     await nav.getByRole('button', { name: '未来' }).click();
     await page.getByRole('tab', { name: '推进' }).click();
     await expect.poll(aligned).toBe(true);
+  });
+}
+
+for (const width of [390, 1440]) {
+  test('导航流光只跟随选中变化，快切不叠加，静止模式关闭流光 ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await seedOnboardedApp(page);
+    const nav = page.getByRole('navigation', { name: '主页面导航' });
+    const light = nav.locator('.selection-light');
+    await expect.poll(() => light.evaluate((el) => el.getAnimations().length)).toBe(0);
+    // Freeze the first glide mid-flight so slow CI cannot race the animation.
+    await page.evaluate(() => {
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        const animation = animate.apply(this, args);
+        if (this.matches('.selection-light')) {
+          animation.pause();
+          animation.currentTime = 90;
+        }
+        return animation;
+      };
+    });
+    const go = (name: string) => nav.getByRole('button', { name, exact: true }).click();
+    await go('未来');
+    await expect.poll(() => light.evaluate((el) => el.getAnimations().length)).toBe(1);
+    const progress = page.getByRole('tab', { name: '推进' });
+    await progress.press('Enter');
+    await expect(progress).toHaveAttribute('aria-selected', 'true');
+    await expect
+      .poll(() =>
+        page
+          .locator('[role=tablist] .selection-light')
+          .first()
+          .evaluate((el) => el.getAnimations().length),
+      )
+      .toBe(1);
+    await go('现在');
+    await expect(page.locator('[data-transition-direction=back]')).toHaveCount(1);
+    await go('分身');
+    await expect(page.locator('[data-transition-direction=forward]')).toHaveCount(1);
+    expect(await light.evaluate((el) => el.getAnimations().length)).toBe(1);
+    await page.evaluate(() => {
+      localStorage.setItem('vector-reduce-motion', 'true');
+      window.dispatchEvent(new Event('vector-motion-change'));
+    });
+    await expect(page.locator('html')).toHaveAttribute('data-still', '');
+    await go('过去');
+    expect(await light.evaluate((el) => el.getAnimations().length)).toBe(0);
   });
 }

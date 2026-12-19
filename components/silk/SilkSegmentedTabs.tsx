@@ -61,6 +61,7 @@ export function SilkSegmentedTabs<T extends string>({
           {tab.badge}
         </button>
       ))}
+      <span aria-hidden="true" className="selection-light" />
     </div>
   );
 }

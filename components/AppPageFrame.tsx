@@ -1,6 +1,6 @@
 import { IllustrationTransition, type PreviousIllustration } from './silk/illustrationTransition';
 import { CharmeuseSilkBackdrop } from './CharmeuseSilkBackdrop';
-import { Suspense, useEffect, useLayoutEffect, useRef, type FC, type ReactNode } from 'react';
+import { Suspense, useLayoutEffect, useRef, type FC, type ReactNode } from 'react';
 import type { MobileMainTab } from '../features/mobile/types';
 import type { Language } from '../types';
 import { getMainModules } from '../features/mobile/mainModules';
@@ -26,11 +26,12 @@ const MOBILE_TAB_ORDER: MobileMainTab[] = ['past', 'now', 'future', 'avatar'];
 
 function useMobileTransition(activeTab: MobileMainTab, mobile: boolean) {
   const previousTabRef = useRef(activeTab);
-  const previousIndex = MOBILE_TAB_ORDER.indexOf(previousTabRef.current);
-  const activeIndex = MOBILE_TAB_ORDER.indexOf(activeTab);
-  const transitionDirection = activeIndex >= previousIndex ? 'forward' : 'back';
-
-  useEffect(() => {
+  const stage = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const previous = previousTabRef.current;
+    if (!stage.current || activeTab === previous) return;
+    stage.current.dataset.transitionDirection =
+      MOBILE_TAB_ORDER.indexOf(activeTab) > MOBILE_TAB_ORDER.indexOf(previous) ? 'forward' : 'back';
     previousTabRef.current = activeTab;
   }, [activeTab]);
 
@@ -60,7 +61,7 @@ function useMobileTransition(activeTab: MobileMainTab, mobile: boolean) {
     };
   }, [activeTab, mobile]);
 
-  return transitionDirection;
+  return stage;
 }
 
 type AppPageFrameProps = {
@@ -85,7 +86,7 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
   onNavigateIntent,
 }) => {
   const illustration = useRef<PreviousIllustration | null>(null);
-  const direction = useMobileTransition(activeTab, mobileShell);
+  const stage = useMobileTransition(activeTab, mobileShell);
   // Now and Avatar already supply a main element. Past and Future use this
   // shared stage as their main landmark, with the title inside it.
   const stageIsMain = activeTab === 'past' || activeTab === 'future';
@@ -124,7 +125,7 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
         role={stageIsMain ? 'main' : undefined}
         className={mobileShell ? 'mobile-shell__stage' : 'desktop-workspace v-stage'}
         data-workspace={mobileShell ? undefined : activeTab}
-        data-transition-direction={mobileShell ? undefined : direction}
+        ref={stage}
       >
         <HeadingContainer
           className={
@@ -133,14 +134,7 @@ export const AppPageFrame: FC<AppPageFrameProps> = ({
         >
           <h1>{getMainModules(language).find((item) => item.id === activeTab)?.title}</h1>
         </HeadingContainer>
-        <div
-          className={
-            mobileShell
-              ? `mobile-shell__content mobile-shell__content--${direction}`
-              : 'desktop-workspace__body'
-          }
-          data-transition-direction={mobileShell ? direction : undefined}
-        >
+        <div className={mobileShell ? 'mobile-shell__content' : 'desktop-workspace__body'}>
           <IllustrationTransition.Provider value={illustration}>
             <ModuleContent language={language}>{children}</ModuleContent>
           </IllustrationTransition.Provider>
