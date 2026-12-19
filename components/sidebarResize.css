@@ -33,8 +33,21 @@ html.vector-force-web #root .v-shell {
   html.vector-force-web #root .v-shell {
     padding-left: var(--sidebar-width);
   }
-  .sidebar-resize {
+  /* Below the grid breakpoint the whole navigation landmark is fixed.
+     Its scrollable panel and the keyboard handle share the same edge. */
+  .v-shell > .desktop-nav-region {
     position: fixed;
-    left: calc(var(--sidebar-width) - 7px);
+    inset: 0 auto 0 0;
+    z-index: 70;
+    width: var(--sidebar-width);
+    height: 100dvh;
+  }
+  .v-shell .v-sidebar {
+    position: relative;
+    z-index: 1;
+    overflow-y: auto;
+  }
+  .sidebar-resize {
+    left: calc(100% - 7px);
   }
 }

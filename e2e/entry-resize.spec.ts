@@ -70,6 +70,9 @@ test('sidebar follows the pointer, remembers width and resets without disturbing
   await expect(sidebar).toHaveCSS('width', '284px');
   await page.setViewportSize({ width: 768, height: 844 });
   await expect(sidebar).toHaveCSS('width', '204px');
+  const navigation = page.getByRole('navigation', { name: '主页面导航' });
+  await expect(navigation).toBeVisible();
+  expect(await navigation.boundingBox()).toEqual(await sidebar.boundingBox());
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(splitter).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 844 });
@@ -91,4 +94,7 @@ test('sidebar follows the pointer, remembers width and resets without disturbing
   await expect(sidebar).toHaveCSS('width', '176px');
   await drag(16);
   await expect(sidebar).toHaveCSS('width', '192px');
+  await page.setViewportSize({ width: 859, height: 540 });
+  await expect(navigation).toBeVisible();
+  expect(await navigation.boundingBox()).toEqual(await sidebar.boundingBox());
 });
