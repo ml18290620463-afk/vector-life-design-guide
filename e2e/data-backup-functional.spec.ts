@@ -135,8 +135,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
     const inspection = restore.getByLabel('备份检查结果');
     await expect(inspection).toContainText('备份资料范围');
     await expect(inspection).toContainText('经历 2 · 补充 1 · 素材 2（其中 2 项已随备份保存）');
-    await restore.getByText('隔离恢复演练', { exact: true }).click();
-    await expect(restore.getByLabel('隔离恢复演练结果')).toContainText('演练通过');
+    await expect(restore.getByText(/演练/)).toHaveCount(0);
     await expect(restore.getByRole('button', { name: '合并恢复', exact: true })).toBeEnabled();
     await expect(restore).toHaveCSS('overflow-y', 'auto');
     expect(await restore.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

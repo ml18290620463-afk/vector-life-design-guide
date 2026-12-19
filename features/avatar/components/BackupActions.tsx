@@ -4,15 +4,13 @@ import { activeSpace } from '../../../services/spaceSession';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { SilkButton } from '../../../components/silk/SilkButton';
 import { StorageHealth } from './StorageHealth';
-import { backupTime, type FolderState, type SettingsSection } from './settingsSection';
+import { type FolderState, type SettingsSection } from './settingsSection';
 
 export type BackupView = 'home' | 'restore';
 export type BackupStatus = {
   generatedAt?: number;
   checksum?: string;
   verifiedAt?: number;
-  drilledAt?: number;
-  canRestore?: boolean;
 };
 interface Props {
   status: string;
@@ -21,7 +19,8 @@ interface Props {
   busy: boolean;
   settings?: SettingsSection;
   encrypted: boolean;
-  backupStatus: BackupStatus;
+  offerCheck: boolean;
+  skipped: number;
   restoreFile: File | null;
   selectFile: (file: File | null) => void;
   onFolder: (text: FolderState) => void;
@@ -36,7 +35,8 @@ export function BackupActions({
   busy,
   settings,
   encrypted,
-  backupStatus,
+  offerCheck,
+  skipped,
   restoreFile,
   selectFile,
   onFolder,
@@ -44,7 +44,9 @@ export function BackupActions({
   verifyDownload,
   exportRecoverableBackup,
 }: Props) {
-  const { t, language } = useAvatarLanguage();
+  const { t } = useAvatarLanguage();
+  const origin = activeSpace();
+  const verifyRef = useRef<HTMLInputElement>(null);
   const backupHintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   return (
@@ -79,7 +81,11 @@ export function BackupActions({
           <span>{status}</span>
         </div>
       )}
-      <p hidden={view !== 'home'} className="avatar-reliability-card__hint" id={backupHintId}>
+      <p
+        hidden={encrypted || view !== 'home'}
+        className="avatar-reliability-card__hint"
+        id={backupHintId}
+      >
         {encrypted
           ? t(
               '加密备份与恢复密钥请分开保存。',
@@ -114,68 +120,41 @@ export function BackupActions({
           </button>
         </div>
       )}
-      {view === 'home' && (
-        <details name="backup-tools" className="avatar-reliability-card__recovery">
-          <summary>{t('备份工具', 'Backup tools')}</summary>
-          {backupStatus.checksum && activeSpace() && (
-            <div className="storage-health">
-              {backupStatus.verifiedAt ? (
-                <p role="status">
-                  {t('下载文件已通过恢复演练', 'Downloaded file passed restore check')}
-                </p>
-              ) : (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    const origin = activeSpace();
-                    const input = document.createElement('input');
-                    input.type = 'file';
-                    input.accept = '.json,application/json';
-                    input.onchange = () => {
-                      const file = input.files?.[0];
-                      if (file && activeSpace() === origin) void verifyDownload(file);
-                    };
-                    input.click();
-                  }}
-                >
-                  {t('核验上次下载的备份', 'Verify last download')}
-                </button>
-              )}
-            </div>
-          )}
-          {(!settings || backupStatus.drilledAt) && (
-            <div role="status" className="avatar-reliability-card__status">
-              {!settings && (
-                <p>
-                  {backupStatus.generatedAt
-                    ? `上次生成备份 · ${backupTime(backupStatus.generatedAt, language)}`
-                    : '尚无本机完整备份生成记录。'}
-                </p>
-              )}
-              {backupStatus.drilledAt && (
-                <p>
-                  {t('最近演练', 'Last restore check')} ·{' '}
-                  {backupTime(backupStatus.drilledAt, language)} ·{' '}
-                  {backupStatus.canRestore
-                    ? t('可恢复', 'Restorable')
-                    : t('存在冲突', 'Conflicts found')}
-                </p>
-              )}
-            </div>
-          )}
-
-          <p>{t('仅在记录无法读取时使用抢救备份。', 'Use salvage only for unreadable records.')}</p>
+      {view === 'home' && !restoreFile && offerCheck && (
+        <div className="storage-health">
+          <button type="button" disabled={busy} onClick={() => verifyRef.current?.click()}>
+            {t('核验下载文件', 'Verify downloaded file')}
+          </button>
+          <input
+            ref={verifyRef}
+            hidden
+            type="file"
+            accept=".json,application/json"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file && activeSpace() === origin) void verifyDownload(file);
+            }}
+          />
+        </div>
+      )}
+      {view === 'home' && !restoreFile && skipped > 0 && (
+        <div className="storage-health">
+          <p role="alert">
+            {t(
+              `${skipped} 条记录无法读取，备份将跳过这些记录。`,
+              `${skipped} unreadable records will be skipped.`,
+            )}
+          </p>
           <button
             type="button"
-            className="avatar-reliability-card__text-action"
+            disabled={busy}
             aria-describedby={backupHintId}
             onClick={() => void exportRecoverableBackup()}
-            disabled={busy}
           >
-            {t('生成可抢救备份', 'Create salvage backup')}
+            {t('备份可读取的内容', 'Back up readable data')}
           </button>
-        </details>
+        </div>
       )}
       <input
         ref={inputRef}

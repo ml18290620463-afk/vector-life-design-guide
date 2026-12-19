@@ -42,6 +42,7 @@ export interface VaultBackup {
 export interface VaultRecoveryDrill {
   mode: 'merge' | 'replace';
   canRestore: boolean;
+  onlyDeletedItems: boolean;
   importedCount: number;
   totalAfter: number;
   conflicts: string[];

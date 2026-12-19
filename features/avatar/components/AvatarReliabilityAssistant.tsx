@@ -7,6 +7,7 @@ import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import type { AvatarReliabilityTask } from '../state/avatarReliabilityTasks';
 import { useAppStore } from '../../../stores/appStore';
 import {
+  UnreadableRecordsError,
   exportVaultBackupFile,
   exportRecoverableVaultBackupFile,
   drillVaultBackupRestore,
@@ -76,7 +77,16 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
     restored: VaultBackupContentSummary;
   } | null>(null);
 
+  const [offerCheck, setOfferCheck] = useState(false);
+  const [skipped, setSkipped] = useState(0);
+  const ready =
+    !!drill &&
+    drill.mode === restoreMode &&
+    (drill.canRestore || (drill.onlyDeletedItems && resurrectionConfirmed));
   const selectFile = (file: File | null) => {
+    if (busy) return;
+    setSkipped(0);
+    setOfferCheck(false);
     if (file && settings) setView('restore');
     setRestorePassword('');
     setResurrectionConfirmed(false);
@@ -87,28 +97,38 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
     setReplaceConfirmed(false);
     setRestoreMode('merge');
     setError('');
+    if (file) void inspectBackup(file, '', 'merge');
   };
   const exportBackup = async () => {
     setBusy(true);
     setError('');
+    setSkipped(0);
+    setOfferCheck(false);
+    setRestoreResult(null);
+    const session = activeSpace();
     try {
       const backup = await exportVaultBackupFile('1.1.0', userId);
       const date = new Date().toISOString().slice(0, 10);
       const content = JSON.stringify(backup);
-      await downloadTextFile(content, `vector-backup-${date}.json`, 'application/json');
+
       const checksum = activeSpace()
         ? await (
             await import('../../../services/folderArchive')
           ).digest(new TextEncoder().encode(content).buffer as ArrayBuffer)
         : undefined;
+      if (activeSpace() !== session) return;
+      await downloadTextFile(content, `vector-backup-${date}.json`, 'application/json');
+      if (activeSpace() !== session) return;
+      setOfferCheck(!!checksum);
       remember({ generatedAt: Date.now(), checksum, verifiedAt: undefined });
       showToast(
         isEncryptedVaultBackup(backup)
-          ? t('已生成加密备份，请核对下载文件', 'Encrypted backup generated. Check your downloads.')
-          : t('已生成备份，请核对下载文件', 'Backup generated. Check your downloads.'),
+          ? t('已生成加密备份', 'Encrypted backup generated.')
+          : t('备份已生成', 'Backup generated.'),
       );
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '生成备份失败，请重试');
+      if (caught instanceof UnreadableRecordsError) setSkipped(caught.count);
+      else setError(caught instanceof Error ? caught.message : '生成备份失败，请重试');
     } finally {
       setBusy(false);
     }
@@ -137,8 +157,14 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
         session.secret,
       );
       if (!result.canRestore)
-        throw new Error(t('恢复演练发现冲突，请检查备份。', 'Restore check found conflicts.'));
-      if (activeSpace() === session) remember({ verifiedAt: Date.now() });
+        throw new Error(
+          t('备份与本机资料存在冲突，请核对文件。', 'Restore check found conflicts.'),
+        );
+      if (activeSpace() === session) {
+        remember({ verifiedAt: Date.now() });
+        setOfferCheck(false);
+        showToast(t('下载文件已核验', 'Download verified'));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : t('文件未通过核验', 'File verification failed'));
     } finally {
@@ -150,6 +176,10 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
     setError('');
     try {
       const { file, skippedEntries } = await exportRecoverableVaultBackupFile('1.1.0', userId);
+      if (skippedEntries.length !== skipped) {
+        setSkipped(skippedEntries.length);
+        if (skippedEntries.length) return;
+      }
       if (!skippedEntries.length) {
         setError('当前没有无法读取的记录，请使用普通备份。');
         return;
@@ -159,12 +189,15 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
         `vector-recovery-backup-${new Date().toISOString().slice(0, 10)}.json`,
         'application/json',
       );
-      showToast(`已生成可抢救备份，跳过 ${skippedEntries.length} 条无法读取的记录`);
-      setError(
-        `未写入或修改当前资料库。未包含：${skippedEntries.map((entry) => `${entry.id}（${entry.reason}）`).join('；')}`,
+      setSkipped(0);
+      showToast(
+        t(
+          `已生成部分备份，跳过 ${skippedEntries.length} 条记录`,
+          `Partial backup created. Skipped ${skippedEntries.length} records.`,
+        ),
       );
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '生成可抢救备份失败');
+      setError(caught instanceof Error ? caught.message : '部分备份生成失败');
     } finally {
       setBusy(false);
     }
@@ -172,16 +205,12 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
 
   const restoreBackup = async () => {
     if (!restoreFile || busy) return;
-    if (!inspection || inspection.needsPassword) {
+    if (!inspection || inspection.needsPassword || !ready) {
       setError('请先检查备份内容后再恢复。');
       return;
     }
     if (restoreMode === 'replace' && !replaceConfirmed) {
       setError('请确认替换会使资料回到备份创建时刻。');
-      return;
-    }
-    if (drill?.resurrectionCount && !resurrectionConfirmed) {
-      setError('旧备份包含删除后留下的记录，请先查看演练结果并明确确认。');
       return;
     }
     setBusy(true);
@@ -213,44 +242,45 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
     }
   };
 
-  const inspectBackup = async () => {
-    if (!restoreFile || busy) return;
+  const inspectBackup = async (file: File, credential: string, mode: 'merge' | 'replace') => {
+    if (busy) return;
     setBusy(true);
     setError('');
     setInspection(null);
-    try {
-      setInspection(
-        await (
-          await import('../../../services/folderArchive')
-        ).inspectSelection(restoreFile, restorePassword),
-      );
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '检查失败，请确认备份文件或密令');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const drillRestore = async () => {
-    if (!restoreFile || busy) return;
-    setBusy(true);
-    setError('');
     setDrill(null);
+    setReplaceConfirmed(false);
+    setResurrectionConfirmed(false);
+    setRestoreMode(mode);
+    const session = activeSpace();
     try {
-      const { value: backup, sourcePassword } = await (
-        await import('../../../services/folderArchive')
-      ).openSelection(restoreFile, restorePassword, masterPassword ?? undefined);
+      const { inspectSelection, openSelection } = await import('../../../services/folderArchive');
+      if (!credential) {
+        const info = await inspectSelection(file, '');
+        if (activeSpace() !== session) return;
+        setInspection(info);
+        if (info.needsPassword) return;
+      }
+      const { value, sourcePassword } = await openSelection(
+        file,
+        credential,
+        masterPassword ?? undefined,
+      );
+      if (activeSpace() !== session) return;
+      if (credential) {
+        const { inspectVaultBackup } = await import('../../../services/vaultBackupInspection');
+        const info = await inspectVaultBackup(value);
+        if (activeSpace() !== session) return;
+        setInspection(info);
+      }
       const result = await drillVaultBackupRestore(
-        backup as VaultBackup,
-        restoreMode,
+        value as VaultBackup,
+        mode,
         userId,
         sourcePassword,
       );
-      setDrill(result);
-      setResurrectionConfirmed(false);
-      remember({ drilledAt: Date.now(), canRestore: result.canRestore });
+      if (activeSpace() === session) setDrill(result);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '演练失败，请检查备份文件或密令');
+      setError(caught instanceof Error ? caught.message : '检查失败，请确认备份文件或口令');
     } finally {
       setBusy(false);
     }
@@ -293,7 +323,8 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
             busy={busy}
             settings={settings}
             encrypted={!!masterPassword}
-            backupStatus={backupStatus}
+            offerCheck={offerCheck}
+            skipped={skipped}
             restoreFile={restoreFile}
             selectFile={selectFile}
             onFolder={setFolder}
@@ -311,44 +342,48 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
                 {!settings && <span>恢复备份</span>}
                 <p>已选择：{restoreFile.name}</p>
               </div>
-              <input
-                value={restorePassword}
-                onChange={(event) => {
-                  setRestorePassword(event.target.value);
-                  setInspection(null);
-                  setReplaceConfirmed(false);
-                  setResurrectionConfirmed(false);
-                  setDrill(null);
-                }}
-                type="password"
-                autoComplete="off"
-                placeholder="备份时的口令或恢复密钥"
-                aria-label="备份密令"
-              />
-              <button type="button" onClick={() => void inspectBackup()} disabled={busy}>
-                {busy ? '检查中…' : '检查备份'}
-              </button>
-              {inspection && (
+              {(!inspection || inspection.needsPassword || !drill) && (
+                <>
+                  {' '}
+                  <input
+                    disabled={busy}
+                    value={restorePassword}
+                    onChange={(event) => {
+                      setError('');
+                      setRestorePassword(event.target.value);
+                      setInspection(null);
+                      setReplaceConfirmed(false);
+                      setResurrectionConfirmed(false);
+                      setDrill(null);
+                    }}
+                    type="password"
+                    autoComplete="off"
+                    placeholder="备份时的口令或恢复密钥"
+                    aria-label="备份密令"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void inspectBackup(restoreFile, restorePassword, restoreMode)}
+                    disabled={busy}
+                  >
+                    {busy ? '检查中…' : '检查备份'}
+                  </button>
+                </>
+              )}
+              {inspection && !inspection.needsPassword && (
                 <section className="avatar-reliability-inspection" aria-label="备份检查结果">
                   <p className="avatar-reliability-inspection__title">备份资料范围</p>
-                  {inspection.needsPassword ? (
-                    <p>输入备份时的口令或恢复密钥后可核对内容。</p>
-                  ) : (
-                    <>
-                      <p>
-                        备份创建于：
-                        {inspection.exportedAt
-                          ? new Date(inspection.exportedAt).toLocaleString()
-                          : '未知时间'}
-                      </p>
-                      {inspection.contentSummary && (
-                        <BackupSummary summary={inspection.contentSummary} />
-                      )}
-                      <p>备份不含模型密钥和设备密码。</p>
-                    </>
+                  <p>
+                    备份创建于：
+                    {inspection.exportedAt
+                      ? new Date(inspection.exportedAt).toLocaleString()
+                      : '未知时间'}
+                  </p>
+                  {inspection.contentSummary && (
+                    <BackupSummary summary={inspection.contentSummary} />
                   )}
-                  {!inspection.needsPassword &&
-                  inspection.contentSummary?.materialReferences.externalLink ? (
+                  <p>备份不含模型密钥和设备密码。</p>
+                  {inspection.contentSummary?.materialReferences.externalLink ? (
                     <p>网页链接只保留地址；链接失效后无法由备份恢复网页内容。</p>
                   ) : null}
                 </section>
@@ -361,12 +396,8 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
                       type="radio"
                       name="restore-mode"
                       checked={restoreMode === 'merge'}
-                      onChange={() => {
-                        setRestoreMode('merge');
-                        setDrill(null);
-                        setReplaceConfirmed(false);
-                        setResurrectionConfirmed(false);
-                      }}
+                      disabled={busy}
+                      onChange={() => void inspectBackup(restoreFile, restorePassword, 'merge')}
                     />
                     <label htmlFor="restore-mode-merge">
                       <strong>合并恢复（推荐）</strong>
@@ -379,48 +410,27 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
                       type="radio"
                       name="restore-mode"
                       checked={restoreMode === 'replace'}
-                      onChange={() => {
-                        setRestoreMode('replace');
-                        setDrill(null);
-                        setReplaceConfirmed(false);
-                        setResurrectionConfirmed(false);
-                      }}
+                      disabled={busy}
+                      onChange={() => void inspectBackup(restoreFile, restorePassword, 'replace')}
                     />
                     <label htmlFor="restore-mode-replace">
                       <strong>替换恢复</strong>
                       <small>备份将覆盖本机的经历、规划、草稿和已确认的分身记忆。</small>
                     </label>
                   </div>
-                  <button type="button" onClick={() => void drillRestore()} disabled={busy}>
-                    {busy ? '演练中…' : '隔离恢复演练'}
-                  </button>
-                  {drill && (
-                    <section
-                      className="avatar-reliability-inspection"
-                      aria-label="隔离恢复演练结果"
-                    >
-                      <p>
-                        {drill.canRestore
-                          ? '演练通过，可以恢复。'
-                          : drill.resurrectionCount > 0
-                            ? '检测到旧备份中的已删除记录；默认保持删除，只有明确勾选恢复旧版本后才会继续。'
-                            : '演练发现冲突：实际恢复会中止。'}
-                      </p>
-                      <p>
-                        将导入记录：{drill.importedCount}；演练后记录：{drill.totalAfter}
-                      </p>
-                      {drill.conflicts.length > 0 && <p>冲突：{drill.conflicts.join('；')}</p>}
-                      {drill.resurrectionCount > 0 && (
+                  {drill && !drill.canRestore && (
+                    <section className="avatar-reliability-inspection" role="alert">
+                      {!drill.onlyDeletedItems && <p>资料存在冲突，无法按当前方式恢复。</p>}
+                      {drill.onlyDeletedItems && drill.resurrectionCount > 0 && (
                         <label className="avatar-reliability-restore__confirm">
                           <input
                             type="checkbox"
                             checked={resurrectionConfirmed}
                             onChange={(event) => setResurrectionConfirmed(event.target.checked)}
                           />
-                          我确认恢复 {drill.resurrectionCount} 条此前已删除的旧记录
+                          我确认恢复 {drill.resurrectionCount} 条此前已删除的资料
                         </label>
                       )}
-                      <p>演练不写入本机资料库，也不访问网络。</p>
                     </section>
                   )}
                   {restoreMode === 'replace' && (
@@ -441,7 +451,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, setti
                       !inspection ||
                       inspection.needsPassword ||
                       (restoreMode === 'replace' && !replaceConfirmed) ||
-                      (Boolean(drill?.resurrectionCount) && !resurrectionConfirmed)
+                      !ready
                     }
                   >
                     {busy ? '处理中…' : restoreMode === 'merge' ? '合并恢复' : '替换恢复'}

@@ -29,11 +29,6 @@ export function readBackupStatus(statusKey: string): BackupStatus {
         Number.isFinite(value.generatedAt) && value.generatedAt > 0
           ? (value.generatedAt as number)
           : undefined,
-      drilledAt:
-        Number.isFinite(value.drilledAt) && value.drilledAt > 0
-          ? (value.drilledAt as number)
-          : undefined,
-      canRestore: typeof value.canRestore === 'boolean' ? (value.canRestore as boolean) : undefined,
     };
   } catch {
     return {};

@@ -65,6 +65,12 @@ const mergeValues = (name: string, current: unknown[], incoming: unknown[]) =>
     : scalarDomain(name)
       ? [...new Set([...current, ...incoming])]
       : mergeRows(current, incoming);
+export class UnreadableRecordsError extends Error {
+  constructor(readonly count: number) {
+    super(`有 ${count} 条记录无法解密，未导出任何文件`);
+  }
+}
+
 async function snapshotVaultBackup(
   version: string,
   userId?: string,
@@ -99,7 +105,7 @@ async function snapshotVaultBackup(
         useAppStore.getState().masterPassword,
       );
       if (decoded.unreadableEntries.length && !allowUnreadableEntries)
-        throw new Error(`有 ${decoded.unreadableEntries.length} 条记录无法解密，未导出任何文件`);
+        throw new UnreadableRecordsError(decoded.unreadableEntries.length);
       data.entries = decoded.entries;
       const omitted = new Set(decoded.unreadableEntries.map((entry) => entry.id));
       if (omitted.size) data.actions = scrubFutureSources(data.actions, omitted);
@@ -154,7 +160,10 @@ async function snapshotVaultBackup(
     },
     true,
   );
-  if (includeMedia) await attachBackupMedia(snapshot.backup);
+  if (includeMedia) {
+    await attachBackupMedia(snapshot.backup);
+    validateBackupMedia(snapshot.backup);
+  }
   return snapshot;
 }
 // Private folder writer streams encrypted media separately, one attachment at a time.
@@ -280,7 +289,8 @@ export async function drillVaultBackupRestore(
       const byId = new Map(current.entries.map((entry) => [entry.id, entry]));
       for (const entry of backup.entries) {
         const old = byId.get(entry.id);
-        if (old && canonical(old) !== canonical(entry)) conflicts.push(`记录编号冲突：${entry.id}`);
+        if (mode === 'merge' && old && canonical(old) !== canonical(entry))
+          conflicts.push(`记录编号冲突：${entry.id}`);
       }
       const oldDraft = v[PRIVATE_DRAFT_KEY] as DraftSnapshot | undefined;
       const oldFutureDraft = v[FUTURE_DRAFT_KEY] as FutureDraftSnapshot | undefined;
@@ -310,6 +320,9 @@ export async function drillVaultBackupRestore(
       return {
         mode,
         canRestore: conflicts.length === 0,
+        onlyDeletedItems:
+          conflicts.length > 0 &&
+          conflicts.length === Number(resurrected.length > 0) + Number(blockedGraphRows.length > 0),
         importedCount: backup.entries.length,
         totalAfter,
         conflicts,

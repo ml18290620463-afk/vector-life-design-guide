@@ -123,13 +123,7 @@ for (const width of [390, 1280]) {
       page.getByRole('button', { name: '生成备份', exact: true }),
     ).toHaveAccessibleDescription(/加密备份/);
 
-    const recovery = page.locator('.avatar-reliability-card__recovery summary');
-    await expect(recovery).toBeVisible();
-    expect((await recovery.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await recovery.click();
-    await expect(page.getByRole('button', { name: '生成可抢救备份' })).toHaveAccessibleDescription(
-      /加密备份/,
-    );
+    await expect(page.getByText(/备份工具|抢救备份|核验下载文件|备份可读取的内容/)).toHaveCount(0);
     await page.getByRole('button', { name: '返回设置', exact: true }).click();
     await page.getByRole('button', { name: '配置模型' }).click();
     await expectType(dialog.getByRole('heading', { name: '模型连接' }), 16, 500);

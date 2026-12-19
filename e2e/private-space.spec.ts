@@ -324,12 +324,12 @@ test.describe('私人空间', () => {
     expect(raw).not.toContain(key);
     expect(raw).not.toContain(marker);
     expect(raw).not.toContain(pass);
-    await expect(page.getByText('核验上次下载的备份')).toBeHidden();
-    await page.getByText('备份工具', { exact: true }).click();
+    await expect(page.getByText('备份工具')).toHaveCount(0);
     const chooser = page.waitForEvent('filechooser');
-    await page.getByText('核验上次下载的备份').click();
+    await page.getByText('核验下载文件').click();
     await (await chooser).setFiles(path);
-    await expect(page.getByText('下载文件已通过恢复演练')).toBeVisible();
+    await expect(page.getByText('下载文件已核验')).toBeVisible();
+    await expect(page.getByText('核验下载文件')).toHaveCount(0);
     const ctx = await browser.newContext();
     try {
       const other = await ctx.newPage();

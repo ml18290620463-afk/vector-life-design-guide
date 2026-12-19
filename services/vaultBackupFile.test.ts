@@ -215,7 +215,10 @@ it(
     await fixture();
     const entries = await get(K.entries);
     await set(K.entries, [...entries, { ...entries[0], id: 'broken', content: 'not-ciphertext' }]);
-    await expect(exportVaultBackupFile('test')).rejects.toThrow('无法解密');
+    await expect(exportVaultBackupFile('test')).rejects.toMatchObject({
+      count: 1,
+      message: expect.stringContaining('无法解密'),
+    });
     const recovered = await exportRecoverableVaultBackupFile('test');
     const backup = (await decryptVaultBackupFile(recovered.file as never, password)) as VaultBackup;
     expect(recovered.skippedEntries).toEqual([{ id: 'broken', reason: expect.any(String) }]);
