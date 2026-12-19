@@ -50,7 +50,7 @@ describe('AvatarChatPage', () => {
         launchContext={{ mode: 'general', source: 'global' }}
       />,
     );
-    expect(screen.getByText(/本机尚未连接模型/)).toBeTruthy();
+    expect(screen.queryByText(/已授权的记录可在本机查询|本机尚未连接模型/)).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '分身模型设置' }));
     expect(onOpenSettings).toHaveBeenCalledTimes(1);

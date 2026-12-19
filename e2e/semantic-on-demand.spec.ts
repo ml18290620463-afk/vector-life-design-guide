@@ -35,7 +35,7 @@ test('default navigation and local avatar do not download models', async ({ page
   await nav.getByRole('button', { name: /^过去/ }).click();
   await page.getByRole('textbox', { name: '搜索记录' }).fill('关键词');
   await nav.getByRole('button', { name: /^分身/ }).click();
-  await expect(page.getByText(/本机尚未连接模型/)).toBeVisible();
+  await expect(page.getByText('从另一个角度，看见自己。')).toBeVisible();
   await expect(page.getByRole('button', { name: '分身模型设置' })).toBeVisible();
   expect(pageErrors).toEqual([]);
   expect(modelRequests).toEqual([]);

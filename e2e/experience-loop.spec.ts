@@ -23,7 +23,8 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('经历之后，留下些什么？')).toBeVisible();
     await go(page, '分身');
     await expect(page.getByText('从另一个角度，看见自己。')).toBeVisible();
-    await expect(page.getByText('本机尚未连接模型')).toBeVisible();
+    await expect(button(page, '分身模型设置')).toBeVisible();
+    await expect(page.getByText(/已授权的记录可在本机查询|本机尚未连接模型/)).toHaveCount(0);
   });
 
   test('从原记录提炼，两击关联独立推进，可回看和取消关联 ' + width, async ({ page }) => {
@@ -114,7 +115,7 @@ test('分身无需外部模型，授权前没有推荐题，授权后可查证�
   );
   await page.goto('/avatar');
   await enterPrivateSpace(page);
-  await expect(page.getByText('本机尚未连接模型')).toBeVisible();
+  await expect(button(page, '分身模型设置')).toBeVisible();
   const local = button(page, '我最近记录了什么？');
   await expect(local).toHaveCount(0);
   await page.evaluate(async () => {

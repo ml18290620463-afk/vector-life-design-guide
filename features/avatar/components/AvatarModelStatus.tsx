@@ -71,23 +71,10 @@ export function AvatarModelStatus({
           </button>
         </>
       )}
-      {!canLookUp && (
-        <>
-          {emptyConversation && (
-            <p>
-              {t('已授权的记录可在本机查询', 'Authorized entries are searchable on this device')}
-            </p>
-          )}
-          <p role="status">
-            {t('本机尚未连接模型', 'No model on this device')}
-            {hostedModelStatus === 'unreachable' && (
-              <>
-                <br />
-                {t('暂时无法确认服务端模型状态', 'Could not verify the server connection.')}
-              </>
-            )}
-          </p>
-        </>
+      {!canLookUp && hostedModelStatus === 'unreachable' && (
+        <p role="status">
+          {t('暂时无法确认服务端模型状态', 'Could not verify the server connection.')}
+        </p>
       )}
       <button
         type="button"
