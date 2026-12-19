@@ -26,13 +26,24 @@ test('目录备份复用密文附件，独立设备拒绝损坏的版本并恢�
     .click();
   await page.getByRole('tab', { name: '设置与备份' }).click();
   await page.getByRole('button', { name: '备份与恢复' }).click();
-  await page.locator('.storage-health summary').click();
+  const settings = page.getByRole('button', { name: '备份设置' });
+  const back = page.getByRole('button', { name: '返回', exact: true });
+  const auto = page.locator('.storage-health summary').filter({ hasText: '自动备份' });
+  await expect(page.getByText('选择文件夹并开启自动备份')).toBeHidden();
+  await expect(page.getByText('查看历史版本')).toBeHidden();
+  await page.screenshot({ path: info.outputPath('home.png') });
+  await settings.click();
+  await page.locator('.storage-health summary').filter({ hasText: '本机存储' }).click();
+  await auto.click();
+  await expect(page.getByText(/已用.*MB/)).toBeHidden();
   await page.getByText('选择文件夹并开启自动备份').click();
-  await expect(page.getByText(/目录备份已核验/)).toBeVisible();
+  await expect(page.getByText(/自动备份已核验/)).toBeVisible();
   await page.getByText('立即备份到文件夹').click();
   await expect(page.getByText('关闭自动备份')).toBeEnabled();
   await expect(page.locator('.storage-health [role=alert]')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('mobile.png') });
+  await back.click();
+  await page.getByRole('button', { name: '恢复备份', exact: true }).click();
   await page.getByText('查看历史版本').click();
   await expect(page.getByLabel('历史版本').locator('option')).toHaveCount(3);
   const history = await page.evaluate(async () => {
@@ -97,6 +108,9 @@ test('目录备份复用密文附件，独立设备拒绝损坏的版本并恢�
   });
   expect(blocked).toBe(true);
   await expect(page.getByText('自动备份中断')).toBeVisible();
+  await back.click();
+  await settings.click();
+  await auto.click();
   await page.getByText('关闭自动备份').click();
   await expect(page.getByText('选择文件夹并开启自动备份')).toBeVisible();
   const ctx = await browser.newContext();

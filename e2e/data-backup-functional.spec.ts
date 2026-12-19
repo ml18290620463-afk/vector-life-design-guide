@@ -28,10 +28,12 @@ test('桌面端从分身管理备份，无需配置模型', async ({ page }) => 
   await page.getByTestId('cover-initialize').click();
   await enterPrivateSpace(page);
   const center = await openBackup(page);
+  await page.mouse.move(0, 0);
+  await center.screenshot({ path: test.info().outputPath('desktop.png') });
   await expect(center.getByRole('button', { name: '生成备份', exact: true })).toBeEnabled();
   await expect(center.getByRole('button', { name: '恢复备份', exact: true })).toBeEnabled();
   await expect(center.getByRole('button', { name: '备份与恢复' })).toHaveAccessibleDescription(
-    '本机还没有生成过完整备份',
+    '尚未备份',
   );
   await expect(
     center.getByRole('button', { name: '生成备份', exact: true }),
@@ -128,7 +130,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
     await restore.getByRole('button', { name: '恢复备份', exact: true }).click();
     await restore.locator('input[type=file]:not([webkitdirectory])').setInputFiles(backupPath);
     await restore.getByLabel('备份密令', { exact: true }).fill('VectorVisual123!');
-    await expect(restore.getByRole('button', { name: '合并恢复', exact: true })).toBeDisabled();
+    await expect(restore.getByRole('button', { name: '合并恢复', exact: true })).toHaveCount(0);
     await restore.getByRole('button', { name: '检查备份', exact: true }).click();
     const inspection = restore.getByLabel('备份检查结果');
     await expect(inspection).toContainText('备份资料范围');

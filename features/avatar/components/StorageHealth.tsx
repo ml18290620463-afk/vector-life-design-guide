@@ -16,11 +16,13 @@ const size = (n: number) =>
   n >= 1024 ** 3 ? (n / 1024 ** 3).toFixed(1) + ' GB' : Math.ceil(n / 1024 ** 2) + ' MB';
 export function StorageHealth({
   section,
+  view,
   onSelect,
   onSummary,
   selected,
 }: {
   section: SettingsSection;
+  view: 'home' | 'settings' | 'restore';
   onSelect: (file: File | null) => void;
   onSummary: (s: string) => void;
   selected?: File;
@@ -73,7 +75,7 @@ export function StorageHealth({
       failed
         ? t('自动备份中断', 'Automatic backup interrupted')
         : config?.verifiedAt
-          ? t('目录备份已核验', 'Folder backup checked') +
+          ? t('自动备份已核验', 'Folder backup checked') +
             ' · ' +
             new Date(config.verifiedAt).toLocaleString()
           : '',
@@ -88,86 +90,115 @@ export function StorageHealth({
       )}
       {failed && (
         <p role="alert">
-          {t('目录备份中断，请检查授权。', 'Folder backup interrupted. Check permissions.')}
+          {t('请在备份设置中重新选择文件夹。', 'Folder backup interrupted. Check permissions.')}
         </p>
       )}
-      <details>
-        <summary>{t('本机存储与历史版本', 'Storage and history')}</summary>
-        <p>{location.host}</p>
-        {health && health.level !== 'unknown' && (
-          <p>
-            {t('站点已用', 'Site usage')} {size(health.usage)} / {size(health.quota)}{' '}
-            {t('（估算）', '(estimate)')}
-          </p>
-        )}
-        <p>
-          {health?.persistent === true
-            ? t('已获持久存储权限', 'Persistent storage granted')
-            : health?.persistent === false
-              ? t('未获持久存储权限', 'Best-effort storage')
-              : t('无法确认持久存储状态', 'Persistence unknown')}
-        </p>
-        {health?.persistent === false && navigator.storage?.persist && (
-          <button
-            type="button"
-            disabled={section.busy}
-            onClick={() => void run(() => requestProtection(true))}
-          >
-            {t('申请持久存储', 'Request persistence')}
-          </button>
-        )}
-        {config && (
-          <p title={config.folderName}>
-            {t('自动备份', 'Automatic backup')} · {config.folderName.slice(0, 15)}…
-          </p>
-        )}
-        {picker && navigator.locks ? (
-          <>
-            <p>
-              {t(
-                '授权后，解锁使用期间每日检查一次，有更改时备份。请保留完整文件夹。',
-                'Checks daily while open and unlocked. Keep the entire folder.',
+      {view === 'settings' && (
+        <>
+          {((picker && navigator.locks) || config) && (
+            <details name="backup-tools">
+              <summary>
+                {t('自动备份', 'Automatic backup')}
+                <span>
+                  {config
+                    ? failed
+                      ? t('需处理', 'Check access')
+                      : t('已开启', 'On')
+                    : t('未开启', 'Off')}
+                </span>
+              </summary>
+              {config && (
+                <p title={config.folderName}>
+                  {t('备份位置', 'Folder')} · {config.folderName.slice(0, 15)}…
+                </p>
               )}
+              {picker && navigator.locks ? (
+                <>
+                  <p>
+                    {t(
+                      '解锁使用时，每天备份一次变更。请保留整个文件夹。',
+                      'Checks daily while open and unlocked. Keep the entire folder.',
+                    )}
+                  </p>
+                  {(!config || !config.granted || config.failure) && (
+                    <button
+                      disabled={section.busy}
+                      type="button"
+                      onClick={() => {
+                        const session = activeSpace();
+                        void run(async () => {
+                          const parent = await picker();
+                          if (session && activeSpace() === session)
+                            await backupFolder('manual', parent);
+                        });
+                      }}
+                    >
+                      {config
+                        ? t('重新选择备份位置', 'Choose location again')
+                        : t('选择文件夹并开启自动备份', 'Enable folder backups')}
+                    </button>
+                  )}
+                  {config && (
+                    <>
+                      {config.granted && (
+                        <button
+                          type="button"
+                          disabled={section.busy}
+                          onClick={() => void run(() => backupFolder('manual'))}
+                        >
+                          {t('立即备份到文件夹', 'Back up to folder')}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={section.busy}
+                        onClick={() => void run(stopFolder)}
+                      >
+                        {t('关闭自动备份', 'Stop automatic backups')}
+                      </button>
+                    </>
+                  )}
+                </>
+              ) : (
+                <p>
+                  {t('此浏览器请使用「生成备份」手动保存。', 'Use manual backup in this browser.')}
+                </p>
+              )}
+              {pending && <p role="status">{t('处理中…', 'Working…')}</p>}
+              {error && <p role="alert">{error}</p>}
+            </details>
+          )}
+          <details name="backup-tools">
+            <summary>
+              {t('本机存储', 'Device storage')}
+              <span>{health && health.level !== 'unknown' ? size(health.usage) : ''}</span>
+            </summary>
+            {health && health.level !== 'unknown' && (
+              <p>
+                {t('已用', 'Site usage')} {size(health.usage)} / {size(health.quota)}{' '}
+                {t('（估算）', '(estimate)')}
+              </p>
+            )}
+            <p>
+              {health?.persistent === true
+                ? t('浏览器已开启长期保留', 'Persistent storage granted')
+                : health?.persistent === false
+                  ? t('空间不足时，浏览器可能清理记录。', 'Best-effort storage')
+                  : t('无法确认持久存储状态', 'Persistence unknown')}
             </p>
-            {(!config || !config.granted || config.failure) && (
+            {health?.persistent === false && navigator.storage?.persist && (
               <button
-                disabled={section.busy}
                 type="button"
-                onClick={() => {
-                  const session = activeSpace();
-                  void run(async () => {
-                    const parent = await picker();
-                    if (session && activeSpace() === session) await backupFolder('manual', parent);
-                  });
-                }}
+                disabled={section.busy}
+                onClick={() => void run(() => requestProtection(true))}
               >
-                {config
-                  ? t('重新选择备份位置', 'Choose location again')
-                  : t('选择文件夹并开启自动备份', 'Enable folder backups')}
+                {t('申请长期保留', 'Request persistence')}
               </button>
             )}
-            {config && (
-              <>
-                {config.granted && (
-                  <button
-                    type="button"
-                    disabled={section.busy}
-                    onClick={() => void run(() => backupFolder('manual'))}
-                  >
-                    {t('立即备份到文件夹', 'Back up to folder')}
-                  </button>
-                )}
-                <button type="button" disabled={section.busy} onClick={() => void run(stopFolder)}>
-                  {t('关闭自动备份', 'Stop automatic backups')}
-                </button>
-              </>
-            )}
-          </>
-        ) : (
-          <p>{t('此浏览器请使用「生成备份」手动保存。', 'Use manual backup in this browser.')}</p>
-        )}
-        {pending && <p role="status">{t('处理中…', 'Working…')}</p>}
-        {error && <p role="alert">{error}</p>}
+          </details>
+        </>
+      )}
+      {view === 'restore' && !selected && (
         <ArchiveHistory
           t={t}
           selected={selected}
@@ -175,7 +206,7 @@ export function StorageHealth({
           onSelect={(file) => onSelect(file ?? null)}
           disabled={section.busy}
         />
-      </details>
+      )}
     </div>
   );
 }

@@ -20,6 +20,7 @@
   font: 500 13px/1.5 var(--ds-font-sans);
   color: var(--ds-accent);
   min-height: 44px;
+  margin: 0;
   padding: 0 14px 0 0;
   border: none;
   background: none;
@@ -60,4 +61,92 @@
   min-height: 44px;
   min-width: 44px;
   color: var(--ds-accent);
+}
+
+.avatar-data-model-center .avatar-reliability-card--backup .avatar-reliability-card__actions {
+  margin: 14px 0 4px;
+  flex-flow: row wrap;
+  gap: 10px;
+}
+.avatar-data-model-center
+  .avatar-reliability-card--backup
+  .avatar-reliability-card__actions
+  button {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+}
+.avatar-data-model-center .avatar-reliability-card--backup .avatar-reliability-card__hint[hidden] {
+  display: none;
+}
+.avatar-data-model-center .avatar-reliability-card--backup :is(.backup-more, .backup-nav button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ds-accent);
+  font: 400 14px/1.5 var(--ds-font-sans);
+}
+.backup-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: var(--ds-text);
+  font-size: 14px;
+}
+.backup-nav svg {
+  transform: rotate(180deg);
+}
+.avatar-data-model-center details[name='backup-tools'] {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ds-text);
+}
+.avatar-data-model-center details[name='backup-tools'] summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  list-style: none;
+  min-height: 46px;
+  cursor: pointer;
+  font: 400 14px/1.5 var(--ds-font-sans);
+}
+.avatar-data-model-center details[name='backup-tools'] summary::-webkit-details-marker {
+  display: none;
+}
+.avatar-data-model-center details[name='backup-tools'] summary span {
+  color: var(--ds-text-muted);
+  font-size: 13px;
+}
+.avatar-data-model-center details[name='backup-tools'] summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--ds-accent);
+  border-bottom: 1.5px solid var(--ds-accent);
+  margin-inline: auto 6px;
+  transform: rotate(-45deg);
+}
+.avatar-data-model-center details[name='backup-tools'][open] summary::after {
+  transform: rotate(45deg);
+}
+.avatar-data-model-center .storage-health:empty {
+  display: none;
+}
+@media (max-width: 640px) {
+  .avatar-data-model-center .avatar-reliability-card--backup .avatar-reliability-card__actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  }
+  .avatar-data-model-center
+    .avatar-reliability-card--backup
+    .avatar-reliability-card__actions
+    button {
+    width: 100%;
+  }
 }

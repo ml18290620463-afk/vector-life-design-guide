@@ -1,10 +1,9 @@
-import { StorageHealth } from './StorageHealth';
+import { BackupActions, type BackupView, type BackupStatus } from './BackupActions';
 import { activeSpace } from '../../../services/spaceSession';
 import { accountLocalStorage } from '../../../services/accountScope';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
-import { SilkButton } from '../../../components/silk/SilkButton';
 import type { AvatarReliabilityTask } from '../state/avatarReliabilityTasks';
 import { useAppStore } from '../../../stores/appStore';
 import {
@@ -32,8 +31,7 @@ interface Props {
 export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, collapsible }: Props) {
   const { t } = useAvatarLanguage();
   const expanded = collapsible?.expanded ?? true;
-  const backupHintId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [view, setView] = useState<BackupView>('home');
   const { isUnlocked, masterPassword, userId } = useAppStore();
   const statusKey = `vector:backup-status:v1:${userId ?? 'local'}`;
   const readStatus = useCallback(() => {
@@ -58,13 +56,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
       return {};
     }
   }, [statusKey]);
-  const [backupStatus, setBackupStatus] = useState<{
-    generatedAt?: number;
-    checksum?: string;
-    verifiedAt?: number;
-    drilledAt?: number;
-    canRestore?: boolean;
-  }>(readStatus);
+  const [backupStatus, setBackupStatus] = useState<BackupStatus>(readStatus);
   useEffect(() => {
     setBackupStatus(readStatus());
   }, [readStatus]);
@@ -96,6 +88,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
   } | null>(null);
 
   const selectFile = (file: File | null) => {
+    if (file && collapsible) setView('restore');
     setRestorePassword('');
     setResurrectionConfirmed(false);
     setRestoreFile(file);
@@ -221,6 +214,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
       setResurrectionConfirmed(false);
       setInspection(null);
       setDrill(null);
+      setView('home');
       setRestoreResult({ mode: summary.mode, restored: summary.restored });
       showToast(`已${restoreMode === 'merge' ? '合并' : '恢复'} ${summary.importedCount} 条记录`);
     } catch (caught) {
@@ -317,7 +311,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
                   ? t('上次生成备份', 'Last backup generated') +
                     ' · ' +
                     new Date(backupStatus.generatedAt).toLocaleString()
-                  : t('本机还没有生成过完整备份', 'No complete backup on this device'))}
+                  : t('尚未备份', 'No complete backup on this device'))}
             </span>
           </span>
           <ChevronRight aria-hidden="true" size={18} />
@@ -329,149 +323,36 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
           aria-label="备份与恢复"
         >
           {!collapsible && <span className="avatar-reliability-card__eyebrow">备份与恢复</span>}
-          <p className="avatar-reliability-card__hint" id={backupHintId}>
-            {masterPassword
-              ? t(
-                  '加密备份。请将文件和恢复密钥分开保存。',
-                  'Keep this encrypted backup separate from your recovery key.',
-                )
-              : t('导出文件未加密', 'Unencrypted backup')}
-          </p>
-          <div className="avatar-reliability-card__actions">
-            <SilkButton
-              type="button"
-              variant="primary"
-              className="avatar-reliability-card__primary-action"
-              aria-describedby={backupHintId}
-              onClick={() => void exportBackup()}
-              disabled={busy}
-            >
-              生成备份
-            </SilkButton>
-            <button
-              type="button"
-              className="avatar-reliability-card__secondary-action"
-              onClick={() => inputRef.current?.click()}
-              disabled={busy}
-            >
-              恢复备份
-            </button>
-          </div>
-          {backupStatus.checksum && activeSpace() && (
-            <div className="storage-health">
-              {backupStatus.verifiedAt ? (
-                <p role="status">
-                  {t('下载文件已通过恢复演练', 'Downloaded file passed restore check')}
-                </p>
-              ) : (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    const origin = activeSpace();
-                    const input = document.createElement('input');
-                    input.type = 'file';
-                    input.accept = '.json,application/json';
-                    input.onchange = () => {
-                      const file = input.files?.[0];
-                      if (file && activeSpace() === origin) void verifyDownload(file);
-                    };
-                    input.click();
-                  }}
-                >
-                  {t('核验上次下载的备份', 'Verify last download')}
-                </button>
-              )}
-            </div>
-          )}
-          {(!collapsible || backupStatus.drilledAt) && (
-            <div role="status" className="avatar-reliability-card__status">
-              {!collapsible && (
-                <p>
-                  {backupStatus.generatedAt
-                    ? `上次生成备份 · ${new Date(backupStatus.generatedAt).toLocaleString()}`
-                    : '尚无本机完整备份生成记录。'}
-                </p>
-              )}
-              {backupStatus.drilledAt && (
-                <p>
-                  最近演练 · {new Date(backupStatus.drilledAt).toLocaleString()} ·{' '}
-                  {backupStatus.canRestore ? '可恢复' : '存在冲突'}
-                </p>
-              )}
-            </div>
-          )}
-          {collapsible && activeSpace() && (
-            <StorageHealth
-              section={collapsible}
-              onSelect={selectFile}
-              selected={restoreFile ?? undefined}
-              onSummary={setFolderSummary}
-            />
-          )}
-          <details className="avatar-reliability-card__recovery">
-            <summary>换设备说明与抢救备份</summary>
-            <p>更换设备前另存备份。空库选择「从备份恢复」，已有资料可选「合并恢复」。</p>
-            <button
-              type="button"
-              className="avatar-reliability-card__text-action"
-              aria-describedby={backupHintId}
-              onClick={() => void exportRecoverableBackup()}
-              disabled={busy}
-            >
-              生成可抢救备份
-            </button>
-          </details>
-          <input
-            ref={inputRef}
-            hidden
-            type="file"
-            accept="application/json,.json"
-            onChange={(event) => {
-              selectFile(event.target.files?.[0] ?? null);
-              event.currentTarget.value = '';
+          <BackupActions
+            view={view}
+            busy={busy}
+            collapsible={collapsible}
+            encrypted={!!masterPassword}
+            backupStatus={backupStatus}
+            restoreFile={restoreFile}
+            selectFile={selectFile}
+            onSummary={setFolderSummary}
+            exportBackup={exportBackup}
+            verifyDownload={verifyDownload}
+            exportRecoverableBackup={exportRecoverableBackup}
+            onNavigate={(next) => {
+              selectFile(null);
+              setView(next);
             }}
           />
           {restoreFile && (
             <div className="avatar-reliability-restore">
-              <p role="note">
-                恢复只影响本机资料。已导出的备份不变，已发送给模型服务商的内容无法撤回。
-              </p>
               <div className="avatar-reliability-restore__heading">
-                <span>恢复备份</span>
+                {!collapsible && <span>恢复备份</span>}
                 <p>已选择：{restoreFile.name}</p>
-              </div>
-              <div className="avatar-reliability-restore__option">
-                <input
-                  id="restore-mode-merge"
-                  type="radio"
-                  name="restore-mode"
-                  checked={restoreMode === 'merge'}
-                  onChange={() => setRestoreMode('merge')}
-                />
-                <label htmlFor="restore-mode-merge">
-                  <strong>合并恢复（推荐）</strong>
-                  <small>保留本机资料，导入备份。相同编号的内容有冲突时停止恢复。</small>
-                </label>
-              </div>
-              <div className="avatar-reliability-restore__option">
-                <input
-                  id="restore-mode-replace"
-                  type="radio"
-                  name="restore-mode"
-                  checked={restoreMode === 'replace'}
-                  onChange={() => setRestoreMode('replace')}
-                />
-                <label htmlFor="restore-mode-replace">
-                  <strong>替换恢复</strong>
-                  <small>备份将覆盖本机的经历、规划、草稿和已确认的分身记忆。</small>
-                </label>
               </div>
               <input
                 value={restorePassword}
                 onChange={(event) => {
                   setRestorePassword(event.target.value);
                   setInspection(null);
+                  setReplaceConfirmed(false);
+                  setResurrectionConfirmed(false);
                   setDrill(null);
                 }}
                 type="password"
@@ -481,9 +362,6 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
               />
               <button type="button" onClick={() => void inspectBackup()} disabled={busy}>
                 {busy ? '检查中…' : '检查备份'}
-              </button>
-              <button type="button" onClick={() => void drillRestore()} disabled={busy}>
-                {busy ? '演练中…' : '隔离恢复演练'}
               </button>
               {inspection && (
                 <section className="avatar-reliability-inspection" aria-label="备份检查结果">
@@ -510,55 +388,101 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
                   ) : null}
                 </section>
               )}
-              {drill && (
-                <section className="avatar-reliability-inspection" aria-label="隔离恢复演练结果">
-                  <p>
-                    {drill.canRestore
-                      ? '演练通过，可以恢复。'
-                      : drill.resurrectionCount > 0
-                        ? '检测到旧备份中的已删除记录；默认保持删除，只有明确勾选恢复旧版本后才会继续。'
-                        : '演练发现冲突：实际恢复会中止。'}
-                  </p>
-                  <p>
-                    将导入记录：{drill.importedCount}；演练后记录：{drill.totalAfter}
-                  </p>
-                  {drill.conflicts.length > 0 && <p>冲突：{drill.conflicts.join('；')}</p>}
-                  {drill.resurrectionCount > 0 && (
+              {inspection && !inspection.needsPassword && (
+                <>
+                  <div className="avatar-reliability-restore__option">
+                    <input
+                      id="restore-mode-merge"
+                      type="radio"
+                      name="restore-mode"
+                      checked={restoreMode === 'merge'}
+                      onChange={() => {
+                        setRestoreMode('merge');
+                        setDrill(null);
+                        setReplaceConfirmed(false);
+                        setResurrectionConfirmed(false);
+                      }}
+                    />
+                    <label htmlFor="restore-mode-merge">
+                      <strong>合并恢复（推荐）</strong>
+                      <small>保留本机资料，导入备份。相同编号的内容有冲突时停止恢复。</small>
+                    </label>
+                  </div>
+                  <div className="avatar-reliability-restore__option">
+                    <input
+                      id="restore-mode-replace"
+                      type="radio"
+                      name="restore-mode"
+                      checked={restoreMode === 'replace'}
+                      onChange={() => {
+                        setRestoreMode('replace');
+                        setDrill(null);
+                        setReplaceConfirmed(false);
+                        setResurrectionConfirmed(false);
+                      }}
+                    />
+                    <label htmlFor="restore-mode-replace">
+                      <strong>替换恢复</strong>
+                      <small>备份将覆盖本机的经历、规划、草稿和已确认的分身记忆。</small>
+                    </label>
+                  </div>
+                  <button type="button" onClick={() => void drillRestore()} disabled={busy}>
+                    {busy ? '演练中…' : '隔离恢复演练'}
+                  </button>
+                  {drill && (
+                    <section
+                      className="avatar-reliability-inspection"
+                      aria-label="隔离恢复演练结果"
+                    >
+                      <p>
+                        {drill.canRestore
+                          ? '演练通过，可以恢复。'
+                          : drill.resurrectionCount > 0
+                            ? '检测到旧备份中的已删除记录；默认保持删除，只有明确勾选恢复旧版本后才会继续。'
+                            : '演练发现冲突：实际恢复会中止。'}
+                      </p>
+                      <p>
+                        将导入记录：{drill.importedCount}；演练后记录：{drill.totalAfter}
+                      </p>
+                      {drill.conflicts.length > 0 && <p>冲突：{drill.conflicts.join('；')}</p>}
+                      {drill.resurrectionCount > 0 && (
+                        <label className="avatar-reliability-restore__confirm">
+                          <input
+                            type="checkbox"
+                            checked={resurrectionConfirmed}
+                            onChange={(event) => setResurrectionConfirmed(event.target.checked)}
+                          />
+                          我确认恢复 {drill.resurrectionCount} 条此前已删除的旧记录
+                        </label>
+                      )}
+                      <p>演练不写入本机资料库，也不访问网络。</p>
+                    </section>
+                  )}
+                  {restoreMode === 'replace' && (
                     <label className="avatar-reliability-restore__confirm">
                       <input
                         type="checkbox"
-                        checked={resurrectionConfirmed}
-                        onChange={(event) => setResurrectionConfirmed(event.target.checked)}
+                        checked={replaceConfirmed}
+                        onChange={(event) => setReplaceConfirmed(event.target.checked)}
                       />
-                      我确认恢复 {drill.resurrectionCount} 条此前已删除的旧记录
+                      我确认用备份替换当前资料与分身的已确认理解
                     </label>
                   )}
-                  <p>演练不写入本机资料库，也不访问网络。</p>
-                </section>
+                  <button
+                    type="button"
+                    onClick={() => void restoreBackup()}
+                    disabled={
+                      busy ||
+                      !inspection ||
+                      inspection.needsPassword ||
+                      (restoreMode === 'replace' && !replaceConfirmed) ||
+                      (Boolean(drill?.resurrectionCount) && !resurrectionConfirmed)
+                    }
+                  >
+                    {busy ? '处理中…' : restoreMode === 'merge' ? '合并恢复' : '替换恢复'}
+                  </button>
+                </>
               )}
-              {restoreMode === 'replace' && (
-                <label className="avatar-reliability-restore__confirm">
-                  <input
-                    type="checkbox"
-                    checked={replaceConfirmed}
-                    onChange={(event) => setReplaceConfirmed(event.target.checked)}
-                  />
-                  我确认用备份替换当前资料与分身的已确认理解
-                </label>
-              )}
-              <button
-                type="button"
-                onClick={() => void restoreBackup()}
-                disabled={
-                  busy ||
-                  !inspection ||
-                  inspection.needsPassword ||
-                  (restoreMode === 'replace' && !replaceConfirmed) ||
-                  (Boolean(drill?.resurrectionCount) && !resurrectionConfirmed)
-                }
-              >
-                {busy ? '处理中…' : restoreMode === 'merge' ? '合并恢复' : '替换恢复'}
-              </button>
             </div>
           )}
           {restoreResult && (

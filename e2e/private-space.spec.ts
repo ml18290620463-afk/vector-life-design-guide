@@ -313,6 +313,8 @@ test.describe('私人空间', () => {
     expect(raw).not.toContain(key);
     expect(raw).not.toContain(marker);
     expect(raw).not.toContain(pass);
+    await expect(page.getByText('核验上次下载的备份')).toBeHidden();
+    await page.getByRole('button', { name: '备份设置' }).click();
     const chooser = page.waitForEvent('filechooser');
     await page.getByText('核验上次下载的备份').click();
     await (await chooser).setFiles(path);

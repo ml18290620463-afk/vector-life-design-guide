@@ -121,6 +121,7 @@ for (const width of [390, 1280]) {
     await expect(
       page.getByRole('button', { name: '生成备份', exact: true }),
     ).toHaveAccessibleDescription(/加密备份/);
+    await page.getByRole('button', { name: '备份设置' }).click();
     const recovery = page.locator('.avatar-reliability-card__recovery summary');
     await expect(recovery).toBeVisible();
     expect((await recovery.boundingBox())!.height).toBeGreaterThanOrEqual(44);
