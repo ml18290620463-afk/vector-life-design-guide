@@ -1,0 +1,1 @@
+import{r as t}from"./react-qiAkpTPI.js";const u=()=>{const[e,o]=t.useState(null);t.useEffect(()=>{if(!e)return;const s=window.setTimeout(()=>o(null),2200);return()=>window.clearTimeout(s)},[e]);const r=t.useCallback(s=>o(s),[]);return{toastMessage:e,showToast:r}};export{u};

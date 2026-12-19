@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">VECTOR</title>
+  <defs>
+    <linearGradient id="pearl" x2=".85" y2="1">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e3effb"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#pearl)"/>
+  <path transform="translate(104.8 112) scale(2.7)" fill="#254c71" d="M2 1H19Q22 1 23 4L56 88 89 4Q90 1 94 1H110L69 106Q68 109 64 109H48Q44 109 43 106Z"/>
+</svg>

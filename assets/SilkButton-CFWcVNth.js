@@ -1,0 +1,1 @@
+import{j as r}from"./react-qiAkpTPI.js";/* empty css             */const u=({variant:t="primary",className:o="",type:s="button",...i})=>r.jsx("button",{type:s,className:`silk-button silk-button--${t} ${o}`.trim(),...i});export{u as S};

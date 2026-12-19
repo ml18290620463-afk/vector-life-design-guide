@@ -1,0 +1,1 @@
+import{r as t}from"./react-qiAkpTPI.js";const i=()=>{const e=t.useRef([]),r=t.useCallback(()=>{e.current.forEach(clearTimeout),e.current=[]},[]),c=t.useCallback((s,o)=>{const u=setTimeout(()=>{e.current=e.current.filter(n=>n!==u),s()},o);return e.current.push(u),u},[]);return t.useEffect(()=>r,[r]),{scheduleTimeout:c,clearScheduledTimeouts:r}};export{i as u};

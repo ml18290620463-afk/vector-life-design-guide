@@ -1,0 +1,1 @@
+function o(e){if(!(e.target instanceof Element))return;const t=e.target.closest('button[aria-haspopup="dialog"]');t&&!t.disabled&&t!==document.activeElement&&t.focus({preventScroll:!0})}export{o as f};
