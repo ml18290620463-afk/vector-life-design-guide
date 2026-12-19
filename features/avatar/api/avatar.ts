@@ -8,7 +8,7 @@ import { attestAvatarExtraction } from '../../../services/avatarExtractionReceip
 import type { AvatarGrowthPreview } from '../../../services/avatarIntelligence';
 import { avatarRequest, avatarStreamRequest } from './avatarRequest';
 import { readAIPrivacy, isAIMessageAllowed, canAIReadEntry } from '../../../services/aiPrivacy';
-import { readAvatarModel } from './avatarModel';
+import { isLocalAvatarOnly, readAvatarModel } from './avatarModel';
 import type { ChatMessage } from '../../../types/avatarChat';
 import type { AvatarFactKind } from '../../../server/avatarFactExtraction';
 import type { AvatarMemoryCategory } from '../types';
@@ -18,7 +18,7 @@ export async function expandAvatarRecallTerms(
   signal?: AbortSignal,
 ): Promise<string[]> {
   const trimmed = question.trim().slice(0, 400);
-  if (!trimmed) return [];
+  if (!trimmed || isLocalAvatarOnly()) return [];
   const timeoutController = new AbortController();
   const timer = setTimeout(() => timeoutController.abort(), 3500);
   const onAbort = () => timeoutController.abort();
@@ -56,6 +56,7 @@ export async function chatWithAvatar(
   guidance: GuidanceSelectionOptions = {},
   onDelta?: (text: string) => void,
 ): Promise<string> {
+  if (isLocalAvatarOnly()) throw new Error('model_not_configured');
   const privacy = await readAIPrivacy();
   messages = messages.filter((m) => isAIMessageAllowed(m, privacy.entries, privacy.token));
   memories = memories.filter((m) => m.aiPrivacyToken === privacy.token);
@@ -179,6 +180,7 @@ export async function extractAvatarFacts(
   messages: ChatMessage[],
   known: AvatarMemoryExtractionReference[],
 ) {
+  if (isLocalAvatarOnly()) throw new Error('model_not_configured');
   // Keep the dialogue intact: assistant turns provide clarification context, but the
   // server accepts evidence only from user turns.
   const privacy = await readAIPrivacy();
@@ -265,6 +267,7 @@ export async function previewAvatarGrowth(args: {
   entries: Array<{ id: string; title: string; content: string; tags: string[]; createdAt: number }>;
   understandings: unknown[];
 }) {
+  if (isLocalAvatarOnly()) throw new Error('model_not_configured');
   const privacy = await readAIPrivacy();
   const allowed = new Map(privacy.entries.filter((e) => canAIReadEntry(e)).map((e) => [e.id, e]));
   if (

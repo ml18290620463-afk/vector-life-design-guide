@@ -7,6 +7,7 @@ import { useToast } from '../now/hooks/useToast';
 import { DEFAULT_AVATAR_CONTEXT, type AvatarLaunchContext } from './types';
 import {
   AVATAR_MODEL_CHANGED_EVENT,
+  isLocalAvatarOnly,
   probeHostedAvatarModel,
   type HostedModelStatus,
 } from './api/avatarModel';
@@ -88,7 +89,9 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
     target?.focus({ preventScroll: true });
   }, [route]);
 
-  const [hostedModelStatus, setHostedModelStatus] = useState<HostedModelStatus>('unknown');
+  const [hostedModelStatus, setHostedModelStatus] = useState<HostedModelStatus>(
+    isLocalAvatarOnly() ? 'unconfigured' : 'unknown',
+  );
   const modelCheck = useRef<AbortController | null>(null);
   const checkHostedModel = useCallback((retry = false) => {
     modelCheck.current?.abort();
@@ -108,6 +111,7 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
     });
   }, []);
   useEffect(() => {
+    if (isLocalAvatarOnly()) return;
     checkHostedModel();
     const handleModelChanged = () => checkHostedModel();
     window.addEventListener(AVATAR_MODEL_CHANGED_EVENT, handleModelChanged);

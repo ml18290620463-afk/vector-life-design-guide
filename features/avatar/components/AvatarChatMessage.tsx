@@ -6,6 +6,7 @@ import { formatAvatarReply } from '../state/avatarReplyFormat';
 import { canAIReadEntry } from '../../../services/aiPrivacy';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { AvatarGrowthDraftCard } from './AvatarGrowthDraftCard';
+import { isLocalAvatarOnly } from '../api/avatarModel';
 
 export const AvatarChatMessage = React.memo(function AvatarChatMessage({
   message,
@@ -63,11 +64,13 @@ export const AvatarChatMessage = React.memo(function AvatarChatMessage({
           )}
         </details>
       )}
-      {manifest?.matchedCount === 0 && manifest.scopeTier === 'local_deterministic' && (
-        <p className="avatar-local-processing">
-          {t('仅在本地处理，未向模型发送资料', 'Processed locally. No data was sent to a model.')}
-        </p>
-      )}
+      {!isLocalAvatarOnly() &&
+        manifest?.matchedCount === 0 &&
+        manifest.scopeTier === 'local_deterministic' && (
+          <p className="avatar-local-processing">
+            {t('仅在本地处理，未向模型发送资料', 'Processed locally. No data was sent to a model.')}
+          </p>
+        )}
       {message.role === 'assistant' && message.references?.length ? (
         <details className="avatar-message-references">
           <summary>

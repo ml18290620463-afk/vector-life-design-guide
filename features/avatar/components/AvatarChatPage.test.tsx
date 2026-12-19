@@ -40,6 +40,61 @@ const entry = (): DiaryEntry => ({
 });
 
 describe('AvatarChatPage', () => {
+  it('answers keyword searches from authorized text on Pages without suggesting a provider', async () => {
+    vi.stubEnv('MODE', 'pages');
+    const select = vi.fn();
+    const record = {
+      ...entry(),
+      content: '桥边的白鹭在晨雾中起飞。',
+      createdAt: Date.now() - 1000,
+    };
+    const hidden = {
+      ...record,
+      id: 'hidden',
+      content: '白鹭的私密信息',
+      aiVisibility: 'private' as const,
+    };
+    const view = (allowed: boolean) => (
+      <AvatarChatPage
+        pastEntries={[{ ...record, aiVisibility: allowed ? 'allowed' : 'private' }, hidden]}
+        onBack={vi.fn()}
+        onOpenSettings={vi.fn()}
+        onSelectEntry={select}
+        showToast={vi.fn()}
+        hostedModelStatus="unconfigured"
+        launchContext={{ mode: 'general', source: 'global' }}
+      />
+    );
+    try {
+      const chat = await render(view(true));
+      const ask = () => {
+        fireEvent.change(screen.getByRole('textbox', { name: '对话内容' }), {
+          target: { value: '白鹭' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: '发送' }));
+      };
+      expect(screen.queryByText('分身模型设置')).toBeNull();
+      ask();
+      expect(await screen.findByText(/「桥边的白鹭在晨雾中起飞。」/)).toBeTruthy();
+      expect(screen.queryByText('整理本段记忆')).toBeNull();
+      expect(screen.queryByText(/私密信息/)).toBeNull();
+      expect(screen.queryByText(/所选资料将发送/)).toBeNull();
+      fireEvent.click(screen.getByText(/查看经历/));
+      fireEvent.click(screen.getByRole('button', { name: record.title }));
+      expect(select).toHaveBeenCalledWith(record.id);
+      chat.rerender(view(false));
+      expect(screen.queryByText(/在晨雾中起飞/)).toBeNull();
+      expect(screen.queryByText(/查看经历/)).toBeNull();
+      expect(screen.getByText('白鹭')).toBeTruthy();
+      expect(screen.getByText('来源已变更，回复已隐藏。')).toBeTruthy();
+      ask();
+      expect(await screen.findByText(/没有匹配项/)).toBeTruthy();
+      expect(screen.queryByText(/在晨雾中起飞/)).toBeNull();
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it('answers practice-derived principle questions locally and stops after the progress becomes private', async () => {
     const view = (aiVisibility: 'allowed' | 'private') => (
       <AvatarChatPage
@@ -88,6 +143,7 @@ describe('AvatarChatPage', () => {
     const reply = await screen.findByText(/你保留的原则：.*先走五分钟再做决定/);
     expect(reply.textContent).not.toMatch(/临时计划|保留进展原文/);
     chat.rerender(view('private'));
+    expect(screen.queryByText(/先走五分钟再做决定/)).toBeNull();
     ask();
     expect(await screen.findByText('目前没有可供查询的原则。')).toBeTruthy();
     expect(fetch).not.toHaveBeenCalled();

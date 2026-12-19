@@ -9,6 +9,7 @@ import type { DiaryEntry } from '../../../types';
 import { selfMemoryVoice } from '../../../services/avatarMemoryVoice';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { isLocalAvatarOnly } from '../api/avatarModel';
 import type { CognitiveObject } from '../types';
 
 const EMPTY_ENTRIES: DiaryEntry[] = [];
@@ -163,6 +164,7 @@ export function AvatarMemoryDetail({
           <label htmlFor="avatar-memory-edit">{t('记忆内容')}</label>
           <textarea
             id="avatar-memory-edit"
+            readOnly={isLocalAvatarOnly()}
             rows={3}
             disabled={busy || discarding}
             value={text}
@@ -319,9 +321,11 @@ export function AvatarMemoryDetail({
               <>
                 {!readOnly && (
                   <>
-                    <button disabled={busy} type="button" onClick={() => setEditing(true)}>
-                      {timeSensitive ? t('已经变化') : t('调整表述')}
-                    </button>
+                    {!isLocalAvatarOnly() && (
+                      <button disabled={busy} type="button" onClick={() => setEditing(true)}>
+                        {timeSensitive ? t('已经变化') : t('调整表述')}
+                      </button>
+                    )}
                     <button disabled={busy} type="button" onClick={() => setForgetting(true)}>
                       {t('暂不采用')}
                     </button>

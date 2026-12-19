@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage } from '../../../types/avatarChat';
 const mocks = vi.hoisted(() => ({ request: vi.fn(), privacy: vi.fn() }));
 vi.mock('./avatarRequest', () => ({ avatarRequest: mocks.request }));
-vi.mock('./avatarModel', () => ({ readAvatarModel: () => null }));
+vi.mock('./avatarModel', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./avatarModel')>()),
+  readAvatarModel: () => null,
+}));
 vi.mock('../../../services/aiPrivacy', () => ({
   readAIPrivacy: mocks.privacy,
   isAIMessageAllowed: (message: ChatMessage) => message.aiPrivacyToken !== 'revoked',

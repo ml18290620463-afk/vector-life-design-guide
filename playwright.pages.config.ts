@@ -21,6 +21,7 @@ export default defineConfig({
   use: { ...base.use, baseURL: site.href, trace: 'off' },
   testMatch: [
     '**/pages.pwa.ts',
+    '**/pages-lookup.pwa.ts',
     '**/principle-continuity.spec.ts',
     '**/supplement-concurrency.spec.ts',
     ...(!live ? ['**/worker-update.pwa.ts'] : []),

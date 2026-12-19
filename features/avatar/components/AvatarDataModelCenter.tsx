@@ -3,7 +3,7 @@ import './avatarGuidance.css';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, LockKeyhole } from 'lucide-react';
 import { useLockVaultAction } from '../../../hooks/useVaultLock';
-import { readAvatarModel, readAvatarModelPreference } from '../api/avatarModel';
+import { isLocalAvatarOnly, readAvatarModel, readAvatarModelPreference } from '../api/avatarModel';
 import { useAppStore } from '../../../stores/appStore';
 import { activeSpace } from '../../../services/spaceSession';
 import { storageHealth } from '../../../services/storageHealth';
@@ -26,8 +26,10 @@ export function AvatarDataModelCenter({
   onOpenDraft: () => void;
   showToast: (message: string) => void;
 }) {
-  const [modelOpen, setModelOpen] = useState(initialModelOpen);
-  const [privacy, setPrivacy] = useState(false);
+  const localOnly = isLocalAvatarOnly();
+  const [modelOpen, setModelOpen] = useState(initialModelOpen && !localOnly);
+  const [privacy, setPrivacy] = useState(localOnly);
+  const nestedPrivacy = privacy && !localOnly;
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [restoring, setRestoring] = useState(false);
@@ -58,18 +60,18 @@ export function AvatarDataModelCenter({
           type="button"
           disabled={busy}
           onClick={() => {
-            if (!privacy) return onBack();
+            if (!nestedPrivacy) return onBack();
             returning.current = true;
             setEditing(false);
             setRestoring(false);
             setPrivacy(false);
           }}
           aria-label={
-            privacy ? t('返回设置', 'Back to settings') : t('返回分身', 'Back to companion')
+            nestedPrivacy ? t('返回设置', 'Back to settings') : t('返回分身', 'Back to companion')
           }
         >
           <ChevronLeft size={18} aria-hidden="true" />
-          {privacy ? t('设置', 'Settings') : t('分身', 'Companion')}
+          {nestedPrivacy ? t('设置', 'Settings') : t('分身', 'Companion')}
         </button>
         {lockVault && (
           <button type="button" className="settings-lock" onClick={lockVault}>

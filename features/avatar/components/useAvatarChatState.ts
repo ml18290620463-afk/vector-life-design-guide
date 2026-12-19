@@ -202,7 +202,30 @@ export function useAvatarChatState({
     [storedMessages, pastEntries, privacyToken],
   );
   const userMessages = useMemo(() => messages.filter((m) => m.role === 'user'), [messages]);
-  const chatViewport = useAvatarChatViewport(storedMessages, chatListRef);
+  // A closed details panel still contains the quoted text. Mask the entire
+  // reply on the first render after revocation, including its references.
+  // Keep the encrypted transcript, evidence indices and user questions intact.
+  const displayMessages = useMemo(() => {
+    const allowed = new Set(messages);
+    return storedMessages.map((message): ChatMessage => {
+      if (message.role !== 'assistant' || allowed.has(message)) return message;
+      const assistance = message.modelAssistance;
+      if (
+        !message.references?.length &&
+        !assistance?.sourceCount &&
+        assistance?.manifest?.scopeTier !== 'local_deterministic'
+      )
+        return message;
+      return {
+        id: message.id,
+        created_at: message.created_at,
+        role: 'assistant',
+        type: 'text',
+        content: t('来源已变更，回复已隐藏。', 'Reply hidden because source access changed.'),
+      };
+    });
+  }, [messages, storedMessages, t]);
+  const chatViewport = useAvatarChatViewport(displayMessages, chatListRef);
   const validRecallMemories = useMemo(() => {
     const existingIds = new Set(
       pastEntries.filter((e) => isAccessibleDiaryEntry(e)).map((entry) => entry.id),

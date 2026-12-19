@@ -1,7 +1,10 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ request: vi.fn(), privacy: vi.fn() }));
 vi.mock('./avatarRequest', () => ({ avatarRequest: mocks.request }));
-vi.mock('./avatarModel', () => ({ readAvatarModel: () => ({ model: 'test' }) }));
+vi.mock('./avatarModel', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./avatarModel')>()),
+  readAvatarModel: () => ({ model: 'test' }),
+}));
 vi.mock('../../../services/aiPrivacy', () => ({
   readAIPrivacy: mocks.privacy,
   canAIReadEntry: () => true,

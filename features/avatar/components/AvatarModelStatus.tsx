@@ -3,7 +3,7 @@ import { SilkIllustration } from '../../../components/silk/SilkIllustration';
 import { canAIReadEntry } from '../../../services/aiEntryAccess';
 import type { DiaryEntry } from '../../../types';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
-import type { HostedModelStatus } from '../api/avatarModel';
+import { isLocalAvatarOnly, type HostedModelStatus } from '../api/avatarModel';
 
 export function AvatarModelStatus({
   entries,
@@ -44,7 +44,7 @@ export function AvatarModelStatus({
     onLocalQuestion &&
     entries?.some((entry) => canAIReadEntry(entry) && entry.createdAt <= Date.now());
   const question = t('我最近记录了什么？', 'What did I last record?');
-  if (canLookUp && !emptyConversation) return null;
+  if ((canLookUp || isLocalAvatarOnly()) && !emptyConversation) return null;
   const retry = hostedModelStatus === 'unreachable' && onRetryModelCheck;
   return (
     <section className="avatar-local-records">
@@ -57,10 +57,15 @@ export function AvatarModelStatus({
             <ChevronDown size={14} aria-hidden />
           </summary>
           <p>
-            {t(
-              '写下记录时勾选「允许 AI 可见」，就能在本机查找。',
-              'Select “Allow AI access” on an entry to include it in local searches.',
-            )}
+            {isLocalAvatarOnly()
+              ? t(
+                  '勾选「允许 AI 可见」后，用关键词查找原文、标签和补充。查询只在本机进行。',
+                  'Select “Allow AI access” to search text, tags and supplements by keyword on this device.',
+                )
+              : t(
+                  '写下记录时勾选「允许 AI 可见」，就能在本机查找。',
+                  'Select “Allow AI access” on an entry to include it in local searches.',
+                )}
           </p>
         </details>
       )}
@@ -81,16 +86,18 @@ export function AvatarModelStatus({
       {!canLookUp && hostedModelStatus === 'unreachable' && (
         <p role="status">{t('暂时无法连接模型服务', 'Could not verify the server connection.')}</p>
       )}
-      <button
-        type="button"
-        className={retry && !canLookUp ? 'avatar-local-records__cta' : 'avatar-model-link'}
-        onClick={retry || onOpenSettings}
-      >
-        {retry
-          ? t('重试连接检查', 'Retry connection check')
-          : t('分身模型设置', 'Avatar model settings')}
-      </button>
-      {retry && (
+      {!isLocalAvatarOnly() && (
+        <button
+          type="button"
+          className={retry && !canLookUp ? 'avatar-local-records__cta' : 'avatar-model-link'}
+          onClick={retry || onOpenSettings}
+        >
+          {retry
+            ? t('重试连接检查', 'Retry connection check')
+            : t('分身模型设置', 'Avatar model settings')}
+        </button>
+      )}
+      {!isLocalAvatarOnly() && retry && (
         <button type="button" onClick={onOpenSettings}>
           {t('分身模型设置', 'Avatar model settings')}
         </button>

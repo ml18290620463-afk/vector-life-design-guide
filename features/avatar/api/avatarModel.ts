@@ -14,9 +14,13 @@ const PREFERENCE_KEY = 'vector.avatar.model.preference.v1';
 export const AVATAR_MODEL_CHANGED_EVENT = 'vector:avatar-model-changed';
 export type HostedModelStatus = 'unknown' | 'available' | 'unconfigured' | 'unreachable';
 
+// Pages has no API server. A missing backend is different from a server that
+// supports user-configured providers but has no default model.
+export const isLocalAvatarOnly = () => import.meta.env.MODE === 'pages';
+
 /** Zero-payload capability probe: sends no user text, memory, or local API keys. */
 export async function probeHostedAvatarModel(signal?: AbortSignal): Promise<HostedModelStatus> {
-  if (import.meta.env.MODE === 'pages') return 'unconfigured';
+  if (isLocalAvatarOnly()) return 'unconfigured';
   try {
     const response = await fetch('/api/v1/avatar/model/status', {
       method: 'GET',
@@ -62,6 +66,7 @@ const parseAvatarModelPreference = (raw: string | null): StoredAvatarModelPrefer
 };
 
 export function readAvatarModel(): AvatarModelConfig | null {
+  if (isLocalAvatarOnly()) return null;
   return (
     parseAvatarModel(accountSessionStorage.getItem(SESSION_KEY)) ||
     parseAvatarModel(accountLocalStorage.getItem(REMEMBERED_KEY))
@@ -71,6 +76,7 @@ export function hasRememberedAvatarModel(): boolean {
   return parseAvatarModel(accountLocalStorage.getItem(REMEMBERED_KEY)) !== null;
 }
 export function readAvatarModelPreference(): AvatarModelPreference | null {
+  if (isLocalAvatarOnly()) return null;
   const config =
     parseAvatarModel(accountSessionStorage.getItem(SESSION_KEY)) ||
     parseAvatarModel(accountLocalStorage.getItem(REMEMBERED_KEY));

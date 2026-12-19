@@ -24,6 +24,8 @@ import { useAvatarMemoryCapture } from '../hooks/useAvatarMemoryCapture';
 import { buildAvatarMemoryReferences } from '../state/avatarMemoryReferences';
 import type { useAvatarChatState } from './useAvatarChatState';
 import { useAvatarReply } from './useAvatarReply';
+import { isLocalAvatarOnly } from '../api/avatarModel';
+import { lookupAuthorizedEntries } from '../state/localEntryLookup';
 export function useAvatarChatActions(
   model: ReturnType<typeof useAvatarChatState>,
   adviceAvailable: boolean,
@@ -100,7 +102,10 @@ export function useAvatarChatActions(
     let localReferences: ChatMessage['references'];
     if (requestedReliabilityTask) {
       setReliabilityTask(requestedReliabilityTask);
-      localAnswer = reliabilityReply(requestedReliabilityTask, language);
+      localAnswer =
+        requestedReliabilityTask === 'backup' && isLocalAvatarOnly()
+          ? t('前往「设置」中的「备份与恢复」。', 'Open Backup and restore in Settings.')
+          : reliabilityReply(requestedReliabilityTask, language);
     } else if (correcting || choosingCorrection) {
       const { target, ordinal } = resolvePatternCorrection(
         content,
@@ -110,16 +115,15 @@ export function useAvatarChatActions(
       if (target) {
         setUnderstanding(target);
         setChoosingCorrection(false);
-        localAnswer = t(
-          '请在弹窗中修正这条理解，或选择不认可。你的决定保存后会生效。',
-          'Edit this understanding in the dialog or reject it. Your choice takes effect when saved.',
-        );
+        localAnswer = isLocalAvatarOnly()
+          ? t('可在详情中选择「暂不采用」。', 'You can reject this understanding in its details.')
+          : t(
+              '请在弹窗中修正这条理解，或选择不认可。你的决定保存后会生效。',
+              'Edit this understanding in the dialog or reject it. Your choice takes effect when saved.',
+            );
       } else if (!activePatterns.length) {
         setChoosingCorrection(false);
-        localAnswer = t(
-          '目前还没有你认可的模式。继续告诉我具体经历、反应和结果；我会在分身档案中形成候选理解，并请你通过弹窗确认或修正。',
-          'No confirmed patterns yet. Share specific experiences, reactions, and outcomes. Candidate understandings require your review.',
-        );
+        localAnswer = t('目前还没有你认可的模式。', 'No confirmed patterns yet.');
       } else if (correcting || ordinal) {
         setChoosingCorrection(true);
         correctionIds.current = activePatterns.map((item) => item.id);
@@ -192,6 +196,11 @@ export function useAvatarChatActions(
       });
     }
     if (language === 'zh') localAnswer ??= buildDeterministicEntryCountReply(content, pastEntries);
+    if (!localAnswer && isLocalAvatarOnly()) {
+      const result = lookupAuthorizedEntries(content, pastEntries, language);
+      localAnswer = result.text;
+      localReferences = result.references;
+    }
     if (localAnswer) {
       const answeredMessages = [
         ...messages,

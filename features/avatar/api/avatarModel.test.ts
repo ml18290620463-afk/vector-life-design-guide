@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  chatWithAvatar,
+  expandAvatarRecallTerms,
+  extractAvatarFacts,
+  previewAvatarGrowth,
+} from './avatar';
+import {
   probeHostedAvatarModel,
   readAvatarModel,
   readAvatarModelPreference,
@@ -20,6 +26,20 @@ it('does not probe a hosted API on the static Pages deployment', async () => {
   vi.stubGlobal('fetch', fetch);
   try {
     expect(await probeHostedAvatarModel()).toBe('unconfigured');
+    expect(await expandAvatarRecallTerms('egret')).toEqual([]);
+    await expect(chatWithAvatar([], [])).rejects.toThrow('model_not_configured');
+    await expect(extractAvatarFacts([], [])).rejects.toThrow('model_not_configured');
+    await expect(
+      previewAvatarGrowth({
+        messages: [],
+        source: 'past',
+        sourceEntryId: 'example',
+        occurredAt: 1,
+        evidenceSources: [],
+        entries: [],
+        understandings: [],
+      }),
+    ).rejects.toThrow('model_not_configured');
     expect(fetch).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
@@ -31,6 +51,18 @@ describe('avatar model persistence', () => {
   beforeEach(() => {
     sessionStorage.clear();
     localStorage.clear();
+  });
+
+  it('ignores a provider saved by a server build on Pages without erasing it', () => {
+    saveAvatarModel(config, true);
+    vi.stubEnv('MODE', 'pages');
+    try {
+      expect(readAvatarModel()).toBeNull();
+      expect(readAvatarModelPreference()).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(readAvatarModel()).toEqual(config);
   });
 
   it('restores a verified connection only after opting in', () => {

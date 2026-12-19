@@ -1,4 +1,5 @@
 import { AvatarModelStatus } from './AvatarModelStatus';
+import { isLocalAvatarOnly } from '../api/avatarModel';
 import type { DiaryEntry } from '../../../types';
 import React, { type RefObject } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
@@ -398,7 +399,7 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           >
             {t('发送')}
           </SilkButton>
-          {!general && (
+          {!general && !isLocalAvatarOnly() && (
             <SilkButton
               type="button"
               variant="secondary"

@@ -101,7 +101,7 @@ npm run dev
 
 ### 配置模型（可选）
 
-不配置环境变量也可使用本地记录功能。需要模型时，可在应用内 **分身 → 设置 → 模型连接** 中填入你的 API Key。
+本地记录功能无需配置环境变量。使用带 API 服务的版本时，可在 **分身 → 设置 → 模型连接** 中填入你的 API Key。下方 GitHub Pages 公开版只提供本机查找，设置直接进入隐私与数据。
 
 ```bash
 # OpenRouter 或 Google Gemini（二选一，或留空在前端配置）
@@ -128,7 +128,9 @@ npm run test:pages       # 构建并在本机验证静态版，默认使用 Play
 
 ### GitHub Pages 验收
 
-[公开入口](https://ml18290620463-afk.github.io/vector-life-design-guide/) 使用独立站点存储，分享链接不会携带日记。静态版默认在本机查询已授权资料，不连接模型服务。发布只使用 `output/pages-build/` 的静态文件，保留 `.nojekyll`，不要上传整个 `output/`。部署后核对 [版本标识](https://ml18290620463-afk.github.io/vector-life-design-guide/build-info.json) 的 `revision`、`modified` 和 `deployment`。
+[公开入口](https://ml18290620463-afk.github.io/vector-life-design-guide/) 使用独立站点存储，分享链接不会携带日记。公开版的分身可在本机查找已授权的原文、标签和补充，显示最多三条直接命中的记录。点击「查看经历」可回到来源。授权撤回后，旧回复中的相关引文与来源会隐藏，加密对话历史仍保留。此版本不探测或连接模型，模型配置、模型对话与自动整理仅在带服务端的版本提供。
+
+发布只使用 `output/pages-build/` 的静态文件，保留 `.nojekyll`，不要上传整个 `output/`。部署后核对 [版本标识](https://ml18290620463-afk.github.io/vector-life-design-guide/build-info.json) 的 `revision`、`modified` 和 `deployment`。
 
 ```bash
 npx playwright install chromium firefox webkit
@@ -136,6 +138,7 @@ VECTOR_PAGES_ENGINE=firefox npm run test:pages
 VECTOR_PAGES_ENGINE=webkit npm run test:pages
 # 从对应的干净提交执行。线上回归用独立临时空间，先核对部署版本。
 VECTOR_EXPECT_REVISION=$(git rev-parse HEAD) VECTOR_PAGES_LIVE=1 npx playwright test -c playwright.pages.config.ts
+VECTOR_PAGES_ENGINE=webkit VECTOR_PAGES_LIVE=1 npx playwright test -c playwright.pages.config.ts e2e/principle-continuity.spec.ts e2e/supplement-concurrency.spec.ts e2e/pages-lookup.pwa.ts
 ```
 
 WebKit 的离线导航用例在本机关闭再重启独立静态站，不能据此推断 iPhone Safari、微信内置浏览器或 Android 真机表现。

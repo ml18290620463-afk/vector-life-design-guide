@@ -8,7 +8,7 @@ import {
   resolveAvatarQueryScope,
 } from '../state/avatarGuidanceContext';
 
-import { AVATAR_MODEL_CHANGED_EVENT, readAvatarModel } from '../api/avatarModel';
+import { AVATAR_MODEL_CHANGED_EVENT, isLocalAvatarOnly, readAvatarModel } from '../api/avatarModel';
 
 import React, { useEffect, useState } from 'react';
 import { buildGuidanceSources } from '../../../services/avatarGuidance';
@@ -29,9 +29,10 @@ export function AvatarChatRuntime(
   const model = useAvatarChatState(props);
   const chatActions = useAvatarChatActions(
     model,
-    Boolean(readAvatarModel()) ||
-      props.hostedModelStatus === 'available' ||
-      props.hostedModelStatus === undefined,
+    !isLocalAvatarOnly() &&
+      (Boolean(readAvatarModel()) ||
+        props.hostedModelStatus === 'available' ||
+        props.hostedModelStatus === undefined),
   );
   const {
     pastEntries,
@@ -96,7 +97,7 @@ export function AvatarChatRuntime(
     return () => window.removeEventListener(AVATAR_MODEL_CHANGED_EVENT, syncModel);
   }, []);
   const previewSelection =
-    libraryView === 'chat'
+    !isLocalAvatarOnly() && libraryView === 'chat'
       ? retrieveAvatarGuidanceContext(
           [
             ...messages,
@@ -185,8 +186,9 @@ export function AvatarChatRuntime(
         inboxProposals={reviewInbox.pendingProposals}
         onConfirmInboxProposal={reviewInbox.confirmProposal}
         onRejectInboxProposal={reviewInbox.rejectProposal}
-        onDiscussMemory={handleDiscussMemory}
+        onDiscussMemory={isLocalAvatarOnly() ? undefined : handleDiscussMemory}
         organizeControls={
+          !isLocalAvatarOnly() &&
           general &&
           libraryView === 'chat' &&
           (reviewInbox.hasUnorganizedMessages ||
@@ -227,6 +229,7 @@ export function AvatarChatRuntime(
           )
         }
         sourceReview={
+          !isLocalAvatarOnly() &&
           libraryView === 'chat' &&
           (previewSources.length > 0 || historyHasExcludedSource) && (
             <details className="avatar-message-references avatar-reference-capsule">

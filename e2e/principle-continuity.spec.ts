@@ -40,8 +40,10 @@ for (const width of [320, 390, 1440]) {
       await press('发送');
       await expect(replies).toHaveCount(count + 1);
       await expect(replies.last()).toContainText(expected);
-      if (expected !== first)
+      if (expected !== first) {
         await expect(replies.last()).not.toContainText(/十五分钟|五分钟|跑鞋/);
+        await expect(page.locator('.now-chat-list')).not.toContainText(first);
+      }
     };
     const showProgress = async (text?: string) => {
       await go('未来');
