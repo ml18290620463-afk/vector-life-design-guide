@@ -22,9 +22,9 @@ Updated 2026-12-19 · 默认本机版 / Default local build
 
 - 选择保存或复制恢复密钥后自动进入。支持系统文件选择器时，写入并核对图片后进入。普通下载模式只能确认下载已发起，请检查下载结果。复制后请及时转存，剪贴板和图片均含完整明文密钥，应与备份分开保管。
 - Saving or copying the recovery key opens your space automatically. With a native file picker, the app checks the saved image. For regular browser downloads it can only detect that the download started. Check your files. Clipboard contents are temporary. Store the complete plaintext key separately from backups.
-- 旧资料只在「分身 → 设置与备份 → 隐私与口令」中主动导入。需验证原口令或确认无口令资料归属，再保存并核对加密迁移备份。合并不会自动删除旧副本。清理需要当前口令和对应备份。独立副本或未能核对的资料会保留。
+- 旧资料只在「分身 → 设置 → 隐私与数据」中主动导入。需验证原口令或确认无口令资料归属，再保存并核对加密迁移备份。合并不会自动删除旧副本。清理需要当前口令和对应备份。独立副本或未能核对的资料会保留。
 - To import old records, open Avatar → Settings and backup → Privacy and passphrase. Verify the original passphrase or confirm ownership of unprotected data, then save and verify the encrypted migration backup. Merging retains the original. Separate cleanup requires the current passphrase and matching file. Independent or unverified copies stay in place.
-- 在「分身 → 设置与备份」手动锁定，或等待 5 分钟闲置锁定。切到后台先遮挡，可选立即锁定。手动锁定通知其他活动页。浏览器挂起、系统任务预览、剪贴板、截图及设备备份仍可能留痕。未保存的表单可能丢失。
+- 在「分身 → 设置」手动锁定，或等待 5 分钟闲置锁定。切到后台先遮挡，可选立即锁定。手动锁定通知其他活动页。浏览器挂起、系统任务预览、剪贴板、截图及设备备份仍可能留痕。未保存的表单可能丢失。
 - Lock manually in Avatar settings or after five idle minutes. The app conceals background pages and offers immediate locking on hide. System previews, clipboard history, screenshots and device backups are outside its control. Unsaved forms may be lost.
 - 在清理网站数据或换机前，保存加密备份并验证恢复。备份文件与恢复密钥分开存放。新设备需要备份文件和导出时的口令或恢复密钥。两种凭据都丢失无法恢复。更新口令不会改变旧文件的解锁方式。
 - Verify a backup before clearing site data. Store the file and recovery key separately. A new device requires the file plus either credential valid when it was made. Old exports keep their original credentials. Loss of both credentials prevents recovery.

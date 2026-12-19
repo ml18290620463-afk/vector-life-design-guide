@@ -401,7 +401,7 @@ for (const mode of ['web', 'mobile']) {
         await page.screenshot({ path: info.outputPath(`${mode}-archive-patterns.png`) });
         await page.getByRole('button', { name: '我的变化', exact: true }).click();
         await page.screenshot({ path: info.outputPath(`${mode}-archive-changes.png`) });
-        await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
+        await page.getByRole('tab', { name: '设置', exact: true }).click();
         await expect
           .poll(() =>
             page.evaluate(() => (window as Window & { __layoutRoute?: string }).__layoutRoute),

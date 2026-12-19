@@ -79,8 +79,8 @@ test('legacy account upgrades through the real app navigation and returns to ava
     .getByRole('navigation', { name: '主页面导航' })
     .getByRole('button', { name: /^分身/ })
     .click();
-  await page.getByRole('tab', { name: '设置与备份' }).click();
-  await page.getByRole('button', { name: /隐私与口令/ }).click();
+  await page.getByRole('tab', { name: '设置' }).click();
+  await page.getByRole('button', { name: /隐私与数据/ }).click();
   await page.getByRole('button', { name: '导入本机旧资料' }).click();
   await page.getByLabel('我确认本机未设口令的旧资料属于我').check();
   const saved = page.waitForEvent('download');
@@ -97,6 +97,7 @@ test('legacy account upgrades through the real app navigation and returns to ava
       return (await (await import(/* @vite-ignore */ path)).readAvatarOntology()).objects.length;
     }),
   ).toBe(1);
+  await page.getByRole('button', { name: '返回设置', exact: true }).click();
   await page.getByRole('button', { name: '返回分身' }).click();
   expect(await page.evaluate((key) => localStorage.getItem(key), AVATAR_V1_KEYS.atoms)).toBe(
     original,

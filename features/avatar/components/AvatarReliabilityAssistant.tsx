@@ -2,7 +2,7 @@ import { BackupActions, type BackupView, type BackupStatus } from './BackupActio
 import { activeSpace } from '../../../services/spaceSession';
 import { accountLocalStorage } from '../../../services/accountScope';
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import type { AvatarReliabilityTask } from '../state/avatarReliabilityTasks';
 import { useAppStore } from '../../../stores/appStore';
@@ -19,43 +19,32 @@ import { downloadTextFile } from '../../../services/fileDownload';
 import { type VaultBackupInspection } from '../../../services/vaultBackupInspection';
 import type { VaultBackupContentSummary } from '../../../services/vaultBackupSummary';
 
-import { backupTime, type SettingsSection } from './settingsSection';
+import {
+  backupSummary,
+  type FolderState,
+  readBackupStatus,
+  backupStatusKey,
+  type SettingsSection,
+} from './settingsSection';
 
 interface Props {
   task: AvatarReliabilityTask;
-  collapsible?: SettingsSection;
+  settings?: SettingsSection;
   onOpenDraft: () => void;
   showToast: (message: string) => void;
 }
 
-export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, collapsible }: Props) {
+export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, settings }: Props) {
   const { t, language } = useAvatarLanguage();
-  const expanded = collapsible?.expanded ?? true;
-  const [view, setView] = useState<BackupView>('home');
+
+  const [view, changeView] = useState<BackupView>('home');
+  const setView = (next: BackupView) => {
+    changeView(next);
+    settings?.onRestore(next === 'restore');
+  };
   const { isUnlocked, masterPassword, userId } = useAppStore();
-  const statusKey = `vector:backup-status:v1:${userId ?? 'local'}`;
-  const readStatus = useCallback(() => {
-    try {
-      const value = JSON.parse(accountLocalStorage.getItem(statusKey) || '{}');
-      if (!value || typeof value !== 'object') return {};
-      return {
-        checksum: typeof value.checksum === 'string' ? value.checksum : undefined,
-        verifiedAt: typeof value.verifiedAt === 'number' ? value.verifiedAt : undefined,
-        generatedAt:
-          Number.isFinite(value.generatedAt) && value.generatedAt > 0
-            ? (value.generatedAt as number)
-            : undefined,
-        drilledAt:
-          Number.isFinite(value.drilledAt) && value.drilledAt > 0
-            ? (value.drilledAt as number)
-            : undefined,
-        canRestore:
-          typeof value.canRestore === 'boolean' ? (value.canRestore as boolean) : undefined,
-      };
-    } catch {
-      return {};
-    }
-  }, [statusKey]);
+  const statusKey = backupStatusKey(userId);
+  const readStatus = useCallback(() => readBackupStatus(statusKey), [statusKey]);
   const [backupStatus, setBackupStatus] = useState<BackupStatus>(readStatus);
   useEffect(() => {
     setBackupStatus(readStatus());
@@ -69,11 +58,11 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
       /* Status is advisory; the file operation remains valid. */
     }
   };
-  const [folderSummary, setFolderSummary] = useState('');
+  const [folder, setFolder] = useState<FolderState>();
   const [reminderHidden, setReminderHidden] = useState(false);
   const [localBusy, setLocalBusy] = useState(false);
-  const busy = collapsible?.busy ?? localBusy;
-  const setBusy = collapsible?.setBusy ?? setLocalBusy;
+  const busy = settings?.busy ?? localBusy;
+  const setBusy = settings?.setBusy ?? setLocalBusy;
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const [restorePassword, setRestorePassword] = useState('');
   const [restoreMode, setRestoreMode] = useState<'merge' | 'replace'>('merge');
@@ -88,7 +77,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
   } | null>(null);
 
   const selectFile = (file: File | null) => {
-    if (file && collapsible) setView('restore');
+    if (file && settings) setView('restore');
     setRestorePassword('');
     setResurrectionConfirmed(false);
     setRestoreFile(file);
@@ -292,46 +281,22 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
 
   return (
     <>
-      {collapsible && (
-        <button
-          type="button"
-          className="avatar-settings-row"
-          aria-expanded={expanded}
-          aria-controls="avatar-backup-options"
-          aria-label={t('备份与恢复', 'Backup and restore')}
-          aria-describedby="avatar-backup-summary"
-          disabled={busy}
-          onClick={collapsible.onToggle}
-        >
-          <span className="avatar-settings-row__copy">
-            <strong>{t('备份与恢复', 'Backup and restore')}</strong>
-            <span id="avatar-backup-summary">
-              {folderSummary ||
-                (backupStatus.generatedAt
-                  ? t('上次生成备份', 'Last backup generated') +
-                    ' · ' +
-                    backupTime(backupStatus.generatedAt, language)
-                  : t('尚未备份', 'No complete backup on this device'))}
-            </span>
-          </span>
-          <ChevronRight aria-hidden="true" size={18} />
-        </button>
-      )}
-      <div id={collapsible ? 'avatar-backup-options' : undefined} hidden={!expanded}>
+      <div id={settings ? 'avatar-backup-options' : undefined}>
         <aside
           className="avatar-reliability-card avatar-reliability-card--backup"
           aria-label="备份与恢复"
         >
-          {!collapsible && <span className="avatar-reliability-card__eyebrow">备份与恢复</span>}
+          {!settings && <span className="avatar-reliability-card__eyebrow">备份与恢复</span>}
           <BackupActions
+            status={backupSummary(backupStatus.generatedAt, folder, t, language)}
             view={view}
             busy={busy}
-            collapsible={collapsible}
+            settings={settings}
             encrypted={!!masterPassword}
             backupStatus={backupStatus}
             restoreFile={restoreFile}
             selectFile={selectFile}
-            onSummary={setFolderSummary}
+            onFolder={setFolder}
             exportBackup={exportBackup}
             verifyDownload={verifyDownload}
             exportRecoverableBackup={exportRecoverableBackup}
@@ -343,7 +308,7 @@ export function AvatarReliabilityAssistant({ task, onOpenDraft, showToast, colla
           {restoreFile && (
             <div className="avatar-reliability-restore">
               <div className="avatar-reliability-restore__heading">
-                {!collapsible && <span>恢复备份</span>}
+                {!settings && <span>恢复备份</span>}
                 <p>已选择：{restoreFile.name}</p>
               </div>
               <input

@@ -13,7 +13,7 @@ async function openAvatar(page: import('@playwright/test').Page) {
 }
 
 async function openModelCenter(page: import('@playwright/test').Page) {
-  await page.getByRole('tab', { name: '设置与备份' }).click();
+  await page.getByRole('tab', { name: '设置' }).click();
   await expect(page.getByTestId('avatar-data-model-center')).toBeVisible();
   await page.getByRole('button', { name: '配置模型' }).click();
 }
@@ -103,7 +103,7 @@ test('分身模型设置会校验、保留服务商草稿并在解锁后恢复�
   await expect(page.getByRole('dialog', { name: '模型连接', exact: true })).toBeVisible();
   await page
     .getByRole('dialog', { name: '模型连接', exact: true })
-    .getByRole('button', { name: '返回设置与备份', exact: true })
+    .getByRole('button', { name: '返回设置', exact: true })
     .click();
   await page.getByRole('button', { name: '放弃修改', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -72,7 +72,7 @@ test('user chooses a model in the mobile chat settings', async ({ page }, info) 
     route.fulfill({ json: { models: ['gpt-4.1', 'deepseek-chat'] } }),
   );
   await page.goto('/__avatar-spec');
-  await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
+  await page.getByRole('tab', { name: '设置', exact: true }).click();
   await expect(page.getByLabel('API Key', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '配置模型' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -99,7 +99,7 @@ test('invalid model settings are highlighted inline', async ({ page }) => {
     route.fulfill({ json: { models: ['gpt-4.1', 'deepseek-chat'] } }),
   );
   await page.goto('/__avatar-spec');
-  await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
+  await page.getByRole('tab', { name: '设置', exact: true }).click();
   await expect(page.getByLabel('API Key', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '配置模型' }).click();
   await page.getByRole('button', { name: '验证并保存' }).click();
@@ -123,7 +123,7 @@ test('custom model input keeps the provider and key on a small screen', async ({
     route.fulfill({ json: { models: ['gpt-4.1', 'deepseek-chat'] } }),
   );
   await page.goto('/__avatar-spec');
-  await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
+  await page.getByRole('tab', { name: '设置', exact: true }).click();
   await expect(page.getByLabel('API Key', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '配置模型' }).click();
   await page.getByLabel('服务商', { exact: true }).selectOption('1');
@@ -176,7 +176,7 @@ for (const width of [375, 768, 1440]) {
       true,
     );
     await page.screenshot({ path: info.outputPath(`archive-${width}.png`) });
-    await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
+    await page.getByRole('tab', { name: '设置', exact: true }).click();
     await expect(page.getByLabel('API Key', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: '配置模型' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -212,7 +212,7 @@ for (const [width, height] of [
     expect(nav.y + nav.height).toBeLessThanOrEqual(height + 1);
     expect(input.y + input.height).toBeLessThanOrEqual(nav.y);
     expect(input.width).toBeGreaterThan(100);
-    const settings = page.getByRole('tab', { name: '设置与备份', exact: true });
+    const settings = page.getByRole('tab', { name: '设置', exact: true });
     await expect(settings).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
@@ -298,7 +298,7 @@ for (const failure of modelFailureCases) {
     );
     await page.route('**/api/v1/avatar/model/test', (route) => route.fulfill(failure.response));
     await page.goto('/__avatar-spec');
-    await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
+    await page.getByRole('tab', { name: '设置', exact: true }).click();
     await expect(page.getByLabel('API Key', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: '配置模型' }).click();
     await page.getByLabel('API Key', { exact: true }).fill('still-here-key');
@@ -337,7 +337,7 @@ test('模型验证网络失败不会清空已填写内容', async ({ page }) => 
   );
   await page.route('**/api/v1/avatar/model/test', (route) => route.abort('failed'));
   await page.goto('/__avatar-spec');
-  await page.getByRole('tab', { name: '设置与备份', exact: true }).click();
+  await page.getByRole('tab', { name: '设置', exact: true }).click();
   await expect(page.getByLabel('API Key', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '配置模型' }).click();
   await page.getByLabel('API Key', { exact: true }).fill('network-draft-key');

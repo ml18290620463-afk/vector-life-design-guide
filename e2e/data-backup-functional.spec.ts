@@ -15,10 +15,10 @@ async function openBackup(page: Page) {
     const columns = await mobileNav.evaluate((el) => getComputedStyle(el).gridTemplateColumns);
     expect(columns.split(' ')).toHaveLength(4);
   }
-  await page.getByRole('tab', { name: '设置与备份' }).click();
+  await page.getByRole('tab', { name: '设置' }).click();
   const center = page.getByTestId('avatar-data-model-center');
   await expect(center).toBeVisible();
-  await center.getByRole('button', { name: '备份与恢复' }).click();
+  await center.getByRole('button', { name: '隐私与数据' }).click();
   return center;
 }
 
@@ -32,9 +32,9 @@ test('桌面端从分身管理备份，无需配置模型', async ({ page }) => 
   await center.screenshot({ path: test.info().outputPath('desktop.png') });
   await expect(center.getByRole('button', { name: '生成备份', exact: true })).toBeEnabled();
   await expect(center.getByRole('button', { name: '恢复备份', exact: true })).toBeEnabled();
-  await expect(center.getByRole('button', { name: '备份与恢复' })).toHaveAccessibleDescription(
-    '尚未备份',
-  );
+  await expect(center.getByRole('heading', { name: '隐私与数据' })).toBeVisible();
+  await expect(center.getByText('尚未备份')).toBeVisible();
+  await expect(center.getByRole('button', { name: '配置模型' })).toBeHidden();
   await expect(
     center.getByRole('button', { name: '生成备份', exact: true }),
   ).toHaveAccessibleDescription(/加密备份/);
@@ -143,6 +143,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
     await restore.getByRole('button', { name: '合并恢复', exact: true }).click();
     await expect(restore.getByText('已选择：', { exact: false })).toHaveCount(0);
     await expect(restore.getByLabel('恢复结果')).toContainText('已完成合并恢复');
+    await restore.getByRole('button', { name: '返回设置' }).click();
     await restore.getByRole('button', { name: '返回分身' }).click();
     await navigate(fresh, /^过去/);
     await expect(fresh.getByTestId('past-page')).toBeVisible();

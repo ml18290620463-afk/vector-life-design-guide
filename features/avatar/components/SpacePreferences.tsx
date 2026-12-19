@@ -25,7 +25,11 @@ import type { SettingsSection } from './settingsSection';
 const immediate = 'vector:lock-on-hide';
 type Action = 'password' | 'cleanup' | 'import' | null;
 
-export function SpacePreferences({ expanded, onToggle, busy, setBusy }: SettingsSection) {
+export function SpacePreferences({
+  onEditing,
+  busy,
+  setBusy,
+}: Pick<SettingsSection, 'busy' | 'setBusy'> & { onEditing: (editing: boolean) => void }) {
   const { t } = useAvatarLanguage();
   const lock = useLockVaultAction();
   const [auto, setAuto] = useState(() => {
@@ -63,6 +67,7 @@ export function SpacePreferences({ expanded, onToggle, busy, setBusy }: Settings
   if (!session || !lock) return null;
   const reset = (next: Action = null) => {
     setMode(next);
+    onEditing(!!next);
     setError('');
     setNotice('');
     setFile(undefined);
@@ -119,191 +124,173 @@ export function SpacePreferences({ expanded, onToggle, busy, setBusy }: Settings
     }
   };
   return (
-    <>
-      <button
-        type="button"
-        className="avatar-settings-row"
-        aria-expanded={expanded}
-        aria-controls="space-settings"
-        disabled={busy}
-        onClick={onToggle}
-      >
-        <span className="avatar-settings-row__copy">
-          <strong>{t('隐私与口令', 'Privacy and passphrase')}</strong>
-          <span>
-            {prior
-              ? t('旧版副本可能含明文', 'Old data may contain plaintext')
-              : auto
-                ? t('离开即锁定', 'Lock on leave')
-                : t('闲置 5 分钟锁定', 'Locks after 5 minutes idle')}
-          </span>
-        </span>
-        <ChevronRight size={18} aria-hidden />
-      </button>
-      <section id="space-settings" className="space-preferences" hidden={!expanded}>
-        {(expanded || mode) && (
-          <>
-            {!mode && (
+    <section id="space-settings" className="space-preferences">
+      <h2>{t('安全', 'Security')}</h2>
+      {!mode && (
+        <>
+          <button
+            type="button"
+            className="privacy-password"
+            disabled={busy}
+            onClick={() => reset('password')}
+          >
+            {t('更换口令', 'Change passphrase')} <ChevronRight aria-hidden size={16} />
+          </button>
+          <label className="privacy-lock">
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={auto}
+              onChange={(event) => {
+                const next = event.target.checked;
+                try {
+                  accountLocalStorage.setItem(immediate, next ? '1' : '0');
+                  setAuto(next);
+                  setError('');
+                } catch {
+                  setError(t('未能保存设置。', 'Could not save your preference.'));
+                }
+              }}
+            />
+            <span aria-hidden="true" className="lock-track" />
+            {t('切换到后台立即锁定', 'Lock when the page is hidden')}
+          </label>
+          {prior && (
+            <div>
+              <p>
+                {t(
+                  '旧版副本可能含明文，请核对后再清理。',
+                  'Check all records and attachments before removing the old copy.',
+                )}
+              </p>
+              <button type="button" disabled={busy} onClick={() => reset('cleanup')}>
+                {t('核对旧版副本', 'Review old copy')}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {prior === false && (!mode || mode === 'import') && (
+        <LegacySpaceImport
+          key={mode ?? 'closed'}
+          open={mode === 'import'}
+          busy={busy}
+          setBusy={setBusy}
+          onOpen={() => reset('import')}
+          onCancel={() => reset()}
+          onMerged={() => {
+            reset();
+            setPrior(true);
+            setNotice(t('旧资料已合并，原件已保留。', 'Records merged. Originals retained.'));
+          }}
+        />
+      )}
+      {(mode === 'password' || mode === 'cleanup') && (
+        <form onSubmit={change} onChange={() => setError('')}>
+          <fieldset disabled={busy}>
+            {!key && (
+              <SpaceField
+                name="space-current"
+                label={t('当前口令', 'Current passphrase')}
+                verificationError={
+                  error instanceof SpaceCredentialError
+                    ? t('口令验证失败', 'Check the passphrase')
+                    : undefined
+                }
+                value={old}
+                onChange={setOld}
+                auto="current-password"
+                t={t}
+              />
+            )}
+            {mode === 'password' && !key && (
+              <NewPassphraseFields
+                t={t}
+                pass={pass}
+                repeat={repeat}
+                setPass={setPass}
+                setRepeat={setRepeat}
+                change
+              />
+            )}
+            {mode === 'password' && key && (
               <>
+                <p>
+                  {t(
+                    '更新后锁定所有页面。旧备份仍需原口令或密钥。',
+                    'Updating locks all tabs. Older backups still need their original passphrase or key.',
+                  )}
+                </p>
+                <RecoveryKeyCard testId="space-next-key" value={key} t={t} />
                 <label>
                   <input
                     type="checkbox"
-                    checked={auto}
-                    onChange={(event) => {
-                      const next = event.target.checked;
-                      try {
-                        accountLocalStorage.setItem(immediate, next ? '1' : '0');
-                        setAuto(next);
-                        setError('');
-                      } catch {
-                        setError(t('未能保存设置。', 'Could not save your preference.'));
-                      }
-                    }}
+                    checked={confirmed}
+                    onChange={(event) => setConfirmed(event.target.checked)}
                   />
-                  {t('切换到后台立即锁定', 'Lock when the page is hidden')}
+                  {t('已单独保存新密钥', 'I saved my new key separately')}
                 </label>
-                <button type="button" onClick={() => reset('password')}>
-                  {t('更换口令', 'Change passphrase')}
-                </button>
-                {prior && (
-                  <div>
-                    <p>
-                      {t(
-                        '确认记录和附件完整后，可单独清理本机的旧版副本。',
-                        'Check all records and attachments before removing the old copy.',
-                      )}
-                    </p>
-                    <button type="button" onClick={() => reset('cleanup')}>
-                      {t('核对旧版副本', 'Review old copy')}
-                    </button>
-                  </div>
-                )}
               </>
             )}
-            {prior === false && (!mode || mode === 'import') && (
-              <LegacySpaceImport
-                key={mode ?? 'closed'}
-                open={mode === 'import'}
-                busy={busy}
-                setBusy={setBusy}
-                onOpen={() => reset('import')}
-                onCancel={() => reset()}
-                onMerged={() => {
-                  reset();
-                  setPrior(true);
-                  setNotice(t('旧资料已合并，原件已保留。', 'Records merged. Originals retained.'));
-                }}
-              />
+            {mode === 'cleanup' && (
+              <>
+                <p>
+                  {t(
+                    '关闭其他旧版页面，选择已保存的加密迁移文件。清理后无法撤销。',
+                    'Close older tabs and select the encrypted migration file. Removal is permanent.',
+                  )}
+                </p>
+                <label className="space-pass-field">
+                  {t('迁移文件', 'Migration file')}
+                  <input
+                    type="file"
+                    required
+                    accept=".json,application/json"
+                    onChange={(event) => setFile(event.target.files?.[0])}
+                  />
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={confirmed}
+                    onChange={(event) => setConfirmed(event.target.checked)}
+                  />
+                  {t(
+                    '已核对记录与附件，确认删除此设备的旧版 VECTOR 副本',
+                    'I verified my records and media and want to remove the old VECTOR copy on this device',
+                  )}
+                </label>
+              </>
             )}
-            {(mode === 'password' || mode === 'cleanup') && (
-              <form onSubmit={change} onChange={() => setError('')}>
-                <fieldset disabled={busy}>
-                  {!key && (
-                    <SpaceField
-                      name="space-current"
-                      label={t('当前口令', 'Current passphrase')}
-                      verificationError={
-                        error instanceof SpaceCredentialError
-                          ? t('口令验证失败', 'Check the passphrase')
-                          : undefined
-                      }
-                      value={old}
-                      onChange={setOld}
-                      auto="current-password"
-                      t={t}
-                    />
-                  )}
-                  {mode === 'password' && !key && (
-                    <NewPassphraseFields
-                      t={t}
-                      pass={pass}
-                      repeat={repeat}
-                      setPass={setPass}
-                      setRepeat={setRepeat}
-                      change
-                    />
-                  )}
-                  {mode === 'password' && key && (
-                    <>
-                      <p>
-                        {t(
-                          '更新后锁定所有页面。旧备份仍需原口令或密钥。',
-                          'Updating locks all tabs. Older backups still need their original passphrase or key.',
-                        )}
-                      </p>
-                      <RecoveryKeyCard testId="space-next-key" value={key} t={t} />
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={confirmed}
-                          onChange={(event) => setConfirmed(event.target.checked)}
-                        />
-                        {t('已单独保存新密钥', 'I saved my new key separately')}
-                      </label>
-                    </>
-                  )}
-                  {mode === 'cleanup' && (
-                    <>
-                      <p>
-                        {t(
-                          '关闭其他旧版页面，选择已保存的加密迁移文件。清理后无法撤销。',
-                          'Close older tabs and select the encrypted migration file. Removal is permanent.',
-                        )}
-                      </p>
-                      <label className="space-pass-field">
-                        {t('迁移文件', 'Migration file')}
-                        <input
-                          type="file"
-                          required
-                          accept=".json,application/json"
-                          onChange={(event) => setFile(event.target.files?.[0])}
-                        />
-                      </label>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={confirmed}
-                          onChange={(event) => setConfirmed(event.target.checked)}
-                        />
-                        {t(
-                          '已核对记录与附件，确认删除此设备的旧版 VECTOR 副本',
-                          'I verified my records and media and want to remove the old VECTOR copy on this device',
-                        )}
-                      </label>
-                    </>
-                  )}
-                  <div className="space-buttons">
-                    <button type="button" onClick={() => reset()}>
-                      {t('取消', 'Cancel')}
-                    </button>
-                    <button
-                      type="submit"
-                      className={mode === 'password' ? 'space-primary' : undefined}
-                      disabled={
-                        mode === 'cleanup'
-                          ? !file || !confirmed || !old
-                          : key
-                            ? !confirmed
-                            : !old || !validPassphrase(pass) || pass !== repeat
-                      }
-                    >
-                      {busy
-                        ? t('处理中…', 'Working…')
-                        : mode === 'cleanup'
-                          ? t('删除旧版副本', 'Remove old copy')
-                          : key
-                            ? t('更新并锁定', 'Update and lock')
-                            : t('下一步', 'Next')}
-                    </button>
-                  </div>
-                </fieldset>
-              </form>
-            )}
-            {typeof error === 'string' && error && <p role="alert">{error}</p>}
-            {notice && <p role="status">{notice}</p>}
-          </>
-        )}
-      </section>
-    </>
+            <div className="space-buttons">
+              <button type="button" onClick={() => reset()}>
+                {t('取消', 'Cancel')}
+              </button>
+              <button
+                type="submit"
+                className={mode === 'password' ? 'space-primary' : undefined}
+                disabled={
+                  mode === 'cleanup'
+                    ? !file || !confirmed || !old
+                    : key
+                      ? !confirmed
+                      : !old || !validPassphrase(pass) || pass !== repeat
+                }
+              >
+                {busy
+                  ? t('处理中…', 'Working…')
+                  : mode === 'cleanup'
+                    ? t('删除旧版副本', 'Remove old copy')
+                    : key
+                      ? t('更新并锁定', 'Update and lock')
+                      : t('下一步', 'Next')}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      )}
+      {typeof error === 'string' && error && <p role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+    </section>
   );
 }

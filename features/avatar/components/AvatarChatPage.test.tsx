@@ -672,7 +672,7 @@ describe('AvatarChatPage', () => {
       />,
     );
 
-    expect(screen.getByRole('tab', { name: '设置与备份' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '设置' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '陪聊' })).toBeNull();
     expect(screen.queryByRole('button', { name: '工具' })).toBeNull();
 

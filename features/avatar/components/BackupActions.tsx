@@ -4,7 +4,7 @@ import { activeSpace } from '../../../services/spaceSession';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { SilkButton } from '../../../components/silk/SilkButton';
 import { StorageHealth } from './StorageHealth';
-import { backupTime, type SettingsSection } from './settingsSection';
+import { backupTime, type FolderState, type SettingsSection } from './settingsSection';
 
 export type BackupView = 'home' | 'restore';
 export type BackupStatus = {
@@ -15,29 +15,31 @@ export type BackupStatus = {
   canRestore?: boolean;
 };
 interface Props {
+  status: string;
   view: BackupView;
   onNavigate: (view: BackupView) => void;
   busy: boolean;
-  collapsible?: SettingsSection;
+  settings?: SettingsSection;
   encrypted: boolean;
   backupStatus: BackupStatus;
   restoreFile: File | null;
   selectFile: (file: File | null) => void;
-  onSummary: (text: string) => void;
+  onFolder: (text: FolderState) => void;
   exportBackup: () => Promise<void>;
   verifyDownload: (file: File) => Promise<void>;
   exportRecoverableBackup: () => Promise<void>;
 }
 export function BackupActions({
+  status,
   view,
   onNavigate,
   busy,
-  collapsible,
+  settings,
   encrypted,
   backupStatus,
   restoreFile,
   selectFile,
-  onSummary,
+  onFolder,
   exportBackup,
   verifyDownload,
   exportRecoverableBackup,
@@ -53,6 +55,28 @@ export function BackupActions({
           <button type="button" disabled={busy} onClick={() => onNavigate('home')}>
             {t('取消恢复', 'Cancel restore')}
           </button>
+        </div>
+      )}
+      {view === 'restore' && !restoreFile && (
+        <div className="storage-health">
+          <button type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
+            {t('选择备份文件', 'Choose backup file')}
+          </button>
+        </div>
+      )}
+      {settings && activeSpace() && (
+        <StorageHealth
+          section={settings}
+          view={view}
+          onSelect={selectFile}
+          selected={restoreFile ?? undefined}
+          onFolder={onFolder}
+        />
+      )}
+      {settings && (
+        <div className="backup-heading">
+          {view === 'home' && <h2>{t('备份与恢复', 'Backup and restore')}</h2>}
+          <span>{status}</span>
         </div>
       )}
       <p hidden={view !== 'home'} className="avatar-reliability-card__hint" id={backupHintId}>
@@ -79,7 +103,7 @@ export function BackupActions({
             type="button"
             className="avatar-reliability-card__secondary-action"
             onClick={() => {
-              if (!collapsible) inputRef.current?.click();
+              if (!settings) inputRef.current?.click();
               else {
                 onNavigate('restore');
               }
@@ -89,22 +113,6 @@ export function BackupActions({
             {t('恢复备份', 'Restore backup')}
           </button>
         </div>
-      )}
-      {view === 'restore' && !restoreFile && (
-        <div className="storage-health">
-          <button type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
-            {t('选择备份文件', 'Choose backup file')}
-          </button>
-        </div>
-      )}
-      {collapsible && activeSpace() && (
-        <StorageHealth
-          section={collapsible}
-          view={view}
-          onSelect={selectFile}
-          selected={restoreFile ?? undefined}
-          onSummary={onSummary}
-        />
       )}
       {view === 'home' && (
         <details name="backup-tools" className="avatar-reliability-card__recovery">
@@ -136,9 +144,9 @@ export function BackupActions({
               )}
             </div>
           )}
-          {(!collapsible || backupStatus.drilledAt) && (
+          {(!settings || backupStatus.drilledAt) && (
             <div role="status" className="avatar-reliability-card__status">
-              {!collapsible && (
+              {!settings && (
                 <p>
                   {backupStatus.generatedAt
                     ? `上次生成备份 · ${backupTime(backupStatus.generatedAt, language)}`

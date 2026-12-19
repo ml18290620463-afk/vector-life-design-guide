@@ -24,21 +24,26 @@ test('目录备份复用密文附件，独立设备拒绝损坏的版本并恢�
     .getByRole('navigation', { name: '主页面导航' })
     .getByRole('button', { name: /分身/ })
     .click();
-  await page.getByRole('tab', { name: '设置与备份' }).click();
-  await expect(page.locator('.avatar-settings-row')).toHaveCount(4);
+  await page.getByRole('tab', { name: '设置' }).click();
+  await expect(page.locator('.avatar-settings-row')).toHaveCount(2);
   await expect(page.locator('.avatar-settings-row[aria-expanded=true]')).toHaveCount(0);
+  await expect(page.locator('#privacy-status')).toHaveText('尚未备份');
   await page.screenshot({ path: info.outputPath('overview.png') });
-  await page.getByRole('button', { name: '备份与恢复' }).click();
-  const storage = page.getByRole('button', { name: /本机存储/ });
+  await page.getByRole('button', { name: '隐私与数据' }).click();
+  const storage = page.locator('summary').filter({ hasText: '本机存储' });
   const back = page.getByRole('button', { name: '取消恢复', exact: true });
   const auto = page.locator('.storage-health summary').filter({ hasText: '自动备份' });
   await expect(page.getByText('选择文件夹并开启自动备份')).toBeHidden();
   await expect(page.getByText('查看历史版本')).toBeHidden();
+  await expect(storage).toContainText('已用');
   await page.screenshot({ path: info.outputPath('home.png') });
+  const lock = page.getByLabel('切换到后台立即锁定');
+  await lock.check();
+  await expect(lock).toBeChecked();
+  await lock.uncheck();
   await storage.click();
-  await expect(auto).toBeHidden();
+  await expect(auto).toBeVisible();
   await expect(page.locator('#device-storage')).toBeVisible();
-  await page.getByRole('button', { name: '备份与恢复' }).click();
   await auto.click();
   await expect(page.locator('#device-storage')).toBeHidden();
   await page.getByText('选择文件夹并开启自动备份').click();
@@ -47,6 +52,11 @@ test('目录备份复用密文附件，独立设备拒绝损坏的版本并恢�
   await expect(page.getByText('关闭自动备份')).toBeEnabled();
   await expect(page.locator('.storage-health [role=alert]')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('mobile.png') });
+  const summary = await page.locator('.backup-heading span').innerText();
+  await page.getByRole('button', { name: '返回设置' }).click();
+  await expect(page.locator('#privacy-status')).toHaveText(summary);
+  await page.getByRole('button', { name: '隐私与数据' }).click();
+  await expect(page.locator('.backup-heading span')).toHaveText(summary);
 
   await page.getByRole('button', { name: '恢复备份', exact: true }).click();
   await page.getByText('查看历史版本').click();

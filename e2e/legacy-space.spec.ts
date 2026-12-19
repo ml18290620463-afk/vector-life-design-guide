@@ -91,8 +91,8 @@ async function openImport(page: Page, protect = false) {
     .getByRole('navigation', { name: '主页面导航' })
     .getByRole('button', { name: /分身/ })
     .click();
-  await page.getByRole('tab', { name: '设置与备份' }).click();
-  await page.getByRole('button', { name: /隐私与口令/ }).click();
+  await page.getByRole('tab', { name: '设置' }).click();
+  await page.getByRole('button', { name: /隐私与数据/ }).click();
   await button(page, '导入本机旧资料').click();
   await expect(button(page, '保存加密迁移文件')).toBeDisabled();
   if (!protect) await page.getByLabel('我确认本机未设口令的旧资料属于我').check();
@@ -138,16 +138,10 @@ const original = { original: true, media: ['petal'], other: 'other', tenant: 'ke
 
 test.describe('旧版独立库迁移', () => {
   test.setTimeout(90_000);
-  test('手机上备份与迁移互斥，切换后保留确认，取消后返回隐私设置', async ({ page }) => {
+  test('手机上备份与迁移互斥，取消后返回隐私设置', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await seed(page, false);
     await openImport(page);
-    const backup = button(page, '备份与恢复');
-    const privacy = page.getByRole('button', { name: /隐私与口令/ });
-    await backup.click();
-    await expect(button(page, '生成备份')).toBeVisible();
-    await expect(button(page, '保存加密迁移文件')).toBeHidden();
-    await privacy.click();
     await expect(button(page, '生成备份')).toBeHidden();
     await expect(button(page, '保存加密迁移文件')).toBeEnabled();
     await expect(page.getByLabel('我确认本机未设口令的旧资料属于我')).toBeChecked();
@@ -155,6 +149,7 @@ test.describe('旧版独立库迁移', () => {
     expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await button(page, '取消').click();
     await expect(button(page, '导入本机旧资料')).toBeVisible();
+    await expect(button(page, '生成备份')).toBeVisible();
     expect(await source(page)).toEqual(original);
   });
   for (const protect of [false, true]) {

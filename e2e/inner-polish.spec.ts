@@ -266,18 +266,20 @@ for (const [width, height] of [
       await button(page, scope).click();
       await aligned(search);
     }
-    await tab('设置与备份').click();
-    const backup = button(page, '备份与恢复');
+    await tab('设置').click();
+    const backup = button(page, '隐私与数据');
     const model = button(page, '配置模型');
     await aligned(backup);
     await aligned(model);
     await backup.click();
     await aligned(page.locator('#avatar-backup-options aside'));
+    await page.getByRole('button', { name: '返回设置', exact: true }).click();
+    await expect(backup).toBeFocused();
     await aligned(model);
     await button(page, '返回分身').click();
     await expect(button(page, '我的变化')).toHaveAttribute('aria-pressed', 'true');
     await aligned(search);
-    await expect(tab('设置与备份')).toBeFocused();
+    await expect(tab('设置')).toBeFocused();
     await page.keyboard.press('Home');
     await expect(tab('对话')).toBeFocused();
     await expect(tab('对话')).toHaveCSS('outline-offset', '-2px');

@@ -587,11 +587,11 @@ it('keeps unverified credentials in the form until the user explicitly discards 
   const close = vi.fn();
   render(<AvatarModelSettings onClose={close} onSaved={vi.fn()} />);
   fireEvent.change(screen.getByLabelText('API Key'), { target: { value: 'sample-unsaved-key' } });
-  fireEvent.click(screen.getByLabelText('返回设置与备份'));
+  fireEvent.click(screen.getByLabelText('返回设置'));
   expect(close).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('继续填写'));
   expect(screen.getByLabelText('API Key')).toHaveProperty('value', 'sample-unsaved-key');
-  fireEvent.click(screen.getByLabelText('返回设置与备份'));
+  fireEvent.click(screen.getByLabelText('返回设置'));
   fireEvent.click(screen.getByText('放弃修改'));
   expect(close).toHaveBeenCalledOnce();
   expect(readAvatarModel()).toBeNull();

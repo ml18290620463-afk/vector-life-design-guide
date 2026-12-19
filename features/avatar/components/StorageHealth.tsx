@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ChevronRight } from 'lucide-react';
+
 import { activeSpace } from '../../../services/spaceSession';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { storageHealth, requestProtection } from '../../../services/storageHealth';
@@ -11,7 +11,7 @@ import {
   backupFolder,
   stopFolder,
 } from '../../../services/folderBackup';
-import { backupTime, type SettingsSection } from './settingsSection';
+import { type FolderState, type SettingsSection } from './settingsSection';
 import { ArchiveHistory } from '../../../components/ArchiveHistory';
 const size = (n: number) =>
   n >= 1024 ** 3 ? (n / 1024 ** 3).toFixed(1) + ' GB' : Math.ceil(n / 1024 ** 2) + ' MB';
@@ -19,16 +19,16 @@ export function StorageHealth({
   section,
   view,
   onSelect,
-  onSummary,
+  onFolder,
   selected,
 }: {
   section: SettingsSection;
   view: 'home' | 'restore';
   onSelect: (file: File | null) => void;
-  onSummary: (s: string) => void;
+  onFolder: (s: FolderState) => void;
   selected?: File;
 }) {
-  const { t, language } = useAvatarLanguage();
+  const { t } = useAvatarLanguage();
   const [config, setConfig] = useState<Awaited<ReturnType<typeof folderStatus>>>();
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -46,7 +46,7 @@ export function StorageHealth({
       window.removeEventListener(backupChanged, update);
       window.removeEventListener('focus', update);
     };
-  }, [section.expanded, t]);
+  }, [t]);
   const run = async (action: () => Promise<unknown>) => {
     setError('');
     section.setBusy(true);
@@ -69,16 +69,8 @@ export function StorageHealth({
   };
   const failed = config && (config.failure || !config.granted);
   useEffect(() => {
-    onSummary(
-      failed
-        ? t('自动备份中断', 'Automatic backup interrupted')
-        : config?.verifiedAt
-          ? t('自动备份已核验', 'Folder backup checked') +
-            ' · ' +
-            backupTime(config.verifiedAt, language)
-          : '',
-    );
-  }, [config, failed, t, language, onSummary]);
+    onFolder(config);
+  }, [config, onFolder]);
   return (
     <div className="storage-health">
       {failed && (
@@ -88,6 +80,8 @@ export function StorageHealth({
       )}
       {view === 'home' && (
         <>
+          <h2>{t('数据', 'Data')}</h2>
+          <DeviceStorage {...section} />
           {((picker && navigator.locks) || config) && (
             <details name="backup-tools">
               <summary>
@@ -176,7 +170,7 @@ export function StorageHealth({
   );
 }
 
-export function DeviceStorage({ expanded, busy, onToggle, setBusy }: SettingsSection) {
+function DeviceStorage({ busy, setBusy }: SettingsSection) {
   const { t } = useAvatarLanguage();
   const [health, setHealth] = useState<Awaited<ReturnType<typeof storageHealth>>>();
   const warn = health?.level === 'critical' || health?.level === 'high';
@@ -193,7 +187,7 @@ export function DeviceStorage({ expanded, busy, onToggle, setBusy }: SettingsSec
       live = false;
       window.removeEventListener('focus', update);
     };
-  }, [expanded]);
+  }, []);
   const protect = async () => {
     setBusy(true);
     try {
@@ -205,28 +199,19 @@ export function DeviceStorage({ expanded, busy, onToggle, setBusy }: SettingsSec
   };
   if (!activeSpace()) return null;
   return (
-    <>
-      <button
-        className="avatar-settings-row"
-        type="button"
-        aria-expanded={expanded}
-        aria-controls="device-storage"
-        onClick={onToggle}
-        disabled={busy}
-      >
-        <span className="avatar-settings-row__copy">
-          <strong>{t('本机存储', 'Device storage')}</strong>
-          <span>
-            {warn
-              ? t('可用空间偏低，请先备份', 'Storage low. Back up soon.')
-              : health && health.level !== 'unknown'
-                ? t('已用 ', 'Used ') + size(health.usage)
-                : t('用量未知', 'Usage unavailable')}
-          </span>
+    <details name="backup-tools">
+      <summary>
+        {t('本机存储', 'Device storage')}
+        <span>
+          {warn
+            ? t('可用空间偏低，请先备份', 'Storage low. Back up soon.')
+            : health && health.level !== 'unknown'
+              ? t('已用 ', 'Used ') + size(health.usage)
+              : t('用量未知', 'Usage unavailable')}
         </span>
-        <ChevronRight size={18} aria-hidden />
-      </button>
-      <div className="storage-health" hidden={!expanded} id="device-storage">
+      </summary>
+      <div id="device-storage">
+        {' '}
         {health && health.level !== 'unknown' && (
           <p>
             {t('已用', 'Site usage')} {size(health.usage)} / {size(health.quota)}{' '}
@@ -246,6 +231,6 @@ export function DeviceStorage({ expanded, busy, onToggle, setBusy }: SettingsSec
           </button>
         )}
       </div>
-    </>
+    </details>
   );
 }

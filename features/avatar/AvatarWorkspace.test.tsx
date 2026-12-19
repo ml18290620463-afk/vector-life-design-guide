@@ -8,7 +8,7 @@ import { AvatarWorkspace } from './AvatarWorkspace';
 
 vi.mock('./components/AvatarDataModelCenter', () => ({
   AvatarDataModelCenter: ({ onBack }: { onBack: () => void }) => (
-    <section aria-label="设置与备份">
+    <section aria-label="设置">
       <button type="button" onClick={onBack}>
         返回对话
       </button>
@@ -58,7 +58,7 @@ describe('AvatarWorkspace settings keep-alive', () => {
         pastEntries={[]}
       />,
     );
-    expect(await screen.findByRole('region', { name: '设置与备份' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: '设置' })).toBeTruthy();
 
     rerender(
       <AvatarWorkspace

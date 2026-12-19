@@ -365,7 +365,7 @@ export function AvatarModelSettings({
           <button
             type="button"
             className="avatar-model-dialog__back"
-            aria-label="返回设置与备份"
+            aria-label="返回设置"
             disabled={busy}
             onClick={requestClose}
           >

@@ -27,7 +27,7 @@ async function start(page: Page) {
 }
 async function settings(page: Page) {
   await nav(page, /^分身/).click();
-  await page.getByRole('tab', { name: '设置与备份' }).click();
+  await page.getByRole('tab', { name: '设置' }).click();
   await expect(page.getByTestId('avatar-data-model-center')).toBeVisible();
 }
 async function rejectOld(page: Page) {
@@ -299,7 +299,7 @@ test.describe('私人空间', () => {
     await other.goto('/past');
     await enterPrivateSpace(other, pass);
     await settings(page);
-    await page.getByRole('button', { name: /隐私与口令/ }).click();
+    await page.getByRole('button', { name: /隐私与数据/ }).click();
     await page.getByRole('button', { name: '更换口令' }).click();
     await page.getByLabel('当前口令', { exact: true }).fill(pass);
     await page.getByLabel('新口令', { exact: true }).fill(changed);
@@ -315,7 +315,7 @@ test.describe('私人空间', () => {
   test('在另一浏览器用加密文件和恢复密钥还原并使用独立口令', async ({ page, browser }, info) => {
     const key = await start(page);
     await settings(page);
-    await page.getByRole('button', { name: '备份与恢复' }).click();
+    await page.getByRole('button', { name: '隐私与数据' }).click();
     const downloaded = page.waitForEvent('download');
     await page.getByRole('button', { name: '生成备份', exact: true }).click();
     const path = info.outputPath('new-profile.json');
@@ -457,7 +457,7 @@ test.describe('私人空间', () => {
     await expect(page.locator('.past-record')).toHaveCount(0);
     await enterPrivateSpace(page, pass);
     await settings(page);
-    await page.getByRole('button', { name: /隐私与口令/ }).click();
+    await page.getByRole('button', { name: /隐私与数据/ }).click();
     await page.getByLabel('切换到后台立即锁定').check();
     await visibility(true);
     await expect(page.getByTestId('space-pass')).toHaveCount(1);

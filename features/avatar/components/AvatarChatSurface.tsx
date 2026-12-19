@@ -199,7 +199,7 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
                         />
                       ) : undefined,
                   },
-                  { id: 'settings', label: t('设置与备份') },
+                  { id: 'settings', label: t('设置', 'Settings') },
                 ] as const
               }
               onChange={(view) => (view === 'settings' ? onOpenSettings() : onSetLibraryView(view))}
