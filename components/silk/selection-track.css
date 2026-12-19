@@ -51,8 +51,12 @@ html.light #root .mobile-main-nav[data-track] > [aria-current]::after {
   transform: none;
   -webkit-tap-highlight-color: transparent;
 }
+#root [data-track] > button svg[data-time-icon],
 #root [data-track] > button[aria-current] svg {
   stroke-width: 1.8;
+}
+#root [data-track] > button[aria-current] svg[data-time-icon] {
+  stroke-width: 2.12;
 }
 @media (hover: hover) {
   html.vector-force-web #root .desktop-main-nav__links button:not([aria-current]):hover {
