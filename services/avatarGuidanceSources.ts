@@ -11,7 +11,12 @@ import { stateFrom } from './futureDomain';
 import { selectFutureAvatarContext } from './futureAvatarContext';
 import type { GuidanceSource } from './avatarGuidance';
 import { selectGuidanceResults } from './guidanceResults';
-import { currentPrinciples, historicalEvolutionPrinciples } from './principleRevision';
+import {
+  currentPrincipleIds,
+  permittedPrincipleIds,
+  currentPrinciples,
+  historicalEvolutionPrinciples,
+} from './principleRevision';
 
 /** Read-only context. Suggestions never become user commitments implicitly. */
 export function buildGuidanceSources(input: {
@@ -81,8 +86,13 @@ export function buildGuidanceSources(input: {
       sourceEntryIds(p.id).map((id) => key('entry', id)),
     ),
   );
+  const currentIds = currentPrincipleIds(input.principles);
+  const permittedPrinciples = permittedPrincipleIds(input.principles, currentIds);
   input.principles.forEach((p) =>
     dependencies.set(key('principle', p.id), [
+      ...(currentIds.has(p.id) && currentIds.get(p.id) !== p.id
+        ? [key('principle', currentIds.get(p.id)!)]
+        : []),
       ...(p.derivedFromEntryIds ?? []).map((id) => key('entry', id)),
       ...(p.sourcePatternIds ?? []).map((id) => key('pattern', id)),
       ...(p.derivedFromPracticeIds ?? []).map((id) => key('practice', id)),
@@ -98,6 +108,7 @@ export function buildGuidanceSources(input: {
   );
   normalizedFuture?.directions.forEach((d) =>
     dependencies.set(key('future', d.id), [
+      ...(d.sourcePrincipleId ? [key('principle', d.sourcePrincipleId)] : []),
       ...(d.sourceEntryIds ?? []).map((id) => key('entry', id)),
       ...(input.actions.some((a) => a.id === d.id) ? [key('action', d.id)] : []),
     ]),
@@ -112,7 +123,10 @@ export function buildGuidanceSources(input: {
     ]),
   );
   for (const p of normalizedFuture.progress ?? []) {
-    dependencies.set(key('future', p.id), []);
+    dependencies.set(
+      key('future', p.id),
+      (p.principleIds ?? []).map((id) => key('principle', id)),
+    );
     for (const source of [p, ...p.notes])
       dependencies.set(key('practice', source.id), [key('future', p.id)]);
   }
@@ -120,7 +134,7 @@ export function buildGuidanceSources(input: {
     input.entries.filter((e) => !canAIReadEntry(e, now)).map((e) => key('entry', e.id)),
   );
   input.principles
-    .filter((p) => p.aiVisibility !== 'allowed')
+    .filter((p) => !permittedPrinciples.has(p.id))
     .forEach((p) => blocked.add(key('principle', p.id)));
   input.actions
     .filter(
@@ -327,7 +341,8 @@ export function buildGuidanceSources(input: {
     })),
     ...historicalEvolutionPrinciples(input.principles)
       .filter(
-        ({ principle }) =>
+        ({ principle, successor }) =>
+          permitted('principle', successor.id) &&
           permitted('principle', principle.id) &&
           (principle.sourcePatternIds ?? []).every((id) =>
             patterns.some((pattern) => pattern.id === id),

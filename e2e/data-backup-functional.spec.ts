@@ -83,6 +83,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   await expect(page.getByText(principle, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: `更多操作：${principle}` }).click();
   await page.getByRole('button', { name: `带到未来：${principle}` }).click();
+  await page.getByRole('button', { name: '新建定向', exact: true }).click();
   const editor = page.getByRole('dialog', { name: '新建定向' });
   await expect(editor).toContainText(principle);
   await editor.getByRole('textbox', { name: '定向' }).fill(goal);
@@ -107,6 +108,14 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   await button('行动历史').click();
   await page.getByRole('article', { name: action }).getByRole('button').click();
   await expect(page.getByText(effect)).toBeVisible();
+  const revised = '先说清目标，再采取行动';
+  await navigate(page, /^过去/);
+  await page.getByRole('tab', { name: '沉淀', exact: true }).click();
+  await button('更多操作：' + principle).click();
+  await button('编辑原则：' + principle).click();
+  await page.locator('#archive-principle-text').fill(revised);
+  await button('保存修改').click();
+  await expect(page.getByText(revised, { exact: true })).toBeVisible();
   const panel = await openBackup(page);
   const downloadPromise = page.waitForEvent('download');
   await panel.getByRole('button', { name: '生成备份', exact: true }).click();
@@ -194,7 +203,8 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
       .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
       .toBeGreaterThan(0);
     await fresh.getByRole('tab', { name: '沉淀', exact: true }).click();
-    await expect(fresh.getByText(principle, { exact: true })).toBeVisible();
+    await expect(fresh.getByText(revised, { exact: true })).toBeVisible();
+    await expect(fresh.getByText(principle, { exact: true })).toHaveCount(0);
     await navigate(fresh, /^未来/);
     await fresh.getByRole('tab', { name: '推进', exact: true }).click();
     await fresh.getByRole('button', { name: '行动历史' }).click();
@@ -203,7 +213,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
       await expect(fresh.locator('.future-action-detail')).toContainText(item);
     await fresh.getByRole('button', { name: goal, exact: true }).click();
     await fresh.getByRole('button', { name: '管理定向' }).click();
-    await expect(fresh.getByRole('group', { name: '管理定向' })).toContainText(principle);
+    await expect(fresh.getByRole('group', { name: '管理定向' })).toContainText(revised);
     await fresh.getByText('查看原记录').click();
     await expect(fresh).toHaveURL(/\/past(?:\?|$)/);
     await expect(fresh.getByRole('heading', { name: '原记录' })).toBeVisible();
@@ -214,7 +224,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
     await expect(back).toBeFocused();
     await back.click();
     await expect(fresh.getByRole('tab', { name: '沉淀' })).toBeFocused();
-    await expect(fresh.getByText(principle, { exact: true })).toBeVisible();
+    await expect(fresh.getByText(revised, { exact: true })).toBeVisible();
   } finally {
     await freshContext.close();
   }

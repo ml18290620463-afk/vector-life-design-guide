@@ -52,6 +52,60 @@ test.describe('私人空间', () => {
     await expect(page.locator('.space-links')).toBeInViewport({ ratio: 1 });
   });
 
+  for (const language of ['zh', 'en']) {
+    test('密令有效反馈在窄屏和桌面保持位置 ' + language, async ({ page }, info) => {
+      await page.goto('/');
+      await page
+        .getByRole('button', { name: language === 'en' ? 'EN' : '中文', exact: true })
+        .click();
+      await page.getByTestId('cover-initialize').click();
+      const input = page.getByTestId('space-pass');
+      const repeat = page.getByTestId('space-repeat');
+      const loop = page.getByTestId('passphrase-loop');
+      const submit = page.getByTestId('space-submit');
+      const sample = '测试春天的花开秋天的月光';
+      await input.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      for (const [width, height] of [
+        [290, 526],
+        [320, 568],
+        [390, 844],
+        [1440, 900],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await input.clear();
+        await repeat.clear();
+        await expect(loop.getByRole('status')).toHaveText(language === 'en' ? /optional/ : /可选/);
+        await expect(submit).toBeDisabled();
+        await expect(loop.locator('.space-loop-label')).toHaveCount(6);
+        await expect(page.locator('.space-links')).toBeInViewport({ ratio: 1 });
+        const trigger = (await loop.getByRole('button').boundingBox())!;
+        expect(Math.min(trigger.width, trigger.height)).toBeGreaterThanOrEqual(44);
+        const before = (await submit.boundingBox())!;
+        await page.screenshot({
+          path: info.outputPath(width + '-start.png'),
+          animations: 'disabled',
+        });
+        await input.fill(sample);
+        await repeat.fill(sample);
+        await expect(loop.getByRole('status')).toHaveText(
+          language === 'en' ? /Requirements met/ : /符合要求/,
+        );
+        await expect(submit).toBeEnabled();
+        const after = (await submit.boundingBox())!;
+        expect(Math.abs(before.y - after.y)).toBeLessThanOrEqual(1);
+        await expect(page.locator('.space-links')).toBeInViewport({ ratio: 1 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+        await page.screenshot({
+          path: info.outputPath(width + '-ready.png'),
+          animations: 'disabled',
+        });
+      }
+    });
+  }
+
   test('密令长度提示支持悬停、移入提示与键盘，操作不挤动表单或提交', async ({ page }) => {
     await page.goto('/now');
     const loop = page.getByTestId('passphrase-loop');
@@ -150,7 +204,7 @@ test.describe('私人空间', () => {
     await expect(repeat).toBeInViewport();
     await expect(page.locator('.space-panel .space-visibility')).toHaveCount(1);
     await expect(loop.locator('.space-loop-label')).toHaveText([
-      '密令长度',
+      '至少 12 个字符',
       '大写字母',
       '小写字母',
       '数字',
@@ -213,6 +267,13 @@ test.describe('私人空间', () => {
     const repeat = page.getByTestId('space-repeat');
     const submit = page.getByTestId('space-submit');
     const loop = page.getByTestId('passphrase-loop');
+    await expect(loop.getByRole('status')).toContainText('字母、数字和符号均可选');
+    await expect(loop.locator('li[data-optional="true"]')).toHaveCount(4);
+    await input.fill('Éé５。');
+    await expect(loop.locator('li[data-optional="true"][data-met="true"]')).toHaveCount(4);
+    await input.fill('  VECTOR-测试春天的花开秋天的月光');
+    await expect(page.getByRole('alert')).toContainText('不能以 VECTOR- 开头');
+    await expect(submit).toBeDisabled();
     await input.fill('Aa1Aa1Aa1Aa1');
     await repeat.fill('Aa1Aa1Aa1Aa1');
     await expect(submit).toBeDisabled();
@@ -220,8 +281,10 @@ test.describe('私人空间', () => {
     await input.fill(sample);
     await repeat.fill(sample);
     await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(loop.getByRole('status')).toHaveText('密令符合要求');
+    await expect(loop.locator('li[data-optional="true"][data-met="true"]')).toHaveCount(0);
     await expect(loop.locator('li[data-met="true"] .space-loop-label')).toHaveText([
-      '密令长度',
+      '至少 12 个字符',
       '两次输入一致',
     ]);
     await expect(loop).toHaveAttribute('data-ready', 'true');

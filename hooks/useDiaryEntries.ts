@@ -84,13 +84,14 @@ export const useDiaryEntries = ({
         supplementId,
         password,
         aiVisibility,
+        entries.find((entry) => entry.id === entryId),
       );
       entriesRef.current = saved;
       setEntries(saved);
       removeDiaryMirror(keys.entries);
       removeDiaryMirror(keys.backup);
     },
-    [entriesRef, setEntries, userId],
+    [entries, entriesRef, setEntries, userId],
   );
 
   const bulkUpdateEntries = useCallback(

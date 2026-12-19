@@ -2,6 +2,7 @@ import { selectAvatarOntologyContext } from './avatarOntologyContext';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import type { Principle } from '../types';
+import { permittedPrincipleIds } from './principleRevision';
 import type { AvatarOntologySnapshot } from './avatarOntologyStore';
 import { avatarOntologyTransaction, readFreshAvatarSnapshot } from './avatarOntologyTransaction';
 import { AVATAR_ONTOLOGY_KEY } from './avatarOntologyKey';
@@ -198,11 +199,17 @@ export function ontologyPrivacyToken(
   principles: Principle[] = [],
 ): string {
   future = stateFrom(future, actions);
+  const permitted = permittedPrincipleIds(principles);
+  // Old replies may quote corrected wording as current. A correction invalidates
+  // those replies, while a permitted evolution can be used as dated context.
+  for (const p of principles)
+    if (p.revisionKind === 'correction' && p.supersedesPrincipleId)
+      permitted.delete(p.supersedesPrincipleId);
   const ordered = (rows: unknown[][]) =>
     rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   return JSON.stringify([
     'ai-consent-v6',
-    ordered(principles.map((p) => [p.id, p.aiVisibility === 'allowed', p.aiConsentAt ?? 0])),
+    ordered(principles.map((p) => [p.id, permitted.has(p.id), p.aiConsentAt ?? 0])),
     ordered(
       graph.objects.map((o) => [
         o.id,

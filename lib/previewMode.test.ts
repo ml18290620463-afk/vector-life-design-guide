@@ -1,10 +1,50 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pushAppPath, removeObsoletePreviewQuery, replaceAppPath } from './previewMode';
+import {
+  getAppPathname,
+  pushAppPath,
+  removeObsoletePreviewQuery,
+  replaceAppPath,
+} from './previewMode';
 
 describe('previewMode navigation helpers', () => {
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
     window.history.replaceState({}, '', '/');
+  });
+
+  it('uses the real path for regular deployments, even if given a page query', () => {
+    window.history.replaceState({}, '', '/past?page=%2Ffuture');
+    expect(getAppPathname()).toBe('/past');
+    replaceAppPath('/now/tags');
+    expect(location.pathname + location.search).toBe('/now/tags');
+  });
+
+  it('round-trips only known routes under the static site subdirectory', () => {
+    vi.stubEnv('MODE', 'pages');
+    vi.stubEnv('BASE_URL', '/journal/');
+    window.history.replaceState({}, '', '/journal/?preview=mobile');
+    for (const path of [
+      '/past',
+      '/now',
+      '/future',
+      '/avatar',
+      '/now/tags',
+      '/now/avatar-settings',
+      '/now/avatar-chat',
+      '/',
+    ]) {
+      pushAppPath(path);
+      expect(location.pathname).toBe('/journal/');
+      expect(new URLSearchParams(location.search).get('preview')).toBe('mobile');
+      expect(getAppPathname()).toBe(path);
+    }
+    for (const path of ['/now/unknown', '//other.site', '/past?entry=123', '/invalid']) {
+      window.history.replaceState({}, '', '/journal/?page=' + encodeURIComponent(path));
+      expect(getAppPathname()).toBe('/');
+    }
+    replaceAppPath('/');
+    expect(location.pathname + location.search).toBe('/journal/');
   });
 
   it('does not throw when replaceState is blocked by the browser shell', () => {

@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import type { PracticeReflectionContext } from '../../types/future';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ArchivePrinciplesView } from './ArchivePrinciplesView';
 import { TRANSLATIONS } from '../../constants';
@@ -15,7 +17,64 @@ const baseProps = {
   onUpdatePrinciple: vi.fn(),
 };
 
+function ReflectionFlow({ save }: { save: () => Promise<void> }) {
+  const [context, setContext] = useState<PracticeReflectionContext | null>({
+    actionId: 'walk',
+    practiceRecordId: 'walk-note',
+    occurredOn: '2026-09-30',
+    actionTitle: '午后散步',
+    result: '先试五分钟。',
+    nextStep: 'continue',
+  });
+  return (
+    <ArchivePrinciplesView
+      {...baseProps}
+      displayFirst
+      entries={[
+        { id: 'trip', content: '去海边', title: '旅行', tags: [], createdAt: 1, isLocked: false },
+      ]}
+      onAddPrinciple={save}
+      practiceReflectionContext={context}
+      onPracticeReflectionContextDismiss={() => setContext(null)}
+    />
+  );
+}
+
 describe('ArchivePrinciplesView', () => {
+  it('retains a reflection on save failure and consumes it only once after retry', async () => {
+    const save = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Storage unavailable'))
+      .mockResolvedValue(undefined);
+    render(<ReflectionFlow save={save} />);
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    click('写原则');
+    fireEvent.change(screen.getByLabelText(t.addPrinciple), { target: { value: '先迈出一步' } });
+    click('保存');
+    await screen.findByRole('alert');
+    expect(screen.getByLabelText(t.addPrinciple)).toHaveProperty('value', '先迈出一步');
+    click('保存');
+    await screen.findByRole('button', { name: '写原则' });
+    expect(screen.queryByLabelText('行动沉淀提示')).toBeNull();
+    click('写原则');
+    fireEvent.change(screen.getByLabelText(t.addPrinciple), { target: { value: '记得防晒' } });
+    click('保存');
+    await screen.findByRole('button', { name: '写原则' });
+    expect(save.mock.calls.map((call) => call[7])).toEqual([['walk-note'], ['walk-note'], []]);
+  });
+
+  it('replaces a progress note with a selected entry instead of retaining both', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    render(<ReflectionFlow save={save} />);
+    fireEvent.click(screen.getByRole('button', { name: '写原则' }));
+    fireEvent.change(screen.getByLabelText('来源记录'), { target: { value: 'trip' } });
+    expect(screen.queryByText(/午后散步/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(t.addPrinciple), { target: { value: '记得防晒' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await screen.findByRole('button', { name: '写原则' });
+    expect(save.mock.calls[0][3]).toEqual(['trip']);
+    expect(save.mock.calls[0][7]).toEqual([]);
+  });
   it('keeps a principle as material for reflection instead of an action shortcut', () => {
     const principle: Principle = {
       id: 'principle-context',
@@ -819,7 +878,10 @@ it('retains prior permissions when toggling and restoring inline checkbox before
   );
 });
 
-it('passes the source and principle to practice without opening management', async () => {
+it.each([
+  ['新建推进', 'progress'],
+  ['新建定向', 'direction'],
+])('passes the source and principle to %s without opening management', async (label, target) => {
   const practice = vi.fn();
   const principle: Principle = {
     id: 'linked',
@@ -849,8 +911,10 @@ it('passes the source and principle to practice without opening management', asy
   expect(screen.queryByRole('button', { name: /实践这条原则|带到未来/ })).toBeNull();
   openActions('先确认');
   fireEvent.click(screen.getByRole('button', { name: '带到未来：先确认' }));
+  fireEvent.click(await screen.findByRole('button', { name: label }));
   await waitFor(() =>
     expect(practice).toHaveBeenCalledWith({
+      target,
       sourceEntryId: 'source',
       evidenceEntryIds: ['source', 'other'],
       principleId: 'linked',

@@ -1,7 +1,7 @@
 /** Register updates without interrupting a writing session. */
 let updateAvailable = false;
 const subscribers = new Set<() => void>();
-let updateSW: ((reloadPage?: boolean) => Promise<void>) | undefined;
+let updateSW: (() => Promise<void>) | undefined;
 
 export interface ServiceWorkerStatus {
   /** True once an updated SW is waiting for the user to confirm. */
@@ -18,7 +18,7 @@ const status: ServiceWorkerStatus = {
   isUpdateAvailable: () => updateAvailable,
   applyUpdate: async () => {
     if (!updateSW) throw new Error('更新尚未就绪，请稍后重试');
-    await updateSW(true);
+    await updateSW();
   },
   onUpdateAvailable: (cb) => {
     subscribers.add(cb);
@@ -28,13 +28,64 @@ const status: ServiceWorkerStatus = {
   },
 };
 
-/**
- * Wired in `index.tsx` AFTER React renders. Lazy-imports the virtual
- * register module so the workbox-window blob (~12 kB gzip) doesn't
- * land in the critical bundle.
- *
- * Returns the status singleton so callers can later wire a UI banner.
- */
+function showUpdate() {
+  if (updateAvailable) return;
+  updateAvailable = true;
+  subscribers.forEach((notify) => notify());
+}
+
+// The generated worker handles SKIP_WAITING. Browser activation is shared
+// across tabs, but permission to reload belongs only to the confirming tab.
+function watchUpdate(registration: ServiceWorkerRegistration, workers: ServiceWorkerContainer) {
+  let previous = workers.controller;
+  let activatedElsewhere = false;
+  workers.addEventListener('controllerchange', () => {
+    const current = workers.controller;
+    if (current && previous && current !== previous) {
+      activatedElsewhere = true;
+      showUpdate();
+    }
+    previous = current;
+  });
+  const watchInstall = () => {
+    if (registration.waiting && registration.active) showUpdate();
+    const installing = registration.installing;
+    if (!installing) return;
+    installing.addEventListener('statechange', () => {
+      if (installing.state === 'installed' && registration.active) showUpdate();
+    });
+  };
+  updateSW = async () => {
+    const waiting = registration.waiting;
+    if (!waiting) {
+      if (!activatedElsewhere) throw new Error('更新尚未就绪，请稍后重试');
+    } else {
+      await new Promise<void>((resolve, reject) => {
+        const finish = (error?: Error) => {
+          window.clearTimeout(timeout);
+          workers.removeEventListener('controllerchange', onControl);
+          if (error) reject(error);
+          else resolve();
+        };
+        const onControl = () => {
+          if (workers.controller === waiting) finish();
+        };
+        const timeout = window.setTimeout(() => finish(new Error('更新超时')), 15000);
+        workers.addEventListener('controllerchange', onControl);
+        try {
+          waiting.postMessage({ type: 'SKIP_WAITING' });
+        } catch {
+          finish(new Error('更新未启动'));
+        }
+      });
+    }
+    window.location.reload();
+  };
+  registration.addEventListener('updatefound', watchInstall);
+  watchInstall();
+}
+
+/** Register once at startup, scoped to the root of this deployment. */
 export const registerVectorServiceWorker = (): ServiceWorkerStatus => {
   // SW is a no-op in test environments and in browsers without it.
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
@@ -63,29 +114,17 @@ export const registerVectorServiceWorker = (): ServiceWorkerStatus => {
     return status;
   }
 
-  void import('virtual:pwa-register')
-    .then(({ registerSW }) => {
-      updateSW = registerSW({
-        immediate: true,
-        onNeedRefresh() {
-          updateAvailable = true;
-          subscribers.forEach((notify) => notify());
-        },
-        onOfflineReady() {
-          console.info('[VECTOR SW] Cached for offline use.');
-        },
-        onRegisterError(error) {
-          console.warn('[VECTOR SW] Registration failed:', error);
-        },
-      });
+  const workers = navigator.serviceWorker;
+  const scope = import.meta.env.BASE_URL;
+  const dev = import.meta.env.DEV;
+  void workers
+    .register(scope + (dev ? 'dev-sw.js?dev-sw' : 'sw.js'), {
+      scope,
+      type: dev ? 'module' : 'classic',
+      updateViaCache: 'none',
     })
-    .catch((error) => {
-      // The virtual module isn't available in some test runners or
-      // when the plugin is intentionally disabled — degrade silently.
-      if (import.meta.env.DEV) {
-        console.debug('[VECTOR SW] register skipped:', error);
-      }
-    });
+    .then((registration) => watchUpdate(registration, workers))
+    .catch((error) => console.warn('[VECTOR SW] Registration failed:', error));
 
   return status;
 };

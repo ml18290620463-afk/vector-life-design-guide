@@ -107,6 +107,11 @@
   color: var(--experience-accent);
   background: transparent;
 }
+#root .past-record__date-row .past-record__extract {
+  font: 400 var(--reading-control, 13px) / 1 var(--ds-font-sans);
+  color: var(--ds-accent-pressed);
+  white-space: nowrap;
+}
 #root .principle-reading__year {
   gap: 0;
 }
@@ -229,6 +234,19 @@
 }
 #root .principle-reading-actions__options button.principle-remove {
   color: var(--ds-danger, #b3434b);
+}
+#root .principle-reading-actions__options button.principle-bring {
+  color: var(--ds-accent-pressed);
+  background: var(--task-action-fill, var(--ds-selection));
+  margin-block-end: 4px;
+}
+#root .principle-bring svg:last-child {
+  margin-inline-start: auto;
+}
+#root .principle-reading-actions .past-action-dialog__actions button[data-cancel] {
+  background: transparent;
+  color: var(--ds-text-muted);
+  border-color: transparent;
 }
 /* Keep the editor independent of the archive and its navigation. */
 #root dialog.principle-editor-screen {
@@ -424,8 +442,6 @@
   color: var(--principle-action);
 }
 #root .principle-source-preview {
-  order: 1;
-  flex: 0 0 100%;
   min-width: 0;
   color: var(--principle-secondary);
   font: 400 13px/1.6 var(--ds-font-sans);
@@ -476,10 +492,25 @@
   outline-offset: 2px;
 }
 #root .principle-writing__context {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   color: var(--principle-secondary);
   font-size: 13px;
   line-height: 1.6;
   overflow-wrap: anywhere;
+}
+#root .principle-writing__context button {
+  justify-content: center;
+}
+#root .principle-writing > :is(.principle-source-preview, .principle-writing__context) {
+  margin-top: 8px;
+}
+#root
+  .principle-writing
+  > :is(.principle-source-preview, .principle-writing__context)
+  + .principle-writing__passage {
+  margin-block-start: 8px;
 }
 #root .principle-writing__notes {
   padding-bottom: 8px;
@@ -636,7 +667,7 @@ html.vector-force-mobile #root .principle-reading__item :is(dl, .principle-readi
 }
 .principle-lookup > div,
 .principle-choices small,
-.principle-new-direction {
+.principle-new-targets button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -693,10 +724,20 @@ html.vector-force-mobile #root .principle-reading__item :is(dl, .principle-readi
   justify-content: space-between;
   white-space: normal;
 }
-.principle-new-direction {
+#root .principle-new-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#root .principle-new-targets button {
+  flex: 1 1 max-content;
+  justify-content: center;
   min-height: 44px;
-  font-size: 14px;
-  color: var(--principle-action, #31577b);
+  font-size: var(--reading-control, 14px);
+  color: var(--ds-accent-pressed);
+  background: var(--ds-page-raised);
+  border-radius: 10px;
+  cursor: pointer;
   padding: 0 10px;
 }
 
@@ -713,7 +754,33 @@ html.vector-force-mobile #root .principle-reading__item :is(dl, .principle-readi
   gap: 4px;
 }
 @media (hover: hover) {
-  #root .principle-choices button[aria-pressed]:hover {
+  #root .principle-choices button[aria-pressed]:hover,
+  #root .principle-new-targets button:hover {
     background: var(--task-action-fill);
   }
+}
+
+#root .principle-versions {
+  color: var(--ds-text-muted);
+  font-size: var(--reading-meta, 13px);
+  text-align: start;
+}
+#root .principle-versions summary {
+  cursor: pointer;
+  line-height: 44px;
+}
+#root .principle-versions section {
+  padding: 10px 0 0 12px;
+  border-inline-start: 1px solid var(--ds-border, #d8e2ee);
+}
+#root .principle-versions p {
+  margin: 4px 0 0;
+  color: var(--ds-text);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+#root .principle-versions button {
+  color: var(--ds-accent-pressed);
+  min-height: 44px;
 }

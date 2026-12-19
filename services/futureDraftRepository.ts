@@ -1,3 +1,7 @@
+import type { Principle } from '../types';
+import { DiaryStorageKeys as K } from './diaryStorage';
+import { currentPrinciples } from './principleRevision';
+import { storedArray } from './vaultLegacyRead';
 import { privateKeyTransaction } from './vaultTransaction';
 import { FUTURE_DRAFT_KEY } from './privateDraftKey';
 
@@ -72,18 +76,58 @@ export async function loadFutureDrafts() {
   );
   return { ...output, encrypted };
 }
-export async function saveFutureDraft(key: string, draft: FutureDraft | null, revision: number) {
-  const { output, encrypted } = await privateKeyTransaction(FUTURE_DRAFT_KEY, (v) => {
-    const current = v[FUTURE_DRAFT_KEY] as FutureDraftSnapshot | undefined;
-    if ((current?.revision ?? 0) !== revision)
-      throw new Error('其他页面已更新规划草稿；本页文字仍在，请复制后重新打开。');
-    const drafts = { ...normalizeFutureDrafts(current?.drafts) };
-    if (draft) drafts[key] = draft;
-    else delete drafts[key];
-    const next = { revision: revision + 1, drafts: normalizeFutureDrafts(drafts) };
-    v[FUTURE_DRAFT_KEY] = next;
-    return next;
-  });
+export class FutureDraftConflict extends Error {
+  constructor(readonly sourceChanged = false) {
+    super(
+      sourceChanged
+        ? '原则已变更，请先复制文字，再从沉淀重新打开。'
+        : '其他页面已更新规划草稿，请先复制文字再重新打开。',
+    );
+  }
+}
+
+export async function saveFutureDraft(
+  key: string,
+  draft: FutureDraft | null,
+  revision: number,
+  guard?: { principleId?: string; previous?: FutureDraft | null },
+) {
+  const source = guard?.principleId;
+
+  const { output, encrypted } = await privateKeyTransaction(
+    FUTURE_DRAFT_KEY,
+    (v) => {
+      const current = v[FUTURE_DRAFT_KEY] as FutureDraftSnapshot | undefined;
+      const drafts = { ...normalizeFutureDrafts(current?.drafts) };
+      if (source && draft) {
+        const principles = storedArray<Principle>(v[K.principles], K.principles) ?? [];
+        if (!currentPrinciples(principles).some((p) => p.id === source))
+          throw new FutureDraftConflict(true);
+      }
+      // Only new composers with an exact copy of their own previous draft may
+      // rebase across unrelated writes. Existing items still require the global
+      // revision so deletion in another tab can never recreate their drafts.
+      if ((current?.revision ?? 0) !== revision) {
+        const canRebase = source || key === 'v2:direction:new' || key === 'v2:progress:new';
+        if (
+          !canRebase ||
+          guard?.previous === undefined ||
+          JSON.stringify(drafts[key] ?? null) !== JSON.stringify(guard.previous)
+        )
+          throw new FutureDraftConflict();
+      }
+      if (draft) drafts[key] = draft;
+      else delete drafts[key];
+      const next = {
+        revision: (current?.revision ?? 0) + 1,
+        drafts: normalizeFutureDrafts(drafts),
+      };
+      v[FUTURE_DRAFT_KEY] = next;
+      return next;
+    },
+    false,
+    source && draft ? [K.principles] : [],
+  );
   return { ...output, encrypted };
 }
 
@@ -98,4 +142,30 @@ export function removeProgressDrafts(
   for (const n of item.notes) delete drafts['v2:advance:note:' + n.id];
   for (const d of Object.values(drafts)) delete d.fields['link:' + item.id];
   values[FUTURE_DRAFT_KEY] = { revision: (row?.revision ?? 0) + 1, drafts };
+}
+
+// Only source-specific composers belong to a principle. Keep the ordinary
+// "new" composer and edits to existing actions intact.
+export function revisePrincipleDrafts(
+  values: Record<string, unknown>,
+  ids: Set<string>,
+  successor?: string,
+) {
+  const row = values[FUTURE_DRAFT_KEY] as FutureDraftSnapshot | undefined;
+  const drafts = { ...normalizeFutureDrafts(row?.drafts) };
+  let changed = false;
+  for (const id of ids) {
+    for (const prefix of ['v2:progress:principle:', 'v2:direction:']) {
+      if (prefix === 'v2:direction:' && id === 'new') continue;
+      const key = prefix + id;
+      if (!drafts[key]) continue;
+      if (successor) {
+        if (drafts[prefix + successor]) throw new Error('存在多份未保存的草稿，请先处理草稿');
+        drafts[prefix + successor] = drafts[key];
+      }
+      changed = true;
+      delete drafts[key];
+    }
+  }
+  if (changed) values[FUTURE_DRAFT_KEY] = { revision: (row?.revision ?? 0) + 1, drafts };
 }

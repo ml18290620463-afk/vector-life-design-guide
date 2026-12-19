@@ -5,7 +5,8 @@ import { isMobileExperience, pushAppPath } from '../lib/previewMode';
 import { rememberMainRoute } from '../lib/appEntryRoutes';
 import { useAppMainNavigation } from './useAppMainNavigation';
 
-vi.mock('../lib/previewMode', () => ({
+vi.mock('../lib/previewMode', async (original) => ({
+  ...(await original<typeof import('../lib/previewMode')>()),
   isMobileExperience: vi.fn(() => false),
   pushAppPath: vi.fn(),
 }));

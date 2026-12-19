@@ -47,7 +47,10 @@ export const SilkModal: FC<SilkModalProps> = ({
       );
 
     const items = focusable();
-    const initial = items.find((item) => item.hasAttribute('data-cancel')) ?? items[0];
+    const initial =
+      items.find((item) => item.hasAttribute('data-initial-focus')) ??
+      items.find((item) => item.hasAttribute('data-cancel')) ??
+      items[0];
     (dialog.querySelector('fieldset[disabled]') ? dialog : (initial ?? dialog)).focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;

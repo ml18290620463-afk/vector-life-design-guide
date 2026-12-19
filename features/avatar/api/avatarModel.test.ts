@@ -14,6 +14,19 @@ const config = {
   endpoint: 'responses' as const,
 };
 
+it('does not probe a hosted API on the static Pages deployment', async () => {
+  vi.stubEnv('MODE', 'pages');
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  try {
+    expect(await probeHostedAvatarModel()).toBe('unconfigured');
+    expect(fetch).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+});
+
 describe('avatar model persistence', () => {
   beforeEach(() => {
     sessionStorage.clear();

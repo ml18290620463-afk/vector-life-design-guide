@@ -1,16 +1,24 @@
 import { AIVisibleIcon, PrivateVisibilityIcon } from './PrivateVisibilityIcon';
-import { PastEntryTags } from './PastEntryText';
-import { PenLine, X } from 'lucide-react';
+import { PastEntryExcerpt } from './PastEntryExcerpt';
+import { PenLine, Trash2, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { formatEntryDateTime } from '../lib/dateFormat';
-import { splitEntryContent } from '../lib/entryContent';
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { get, set, del } from '../services/accountIdb';
+import { get } from '../services/accountIdb';
+import { supplementDraftKey } from '../services/privateDraftKey';
+import {
+  replaceSupplementDraft,
+  SupplementSourceDeleted,
+  type SupplementDraft,
+} from '../services/supplementDraft';
 import type { DiaryEntry, Language } from '../types';
 import { SilkModal } from './silk/SilkModal';
 import { SilkButton } from './silk/SilkButton';
 import { generateSecureId } from '../services/idGenerator';
 import { SecurityService } from '../services/securityService';
+import { EntryConsentConflict } from '../services/entryIntegrity';
+import { refreshLocalVault } from '../services/vaultTransaction';
+import { useEditorViewport } from '../hooks/useEditorViewport';
 import { useBeforeVaultLock } from '../hooks/useVaultLock';
 
 export function PastSupplements({
@@ -40,13 +48,35 @@ export function PastSupplements({
   const [editor, setEditor] = useState<'supplement' | 'visibility' | null>(null);
   const [allowAI, setAllowAI] = useState(false);
   const currentlyAllowed = entry.aiVisibility === 'allowed';
+  // A new revocation must also apply to drafts already open on this record.
+  useLayoutEffect(() => {
+    if (!currentlyAllowed) setAllowAI(false);
+  }, [currentlyAllowed, entry.aiConsentAt]);
   const appending = editor === 'supplement';
+  const [discarding, setDiscarding] = useState(false);
   const scopeId = useId();
+  const backdrop = useRef<HTMLElement | null>(null);
+  const bindBackdrop = React.useCallback((form: HTMLFormElement | null) => {
+    backdrop.current = form?.closest<HTMLElement>('.silk-modal-backdrop') ?? null;
+  }, []);
+  useEditorViewport(backdrop, editor !== null);
+  const keepEditing = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (discarding) keepEditing.current?.focus({ preventScroll: true });
+  }, [discarding]);
   const field = useRef<HTMLTextAreaElement>(null);
   const [content, setContent] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [discarding, setDiscarding] = useState(false);
+  // A disabled submit button loses keyboard focus during the storage write.
+  // Restore it on an explicit failure only. Autosave must never interrupt typing.
+  const retrySave = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!busy && retrySave.current) {
+      retrySave.current.focus();
+      retrySave.current = null;
+    }
+  }, [busy, error]);
   const [restored, setRestored] = useState(false);
   useEffect(() => {
     if (!appending || !restored) return;
@@ -54,6 +84,7 @@ export function PastSupplements({
     return () => window.clearTimeout(timer);
   }, [appending, restored]);
   const [cleanupError, setCleanupError] = useState(false);
+  const supplementCount = entry.supplements?.length ?? 0;
   const [showAll, setShowAll] = useState(false);
   useEffect(() => {
     if (revealedId) setShowAll(true);
@@ -69,19 +100,27 @@ export function PastSupplements({
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [draftBlocked, setDraftBlocked] = useState(false);
   const draftDirty = useRef(false);
-  const draftKey = `past-supplement-draft:${entry.id}`;
+  const draftKey = supplementDraftKey(entry.id);
+  const draftSnapshot = useRef<SupplementDraft | undefined>(undefined);
+  const forkOnEdit = useRef(false);
+  const reloadOnClose = useRef(false);
+  const [draftRefresh, setDraftRefresh] = useState(0);
   useEffect(() => {
     let active = true;
     ++draftVersion.current;
     setDraftLoaded(false);
     draftDirty.current = false;
+    draftSnapshot.current = undefined;
+    forkOnEdit.current = false;
+    reloadOnClose.current = false;
     setDraftBlocked(false);
     setContent('');
     submission.current = '';
     setRestored(false);
-    void get<{ content: string; encrypted?: boolean; supplementId?: string }>(draftKey)
+    void get<SupplementDraft>(draftKey)
       .then(async (draft) => {
         if (!active) return;
+        draftSnapshot.current = draft;
         if (
           !draft ||
           (draft.supplementId &&
@@ -99,7 +138,8 @@ export function PastSupplements({
             ? await SecurityService.decrypt(draft.content, draftPassword!)
             : draft.content;
           if (active) {
-            submission.current = draft.supplementId ?? '';
+            submission.current = draft.supplementId || submission.current;
+            forkOnEdit.current = true;
             setContent(restoredText);
             setRestored(true);
           }
@@ -115,8 +155,13 @@ export function PastSupplements({
     return () => {
       active = false;
     };
-  }, [draftKey, draftPassword]);
+  }, [draftKey, draftPassword, draftRefresh]);
   const zh = language === 'zh';
+  const copy = (chinese: string, english: string) => (zh ? chinese : english);
+  const conflictNotice = copy(
+    '这条记录已更新，请重新确认可见范围。',
+    'This entry changed. Review access again.',
+  );
   const persistDraft = React.useCallback(
     async (text: string, version: number) => {
       const supplementId = submission.current;
@@ -124,26 +169,52 @@ export function PastSupplements({
         .catch(() => undefined)
         .then(async () => {
           if (version !== draftVersion.current) return;
-          if (!text.trim()) {
-            await del(draftKey);
-          } else {
+          let next: SupplementDraft | undefined;
+          if (text.trim()) {
             const stored = draftPassword
               ? await SecurityService.encrypt(text, draftPassword)
               : text;
             if (version !== draftVersion.current) return;
-            await set(draftKey, {
+            next = {
               content: stored,
               encrypted: Boolean(draftPassword),
               supplementId,
-            });
+            };
           }
+          if (!(await replaceSupplementDraft(entry.id, draftSnapshot.current, next))) {
+            if (!next) {
+              // The local text was cleared. Leave a newer remote draft intact
+              // without blocking Close or replacing the current input.
+              if (version === draftVersion.current) {
+                draftDirty.current = false;
+                reloadOnClose.current = true;
+              }
+              return true;
+            }
+            if (version === draftVersion.current)
+              setError(
+                zh
+                  ? '其他页面已更新草稿。本页文字可直接保存为补充。'
+                  : 'Another tab updated this draft. You can still save this text as a supplement.',
+              );
+            return false;
+          }
+          draftSnapshot.current = next;
           if (version === draftVersion.current) draftDirty.current = false;
         });
       draftWrites.current = write;
       try {
-        await write;
-        return true;
-      } catch {
+        return (await write) !== false;
+      } catch (reason) {
+        if (reason instanceof SupplementSourceDeleted) {
+          if (version === draftVersion.current)
+            setError(
+              zh
+                ? '原记录已删除，请先复制本页文字。'
+                : 'Entry deleted. Copy your text before closing.',
+            );
+          return false;
+        }
         if (version === draftVersion.current)
           setError(
             zh
@@ -153,8 +224,15 @@ export function PastSupplements({
         return false;
       }
     },
-    [draftKey, draftPassword, zh],
+    [entry.id, draftPassword, zh],
   );
+  const clearOwnDraft = async () => {
+    if (!(await replaceSupplementDraft(entry.id, draftSnapshot.current))) {
+      setDraftRefresh((n) => n + 1);
+    }
+    draftSnapshot.current = undefined;
+    forkOnEdit.current = false;
+  };
   useEffect(() => {
     if (!draftLoaded || !draftDirty.current || busy) return;
     const version = ++draftVersion.current;
@@ -197,6 +275,8 @@ export function PastSupplements({
       setBusy(false);
       if (!ok) return;
     }
+    if (reloadOnClose.current) setDraftRefresh((n) => n + 1);
+    if (content.trim()) forkOnEdit.current = true;
     setEditor(null);
   };
   const discardDraft = async () => {
@@ -206,7 +286,7 @@ export function PastSupplements({
     ++draftVersion.current;
     try {
       await draftWrites.current.catch(() => undefined);
-      await del(draftKey);
+      await clearOwnDraft();
       draftDirty.current = false;
       submission.current = '';
       setRestored(false);
@@ -220,7 +300,12 @@ export function PastSupplements({
     }
   };
   const hasContent = content.trim().length > 0;
-  const visibilityChanged = Boolean(onChangeAIVisibility && allowAI !== currentlyAllowed);
+  const visibilityChanged = allowAI !== currentlyAllowed;
+  const permissionOnly = !appending || !hasContent;
+  const scope = visibilityChanged
+    ? copy('原文和全部补充', 'Original + all additions')
+    : copy('整条记录', 'Entire entry');
+  const access = allowAI ? copy('AI 可见', 'AI on') : copy('仅自己', 'Private');
   useBeforeVaultLock(async () => {
     // A lock may arrive from another tab before the autosave timer fires.
     // Save only text. A visibility change still requires explicit confirmation.
@@ -232,25 +317,32 @@ export function PastSupplements({
     }
     return !visibilityChanged;
   }, editor !== null);
-  const canSave = appending
-    ? Boolean((onAppend && draftLoaded && hasContent) || visibilityChanged)
-    : visibilityChanged;
-  const save = async (event: React.FormEvent) => {
+  // Wait for a possible draft before deciding what the button will save.
+  const canSave =
+    (!appending || draftLoaded) &&
+    (permissionOnly ? Boolean(onChangeAIVisibility && visibilityChanged) : Boolean(onAppend));
+  const saveLabel =
+    !appending || (permissionOnly && visibilityChanged)
+      ? copy('保存权限', 'Save access')
+      : copy('保存', 'Save');
+  const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (pending.current || discarding || !canSave) return;
     pending.current = true;
     setBusy(true);
     setError('');
+    const form = event.currentTarget;
     const choice = allowAI ? 'allowed' : 'private';
     try {
       if (appending && hasContent && onAppend) {
+        submission.current ||= generateSecureId('supplement');
         await onAppend(entry.id, content, submission.current, choice);
         ++draftVersion.current;
         draftDirty.current = false;
         await draftWrites.current.catch(() => undefined);
         // The append has committed. A cleanup error must never trigger another append.
         try {
-          await del(draftKey);
+          await clearOwnDraft();
           setCleanupError(false);
         } catch {
           setCleanupError(true);
@@ -263,8 +355,22 @@ export function PastSupplements({
       }
       setEditor(null);
     } catch (cause) {
+      if (cause instanceof EntryConsentConflict) {
+        setAllowAI(false);
+        refreshLocalVault();
+        setError(conflictNotice);
+        retrySave.current = form.querySelector('input[type="checkbox"]');
+        return;
+      }
+      retrySave.current = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+      const outOfSpace = cause instanceof Error && cause.name === 'QuotaExceededError';
+      const fallback = copy('保存失败，请重试', 'Save failed. Retry.');
       setError(
-        cause instanceof Error ? cause.message : zh ? '保存失败，请重试' : 'Save failed. Retry.',
+        outOfSpace
+          ? copy('本机空间不足，请腾出空间后重试。', 'Storage full. Free up space and retry.')
+          : cause instanceof Error
+            ? cause.message
+            : fallback,
       );
     } finally {
       pending.current = false;
@@ -293,19 +399,16 @@ export function PastSupplements({
           <p>{item.content}</p>
         </section>
       ))}
-      {(entry.supplements?.length ?? 0) > 3 && (
+      {supplementCount > 3 && (
         <button
           type="button"
           className="past-supplements__open"
+          aria-expanded={showAll}
           onClick={() => setShowAll((value) => !value)}
         >
           {showAll
-            ? zh
-              ? '收起补充'
-              : 'Show less'
-            : zh
-              ? `查看全部 ${entry.supplements!.length} 条补充`
-              : `Show all ${entry.supplements!.length} supplements`}
+            ? copy('收起补充', 'Show less')
+            : copy(`查看全部 ${supplementCount} 条补充`, `Show all ${supplementCount} supplements`)}
         </button>
       )}
       {!hideTrigger && (
@@ -362,40 +465,58 @@ export function PastSupplements({
               appending ? (zh ? '补充经历' : 'Add supplement') : zh ? '可见范围' : 'Visibility'
             }
           >
-            <form onSubmit={save}>
-              <div className="past-entry-editor__source">
-                <time>{formatEntryDateTime(entry.createdAt, language)}</time>
-                <p>{splitEntryContent(entry.content).body || (zh ? '素材记录' : 'Media entry')}</p>
-                <PastEntryTags entry={entry} />
+            <form ref={bindBackdrop} onSubmit={save} lang={zh ? 'zh' : 'en'}>
+              <div className="past-entry-editor__tools">
+                {appending && hasContent && !discarding && (
+                  <button
+                    type="button"
+                    title={zh ? '放弃草稿' : 'Discard draft'}
+                    aria-label={zh ? '放弃草稿' : 'Discard draft'}
+                    disabled={busy}
+                    onClick={() => setDiscarding(true)}
+                  >
+                    <Trash2 aria-hidden="true" size={16} strokeWidth={1.6} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="past-entry-editor__close"
+                  aria-label={zh ? '关闭' : 'Close'}
+                  data-cancel={appending ? undefined : true}
+                  disabled={busy}
+                  onClick={closeEditor}
+                >
+                  <X aria-hidden="true" size={19} />
+                </button>
               </div>
+              <PastEntryExcerpt
+                entry={entry}
+                language={language}
+                restored={appending && restored && !discarding}
+              />
               {appending && (
                 <>
-                  <div className="past-entry-editor__writing" data-empty={!content.trim()}>
+                  <div className="past-entry-editor__writing">
                     <textarea
                       ref={field}
+                      data-initial-focus
                       aria-label={zh ? '补充内容' : 'Supplement content'}
                       placeholder={zh ? '写下后来发生的事，或新的想法…' : 'What happened next?'}
                       value={content}
                       rows={2}
-                      disabled={busy || !draftLoaded}
+                      readOnly={busy || discarding}
+                      disabled={!draftLoaded}
                       onChange={(event) => {
+                        if (forkOnEdit.current) {
+                          submission.current = generateSecureId('supplement');
+                          forkOnEdit.current = false;
+                        }
                         draftDirty.current = true;
                         setRestored(false);
                         setError('');
-                        setDiscarding(false);
                         setContent(event.target.value);
                       }}
                     />
-                    {draftLoaded && content.trim() && !discarding && (
-                      <div className="past-entry-editor__draft">
-                        {restored && (
-                          <span role="status">{zh ? '已恢复草稿' : 'Draft restored'}</span>
-                        )}
-                        <button type="button" disabled={busy} onClick={() => setDiscarding(true)}>
-                          {zh ? '放弃草稿' : 'Discard draft'}
-                        </button>
-                      </div>
-                    )}
                   </div>
                   {draftBlocked && (
                     <p role="alert">
@@ -406,6 +527,7 @@ export function PastSupplements({
                   )}
                 </>
               )}
+              {error && <p role="alert">{error}</p>}
               {discarding ? (
                 <div className="past-entry-editor__discard">
                   <p>
@@ -414,72 +536,72 @@ export function PastSupplements({
                       : 'Discard this draft? Your entry will stay unchanged.'}
                   </p>
                   <div className="past-entry-editor__actions">
-                    <SilkButton variant="ghost" disabled={busy} onClick={closeEditor}>
+                    <button
+                      ref={keepEditing}
+                      type="button"
+                      className="silk-button silk-button--ghost"
+                      disabled={busy}
+                      onClick={closeEditor}
+                    >
                       {zh ? '继续编辑' : 'Keep editing'}
-                    </SilkButton>
+                    </button>
                     <SilkButton variant="danger" disabled={busy} onClick={discardDraft}>
                       {zh ? '确认放弃' : 'Discard'}
                     </SilkButton>
                   </div>
                 </div>
               ) : (
-                <div className="past-entry-editor__decision" lang={zh ? 'zh' : 'en'}>
+                <div className="past-entry-editor__decision">
                   <label className="past-entry-editor__visibility-choice">
                     <input
                       type="checkbox"
                       checked={allowAI}
+                      aria-label={
+                        zh
+                          ? `${scope} · ${access}，允许 AI 可见`
+                          : `${scope} · ${access}, Allow AI access`
+                      }
                       aria-describedby={scopeId}
-                      disabled={busy}
-                      onChange={(event) => setAllowAI(event.target.checked)}
+                      disabled={busy || (appending && !draftLoaded)}
+                      onChange={(event) => {
+                        setAllowAI(event.target.checked);
+                        if (error === conflictNotice) setError('');
+                      }}
                     />
-                    {zh ? '允许 AI 可见' : 'Allow AI access'}
-                  </label>
-                  <span id={scopeId} hidden>
-                    {allowAI || currentlyAllowed
-                      ? zh
-                        ? '适用于原文和全部补充。已发送的内容无法撤回。'
-                        : 'Applies to the original and all supplements. Sent content cannot be recalled.'
-                      : zh
-                        ? '原文和全部补充仅自己可见。'
-                        : 'Only you can see the original and all supplements.'}
-                  </span>
-                  <div className="past-entry-editor__actions">
-                    <SilkButton
-                      variant="ghost"
-                      className={appending ? 'past-entry-editor__close' : undefined}
-                      aria-label={appending ? (zh ? '关闭' : 'Close') : undefined}
-                      data-cancel={appending ? undefined : true}
-                      disabled={busy}
-                      onClick={closeEditor}
+                    <span className="past-entry-editor__switch" aria-hidden="true" />
+                    <span
+                      className="past-entry-editor__scope"
+                      id={visibilityChanged ? scopeId : undefined}
                     >
-                      {appending ? (
-                        <>
-                          <X aria-hidden="true" size={18} />
-                          <span>{zh ? '关闭' : 'Close'}</span>
-                        </>
-                      ) : zh ? (
-                        '取消'
+                      <span>
+                        {scope}
+                        <span className="past-entry-editor__separator"> · </span>
+                        <strong>{access}</strong>
+                      </span>
+                      {visibilityChanged ? (
+                        <small>{zh ? '已发送的内容无法撤回。' : 'You can’t unsend data.'}</small>
                       ) : (
-                        'Cancel'
+                        <span id={scopeId} hidden>
+                          {allowAI
+                            ? copy(
+                                '适用于原文和全部补充。已发送的内容无法撤回。',
+                                'Applies to the original and all additions. Sent data can’t be recalled.',
+                              )
+                            : copy(
+                                '原文和全部补充仅自己可见。',
+                                'Only you can see the original and all additions.',
+                              )}
+                        </span>
                       )}
-                    </SilkButton>
+                    </span>
+                  </label>
+                  <div className="past-entry-editor__actions">
                     <SilkButton type="submit" disabled={busy || !canSave}>
-                      {busy
-                        ? zh
-                          ? '保存中…'
-                          : 'Saving…'
-                        : allowAI
-                          ? zh
-                            ? '保存并允许 AI 可见'
-                            : 'Save and allow AI'
-                          : zh
-                            ? '保存'
-                            : 'Save'}
+                      {busy ? (zh ? '保存中…' : 'Saving…') : saveLabel}
                     </SilkButton>
                   </div>
                 </div>
               )}
-              {error && <p role="alert">{error}</p>}
             </form>
           </SilkModal>,
           document.body,

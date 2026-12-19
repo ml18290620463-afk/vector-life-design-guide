@@ -1,4 +1,4 @@
-.space-loop {
+.space-loop-graph {
   position: relative;
   height: 126px;
   border-radius: 28px;
@@ -7,7 +7,7 @@
     box-shadow 420ms var(--ease-silk),
     border-color 420ms;
 }
-.space-loop[data-ready='true'] {
+.space-loop[data-ready='true'] .space-loop-graph {
   border-color: rgb(159 183 206 / 42%);
   box-shadow:
     inset 0 0 0 1px rgb(159 183 206 / 12%),
@@ -76,21 +76,53 @@
   background: var(--ds-accent);
   border-color: var(--ds-border-strong);
 }
+/* A soft gap where the side strands run behind the first row of labels. */
+.space-loop li:nth-child(-n + 3) .space-loop-label {
+  background: linear-gradient(transparent, var(--ds-surface) 20% 80%, transparent);
+}
+.space-loop li[data-optional='true'] .space-loop-label {
+  color: var(--ds-text-muted);
+  font-weight: 400;
+}
+.space-loop li[data-optional='true'] .space-dot {
+  width: 6px;
+  height: 6px;
+  margin-block: 3px;
+  border: 0;
+  background: var(--ds-border-strong);
+}
+.space-loop li[data-optional='true'][data-met='true'] .space-dot {
+  background: var(--ds-accent);
+}
+.space-loop-status {
+  display: block;
+  margin-top: 6px;
+  color: var(--ds-text-muted);
+  text-align: center;
+  font: 400 12px/16px var(--ds-font-sans);
+}
+.space-loop[data-ready='true'] .space-loop-status {
+  color: var(--ds-accent-pressed);
+}
 @media (prefers-reduced-motion: reduce) {
-  .space-loop,
+  .space-loop-graph,
   .space-loop-echo,
   .space-dot {
     transition: none;
   }
 }
 @media (max-height: 600px) {
-  .space-loop {
-    height: 110px;
+  .space-loop-status {
+    margin-top: 2px;
+    font-size: 11px;
+  }
+  .space-loop-graph {
+    height: clamp(98px, 29svh - 55px, 110px);
   }
   .space-loop li,
   .space-loop .space-length-trigger {
-    padding-top: 9px;
-    gap: 7px;
+    padding-top: clamp(7px, 5svh - 20px, 9px);
+    gap: 5px;
   }
 }
 

@@ -16,6 +16,7 @@ export type HostedModelStatus = 'unknown' | 'available' | 'unconfigured' | 'unre
 
 /** Zero-payload capability probe: sends no user text, memory, or local API keys. */
 export async function probeHostedAvatarModel(signal?: AbortSignal): Promise<HostedModelStatus> {
+  if (import.meta.env.MODE === 'pages') return 'unconfigured';
   try {
     const response = await fetch('/api/v1/avatar/model/status', {
       method: 'GET',

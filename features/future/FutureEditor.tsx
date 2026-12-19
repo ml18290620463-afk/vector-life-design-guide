@@ -9,7 +9,7 @@ import { useFutureFormDraft } from './useFutureFormDraft';
 import { futureCopy } from './futureCopy';
 export type Editor =
   | { kind: 'direction'; direction?: Direction; context?: ActionDraftContext }
-  | { kind: 'progress'; item?: Progress }
+  | { kind: 'progress'; item?: Progress; context?: ActionDraftContext }
   | { kind: 'note'; item: Progress; event: ProgressNote };
 
 type Choice = Pick<Direction, 'id' | 'title'> & { endedAt?: number };
@@ -240,9 +240,18 @@ export function FutureEditor({
           editor.context?.sourceEntryId ??
           'new')
       : editor.kind === 'progress'
-        ? 'progress:' + (editor.item?.id ?? 'new')
+        ? 'progress:' +
+          (editor.item?.id ??
+            (editor.context?.principleId ? 'principle:' + editor.context.principleId : 'new'))
         : 'advance:note:' + editor.event.id;
-  const draft = useFutureFormDraft('v2:' + key, true, form, language, flushComposeDraft);
+  const draft = useFutureFormDraft(
+    'v2:' + key,
+    true,
+    form,
+    language,
+    flushComposeDraft,
+    editor.kind === 'note' ? undefined : editor.context?.principleId,
+  );
   const leave = async (discard = false) => {
     if (pending) return;
     if (!discard && discarding) {
@@ -359,7 +368,7 @@ export function FutureEditor({
             </div>
           </>
         )}
-        {editor.kind === 'direction' && editor.context?.principleId && (
+        {editor.kind !== 'note' && editor.context?.principleId && (
           <p className="future-source">
             {c.sourcePrinciple} · {editor.context.rationale}
           </p>
@@ -450,7 +459,9 @@ export function FutureEditor({
                   {allowed ? c.allowed : c.private}
                 </span>
               )}
-              {draft.message && <span role="status">{draft.message}</span>}
+              {draft.message && (
+                <span role={draft.conflict ? 'alert' : 'status'}>{draft.message}</span>
+              )}
             </div>
           )}
           {draft.hasDraft &&
@@ -458,9 +469,13 @@ export function FutureEditor({
             (discarding ? (
               <div className="future-discard">
                 <p id={discardDescription}>
-                  {zh
-                    ? '删除本机草稿，已保存的内容不变。'
-                    : 'Delete the local draft and leave saved content unchanged.'}
+                  {draft.conflict
+                    ? zh
+                      ? '只放弃本页修改，保留其他页面的内容。'
+                      : 'Discard edits in this tab only.'
+                    : zh
+                      ? '删除本机草稿，已保存的内容不变。'
+                      : 'Delete the local draft and leave saved content unchanged.'}
                 </p>
                 <button
                   type="button"

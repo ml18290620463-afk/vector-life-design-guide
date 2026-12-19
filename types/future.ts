@@ -59,6 +59,7 @@ export interface PracticeReflectionContext {
 }
 /** A deliberate link from a past record or current understanding to a new action. */
 export interface ActionDraftContext {
+  target?: 'direction' | 'progress';
   sourceEntryId?: string;
   principleId?: string;
   evidenceEntryIds?: string[];

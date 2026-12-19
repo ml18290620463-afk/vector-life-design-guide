@@ -8,8 +8,11 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const pagesBase = '/vector-life-design-guide/';
+const pagesSite = 'https://ml18290620463-afk.github.io' + pagesBase;
 
 export default defineConfig(({ mode }) => {
+  const pages = mode === 'pages';
   const git = (args: string[]): string | null => {
     try {
       return execFileSync('git', args, {
@@ -25,13 +28,15 @@ export default defineConfig(({ mode }) => {
     revision: git(['rev-parse', 'HEAD']) ?? 'unknown',
     branch: git(['branch', '--show-current']) || 'detached-or-unknown',
     builtAt: new Date().toISOString(),
-    modified: Boolean(git(['status', '--porcelain'])),
+    modified: Boolean(git(['status', '--porcelain', '--', '.', ':(exclude)artifacts/'])),
+    ...(pages ? { deployment: 'github-pages' } : {}),
     edition: 'vector',
   };
   const env = loadEnv(mode, '.', '');
   const devPort = Number(env.VITE_DEV_PORT || env.PORT || 3000);
   const hmrPort = Number(env.VITE_HMR_PORT || 24678);
   return {
+    base: pages ? pagesBase : '/',
     // Scanning generated Storybook and review pages can reload an in-progress setup.
     optimizeDeps: { entries: ['index.html'] },
     server: {
@@ -51,7 +56,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      manifest: true,
+      outDir: pages ? 'output/pages-build' : 'dist',
+      manifest: !pages,
       // Production assets omit source maps to keep the downloadable bundle small.
       sourcemap: false,
       rollupOptions: {
@@ -93,6 +99,30 @@ export default defineConfig(({ mode }) => {
       },
     },
     plugins: [
+      pages && {
+        name: 'vector-static-pages',
+        enforce: 'post',
+        transformIndexHtml(html) {
+          // Pages has no API host. Do not send queries to adjacent sites or providers.
+          return html
+            .replaceAll('VECTOR // 矢量空间设计指南', 'VECTOR · 矢量人生')
+            .replaceAll(`content="${pagesBase}og-silk.png"`, `content="${pagesSite}og-silk.png"`)
+            .replace(
+              '<meta charset="UTF-8" />',
+              `$&\n    <meta http-equiv="Content-Security-Policy" content="connect-src ${pagesSite} blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'" />`,
+            );
+        },
+        generateBundle(_, bundle) {
+          const manifest = bundle['manifest.json'];
+          if (!manifest || manifest.type !== 'asset') throw new Error('Missing Pages manifest');
+          const data = JSON.parse(Buffer.from(manifest.source).toString());
+          data.name = 'VECTOR · 矢量人生';
+          data.scope = data.start_url = pagesBase;
+          for (const icon of data.icons) icon.src = pagesBase + icon.src.replace(/^\//, '');
+          manifest.source = JSON.stringify(data);
+          this.emitFile({ type: 'asset', fileName: '.nojekyll', source: '' });
+        },
+      },
       {
         name: 'vector-build-identity',
         generateBundle() {
@@ -141,13 +171,14 @@ export default defineConfig(({ mode }) => {
       // Never cache journals, remote provider traffic or arbitrary user files.
       VitePWA({
         registerType: 'prompt',
-        injectRegister: 'auto',
+        // lib/pwaRegister owns registration and the per-tab reload decision.
+        injectRegister: false,
         // We already have a hand-crafted manifest.json checked in
         // alongside richer iconography; keep it as the source of truth
         // so the plugin doesn't generate a competing one.
         manifest: false,
         workbox: {
-          importScripts: ['/sw-cache-cleanup.js'],
+          importScripts: pages ? [] : ['/sw-cache-cleanup.js'],
           clientsClaim: true,
           globPatterns: [
             'index.html',
@@ -169,7 +200,7 @@ export default defineConfig(({ mode }) => {
           // SPA fallback: serve index.html for any in-app navigation
           // request the SW intercepts (so the app shell renders even
           // when offline + the user clicks a deep link).
-          navigateFallback: '/index.html',
+          navigateFallback: pages ? pagesBase + 'index.html' : '/index.html',
           // Don't try to fallback to the SPA shell for /api/* requests
           // — those need to fail fast so the React layer can surface
           // an offline state instead of getting a fake 200.
@@ -223,7 +254,7 @@ export default defineConfig(({ mode }) => {
       __VECTOR_BUILD__: JSON.stringify(buildInfo),
       'process.env.API_KEY': 'undefined',
       'process.env.GEMINI_API_KEY': 'undefined',
-      'process.env.SENTRY_DSN': JSON.stringify(env.SENTRY_DSN || ''),
+      'process.env.SENTRY_DSN': JSON.stringify(pages ? '' : env.SENTRY_DSN || ''),
       // Phase 4 §W1.5 — surface the Sentry release tag (typically the
       // commit SHA injected by CI) so the runtime SDK can match
       // exceptions to the sourcemaps the CI step uploaded.

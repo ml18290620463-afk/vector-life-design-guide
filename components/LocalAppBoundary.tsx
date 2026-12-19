@@ -3,7 +3,12 @@ import { AppState } from '../types';
 import { useAppStore } from '../stores/appStore';
 import { endSpace, type SpaceSession } from '../services/spaceSession';
 import { getLastMainRoute, getPreviewScreen } from '../lib/appEntryRoutes';
-import { isMobileExperience, removeObsoletePreviewQuery, replaceAppPath } from '../lib/previewMode';
+import {
+  getAppPathname,
+  isMobileExperience,
+  removeObsoletePreviewQuery,
+  replaceAppPath,
+} from '../lib/previewMode';
 import { CoverScreen } from './CoverScreen';
 import { WorkspaceReady } from '../hooks/useWorkspaceReady';
 import { preloadNowFlow } from '../features/now/nowLazyComponents';
@@ -18,7 +23,7 @@ const Demo = lazy(() =>
 );
 
 const initial = () =>
-  location.pathname === '/' && !getPreviewScreen() ? ('cover' as const) : ('gate' as const);
+  getAppPathname() === '/' && !getPreviewScreen() ? ('cover' as const) : ('gate' as const);
 type Surface = 'cover' | 'gate' | 'private' | 'demo';
 
 export default function LocalAppBoundary() {
@@ -71,14 +76,14 @@ export default function LocalAppBoundary() {
   }, [opening, reveal]);
   const enter = (session: SpaceSession, fresh: boolean) => {
     const preview = getPreviewScreen();
-    if (preview === 'onboarding' || (location.pathname === '/' && !preview))
+    if (preview === 'onboarding' || (getAppPathname() === '/' && !preview))
       replaceAppPath(fresh ? '/now' : (getLastMainRoute() ?? '/now'));
     useAppStore.setState({
       masterPassword: session.secret,
       isUnlocked: true,
       appState: AppState.LOGIN,
     });
-    if (location.pathname === '/now' || preview === 'now') {
+    if (getAppPathname() === '/now' || preview === 'now') {
       setOpening(true);
       void preloadNowFlow().catch(() => undefined);
     }

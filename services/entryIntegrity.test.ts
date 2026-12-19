@@ -2,7 +2,11 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { clear, get, set } from 'idb-keyval';
 import type { DiaryEntry } from '../types';
-import { appendEntrySupplement, assertEntryUnchanged } from './entryIntegrity';
+import {
+  appendEntrySupplement,
+  assertEntryUnchanged,
+  EntryConsentConflict,
+} from './entryIntegrity';
 import { commitArrayDelta } from './vaultTransaction';
 import { sanitizeDiaryEntry } from './diaryDataRead';
 import { getDiaryStorageKeys } from './diaryStorage';
@@ -27,6 +31,35 @@ beforeEach(async () => {
   await set(keys.entries, [entry]);
 });
 describe('record integrity', () => {
+  it('requires a current view of every supplement before granting access', async () => {
+    const now: DiaryEntry = {
+      ...entry,
+      aiVisibility: 'private',
+      aiConsentAt: 20,
+      supplements: [{ id: 'b', content: '新补充', createdAt: 12 }],
+    };
+    await set(keys.entries, [now]);
+    await set(keys.backup, [now]);
+    for (const stale of [
+      undefined,
+      { ...now, aiVisibility: 'allowed' as const },
+      { ...now, aiConsentAt: 10 },
+      { ...now, supplements: [] },
+      { ...now, supplements: [{ ...now.supplements![0], id: 'a' }] },
+    ]) {
+      await expect(
+        appendEntrySupplement(keys, entry.id, '补充', 'x', null, 'allowed', stale),
+      ).rejects.toBeInstanceOf(EntryConsentConflict);
+      expect(await get(keys.entries)).toEqual([now]);
+      expect(await get(keys.backup)).toEqual([now]);
+    }
+    await appendEntrySupplement(keys, entry.id, '补充', 'x', null, 'allowed', now);
+    await appendEntrySupplement(keys, entry.id, '补充', 'x', null, 'allowed', now);
+    const saved = (await get(keys.entries))[0];
+    expect(saved.aiVisibility).toBe('allowed');
+    expect(saved.supplements).toHaveLength(2);
+    expect(await get(keys.backup)).toEqual([saved]);
+  });
   it.each([
     { content: '覆盖' },
     { title: '覆盖' },
@@ -91,6 +124,20 @@ describe('record integrity', () => {
     await expect(appendEntrySupplement(keys, entry.id, '补充', 'a')).rejects.toThrow(
       '请先解锁记录',
     );
+  });
+  it('does not report success for two different encrypted additions with one submission ID', async () => {
+    const results = await Promise.allSettled(
+      ['海边', '山上'].map((text) =>
+        appendEntrySupplement(keys, entry.id, text, 'shared', 'test-passphrase'),
+      ),
+    );
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.find((result) => result.status === 'rejected');
+    expect(rejected?.reason.message).toContain('补充已保存');
+    const [saved] = await get(keys.entries);
+    expect(saved.supplements).toHaveLength(1);
+    expect(saved.supplements[0].isEncrypted).toBe(true);
+    expect(await get(keys.backup)).toEqual([saved]);
   });
   it('requires the correct password before appending to an encrypted record', async () => {
     const original = await SecurityService.encrypt('原文', 'right-password');

@@ -15,7 +15,7 @@ export function PrincipleTargetPicker({
 }: {
   zh: boolean;
   principle: Principle;
-  onNew: () => void;
+  onNew: (target: 'progress' | 'direction') => void;
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
@@ -33,10 +33,6 @@ export function PrincipleTargetPicker({
         const rows = progressView(snapshot.state).items.filter(
           (p) => p.endedAt === undefined || p.principleIds?.includes(principle.id),
         );
-        if (!rows.length) {
-          onNew();
-          return;
-        }
         setItems(
           rows.sort(
             (a, b) =>
@@ -52,15 +48,18 @@ export function PrincipleTargetPicker({
     return () => {
       alive = false;
     };
-  }, [principle.id, load, zh, onNew]);
+  }, [principle.id, load, zh]);
   const choose = async (item: Progress, linked: boolean) => {
     if (busy) return;
     setBusy(true);
     try {
-      await setProgressPrinciple(item, principle, !linked);
+      const saved = await setProgressPrinciple(item, principle, !linked);
+      const madePrivate =
+        linked && item.aiVisibility === 'allowed' && saved.aiVisibility === 'private';
       onSaved(
         (zh ? (linked ? '已取消关联 · ' : '已关联推进 · ') : linked ? 'Unlinked · ' : 'Linked · ') +
-          item.title,
+          item.title +
+          (madePrivate ? (zh ? '（仅自己可见）' : ' (now private)') : ''),
       );
     } catch {
       setError(zh ? '关联未保存，请重新核对。' : 'Link not saved. Check the latest items.');
@@ -95,47 +94,61 @@ export function PrincipleTargetPicker({
         <p role="status">{zh ? '正在读取…' : 'Loading…'}</p>
       ) : (
         <>
-          <div className="principle-choices">
-            <h3>{zh ? '关联已有推进' : 'Link existing progress'}</h3>
-            {items.length > 7 && (
-              <input
-                type="search"
-                aria-label={zh ? '搜索推进' : 'Search progress'}
-                placeholder={zh ? '搜索推进' : 'Search progress'}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            )}
-            <div className="principle-reading-actions__options">
-              {matches?.map((item) => {
-                const linked = !!item.principleIds?.includes(principle.id);
-                const label = zh ? (linked ? '取消关联' : '关联推进') : linked ? 'Unlink' : 'Link';
-                return (
-                  <button
-                    type="button"
-                    key={item.id}
-                    disabled={busy}
-                    aria-label={label + ' · ' + item.title}
-                    aria-pressed={linked}
-                    onClick={() => void choose(item, linked)}
-                  >
-                    <span>{item.title}</span>
-                    {linked && (
-                      <small>
-                        <Check size={14} aria-hidden />
-                        {zh ? '已关联' : 'Linked'}
-                      </small>
-                    )}
-                  </button>
-                );
-              })}
-              {!matches?.length && <p>{zh ? '没有匹配的推进' : 'No matches'}</p>}
+          {items.length > 0 && (
+            <div className="principle-choices">
+              <h3>{zh ? '关联已有推进' : 'Link existing progress'}</h3>
+              {items.length > 7 && (
+                <input
+                  type="search"
+                  aria-label={zh ? '搜索推进' : 'Search progress'}
+                  placeholder={zh ? '搜索推进' : 'Search progress'}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              )}
+              <div className="principle-reading-actions__options">
+                {matches?.map((item) => {
+                  const linked = !!item.principleIds?.includes(principle.id);
+                  const label = zh
+                    ? linked
+                      ? '取消关联'
+                      : '关联推进'
+                    : linked
+                      ? 'Unlink'
+                      : 'Link';
+                  return (
+                    <button
+                      type="button"
+                      key={item.id}
+                      disabled={busy}
+                      aria-label={label + ' · ' + item.title}
+                      aria-pressed={linked}
+                      onClick={() => void choose(item, linked)}
+                    >
+                      <span>{item.title}</span>
+                      {linked && (
+                        <small>
+                          <Check size={14} aria-hidden />
+                          {zh ? '已关联' : 'Linked'}
+                        </small>
+                      )}
+                    </button>
+                  );
+                })}
+                {!matches?.length && <p>{zh ? '没有匹配的推进' : 'No matches'}</p>}
+              </div>
             </div>
+          )}
+          <div className="principle-new-targets">
+            <button type="button" onClick={() => onNew('progress')} disabled={busy}>
+              <Plus size={16} aria-hidden />
+              {zh ? '新建推进' : 'New progress'}
+            </button>
+            <button type="button" onClick={() => onNew('direction')} disabled={busy}>
+              <Plus size={16} aria-hidden />
+              {zh ? '新建定向' : 'New direction'}
+            </button>
           </div>
-          <button type="button" className="principle-new-direction" onClick={onNew} disabled={busy}>
-            <Plus size={16} aria-hidden />
-            {zh ? '新建定向' : 'New direction'}
-          </button>
         </>
       )}
       <div className="past-action-dialog__actions">

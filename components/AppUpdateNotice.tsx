@@ -1,7 +1,9 @@
 import { useState, useSyncExternalStore } from 'react';
 import { serviceWorkerStatus } from '../lib/pwaRegister';
+import { useAppStore } from '../stores/appStore';
 
 export function AppUpdateNotice() {
+  const zh = useAppStore((s) => s.language) !== 'en';
   const available = useSyncExternalStore(
     serviceWorkerStatus.onUpdateAvailable,
     serviceWorkerStatus.isUpdateAvailable,
@@ -18,36 +20,40 @@ export function AppUpdateNotice() {
     try {
       await serviceWorkerStatus.applyUpdate();
     } catch {
-      setError('更新失败，请稍后重试。');
+      setError(zh ? '更新失败，请稍后重试。' : 'Update failed. Try again.');
     } finally {
       setBusy(false);
     }
   };
   return (
-    <aside className="app-update-notice" aria-label="版本更新">
+    <aside className="app-update-notice" aria-label={zh ? '版本更新' : 'App update'}>
       <p role="status">
         {confirming
-          ? '更新会重新载入页面，未保存内容可能丢失。确认继续？'
-          : '新版本已就绪，请先保存正在编辑的内容。'}
+          ? zh
+            ? '将重新载入本页，未保存内容可能丢失。'
+            : 'Reloading this tab may discard unsaved changes.'
+          : zh
+            ? '新版本已就绪，请先保存正在编辑的内容。'
+            : 'Update ready. Save your work first.'}
       </p>
       {error && <p role="alert">{error}</p>}
       <div>
         {confirming ? (
           <>
             <button type="button" disabled={busy} onClick={() => setConfirming(false)}>
-              取消
+              {zh ? '取消' : 'Cancel'}
             </button>
             <button type="button" disabled={busy} onClick={() => void apply()}>
-              {busy ? '更新中…' : '确认重新载入'}
+              {busy ? (zh ? '更新中…' : 'Updating…') : zh ? '确认重新载入' : 'Reload this tab'}
             </button>
           </>
         ) : (
           <>
             <button type="button" disabled={busy} onClick={() => setDismissed(true)}>
-              稍后
+              {zh ? '稍后' : 'Later'}
             </button>
             <button type="button" disabled={busy} onClick={() => setConfirming(true)}>
-              保存好了，更新
+              {zh ? '保存好了，更新' : 'Saved, update'}
             </button>
           </>
         )}

@@ -150,7 +150,10 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
     if (readingPosition && listBody.current) {
       readingPosition.current[section] = readingScroller(listBody.current).scrollTop;
     }
-    if (next !== 'principle') setExtractFrom(undefined);
+    if (next !== 'principle') {
+      setExtractFrom(undefined);
+      if (practiceReflectionContext) onPracticeReflectionContextDismiss?.();
+    }
     setSection(next);
   };
 
@@ -277,11 +280,11 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
       setDeleteStatus(
         language === 'zh'
           ? retainDerivedKnowledge
-            ? `已删除 ${ids.length} 条记录；分身已形成的理解与已确认沉淀已保留。`
-            : `已删除 ${ids.length} 条记录；分身已形成的理解与已确认沉淀已同步清理。`
+            ? `已删除 ${ids.length} 条记录，保留的理解和原则仅自己可见。`
+            : `已删除 ${ids.length} 条记录，相关理解和仅源于这些记录的原则已清理。`
           : retainDerivedKnowledge
-            ? `Deleted ${ids.length} records; avatar understandings and my principles were kept.`
-            : `Deleted ${ids.length} records; avatar understandings and my principles were removed.`,
+            ? `Records deleted: ${ids.length}. Retained insights and principles are private.`
+            : `Records deleted: ${ids.length}. Related insights and principles with no other source were removed.`,
       );
       setDeleteOpen(false);
       exitSelectionMode();
@@ -585,8 +588,8 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
               >
                 <p>
                   {language === 'zh'
-                    ? '所选原文、素材和全部补充将一并删除，无法恢复。'
-                    : 'The selected originals, attachments and supplements will be permanently deleted.'}
+                    ? '原文、素材、补充及补充草稿将永久删除。'
+                    : 'Originals, attachments, supplements and their drafts will be permanently deleted.'}
                 </p>
                 <label>
                   <input
@@ -596,14 +599,14 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
                     onChange={(event) => setRetainDerivedKnowledge(event.target.checked)}
                   />
                   {language === 'zh'
-                    ? '保留分身已形成的理解与已确认沉淀'
-                    : 'Keep avatar understandings and confirmed insights'}
+                    ? '保留相关理解和原则，仅自己可见'
+                    : 'Keep related insights and principles private'}
                 </label>
                 {!retainDerivedKnowledge && (
                   <p>
                     {language === 'zh'
-                      ? '分身已形成的理解与已确认沉淀也将同步清理。'
-                      : 'Avatar understandings and confirmed insights will also be removed.'}
+                      ? '相关理解和仅源于这些记录的原则也将删除。'
+                      : 'Related insights and principles with no other source will also be deleted.'}
                   </p>
                 )}
                 {deleteStatus && <p role="alert">{deleteStatus}</p>}
@@ -643,7 +646,7 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
               onUpdatePrinciple={onUpdatePrinciple}
               onRevisePrinciple={onRevisePrinciple}
               displayFirst={!archiveMode}
-              practiceReflectionContext={practiceReflectionContext}
+              practiceReflectionContext={extractFrom ? null : practiceReflectionContext}
               onPracticeReflectionContextDismiss={onPracticeReflectionContextDismiss}
               emptyReason={clearedDerivedKnowledge ? 'source-deletion' : undefined}
             />

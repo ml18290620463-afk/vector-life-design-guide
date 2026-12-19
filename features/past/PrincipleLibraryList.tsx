@@ -1,5 +1,7 @@
-import React, { useCallback, useState } from 'react';
-import { ArrowUpRight, ChevronDown, Ellipsis, Pencil, Trash2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowUpRight, ChevronDown, ChevronRight, Ellipsis, Pencil, Trash2 } from 'lucide-react';
+import { revisionLineage } from '../../services/principleRevision';
+import type { Principle } from '../../types';
 import { PrincipleTargetPicker } from './PrincipleTargetPicker';
 import { PastActionDialog } from '../../components/PastActionDialog';
 import { AIVisibleIcon } from '../../components/PrivateVisibilityIcon';
@@ -22,17 +24,30 @@ export function PrincipleLibraryList({
     setSelectedSection,
     managementOpen,
     setManagementOpen,
-    setEditingPrincipleId,
+    setEditingPrinciple,
     setEditingPrincipleText,
     busy,
     setSaveError,
-    setDeletingId,
+    setPendingDeletion,
     runMutation,
     visiblePrinciples,
     years,
   } = model;
   const [activeId, setActiveId] = useState<string | null>(null);
   const active = visiblePrinciples.find((p) => p.id === activeId);
+  const versions = active?.supersedesPrincipleId
+    ? revisionLineage(model.principles, active.id)
+    : [];
+  const edit = (item: Principle, prior?: Principle) => {
+    setActiveId(null);
+    setEditingPrinciple(item);
+    setEditingPrincipleText((prior ?? item).text);
+    setAnnotation((prior ?? item).application ?? { trigger: '', action: '' });
+    if (prior) model.setVisibilityOverride('private');
+    if (!displayFirst) setSelectedSection('extract');
+    setManagementOpen(true);
+    onManagementChange?.(true);
+  };
   const zh = language === 'zh';
   const [picking, setPicking] = useState(false);
   const [notice, setNotice] = useState<{ id: string; message: string }>();
@@ -40,17 +55,18 @@ export function PrincipleLibraryList({
   React.useLayoutEffect(() => {
     if (notice) moreRef.current?.focus({ preventScroll: true });
   }, [notice]);
-  const openNew = useCallback(() => {
+  const openNew = (target: 'progress' | 'direction') => {
     if (!active || !onOpenFutureAction) return;
     setActiveId(null);
     setPicking(false);
     onOpenFutureAction({
+      target,
       principleId: active.id,
       sourceEntryId: active.derivedFromEntryIds?.[0],
       evidenceEntryIds: active.derivedFromEntryIds,
       rationale: active.text,
     });
-  }, [active, onOpenFutureAction]);
+  };
   if (displayFirst ? managementOpen : selectedSection === 'extract') return null;
   if (displayFirst && !visiblePrinciples.length && !emptyReason) return null;
 
@@ -178,10 +194,37 @@ export function PrincipleLibraryList({
           <time dateTime={String(active.year)}>
             {zh ? `形成于 ${active.year}` : `Formed in ${active.year}`}
           </time>
+          {versions.length > 1 && (
+            <details className="principle-versions">
+              <summary>{zh ? '历史版本' : 'Version history'}</summary>
+              {versions.slice(1).map((previous, index) => {
+                const changed = versions[index].revisionKind === 'evolution';
+                return (
+                  <section key={previous.id}>
+                    <time>
+                      {new Date(previous.createdAt).toLocaleDateString(zh ? 'zh-CN' : 'en-US')} ·{' '}
+                      {changed
+                        ? zh
+                          ? '变化前'
+                          : 'Before change'
+                        : zh
+                          ? '修正前'
+                          : 'Before correction'}
+                    </time>
+                    <p>{previous.text}</p>
+                    <button type="button" disabled={busy} onClick={() => edit(active, previous)}>
+                      {zh ? '用此版本编辑' : 'Edit from this version'}
+                    </button>
+                  </section>
+                );
+              })}
+            </details>
+          )}
           <div className="principle-reading-actions__options">
             {onOpenFutureAction && (
               <button
                 type="button"
+                className="principle-bring"
                 disabled={busy}
                 aria-label={zh ? `带到未来：${active.text}` : `Bring to Future: ${active.text}`}
                 onClick={() => {
@@ -191,21 +234,14 @@ export function PrincipleLibraryList({
               >
                 <ArrowUpRight size={17} aria-hidden="true" />
                 {zh ? '带到未来' : 'Bring to Future'}
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             )}
             <button
               type="button"
               disabled={busy}
               aria-label={zh ? `编辑原则：${active.text}` : `Edit principle: ${active.text}`}
-              onClick={() => {
-                setActiveId(null);
-                setEditingPrincipleId(active.id);
-                setEditingPrincipleText(active.text);
-                setAnnotation(active.application ?? { trigger: '', action: '' });
-                if (!displayFirst) setSelectedSection('extract');
-                setManagementOpen(true);
-                onManagementChange?.(true);
-              }}
+              onClick={() => edit(active)}
             >
               <Pencil size={17} aria-hidden="true" />
               {zh ? '编辑原则' : 'Edit principle'}
@@ -217,7 +253,7 @@ export function PrincipleLibraryList({
               aria-label={zh ? `删除原则：${active.text}` : `Delete principle: ${active.text}`}
               onClick={() => {
                 setActiveId(null);
-                setDeletingId(active.id);
+                setPendingDeletion(active);
               }}
             >
               <Trash2 size={17} aria-hidden="true" />

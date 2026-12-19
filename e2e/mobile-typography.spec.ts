@@ -108,8 +108,8 @@ for (const width of [390, 1280]) {
     expect(Math.abs((await field.boundingBox())!.y - initial.y)).toBeLessThanOrEqual(1);
     await access.click();
     await expect(access).toHaveAccessibleDescription(/原文和全部补充.*无法撤回/);
-    await expect(dialog.getByText(/原文和全部补充/)).toBeHidden();
-    await expect(dialog.getByRole('button', { name: '保存并允许 AI 可见' })).toBeEnabled();
+    await expect(dialog.getByText(/原文和全部补充/)).toBeVisible();
+    await expect(dialog.getByRole('button', { name: '保存' })).toBeEnabled();
     await dialog.getByRole('button', { name: '关闭', exact: true }).click();
 
     const navigation = page.getByRole('navigation', { name: '主页面导航' });

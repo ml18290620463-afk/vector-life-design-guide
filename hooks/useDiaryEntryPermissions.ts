@@ -2,16 +2,19 @@ import { useCallback, type Dispatch, type SetStateAction, type MutableRefObject 
 import type { DiaryEntry } from '../types';
 import { getDiaryStorageKeys, removeDiaryMirror } from '../services/diaryStorage';
 import { updateRelatedEntryIds } from '../services/entryRelations';
+import { assertCurrentEntryGrant } from '../services/entryIntegrity';
 import { vaultTransaction } from '../services/vaultTransaction';
 
 type Options = {
   userId: string | undefined;
+  entries: DiaryEntry[];
   entriesRef: MutableRefObject<DiaryEntry[]>;
   setEntries: Dispatch<SetStateAction<DiaryEntry[]>>;
   persistEntries: (entries: DiaryEntry[]) => Promise<void>;
 };
 export const useDiaryEntryPermissions = ({
   userId,
+  entries,
   entriesRef,
   setEntries,
   persistEntries,
@@ -31,15 +34,22 @@ export const useDiaryEntryPermissions = ({
         [keys.entries, keys.backup, DELETION_TOMBSTONES_KEY],
         (values) => {
           const current = (values[keys.entries] as DiaryEntry[] | undefined) ?? [];
-          if (!current.some((e) => e.id === entryId)) throw new Error('记录已不存在');
+          const entry = current.find((e) => e.id === entryId);
+          if (!entry) throw new Error('记录已不存在');
+          if (aiVisibility === 'allowed')
+            assertCurrentEntryGrant(
+              entry,
+              entries.find((e) => e.id === entryId),
+            );
           const changedAt = Date.parse(occurredAt);
+          const consentAt = Math.max(changedAt, (entry.aiConsentAt ?? 0) + 1);
           const next = current.map((e) =>
             e.id === entryId
               ? {
                   ...e,
                   aiVisibility,
                   updatedAt: changedAt,
-                  aiConsentAt: Math.max(changedAt, (e.aiConsentAt ?? 0) + 1),
+                  aiConsentAt: consentAt,
                 }
               : e,
           );
@@ -53,7 +63,7 @@ export const useDiaryEntryPermissions = ({
                   entityIdHash,
                   entityKind: 'source_record',
                   opType: 'ai_revoked',
-                  occurredAt,
+                  occurredAt: new Date(consentAt).toISOString(),
                   schemaVersion: 1,
                 },
               ],
@@ -67,7 +77,7 @@ export const useDiaryEntryPermissions = ({
       removeDiaryMirror(keys.entries);
       removeDiaryMirror(keys.backup);
     },
-    [entriesRef, setEntries, userId],
+    [entries, entriesRef, setEntries, userId],
   );
 
   const updateEntryRelatedIds = useCallback(

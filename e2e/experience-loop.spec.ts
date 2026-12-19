@@ -26,6 +26,90 @@ const record = '审核提交前先和对方核对了日期。';
 const principle = '约定时间先确认日期';
 const progress = '准备第一次访谈';
 
+for (const width of [320, 390, 1440]) {
+  test(
+    '从原则直接新建私密推进，稍后补定向，回到过去不串联来源 ' + width,
+    async ({ page }, info) => {
+      test.setTimeout(60000);
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+      const capture = async (state: string) => {
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+        ).toBeLessThanOrEqual(0);
+        await page.screenshot({ path: info.outputPath(state + '.png'), animations: 'disabled' });
+      };
+      const press = (name: string) => button(page, name).click();
+      await page.goto('/now');
+      await enterPrivateSpace(page);
+      await page.locator('#now-record-text').fill(record);
+      await press('保存到过去');
+      const extract = button(page, '提炼原则');
+      await expect(extract).toHaveText('提炼');
+      const hitArea = await extract.boundingBox();
+      expect(Math.min(hitArea!.width, hitArea!.height)).toBeGreaterThanOrEqual(44);
+      await capture('entry');
+      await extract.click();
+      const summary = page.locator('.principle-source-preview summary');
+      const text = page.getByRole('textbox', { name: '写下原则' });
+      await expect(summary).toContainText(record);
+      expect((await summary.boundingBox())!.y).toBeLessThan((await text.boundingBox())!.y);
+      await text.fill(principle);
+      await capture('source');
+      await press('保存');
+      await press('更多操作：' + principle);
+      await capture('menu');
+      await press('带到未来：' + principle);
+      await expect(button(page, '新建定向')).toBeVisible();
+      await expect(page.getByText('关联已有推进')).toHaveCount(0);
+      await capture('targets');
+      await press('新建推进');
+      const editor = page.getByRole('dialog', { name: '新建推进' });
+      await expect(editor).toContainText(principle);
+      await editor.getByLabel('推进名称').fill(progress);
+      await editor.getByLabel(/目前进展如何/).fill('已经确认了三位受访者。');
+      await capture('progress');
+      await editor.getByRole('button', { name: '保存' }).click();
+      await press(progress);
+      await expect(page.locator('.future-source')).toContainText(principle);
+      await expect(page.getByRole('button', { name: /查看原记录/ })).toBeVisible();
+      await expect(page.getByRole('checkbox', { name: '允许 AI 可见' })).not.toBeChecked();
+      const snapshot = await page.evaluate(async () => {
+        const store = '/services/futureRepository.ts';
+        const draft = '/services/futureDraftRepository.ts';
+        const { state } = await (await import(store)).readFutureSnapshot();
+        return {
+          progress: state.progress,
+          directions: state.directions,
+          keys: Object.keys((await (await import(draft)).loadFutureDrafts()).drafts),
+        };
+      });
+      expect(snapshot.progress).toHaveLength(1);
+      expect(snapshot.progress[0].principleIds).toHaveLength(1);
+      expect(snapshot.progress[0].directionIds).toEqual([]);
+      expect(snapshot.directions).toEqual([]);
+      expect(snapshot.keys).not.toContain(
+        'v2:progress:principle:' + snapshot.progress[0].principleIds[0],
+      );
+      await press('关联定向');
+      await page.getByRole('dialog').getByLabel('新建定向').fill('练习倾听');
+      await page.getByRole('dialog').getByRole('button', { name: '保存' }).click();
+      await expect(button(page, '练习倾听')).toBeVisible();
+      await expect(page.locator('.future-source')).toContainText(principle);
+      await press('进展操作');
+      await press('沉淀至过去');
+      await expect(page.getByLabel('行动沉淀提示')).toContainText(progress);
+      await press('写原则');
+      await expect(summary).toContainText(progress);
+      await text.fill('访谈前先试问一个问题');
+      await press('保存');
+      await expect(page.getByLabel('行动沉淀提示')).toHaveCount(0);
+      await press('写原则');
+      await expect(summary).toHaveCount(0);
+      await expect(page.getByLabel('来源记录')).toHaveValue('');
+    },
+  );
+}
+
 for (const width of [390, 1440]) {
   test('空白回看、沉淀与分身显示各自的引导语 ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

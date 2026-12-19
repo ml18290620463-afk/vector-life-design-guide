@@ -7,6 +7,7 @@ import { useAppStore } from '../../../stores/appStore';
 import { clear, set } from 'idb-keyval';
 import { DiaryStorageKeys } from '../../../services/diaryStorage';
 import { aiPrivacyToken } from '../../../services/aiPrivacy';
+import { emptyFutureState } from '../../../services/futureDomain';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import {
   act,
@@ -39,6 +40,58 @@ const entry = (): DiaryEntry => ({
 });
 
 describe('AvatarChatPage', () => {
+  it('answers practice-derived principle questions locally and stops after the progress becomes private', async () => {
+    const view = (aiVisibility: 'allowed' | 'private') => (
+      <AvatarChatPage
+        pastEntries={[]}
+        principles={[
+          {
+            id: 'rule',
+            text: '先走五分钟再做决定',
+            aiVisibility: 'allowed',
+            derivedFromPracticeIds: ['note'],
+            year: 2026,
+            createdAt: 2,
+            showOnHome: false,
+          },
+        ]}
+        future={{
+          ...emptyFutureState(),
+          progress: [
+            {
+              id: 'progress',
+              title: '临时计划',
+              directionIds: [],
+              aiVisibility,
+              createdAt: 1,
+              updatedAt: 2,
+              notes: [
+                { id: 'note', kind: 'advance', createdAt: 2, content: '只显示原则，保留进展原文' },
+              ],
+            },
+          ],
+        }}
+        onBack={vi.fn()}
+        onOpenSettings={vi.fn()}
+        showToast={vi.fn()}
+        launchContext={{ mode: 'general', source: 'global' }}
+      />
+    );
+    const chat = await render(view('allowed'));
+    const ask = () => {
+      fireEvent.change(screen.getByRole('textbox', { name: '对话内容' }), {
+        target: { value: '我有哪些原则？' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    };
+    ask();
+    const reply = await screen.findByText(/你保留的原则：.*先走五分钟再做决定/);
+    expect(reply.textContent).not.toMatch(/临时计划|保留进展原文/);
+    chat.rerender(view('private'));
+    ask();
+    expect(await screen.findByText('目前没有可供查询的原则。')).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+  });
   it('shows local model settings without an error dialog when no key is configured', async () => {
     const onOpenSettings = vi.fn();
     await render(

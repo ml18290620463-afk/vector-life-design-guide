@@ -108,3 +108,37 @@ describe('future draft durability', () => {
     expect(localStorage.getItem('vector:backup-status:v1:local')).toBeNull();
   });
 });
+
+it('lets independent new composers rebase without overwriting a conflicting draft', async () => {
+  const progress = 'v2:progress:new';
+  const direction = 'v2:direction:new';
+  const first = await saveFutureDraft(progress, draft('推进'), 0, { previous: null });
+  const second = await saveFutureDraft(direction, draft('定向'), 0, { previous: null });
+  expect(second.revision).toBe(2);
+  expect(second.drafts[progress]).toEqual(first.drafts[progress]);
+  const third = await saveFutureDraft(progress, draft('新推进'), first.revision, {
+    previous: first.drafts[progress],
+  });
+  expect(third.drafts[direction]).toEqual(second.drafts[direction]);
+  await expect(
+    saveFutureDraft(progress, null, first.revision, { previous: first.drafts[progress] }),
+  ).rejects.toThrow('其他页面');
+  expect((await loadFutureDrafts()).drafts[progress]).toEqual(draft('新推进'));
+});
+
+it('cannot write a queued draft after the source was deleted or superseded', async () => {
+  const id = 'origin';
+  const key = 'v2:progress:principle:' + id;
+  await set(K.principles, [
+    { id },
+    { id: 'revision', supersedesPrincipleId: id, revisionKind: 'correction' },
+  ]);
+  await expect(
+    saveFutureDraft(key, draft(), 0, { principleId: id, previous: null }),
+  ).rejects.toThrow('原则已变更');
+  await set(K.principles, []);
+  await expect(
+    saveFutureDraft(key, draft(), 0, { principleId: id, previous: null }),
+  ).rejects.toThrow('原则已变更');
+  expect(await get(FUTURE_DRAFT_KEY)).toBeUndefined();
+});

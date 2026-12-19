@@ -2,7 +2,7 @@ import { SilkIllustration } from '../../components/silk/SilkIllustration';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { Pencil, X } from 'lucide-react';
-import { currentPrinciples } from '../../services/principleRevision';
+import { currentPrinciples, revisionLineage } from '../../services/principleRevision';
 import { PastActionDialog } from '../../components/PastActionDialog';
 
 import type { useArchivePrinciples } from './useArchivePrinciples';
@@ -33,7 +33,9 @@ export function PrincipleLibraryHeader({
     saveError,
     setSaveError,
     deletingId,
-    setDeletingId,
+    pendingDeletion,
+    setPendingDeletion,
+    changedElsewhere,
     confirmExit,
     setConfirmExit,
     managementButtonRef,
@@ -43,6 +45,7 @@ export function PrincipleLibraryHeader({
     closeManagement,
     allTags,
   } = model;
+  const hasVersions = deletingId && revisionLineage(principles, deletingId).length > 1;
   const count = currentPrinciples(principles).length;
   const showInvitation = count === 0 && !practiceReflectionContext && !model.emptyReason;
   const writeButton = (
@@ -65,11 +68,11 @@ export function PrincipleLibraryHeader({
   );
   const cancelDelete = () => {
     setSaveError('');
-    setDeletingId(null);
+    setPendingDeletion(undefined);
   };
   return (
     <>
-      {!deletingId && saveError && <p role="alert">{saveError}</p>}
+      {!deletingId && saveError && !changedElsewhere && <p role="alert">{saveError}</p>}
       {confirmExit && (
         <PastActionDialog
           title={language === 'zh' ? '放弃未保存的修改？' : 'Discard unsaved changes?'}
@@ -108,22 +111,42 @@ export function PrincipleLibraryHeader({
       )}
       {deletingId && (
         <PastActionDialog
-          title={language === 'zh' ? '删除这条原则？' : 'Delete this principle?'}
+          title={
+            hasVersions
+              ? language === 'zh'
+                ? '删除这条原则及所有版本？'
+                : 'Delete this principle and all versions?'
+              : language === 'zh'
+                ? '删除这条原则？'
+                : 'Delete this principle?'
+          }
           busy={busy}
           onCancel={cancelDelete}
         >
-          <p>{principles.find((p) => p.id === deletingId)?.text}</p>
+          <p>{pendingDeletion?.text}</p>
+          {changedElsewhere && !busy && (
+            <p role="alert">
+              {language === 'zh'
+                ? '这条原则已变更，请返回后重新选择。'
+                : 'This principle changed. Go back and select it again.'}
+            </p>
+          )}
+          <p>
+            {language === 'zh'
+              ? '保留原始经历。关联的定向和推进将仅自己可见，相关草稿会删除。'
+              : 'Original entries will stay. Linked directions and progress will become private. Linked drafts will be deleted.'}
+          </p>
           {saveError && <p role="alert">{saveError}</p>}
           <div className="past-action-dialog__actions">
             <button data-cancel disabled={busy} onClick={cancelDelete}>
               {language === 'zh' ? '取消' : 'Cancel'}
             </button>
             <button
-              disabled={busy}
+              disabled={busy || changedElsewhere}
               onClick={() =>
                 void runMutation(
                   () => onDeletePrinciple(deletingId),
-                  () => setDeletingId(null),
+                  () => setPendingDeletion(undefined),
                 )
               }
             >

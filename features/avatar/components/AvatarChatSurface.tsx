@@ -383,7 +383,13 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
                 onSend();
               }
             }}
-            placeholder={general ? t('直接说，我在听') : modeCopy.placeholder}
+            placeholder={
+              !general
+                ? modeCopy.placeholder
+                : hasLocalModel || hostedModelStatus === 'available'
+                  ? t('直接说，我在听')
+                  : t('查找已授权的记录', 'Search authorized entries')
+            }
           />
           <SilkButton
             type="button"

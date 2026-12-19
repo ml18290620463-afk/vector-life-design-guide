@@ -11,7 +11,11 @@ import { generateSecureId } from '../services/idGenerator';
 import { sanitizePatternPrincipleLink, sanitizePrinciple } from '../services/diaryDataRead';
 import { DEFAULT_PRINCIPLE_CONFIDENCE } from '../services/experienceFeedback';
 import { commitArrayDelta } from '../services/vaultTransaction';
-import { commitPrincipleRevision, commitPrincipleUpdate } from '../services/principleUpdate';
+import {
+  commitPrincipleDeletion,
+  commitPrincipleRevision,
+  commitPrincipleUpdate,
+} from '../services/principleUpdate';
 import type { PrincipleRevisionKind } from '../services/principleRevision';
 import { makePatternPrincipleLink } from './diaryPatternLinks';
 
@@ -124,17 +128,13 @@ export function useDiaryPrinciples({
 
   const deletePrinciple = useCallback(
     async (id: string) => {
-      await persistPrinciples(principles.filter((principle) => principle.id !== id));
-      // Principles are derived output, never original evidence in the v2 ontology.
-      const now = Date.now();
-      const nextLinks = patternPrincipleLinks.map((link) =>
-        link.principleId === id ? { ...link, status: 'inactive' as const, updatedAt: now } : link,
-      );
-      if (nextLinks.some((link, index) => link !== patternPrincipleLinks[index])) {
-        await persistPatternPrincipleLinks(nextLinks);
-      }
+      const saved = await commitPrincipleDeletion(id, principles, linksRef.current, userId);
+      principlesRef.current = saved.principles;
+      linksRef.current = saved.links;
+      setPrinciples(saved.principles);
+      setPatternPrincipleLinks(saved.links);
     },
-    [patternPrincipleLinks, persistPatternPrincipleLinks, principles, persistPrinciples],
+    [userId, principles, principlesRef, linksRef, setPrinciples, setPatternPrincipleLinks],
   );
 
   const addPatternPrincipleLink = useCallback(

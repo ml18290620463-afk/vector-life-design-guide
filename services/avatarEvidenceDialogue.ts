@@ -1,6 +1,7 @@
 import { ontologyPrivacyToken } from './aiPrivacy';
 import { selectAvatarOntologyContext } from './avatarOntologyContext';
 import { currentPrinciples } from './principleRevision';
+import type { GuidanceSource } from './avatarGuidance';
 import type { AvatarOntologySnapshot } from './avatarOntologyStore';
 import { isAccessibleDiaryEntry } from './avatarQueryPlan';
 import type { DiaryEntry, Principle } from '../types';
@@ -12,6 +13,7 @@ export function answerAvatarEvidence(
   principles: Principle[],
   entries: DiaryEntry[],
   language: 'zh' | 'en' = 'zh',
+  authorization?: { privacyToken: string; sources: readonly GuidanceSource[] },
 ): string | null {
   const en = language === 'en';
   const t = (zh: string, english: string) => (en ? english : zh);
@@ -44,7 +46,7 @@ export function answerAvatarEvidence(
   const eligible = selectAvatarOntologyContext(
     graph,
     entries,
-    ontologyPrivacyToken(graph, entries, undefined, [], principles),
+    authorization?.privacyToken ?? ontologyPrivacyToken(graph, entries, undefined, [], principles),
   );
   const active = eligible
     .filter(({ object }) => object.domain === 'my_understanding')
@@ -56,6 +58,18 @@ export function answerAvatarEvidence(
         (edge) => edge.sourceKind === 'now_entry' || edge.sourceKind === 'past_experience',
       )
       .map((edge) => edge.toId) ?? [];
+  // Only the full guidance snapshot can verify the entire chain back to a
+  // progress note. Reuse its decision, never the note's content.
+  const authorized =
+    authorization &&
+    new Set(
+      authorization.sources
+        .filter(
+          (source) =>
+            source.kind === '原则' && source.aiPrivacyToken === authorization.privacyToken,
+        )
+        .map((source) => source.id),
+    );
   principles = currentPrinciples(principles).filter(
     (p) =>
       p.aiVisibility === 'allowed' &&
@@ -63,8 +77,7 @@ export function answerAvatarEvidence(
       (p.derivedFromEntryIds ?? []).every((id) =>
         entries.some((entry) => entry.id === id && isAccessibleDiaryEntry(entry)),
       ) &&
-      // This deterministic record answer has no authoritative practice repository.
-      !p.derivedFromPracticeIds?.length,
+      (authorized ? authorized.has(p.id) : !p.derivedFromPracticeIds?.length),
   );
   const available = entries.filter((e) => isAccessibleDiaryEntry(e));
   const evidence = (ids: string[]) => {
@@ -128,19 +141,14 @@ export function answerAvatarEvidence(
                 );
               })
               .join('\n\n')
-        : t('目前还没有保存的原则。', 'No saved principles yet.'),
+        : t('目前没有可供查询的原则。', 'No principles are available for this search.'),
     );
-  paragraphs.push(
-    detail
-      ? t(
-          '这些是你记录的经历与反馈，是否适合其他情境还需要你判断。未记录的例外仍未知。你可以说“修正我的模式”，再选择具体的一条。',
-          'These are your recorded experiences and feedback. You decide whether they apply elsewhere. Unrecorded exceptions remain unknown. You can edit a specific pattern in the memory library.',
-        )
-      : t(
-          '你可以继续问“这些模式和原则有哪些关联经历？”或说“修正我的模式”。',
-          'You can ask “What evidence supports these patterns and principles?” or edit them in the memory library.',
-        ),
-  );
+  if (
+    detail &&
+    ((!onlyPatterns && principleRows.length) || (!onlyPrinciples && patternRows.length))
+  ) {
+    paragraphs.push(t('未记录的例外仍未知。', 'Unrecorded exceptions remain unknown.'));
+  }
   return paragraphs.join('\n\n');
 }
 

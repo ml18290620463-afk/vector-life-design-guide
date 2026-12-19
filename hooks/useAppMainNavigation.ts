@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { AppState } from '../types';
 import { getMainTabPathname, isNowSurfacePathname } from '../lib/appPathRules';
 import { pushNowPath, rememberMainRoute } from '../lib/appEntryRoutes';
-import { isMobileExperience, pushAppPath } from '../lib/previewMode';
+import { getAppPathname, isMobileExperience, pushAppPath } from '../lib/previewMode';
 import {
   getMobileTabAppState,
   getNowRouteAppState,
@@ -147,7 +147,7 @@ export const useAppMainNavigation = ({ setAppState, setNowRoute }: UseAppMainNav
       return;
     }
     commitWhenReady('past', () => {
-      if (typeof window !== 'undefined' && isNowSurfacePathname(window.location.pathname)) {
+      if (typeof window !== 'undefined' && isNowSurfacePathname(getAppPathname())) {
         pushAppPath(getMainTabPathname('past'), {});
       }
       rememberMainRoute('/past');

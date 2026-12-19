@@ -1,6 +1,6 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronUp, Plus } from 'lucide-react';
-import { PrincipleSourcePicker } from './PrincipleSourcePicker';
+import { ArrowLeft, ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
+import { PrincipleSourcePicker, PrincipleSourcePreview } from './PrincipleSourcePicker';
 import type { useArchivePrinciples } from './useArchivePrinciples';
 
 export function PrincipleEditorPanel({
@@ -16,6 +16,7 @@ export function PrincipleEditorPanel({
     onRevisePrinciple,
     displayFirst,
     practiceReflectionContext,
+    onPracticeReflectionContextDismiss,
     setNewPrincipleText,
     annotationOpen,
     setAnnotationOpen,
@@ -34,6 +35,7 @@ export function PrincipleEditorPanel({
     visibility,
     setVisibilityOverride,
     editingPrinciple,
+    changedElsewhere,
     editorText,
     editorOverLimit,
     sources,
@@ -78,7 +80,7 @@ export function PrincipleEditorPanel({
   );
   const wordingChanged = editingPrinciple && editorText.trim() !== editingPrinciple.text.trim();
   const save = () => {
-    if (!editorText.trim() || editorOverLimit) return;
+    if (changedElsewhere || !editorText.trim() || editorOverLimit) return;
     void runMutation(async () => {
       const application = hasNotes || editingPrinciple?.application ? annotation : undefined;
       if (editingPrinciple) {
@@ -111,7 +113,9 @@ export function PrincipleEditorPanel({
           application,
           undefined,
           [],
-          practiceReflectionContext ? [practiceReflectionContext.practiceRecordId] : [],
+          !sourceId && practiceReflectionContext
+            ? [practiceReflectionContext.practiceRecordId]
+            : [],
           visibility,
         );
       }
@@ -164,7 +168,7 @@ export function PrincipleEditorPanel({
           type="button"
           className="principle-writing__save"
           onClick={save}
-          disabled={busy || !editorText.trim() || editorOverLimit}
+          disabled={busy || changedElsewhere || !editorText.trim() || editorOverLimit}
         >
           {!displayFirst
             ? t.addPrinciple
@@ -178,10 +182,43 @@ export function PrincipleEditorPanel({
         </button>
       </header>
 
-      {!editingPrinciple && practiceReflectionContext && (
-        <p className="principle-writing__context">
-          {zh ? '来自推进' : 'From'} · {practiceReflectionContext.actionTitle}
+      {changedElsewhere && !busy && (
+        <p role="alert">
+          {zh
+            ? '这条原则已在其他页面变更。请先复制修改，再返回查看。'
+            : 'This principle changed in another tab. Copy your edits before going back.'}
         </p>
+      )}
+      {!editingPrinciple && source && (
+        <PrincipleSourcePreview key={source.id} entry={source} language={language} />
+      )}
+      {!editingPrinciple && !source && practiceReflectionContext && (
+        <div className="principle-writing__context">
+          <details className="principle-source-preview">
+            <summary>
+              <ChevronDown size={14} aria-hidden />
+              <span>{zh ? '来自推进' : 'Progress'}</span>
+              <span>{practiceReflectionContext.actionTitle}</span>
+            </summary>
+            <time dateTime={practiceReflectionContext.occurredOn}>
+              {practiceReflectionContext.occurredOn} · {practiceReflectionContext.actionTitle}
+            </time>
+            <p>{practiceReflectionContext.result}</p>
+          </details>
+          {onPracticeReflectionContextDismiss && (
+            <button
+              type="button"
+              disabled={busy}
+              aria-label={zh ? '移除推进来源' : 'Remove progress source'}
+              onClick={() => {
+                onPracticeReflectionContextDismiss();
+                editorTextareaRef.current?.focus();
+              }}
+            >
+              <X size={16} aria-hidden />
+            </button>
+          )}
+        </div>
       )}
       <div className="principle-writing__passage">
         <label htmlFor="archive-principle-text" className="sr-only">
@@ -321,7 +358,10 @@ export function PrincipleEditorPanel({
             <PrincipleSourcePicker
               entries={sources}
               selected={source}
-              choose={setSourceId}
+              choose={(id) => {
+                if (practiceReflectionContext) onPracticeReflectionContextDismiss?.();
+                setSourceId(id);
+              }}
               language={language}
               busy={busy}
             />

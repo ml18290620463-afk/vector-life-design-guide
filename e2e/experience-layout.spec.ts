@@ -4,6 +4,10 @@ async function checkDesktopColumn(page: Page, selectors: string[], maxWidth = 89
   const original = page.viewportSize()!;
   for (const width of [1440, 1024, 860, 1280, 2048]) {
     await page.setViewportSize({ width, height: width === 1440 ? 1000 : 900 });
+    // The sidebar switches from 224 to 176 after the resize event reaches React.
+    // Do not sample the stage and its contents on different sides of that change.
+    await expect(page.locator('.v-sidebar')).toHaveCSS('width', width === 860 ? '176px' : '224px');
+    await waitForLayout(page);
     const stage = (await page.locator('.v-stage').boundingBox())!;
     const expected = Math.min(maxWidth, stage.width - 2 - 2 * Math.min(48, width * 0.04));
     for (const selector of selectors) {
@@ -20,12 +24,11 @@ async function checkDesktopColumn(page: Page, selectors: string[], maxWidth = 89
     );
   }
   await page.setViewportSize(original);
+  await waitForLayout(page);
 }
 
-async function captureStablePage(page: Page, path: string) {
-  await page.evaluate(() => {
-    window.scrollTo(0, 0);
-  });
+async function waitForLayout(page: Page) {
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() =>
     Promise.all(
@@ -41,6 +44,11 @@ async function captureStablePage(page: Page, path: string) {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       ),
   );
+}
+
+async function captureStablePage(page: Page, path: string) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await waitForLayout(page);
   await page.screenshot({ path });
 }
 
@@ -143,7 +151,7 @@ for (const mode of ['web', 'mobile']) {
           await checkDesktopColumn(page, [
             '.mobile-past-page__body',
             '.mobile-past-search-row',
-            '.past-record',
+            '.past-record:has(.mobile-past-timeline__fold)',
           ]);
           const prose = page.locator('.past-record .mobile-past-timeline__content p').first();
           expect((await prose.boundingBox())!.width).toBeLessThanOrEqual(760);

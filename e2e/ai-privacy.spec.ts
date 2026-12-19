@@ -52,7 +52,7 @@ for (const viewport of [
     await expect(toggle).not.toBeChecked();
     await toggle.click();
     await page.screenshot({ path: testInfo.outputPath('privacy-choice.png') });
-    await editor.getByRole('button', { name: '保存并允许 AI 可见' }).click();
+    await editor.getByRole('button', { name: '保存权限' }).click();
     await expect.poll(async () => (await saved())?.aiVisibility).toBe('allowed');
 
     await expect(record.getByRole('img', { name: 'AI 可见' })).toBeVisible();
@@ -62,7 +62,7 @@ for (const viewport of [
     await expect(toggle).toBeChecked();
     await expect(toggle).toHaveAccessibleDescription(/原文和全部补充.*无法撤回/);
     await expect(editor.getByText(/原文和全部补充/)).toBeHidden();
-    await expect(editor.getByRole('button', { name: '保存并允许 AI 可见' })).toBeDisabled();
+    await expect(editor.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
     const initial = (await input.boundingBox())!.height;
     await input.fill(supplement.repeat(60));
     expect((await input.boundingBox())!.height).toBeGreaterThan(initial);
@@ -97,5 +97,75 @@ for (const viewport of [
       path: testInfo.outputPath('private-supplement-saved.png'),
       fullPage: true,
     });
+  });
+}
+
+for (const mode of ['撤权后补充', '新增私密内容后仅改权限']) {
+  test('漏收跨页通知不能重新授权 · ' + mode, async ({ page, context }) => {
+    test.setTimeout(60000);
+    const appending = mode === '撤权后补充';
+    const open = (p: Page) =>
+      p.locator('.past-record').getByRole('button', { name: '补充', exact: true }).click();
+    const toggle = (p: Page) => p.getByRole('dialog').getByRole('checkbox');
+    const submit = (p: Page, text: boolean) =>
+      p
+        .getByRole('dialog')
+        .getByRole('button', { name: text ? '保存' : '保存权限', exact: true })
+        .click();
+    const input = (p: Page) => p.getByRole('textbox', { name: '补充内容' });
+    const source = '迟到的权限更新';
+    const addition = '只有写字的人能看。';
+    await page.goto('/now');
+    await enterPrivateSpace(page);
+    await page.locator('#now-record-text').fill(source);
+    await page.getByLabel('保存到过去').click();
+    if (appending) {
+      await open(page);
+      await toggle(page).check();
+      await submit(page, false);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+    await open(page);
+    if (!appending) await toggle(page).check();
+    await expect(toggle(page)).toBeChecked();
+
+    // An inactive page may miss an update. The transaction must still
+    // compare against the version shown when the user made the choice.
+    const other = await context.newPage();
+    await other.addInitScript(() => {
+      const post = BroadcastChannel.prototype.postMessage;
+      BroadcastChannel.prototype.postMessage = function (message) {
+        if (message !== 'committed') post.call(this, message);
+      };
+    });
+    await other.goto('/past');
+    await enterPrivateSpace(other);
+    await open(other);
+    if (appending) await toggle(other).uncheck();
+    else await input(other).fill(addition);
+    await submit(other, !appending);
+    await expect(other.getByRole('dialog')).toHaveCount(0);
+    await expect.poll(async () => (await savedEntries(other))[0].aiVisibility).toBe('private');
+    await page.bringToFront();
+    await expect(toggle(page)).toBeChecked();
+    if (appending) await input(page).fill(addition);
+    await submit(page, appending);
+    await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible({ timeout: 3000 });
+    const result = (await savedEntries(other))[0];
+    expect(result.aiVisibility).toBe('private');
+    expect(result.supplements ?? []).toHaveLength(appending ? 0 : 1);
+    if (appending) await expect(input(page)).toHaveValue(addition);
+    await expect(toggle(page)).not.toBeChecked();
+    await expect(toggle(page)).toBeFocused();
+    if (!appending) {
+      await expect(page.locator('.past-record')).toContainText(addition);
+      await toggle(page).check();
+    }
+    await submit(page, appending);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const confirmed = (await savedEntries(other))[0];
+    expect(confirmed.aiVisibility).toBe(appending ? 'private' : 'allowed');
+    expect(confirmed.supplements).toHaveLength(1);
+    expect(confirmed.supplements![0].content).toBe(addition);
   });
 }

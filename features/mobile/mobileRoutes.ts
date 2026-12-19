@@ -1,12 +1,12 @@
 import { AppState } from '../../types';
 import { getMainTabFromPathname, getMainTabPathname } from '../../lib/appPathRules';
-import { pushAppPath, replaceAppPath } from '../../lib/previewMode';
+import { getAppPathname, pushAppPath, replaceAppPath } from '../../lib/previewMode';
 import type { MobileMainTab } from './types';
 import type { AppNowRoutePath } from '../../lib/appPathRules';
 
 export const getMobileTabFromPath = (): MobileMainTab | null => {
   if (typeof window === 'undefined') return null;
-  return getMainTabFromPathname(window.location.pathname);
+  return getMainTabFromPathname(getAppPathname());
 };
 
 export const getMobileMainTab = (appState: AppState): MobileMainTab | null => {

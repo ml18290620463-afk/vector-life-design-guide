@@ -46,6 +46,34 @@ async function fillEditor(value: string, action: string) {
   await click(action);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 }
+it('does not silently drop a stale source or overwrite an unrelated progress draft', async () => {
+  const view = render(
+    <FuturePage
+      entries={[]}
+      principles={[]}
+      initialActionContext={{ target: 'progress', principleId: 'stale', rationale: '先确认' }}
+      onSelectEntry={vi.fn()}
+    />,
+  );
+  const input = await screen.findByRole('textbox', { name: '推进名称' });
+  await waitFor(() => expect(input).toBeEnabled());
+  change(input, '安排访谈');
+  await click('保存');
+  expect(await screen.findByRole('alert')).toHaveTextContent('原则已变更');
+  expect(input).toHaveValue('安排访谈');
+  expect((await readFutureSnapshot()).state.progress ?? []).toHaveLength(0);
+  expect((await loadFutureDrafts()).drafts['v2:progress:principle:stale']).toBeUndefined();
+  await click('放弃修改');
+  await click('确认放弃');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  view.unmount();
+  render(<FuturePage entries={[]} onSelectEntry={vi.fn()} />);
+  fireEvent.click(await screen.findByRole('tab', { name: '推进' }));
+  await click('新建推进');
+  await waitFor(() => expect(screen.getByLabelText('推进名称')).toBeEnabled());
+  expect(screen.getByLabelText('推进名称')).toHaveValue('');
+});
+
 it('keeps direction and progress separate and restores a paused direction', async () => {
   await saveDirection({ title: '阅读', aiVisibility: 'private', nextStep: '第一章' });
   const reflect = vi.fn();

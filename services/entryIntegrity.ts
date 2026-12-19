@@ -28,6 +28,28 @@ export function assertEntryUnchanged(previous: DiaryEntry, next: DiaryEntry) {
     throw new Error('历史记录不可修改，请使用补充');
 }
 
+// A broadcast is only a UI hint. A suspended tab can miss it and propose an
+// old grant, including for supplements that were not on screen at the time.
+export class EntryConsentConflict extends Error {
+  constructor() {
+    super('这条记录已更新，请重新确认可见范围。');
+  }
+}
+
+export function assertCurrentEntryGrant(entry: DiaryEntry, shown: DiaryEntry | undefined) {
+  const supplements = entry.supplements ?? [];
+  if (
+    !shown ||
+    shown.id !== entry.id ||
+    shown.createdAt !== entry.createdAt ||
+    (shown.aiVisibility === 'allowed') !== (entry.aiVisibility === 'allowed') ||
+    shown.aiConsentAt !== entry.aiConsentAt ||
+    (shown.supplements?.length ?? 0) !== supplements.length ||
+    supplements.some((item, i) => item.id !== shown.supplements?.[i]?.id)
+  )
+    throw new EntryConsentConflict();
+}
+
 export async function appendEntrySupplement(
   keys: { entries: string; backup: string },
   entryId: string,
@@ -35,6 +57,7 @@ export async function appendEntrySupplement(
   supplementId: string,
   password?: string | null,
   aiVisibility: 'private' | 'allowed' = 'private',
+  shown?: DiaryEntry,
 ) {
   const text = content.trim();
   if (!text || !supplementId) throw new Error('请填写补充内容');
@@ -49,20 +72,13 @@ export async function appendEntrySupplement(
       throw new Error('密令不正确，无法补充记录');
     }
   }
-  const prior = current.supplements?.find((item) => item.id === supplementId);
-  if (prior) {
-    const priorText = prior.isEncrypted
-      ? await SecurityService.decrypt(prior.content, password!)
-      : prior.content;
-    if (priorText !== text) throw new Error('补充已保存，请重新打开后继续补充');
-  }
   const encrypted = Boolean(password) && !activeSpace();
   const storedContent = encrypted ? await SecurityService.encrypt(text, password!) : text;
   const revoking = current.aiVisibility === 'allowed' && aiVisibility === 'private';
   const entityIdHash = revoking ? await hashDeletedId(entryId) : null;
   const transactionKeys = [keys.entries, keys.backup];
   if (entityIdHash) transactionKeys.push(DELETION_TOMBSTONES_KEY);
-  return preparedVaultTransaction(transactionKeys, (values) => {
+  return preparedVaultTransaction(transactionKeys, async (values) => {
     const entries = (values[keys.entries] as DiaryEntry[] | undefined) ?? [];
     const entry = entries.find((item) => item.id === entryId);
     if (!entry) throw new Error('记录已不存在');
@@ -74,12 +90,15 @@ export async function appendEntrySupplement(
       throw new Error('请先解锁记录');
     const existing = entry.supplements?.find((item) => item.id === supplementId);
     if (existing) {
-      if (!existing.isEncrypted && existing.content !== text)
-        throw new Error('补充已保存，请重新打开后继续补充');
+      const priorText = existing.isEncrypted
+        ? await SecurityService.decrypt(existing.content, password!)
+        : existing.content;
+      if (priorText !== text) throw new Error('补充已保存，请重新打开后继续补充');
       return entries;
     }
+    if (aiVisibility === 'allowed') assertCurrentEntryGrant(entry, shown);
     if ((entry.aiVisibility === 'allowed') !== (current.aiVisibility === 'allowed'))
-      throw new Error('可见范围已更改，请重新打开补充并确认');
+      throw new EntryConsentConflict();
     const consentAt = Math.max(Date.now(), (entry.aiConsentAt ?? 0) + 1);
     if (entityIdHash) {
       values[DELETION_TOMBSTONES_KEY] = mergeDeletionTombstones(

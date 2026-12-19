@@ -470,3 +470,38 @@ it('retrieves a revised cognition B (and drops A) after superseding A, while blo
     [],
   );
 });
+
+it('rejects a previous reply after restoring a revoked, corrected or ambiguous principle', () => {
+  const source: Principle = {
+    id: 'early',
+    text: '原来的说法',
+    year: 2026,
+    createdAt: 1,
+    showOnHome: false,
+    aiVisibility: 'allowed',
+    aiConsentAt: 1,
+  };
+  const next: Principle = {
+    ...source,
+    id: 'new',
+    text: '现在的说法',
+    supersedesPrincipleId: source.id,
+    revisionKind: 'evolution',
+  };
+  const revoked: Principle = { ...next, aiVisibility: 'private' };
+  const token = (principles: Principle[]) => aiPrivacyToken([], undefined, [], principles);
+  const old = message([], { aiPrivacyToken: token([source]) });
+  expect(isAIMessageAllowed(old, [], token([source, next]))).toBe(true);
+  expect(isAIMessageAllowed(old, [], token([source, revoked]))).toBe(false);
+  expect(
+    isAIMessageAllowed(old, [], token([source, { ...next, revisionKind: 'correction' }])),
+  ).toBe(false);
+  expect(isAIMessageAllowed(old, [], token([source, next, { ...next, id: 'fork' }]))).toBe(false);
+  expect(
+    isAIMessageAllowed(
+      old,
+      [],
+      token([source, revoked, { ...next, id: 'third', supersedesPrincipleId: next.id }]),
+    ),
+  ).toBe(false);
+});

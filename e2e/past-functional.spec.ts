@@ -54,7 +54,7 @@ for (const width of [1440, 390]) {
       .click();
     await page.getByRole('tab', { name: '沉淀', exact: true }).click();
     await page.getByRole('button', { name: '写原则', exact: true }).click();
-    const input = page.getByRole('textbox', { name: '刻录新原则' });
+    const input = page.getByRole('textbox', { name: '写下原则' });
     await expect(input).toBeFocused();
     await input.fill('先澄清目标再行动');
     const principleDialog = page.getByRole('dialog', { name: '书写原则', exact: true });

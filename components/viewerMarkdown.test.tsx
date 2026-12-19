@@ -45,9 +45,16 @@ describe('buildViewerMarkdownComponents', () => {
   });
 
   it('renders [pdf](https://…/x.pdf) inside a sandboxed iframe', () => {
-    const { container } = renderMarkdown('[pdf](https://example.com/file.pdf)');
+    // Inspect the real element without navigating a remote frame in a unit test.
+    const { container } = render(
+      <Markdown components={buildViewerMarkdownComponents()}>
+        {'[pdf](https://example.com/file.pdf)'}
+      </Markdown>,
+      { container: document.createElement('div') },
+    );
     const iframe = container.querySelector('iframe') as HTMLIFrameElement;
     expect(iframe).not.toBeNull();
+    expect(iframe.getAttribute('src')).toBe('https://example.com/file.pdf');
     expect(iframe.getAttribute('sandbox')).toBe('allow-same-origin allow-scripts');
     expect(iframe.getAttribute('referrerpolicy')).toBe('no-referrer');
   });

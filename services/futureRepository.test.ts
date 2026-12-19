@@ -11,6 +11,7 @@ import {
   readFutureSnapshot,
   stateFrom,
   saveArchiveDirection,
+  detachFutureSources,
 } from './futureRepository';
 import { exportVaultBackup, importVaultBackup } from './vaultBackup';
 import { useAppStore } from '../stores/appStore';
@@ -78,6 +79,41 @@ describe('Future two-layer repository', () => {
     await set(K.future, old);
     await expect(readFutureSnapshot()).rejects.toThrow();
     expect(await get(K.future)).toEqual(old);
+  });
+  it('does not expand access after clearing legacy action evidence or a retained event source', async () => {
+    const d = await saveDirection({ title: '保留事件', aiVisibility: 'allowed' });
+    const unrelated = await saveDirection({ title: '无关', aiVisibility: 'allowed' });
+    const state = (await readFutureSnapshot()).state;
+    state.events.push({
+      id: 'e',
+      directionId: d.id,
+      createdAt: d.createdAt + 1,
+      kind: 'advance',
+      content: '保留正文',
+      sourceEntryId: 'gone',
+    });
+    const values: Record<string, unknown> = {
+      [K.future]: state,
+      [K.actions]: [
+        {
+          id: 'older',
+          title: '旧行动',
+          createdAt: 1,
+          status: 'pending',
+          aiVisibility: 'allowed',
+          evidenceEntryIds: ['gone', 'kept'],
+        },
+      ],
+    };
+    detachFutureSources(values, new Set(['gone']), true);
+    const saved = stateFrom(values[K.future]);
+    expect(saved.directions.find((v) => v.id === d.id)).toMatchObject({ aiVisibility: 'private' });
+    expect(saved.directions.find((v) => v.id === unrelated.id)).toEqual(unrelated);
+    expect(saved.events[0].content).toBe('保留正文');
+    expect(saved.events[0].sourceEntryId).toBeUndefined();
+    expect(values[K.actions]).toMatchObject([
+      { id: 'older', aiVisibility: 'private', evidenceEntryIds: ['kept'] },
+    ]);
   });
   it('persists steps, automatic events, silent blockers and all archive states', async () => {
     const d = await saveDirection({ title: '方向', aiVisibility: 'private' });

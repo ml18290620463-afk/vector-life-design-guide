@@ -186,13 +186,10 @@ export function useAvatarChatActions(
       });
     }
     if (detectAvatarRetrievalIntent(content) !== 'decision_support') {
-      localAnswer ??= answerAvatarEvidence(
-        content,
-        liveGraph,
-        principles.filter((p) => guidanceSources.some((s) => s.kind === '原则' && s.id === p.id)),
-        pastEntries,
-        language,
-      );
+      localAnswer ??= answerAvatarEvidence(content, liveGraph, principles, pastEntries, language, {
+        sources: guidanceSources,
+        privacyToken,
+      });
     }
     if (language === 'zh') localAnswer ??= buildDeterministicEntryCountReply(content, pastEntries);
     if (localAnswer) {

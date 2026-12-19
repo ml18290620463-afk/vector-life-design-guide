@@ -195,7 +195,9 @@ it('does not overwrite a newer draft from another page', async () => {
   await drafts.saveFutureDraft('v2:direction:new', { fields: { text: '另一页' }, updatedAt: 2 }, 0);
   fireEvent.change(screen.getByLabelText('定向'), { target: { value: '过期表单' } });
   fireEvent.click(screen.getByRole('button', { name: '保存' }));
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('其他页面'));
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('其他页面'));
+  fireEvent.click(screen.getByRole('button', { name: '放弃修改' }));
+  fireEvent.click(screen.getByRole('button', { name: '确认放弃' }));
   expect(submit).not.toHaveBeenCalled();
   expect((await drafts.loadFutureDrafts()).drafts['v2:direction:new'].fields.text).toBe('另一页');
 });

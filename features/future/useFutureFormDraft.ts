@@ -3,7 +3,12 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTransientState } from '../../hooks/useTransientState';
 import { accountSessionStorage } from '../../services/accountScope';
 import { futureCopy } from './futureCopy';
-import { loadFutureDrafts, saveFutureDraft } from '../../services/futureDraftRepository';
+import {
+  type FutureDraft,
+  FutureDraftConflict,
+  loadFutureDrafts,
+  saveFutureDraft,
+} from '../../services/futureDraftRepository';
 
 // A tab keeps only the acknowledgement flag, never draft content.
 function firstPlainDraftInTab() {
@@ -23,6 +28,7 @@ export function useFutureFormDraft(
   form: RefObject<HTMLFormElement | null>,
   language: 'zh' | 'en' = 'zh',
   flushComposeDraft?: () => Promise<unknown>,
+  principleId?: string,
 ) {
   const copy = futureCopy[language];
   const [attempt, setAttempt] = useState(0);
@@ -34,6 +40,24 @@ export function useFutureFormDraft(
   const { value: hint, showValue: showHint, setValue: setHint } = useTransientState('');
   const plainDraftChecked = useRef(false);
   const revision = useRef(0);
+  const previous = useRef<FutureDraft | null>(null);
+  const [conflict, setConflict] = useState(false);
+  const draftMessage = (error: unknown) => {
+    if (error instanceof FutureDraftConflict && language === 'en')
+      return error.sourceChanged
+        ? 'The principle changed. Copy your text and reopen from Insights.'
+        : 'The draft changed in another tab. Copy your text before reopening.';
+    return error instanceof Error ? error.message : copy.draftFailed;
+  };
+  const persist = async (value: FutureDraft | null) => {
+    const row = await saveFutureDraft(key, value, revision.current, {
+      principleId,
+      previous: previous.current,
+    });
+    revision.current = row.revision;
+    previous.current = value;
+    return row;
+  };
   const latestEdit = useRef(0);
   const committed = useRef(false);
   const submitting = useRef(false);
@@ -53,6 +77,7 @@ export function useFutureFormDraft(
         revision.current = row.revision;
         setErrorMessage('');
         const draft = row.drafts[key];
+        previous.current = draft ?? null;
         if (draft && form.current) {
           for (const [name, value] of Object.entries(draft.fields)) {
             const element = form.current.elements.namedItem(name);
@@ -120,8 +145,8 @@ export function useFutureFormDraft(
     queue.current = queue.current
       .catch(() => undefined)
       .then(async () => {
-        const row = await saveFutureDraft(key, { fields, updatedAt: Date.now() }, revision.current);
-        revision.current = row.revision;
+        const row = await persist({ fields, updatedAt: Date.now() });
+        setConflict(false);
         if (edit !== latestEdit.current) return;
         setErrorMessage('');
         if (!row.encrypted && !plainDraftChecked.current && !submitting.current) {
@@ -132,7 +157,8 @@ export function useFutureFormDraft(
     void queue.current.catch((error) => {
       if (edit !== latestEdit.current) return;
       setHint('');
-      setErrorMessage(error instanceof Error ? error.message : copy.draftFailed);
+      setConflict(error instanceof FutureDraftConflict);
+      setErrorMessage(draftMessage(error));
     });
   };
   // Wait for queued writes before closing. Keep the editor visible if its latest draft failed.
@@ -142,10 +168,12 @@ export function useFutureFormDraft(
       await queue.current.catch((cause) => {
         if (!discard) throw cause;
       });
-      if (discard) await saveFutureDraft(key, null, revision.current);
+      // Discard only this tab's copy after a conflict, never the other tab's work.
+      if (discard && !conflict) await persist(null);
       return true;
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : copy.draftFailed);
+      setConflict(error instanceof FutureDraftConflict);
+      setErrorMessage(draftMessage(error));
       return false;
     }
   };
@@ -158,19 +186,13 @@ export function useFutureFormDraft(
       if (committed.current || (await save())) {
         committed.current = true;
         setSaved(true);
-        const row = await saveFutureDraft(key, null, revision.current);
-        revision.current = row.revision;
+        await persist(null);
         return true;
       }
       return false;
     } catch (error) {
-      setErrorMessage(
-        committed.current
-          ? copy.draftCleanupFailed
-          : error instanceof Error
-            ? error.message
-            : copy.draftFailed,
-      );
+      setConflict(error instanceof FutureDraftConflict);
+      setErrorMessage(committed.current ? copy.draftCleanupFailed : draftMessage(error));
       return false;
     } finally {
       submitting.current = false;
@@ -181,6 +203,7 @@ export function useFutureFormDraft(
     saved,
     leave,
     hasDraft,
+    conflict,
     loadFailed,
     retry: () => setAttempt((value) => value + 1),
     message: errorMessage || hint,

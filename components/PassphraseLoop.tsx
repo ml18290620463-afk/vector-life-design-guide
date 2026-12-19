@@ -79,36 +79,47 @@ export function PassphraseLoop({
   const matched = !!pass && pass === repeat;
   const ready = matched && validPassphrase(pass);
   // Character types describe the input. They do not restrict non-Latin passphrases.
+  const lengthLabel = t(`至少 ${MIN_PASSPHRASE_LENGTH} 个字符`, `${MIN_PASSPHRASE_LENGTH}+ chars`);
   const steps: [string, boolean][] = [
-    [t('密令长度', 'Length'), checks.length && checks.size],
-    [t('大写字母', 'Uppercase'), /[A-Z]/.test(pass)],
-    [t('小写字母', 'Lowercase'), /[a-z]/.test(pass)],
-    [t('数字', 'Number'), /[0-9]/.test(pass)],
+    [lengthLabel, checks.length && checks.size],
+    [t('大写字母', 'Uppercase'), /\p{Lu}/u.test(pass)],
+    [t('小写字母', 'Lowercase'), /\p{Ll}/u.test(pass)],
+    [t('数字', 'Number'), /\p{Nd}/u.test(pass)],
     [t('符号', 'Symbol'), /[\p{P}\p{S}]/u.test(pass)],
     [t('两次输入一致', 'Match'), matched],
   ];
 
   return (
     <div className="space-loop" data-ready={ready} data-testid="passphrase-loop">
-      <PassphraseThreads />
-      <ol aria-label={t('密令特征与确认', 'Passphrase features and confirmation')}>
-        {steps.map(([label, met], i) => {
-          const node = (
-            <>
-              <span className="space-dot" aria-hidden />
-              <span className="space-loop-label">{label}</span>
-              <span className="sr-only">
-                {met ? t('，已检测到', ', detected') : t('，未检测到', ', not detected')}
-              </span>
-            </>
-          );
-          return (
-            <li key={i} data-met={met}>
-              {i === 0 ? <LengthHint t={t}>{node}</LengthHint> : node}
-            </li>
-          );
-        })}
-      </ol>
+      <div className="space-loop-graph">
+        <PassphraseThreads />
+        <ol aria-label={t('密令特征与确认', 'Passphrase features and confirmation')}>
+          {steps.map(([label, met], i) => {
+            const optional = i > 0 && i < steps.length - 1;
+            const node = (
+              <>
+                <span className="space-dot" aria-hidden />
+                {i === 0 && <span className="sr-only">{t('密令长度', 'Length')}</span>}
+                <span className="space-loop-label">{label}</span>
+                <span className="sr-only">
+                  {optional ? t('，可选', ', optional') : t('，必需', ', required')}
+                  {met ? t('，已检测到', ', detected') : t('，未检测到', ', not detected')}
+                </span>
+              </>
+            );
+            return (
+              <li key={i} data-met={met} data-optional={optional}>
+                {i === 0 ? <LengthHint t={t}>{node}</LengthHint> : node}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <span role="status" className="space-loop-status">
+        {ready
+          ? t('密令符合要求', 'Requirements met')
+          : t('可用中文，字母、数字和符号均可选', 'Letters, digits and symbols are optional')}
+      </span>
     </div>
   );
 }

@@ -2,7 +2,39 @@ import type { DiaryEntry, PatternPrincipleLink, Principle } from '../types';
 import { getDiaryStorageKeys } from './diaryStorage';
 import { sanitizePrinciple } from './diaryDataRead';
 import { applyPrincipleFeedback, applyPrincipleFeedbackToLinks } from './experienceFeedback';
+import { currentPrincipleIds, isPrincipleRevisionKind, revisionLineage } from './principleRevision';
+import { reviseFutureSources } from './futureRepository';
+import { revisePrincipleDrafts } from './futureDraftRepository';
+import { FUTURE_DRAFT_KEY } from './privateDraftKey';
+import { storedArray } from './vaultLegacyRead';
 import { vaultTransaction } from './vaultTransaction';
+
+const conflictingRevision = () => new Error('原则已在其他页面更新，请重新读取后重试');
+function checkedLineage(principles: Principle[], id: string) {
+  const latest = currentPrincipleIds(principles);
+  const line = revisionLineage(principles, id);
+  if (!line.length || line.some((p) => latest.get(p.id) !== id)) throw conflictingRevision();
+  return new Set(line.map((p) => p.id));
+}
+
+function revokeHistory(rows: Principle[], ids: Set<string>, head: Principle, previous: Principle) {
+  // Reallowing a principle after importing an old backup grants access to
+  // the version selected by the user, never to its previously revoked history.
+  if (head.aiVisibility === 'allowed' && previous.aiVisibility === 'allowed') return rows;
+  return rows.map((p) =>
+    p.id !== head.id && ids.has(p.id) && p.aiVisibility === 'allowed'
+      ? {
+          ...p,
+          aiVisibility: 'private' as const,
+          aiConsentAt: Math.max(head.aiConsentAt ?? Date.now(), (p.aiConsentAt ?? 0) + 1),
+        }
+      : p,
+  );
+}
+
+function revisionKeys(keys: ReturnType<typeof getDiaryStorageKeys>) {
+  return [keys.principles, keys.patternPrincipleLinks, keys.future, keys.actions, FUTURE_DRAFT_KEY];
+}
 
 /** Principle feedback and its link validation are one commit, including after a retry. */
 export async function commitPrincipleUpdate(
@@ -13,13 +45,14 @@ export async function commitPrincipleUpdate(
 ) {
   const keys = getDiaryStorageKeys(userId);
   return vaultTransaction([keys.principles, keys.patternPrincipleLinks, keys.entries], (values) => {
-    const principles = ((values[keys.principles] as Principle[] | undefined) ?? baseline).map(
-      sanitizePrinciple,
-    );
+    const principles = (
+      storedArray<Principle>(values[keys.principles], keys.principles) ?? baseline
+    ).map(sanitizePrinciple);
     let links =
       (values[keys.patternPrincipleLinks] as PatternPrincipleLink[] | undefined) ?? fallbackLinks;
     const current = principles.find((item) => item.id === updated.id);
     if (!current) throw new Error('这条原则已被移除，请重新选择');
+    const ids = checkedLineage(principles, updated.id);
     const original = baseline.find((item) => item.id === updated.id);
     const newFeedbackIds = (updated.appliedFeedbackEntryIds ?? []).filter(
       (id) => !original?.appliedFeedbackEntryIds?.includes(id),
@@ -57,7 +90,12 @@ export async function commitPrincipleUpdate(
       if (outcome)
         links = applyPrincipleFeedbackToLinks(links, updated.id, outcome, updated.lastFeedbackAt);
     }
-    const saved = principles.map((item) => (item.id === updated.id ? next : item));
+    const saved = revokeHistory(
+      principles.map((item) => (item.id === updated.id ? next : item)),
+      ids,
+      next,
+      current,
+    );
     values[keys.principles] = saved;
     values[keys.patternPrincipleLinks] = links;
     return { principles: saved, links };
@@ -76,10 +114,10 @@ export async function commitPrincipleRevision(
   userId?: string,
 ) {
   const keys = getDiaryStorageKeys(userId);
-  return vaultTransaction([keys.principles, keys.patternPrincipleLinks], (values) => {
-    const principles = ((values[keys.principles] as Principle[] | undefined) ?? baseline).map(
-      sanitizePrinciple,
-    );
+  return vaultTransaction(revisionKeys(keys), (values) => {
+    const principles = (
+      storedArray<Principle>(values[keys.principles], keys.principles) ?? baseline
+    ).map(sanitizePrinciple);
     const current = principles.find((item) => item.id === original.id);
     if (!current) throw new Error('这条原则已被移除，请重新选择');
     if (JSON.stringify(sanitizePrinciple(current)) !== JSON.stringify(sanitizePrinciple(original)))
@@ -87,7 +125,15 @@ export async function commitPrincipleRevision(
     if (principles.some((item) => item.id === successor.id))
       throw new Error('原则版本已存在，请重试');
 
+    const ids = checkedLineage(principles, original.id);
     const savedSuccessor = sanitizePrinciple(successor);
+    if (
+      savedSuccessor.supersedesPrincipleId !== original.id ||
+      !isPrincipleRevisionKind(savedSuccessor.revisionKind)
+    )
+      throw conflictingRevision();
+    reviseFutureSources(values, ids, savedSuccessor.id);
+    revisePrincipleDrafts(values, ids, savedSuccessor.id);
     const links =
       (values[keys.patternPrincipleLinks] as PatternPrincipleLink[] | undefined) ?? fallbackLinks;
     const revisionLinks = links
@@ -99,9 +145,46 @@ export async function commitPrincipleRevision(
         createdAt: savedSuccessor.revisedAt ?? Date.now(),
         updatedAt: savedSuccessor.revisedAt ?? Date.now(),
       }));
-    const saved = [savedSuccessor, ...principles];
+    const saved = [savedSuccessor, ...revokeHistory(principles, ids, savedSuccessor, current)];
     values[keys.principles] = saved;
     values[keys.patternPrincipleLinks] = [...revisionLinks, ...links];
     return { principles: saved, links: [...revisionLinks, ...links] };
+  });
+}
+
+// Deleting a revision head must never reactivate the previous wording or consent.
+// Reject a stale selection, a fork or a changed history before touching any source.
+export async function commitPrincipleDeletion(
+  id: string,
+  baseline: Principle[],
+  fallbackLinks: PatternPrincipleLink[],
+  userId?: string,
+) {
+  const keys = getDiaryStorageKeys(userId);
+  return vaultTransaction(revisionKeys(keys), (values) => {
+    const principles = (
+      storedArray<Principle>(values[keys.principles], keys.principles) ?? baseline
+    ).map(sanitizePrinciple);
+    const ids = checkedLineage(principles, id);
+    if (
+      JSON.stringify(revisionLineage(principles, id)) !==
+      JSON.stringify(revisionLineage(baseline, id).map(sanitizePrinciple))
+    )
+      throw conflictingRevision();
+    const now = Date.now();
+    const links = (
+      storedArray<PatternPrincipleLink>(
+        values[keys.patternPrincipleLinks],
+        keys.patternPrincipleLinks,
+      ) ?? fallbackLinks
+    ).map((link) =>
+      ids.has(link.principleId) ? { ...link, status: 'inactive' as const, updatedAt: now } : link,
+    );
+    reviseFutureSources(values, ids);
+    revisePrincipleDrafts(values, ids);
+    const saved = principles.filter((p) => !ids.has(p.id));
+    values[keys.principles] = saved;
+    values[keys.patternPrincipleLinks] = links;
+    return { principles: saved, links };
   });
 }

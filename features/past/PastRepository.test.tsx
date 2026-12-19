@@ -270,13 +270,12 @@ describe('PastRepository', () => {
     fireEvent.click(screen.getByRole('button', { name: '选择' }));
     fireEvent.click(screen.getByRole('button', { name: '全选' }));
     fireEvent.click(screen.getByRole('button', { name: '删除 1 条' }));
-    expect(screen.getByLabelText('保留分身已形成的理解与已确认沉淀')).toBeTruthy();
+    expect(screen.getByLabelText('保留相关理解和原则，仅自己可见')).toBeTruthy();
+    expect(screen.getByText('原文、素材、补充及补充草稿将永久删除。')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '确认删除' }));
 
     await waitFor(() => expect(onDeleteEntries).toHaveBeenCalledWith(['match'], true));
-    expect(
-      await screen.findByText('已删除 1 条记录；分身已形成的理解与已确认沉淀已保留。'),
-    ).toBeTruthy();
+    expect(await screen.findByText('已删除 1 条记录，保留的理解和原则仅自己可见。')).toBeTruthy();
   });
 
   it('keeps principle editing independent from avatar patterns', async () => {
@@ -290,7 +289,7 @@ describe('PastRepository', () => {
     expect(screen.queryByText('待沉淀的模式')).toBeNull();
     expect(screen.queryByText('提炼模式')).toBeNull();
 
-    fireEvent.change(screen.getByLabelText('刻录新原则'), {
+    fireEvent.change(screen.getByLabelText('写下原则'), {
       target: { value: '先确认事实，再作判断' },
     });
     fireEvent.click(screen.getByRole('button', { name: '保存' }));

@@ -15,6 +15,8 @@ import { useAppStore } from '../stores/appStore';
 // Same database/store as idb-keyval's default. A read/check/write is one transaction.
 
 const listeners = new Set<() => void>();
+// Refresh a stale view without announcing a write to other tabs.
+export { notifyListeners as refreshLocalVault };
 let channel: BroadcastChannel | undefined;
 export function publishVaultChange() {
   notifyListeners();
@@ -49,9 +51,11 @@ export async function rawVaultTransaction<T>(
   keys: string[],
   mutate: (values: Record<string, unknown>) => T,
   readonly = false,
+  localDraftKey?: string,
 ): Promise<T> {
   const unique = [...new Set(keys)];
   if (!unique.length) throw new Error('事务必须指定存储键');
+  if (localDraftKey && !unique.includes(localDraftKey)) throw new Error('草稿存储键无效');
   const session = dataSession();
   const result = await accountStore()(
     readonly ? 'readonly' : 'readwrite',
@@ -76,7 +80,7 @@ export async function rawVaultTransaction<T>(
               if (--remaining !== 0) return;
               output = mutate(values);
               if (!readonly)
-                for (const name of unique) {
+                for (const name of localDraftKey ? [localDraftKey] : unique) {
                   if (values[name] === undefined) objectStore.delete(name);
                   else objectStore.put(protectedValue(name, values[name], session), name);
                 }
@@ -89,7 +93,9 @@ export async function rawVaultTransaction<T>(
       }),
   );
   checkSession(session);
-  if (!readonly) publishVaultChange();
+  // A draft compares its guards but writes only itself. Do not reload the
+  // full timeline in every open tab while the author types.
+  if (!readonly && !localDraftKey) publishVaultChange();
   return result;
 }
 
@@ -228,9 +234,14 @@ export async function privateKeyTransaction<T>(
   key: string,
   mutate: (values: Record<string, unknown>) => T,
   readonly = false,
+  dependencies: string[] = [],
 ) {
   if (!privateKeys.includes(key)) throw new Error('Unknown private key');
-  const { output, encryptedKeys } = await privateTransaction([key], mutate, readonly);
+  const { output, encryptedKeys } = await privateTransaction(
+    [key, ...dependencies],
+    mutate,
+    readonly,
+  );
   return { output, encrypted: encryptedKeys.includes(key) };
 }
 

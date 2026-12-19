@@ -148,7 +148,7 @@ export function FuturePage({
   useEffect(() => {
     if (!initialActionContext || handoff.current === JSON.stringify(initialActionContext)) return;
     handoff.current = JSON.stringify(initialActionContext);
-    setEditor({ kind: 'direction', context: initialActionContext });
+    setEditor({ kind: initialActionContext.target ?? 'direction', context: initialActionContext });
     onContextConsumed?.();
   }, [initialActionContext, onContextConsumed]);
   const run = async (task: () => Promise<unknown>) => {
@@ -211,11 +211,23 @@ export function FuturePage({
       } else if (editor.kind === 'progress') {
         if (editor.item) await updateProgress(editor.item, { kind: 'rename', text });
         else {
+          const source = editor.context;
+          const principle = source?.principleId
+            ? principles?.find((p) => p.id === source.principleId && p.text === source.rationale)
+            : undefined;
+          if (source?.principleId && !principle) {
+            throw new Error(
+              language === 'zh'
+                ? '原则已变更，请从沉淀重新打开。'
+                : 'The principle changed. Reopen it from Insights.',
+            );
+          }
           const created = await createProgress(
             text,
             linkedIds(data),
             String(data.get('first') ?? ''),
             String(data.get('newLink') ?? ''),
+            principle,
           );
           home('progress', created.id);
         }

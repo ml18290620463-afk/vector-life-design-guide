@@ -24,7 +24,10 @@ export function readBackupStatus(statusKey: string): BackupStatus {
     if (!value || typeof value !== 'object') return {};
     return {
       checksum: typeof value.checksum === 'string' ? value.checksum : undefined,
-      verifiedAt: typeof value.verifiedAt === 'number' ? value.verifiedAt : undefined,
+      verifiedAt:
+        Number.isFinite(value.verifiedAt) && value.verifiedAt > 0
+          ? (value.verifiedAt as number)
+          : undefined,
       generatedAt:
         Number.isFinite(value.generatedAt) && value.generatedAt > 0
           ? (value.generatedAt as number)
@@ -47,15 +50,21 @@ export function backupSummary(
   const automatic = folder?.verifiedAt ?? 0;
   const latest = Math.max(manual.generatedAt ?? 0, automatic);
   if (!latest) return t('尚未备份', 'No backup yet');
+  // A download may be verified days after it was generated. Never label the
+  // generation time as the verification time, or a new download as verified.
+  const verified =
+    manual.verifiedAt && manual.verifiedAt >= latest && manual.checksum
+      ? manual.verifiedAt
+      : undefined;
   return (
     (latest === automatic
       ? t('自动备份已核验', 'Automatic backup verified')
-      : manual.verifiedAt && manual.verifiedAt >= latest && manual.checksum
+      : verified
         ? t('备份已核验', 'Backup verified')
         : manual.checksum
           ? t('待核验', 'Awaiting verification')
           : t('上次生成备份', 'Last backup generated')) +
     ' · ' +
-    backupTime(latest, language)
+    backupTime(latest === automatic ? automatic : (verified ?? latest), language)
   );
 }

@@ -1,6 +1,8 @@
 import { forgetPastProcessing } from './pastProcessingCache';
 import type { DiaryEntry, Principle, PatternPrincipleLink } from '../types';
 import { DiaryStorageKeys as K, removeDiaryMirror } from './diaryStorage';
+import { FUTURE_DRAFT_KEY, supplementDraftKey } from './privateDraftKey';
+import { revisePrincipleDrafts } from './futureDraftRepository';
 import { detachFutureSources } from './futureRepository';
 import { vaultTransaction } from './vaultTransaction';
 import { avatarOntologyTransaction } from './avatarOntologyTransaction';
@@ -25,6 +27,25 @@ interface Deletion {
   retain: boolean;
 }
 let recovery: Promise<void> | undefined;
+
+// A deleted successor must not make an older, once-authorized version readable
+// again. Follow the original links in both directions, including forked imports.
+function includeRelatedVersions(original: Principle[], touched: Set<string>) {
+  if (!touched.size) return;
+  const neighbours = new Map<string, string[]>();
+  const connect = (a: string, b: string) => {
+    const related = neighbours.get(a) ?? [];
+    related.push(b);
+    neighbours.set(a, related);
+  };
+  for (const p of original) {
+    const previous = p.supersedesPrincipleId;
+    if (!previous) continue;
+    connect(p.id, previous);
+    connect(previous, p.id);
+  }
+  for (const id of touched) for (const other of neighbours.get(id) ?? []) touched.add(other);
+}
 /** The graph and records commit together; the journal retries derived cache cleanup only. */
 export function recoverSourceDeletion(): Promise<void> {
   if (recovery) return recovery;
@@ -62,6 +83,7 @@ export async function deleteSourceEntries(
   await recoverSourceDeletion();
   if (ids.length > 1) await (await import('./folderBackup')).beforeRisk();
   const deleted = new Set(ids);
+  const drafts = Array.from(deleted, supplementDraftKey);
   const occurredAt = new Date().toISOString();
   const tombstones: DeletionTombstone[] = await Promise.all(
     ids.map(async (id) => ({
@@ -82,6 +104,8 @@ export async function deleteSourceEntries(
         K.patternPrincipleLinks,
         K.future,
         K.actions,
+        FUTURE_DRAFT_KEY,
+        ...drafts,
         DELETION_JOURNAL,
         DELETION_TOMBSTONES_KEY,
       ],
@@ -90,29 +114,46 @@ export async function deleteSourceEntries(
           readDeletionTombstones(v[DELETION_TOMBSTONES_KEY]),
           tombstones,
         );
-        const removedPatterns = deleteOntologySources(v, ids, retainDerived);
+        for (const key of drafts) delete v[key];
+        const affectedPatterns = new Set<string>();
+        const removedPatterns = deleteOntologySources(v, ids, retainDerived, affectedPatterns);
         const removedPrinciples = new Set<string>();
-        v[K.principles] = (storedArray<Principle>(v[K.principles], K.principles) ?? []).flatMap(
-          (p) => {
-            const entries = p.derivedFromEntryIds?.filter((id) => !deleted.has(id));
-            const patterns = p.sourcePatternIds?.filter((id) => !removedPatterns.has(id));
-            if (
-              !retainDerived &&
-              (p.derivedFromEntryIds?.length ?? 0) + (p.sourcePatternIds?.length ?? 0) > 0 &&
-              !entries?.length &&
-              !patterns?.length
-            ) {
-              removedPrinciples.add(p.id);
-              return [];
-            }
-            return [
-              {
+        const original = storedArray<Principle>(v[K.principles], K.principles) ?? [];
+        const touched = new Set<string>();
+        const kept = original.flatMap((p) => {
+          const entries = p.derivedFromEntryIds?.filter((id) => !deleted.has(id));
+          const patterns = p.sourcePatternIds?.filter((id) => !removedPatterns.has(id));
+          if (
+            entries?.length !== p.derivedFromEntryIds?.length ||
+            p.sourcePatternIds?.some((id) => affectedPatterns.has(id))
+          )
+            touched.add(p.id);
+          if (
+            !retainDerived &&
+            (p.derivedFromEntryIds?.length ?? 0) + (p.sourcePatternIds?.length ?? 0) > 0 &&
+            !entries?.length &&
+            !patterns?.length
+          ) {
+            removedPrinciples.add(p.id);
+            return [];
+          }
+          return [
+            {
+              ...p,
+              derivedFromEntryIds: entries?.length ? entries : undefined,
+              sourcePatternIds: patterns?.length ? patterns : undefined,
+            },
+          ];
+        });
+        includeRelatedVersions(original, touched);
+        v[K.principles] = kept.map((p) =>
+          p.aiVisibility === 'allowed' && touched.has(p.id)
+            ? {
                 ...p,
-                derivedFromEntryIds: entries?.length ? entries : undefined,
-                sourcePatternIds: patterns?.length ? patterns : undefined,
-              },
-            ];
-          },
+                aiVisibility: 'private',
+                aiConsentAt: Math.max(Date.now(), (p.aiConsentAt ?? 0) + 1),
+              }
+            : p,
         );
         v[K.patternPrincipleLinks] = (
           storedArray<PatternPrincipleLink>(v[K.patternPrincipleLinks], K.patternPrincipleLinks) ??
@@ -126,6 +167,7 @@ export async function deleteSourceEntries(
         v[K.entries] = entries.filter((e) => !deleted.has(e.id));
         v[K.backup] = v[K.entries];
         detachFutureSources(v, deleted, retainProgress, removedPrinciples);
+        if (removedPrinciples.size) revisePrincipleDrafts(v, removedPrinciples);
         v[DELETION_JOURNAL] = [
           ...((v[DELETION_JOURNAL] as Deletion[] | undefined) ?? []),
           { id: generateSecureId('delete'), ids, retain: retainDerived },

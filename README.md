@@ -122,7 +122,23 @@ npm test                 # Vitest 单元测试
 npm run build            # 生产构建（Vite + PWA）
 npm run audit:resources  # 首屏资源体积预算校验
 npm run test:offline     # 安装 Playwright Chromium 后运行 12 组生产环境断网回归
+npm run build:pages      # 按 GitHub Pages 子目录生成 output/pages-build/
+npm run test:pages       # 构建并在本机验证静态版，默认使用 Playwright Chromium
 ```
+
+### GitHub Pages 验收
+
+[公开入口](https://ml18290620463-afk.github.io/vector-life-design-guide/) 使用独立站点存储，分享链接不会携带日记。静态版默认在本机查询已授权资料，不连接模型服务。发布只使用 `output/pages-build/` 的静态文件，保留 `.nojekyll`，不要上传整个 `output/`。部署后核对 [版本标识](https://ml18290620463-afk.github.io/vector-life-design-guide/build-info.json) 的 `revision`、`modified` 和 `deployment`。
+
+```bash
+npx playwright install chromium firefox webkit
+VECTOR_PAGES_ENGINE=firefox npm run test:pages
+VECTOR_PAGES_ENGINE=webkit npm run test:pages
+# 从对应的干净提交执行。线上回归用独立临时空间，先核对部署版本。
+VECTOR_EXPECT_REVISION=$(git rev-parse HEAD) VECTOR_PAGES_LIVE=1 npx playwright test -c playwright.pages.config.ts
+```
+
+WebKit 的离线导航用例在本机关闭再重启独立静态站，不能据此推断 iPhone Safari、微信内置浏览器或 Android 真机表现。
 
 ### Docker 部署
 

@@ -7,6 +7,30 @@ const batch = 12;
 const summary = (entry: DiaryEntry) => splitEntryContent(entry.content).body || entry.title || '';
 const lookup = '__vector_lookup_source__';
 
+export function PrincipleSourcePreview({
+  entry,
+  language,
+}: {
+  entry: DiaryEntry;
+  language: Language;
+}) {
+  const zh = language === 'zh';
+  const body = summary(entry);
+  return (
+    <details className="principle-source-preview">
+      <summary>
+        <ChevronDown size={14} aria-hidden />
+        <span>{zh ? '原记录' : 'Original entry'}</span>
+        <span>{body.slice(0, 80) || (zh ? '素材记录' : 'Media entry')}</span>
+      </summary>
+      <time dateTime={new Date(entry.createdAt).toISOString()}>
+        {new Date(entry.createdAt).toLocaleString(language)}
+      </time>
+      {body && <p>{body}</p>}
+    </details>
+  );
+}
+
 export function PrincipleSourcePicker({
   entries,
   selected,
@@ -53,7 +77,6 @@ export function PrincipleSourcePicker({
     setLimit(batch);
     select.current?.focus();
   };
-  const body = selected && summary(selected);
   return (
     <>
       <label className="principle-writing__source" data-linked={selected ? true : undefined}>
@@ -87,19 +110,6 @@ export function PrincipleSourcePicker({
           )}
         </select>
       </label>
-      {selected && !search && (
-        <details className="principle-source-preview" key={selected.id}>
-          <summary>
-            <ChevronDown size={14} aria-hidden />
-            <span>{zh ? '原记录' : 'Original entry'}</span>
-            <span>{body || selected.title || (zh ? '素材记录' : 'Media entry')}</span>
-          </summary>
-          <time dateTime={new Date(selected.createdAt).toISOString()}>
-            {new Date(selected.createdAt).toLocaleString(language)}
-          </time>
-          {body && <p>{body}</p>}
-        </details>
-      )}
       {search && (
         <div
           role="group"

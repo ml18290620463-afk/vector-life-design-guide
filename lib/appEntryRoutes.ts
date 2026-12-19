@@ -1,4 +1,4 @@
-import { pushAppPath } from './previewMode';
+import { getAppPathname, pushAppPath } from './previewMode';
 import { AppStorageKeys } from '../services/appSettings';
 import { getStoredString, removeStoredValue, setStoredString } from '../services/browserStorage';
 import {
@@ -36,7 +36,7 @@ export const getPreviewScreen = () => {
 
 export const getNowRouteFromPath = (): AppNowRoutePath | null => {
   if (typeof window === 'undefined') return null;
-  return getNowRouteFromPathname(window.location.pathname);
+  return getNowRouteFromPathname(getAppPathname());
 };
 
 export const pushNowPath = (route: AppNowRoutePath) => {
@@ -46,7 +46,7 @@ export const pushNowPath = (route: AppNowRoutePath) => {
 
 export const getCurrentRestorablePathname = (): string | null => {
   if (typeof window === 'undefined') return null;
-  return getRestorablePathname(window.location.pathname);
+  return getRestorablePathname(getAppPathname());
 };
 
 /**

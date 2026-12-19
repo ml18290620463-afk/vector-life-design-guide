@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 
 /** Track the unobscured viewport without interfering with pinch zoom. */
-export function useEditorViewport(ref: RefObject<HTMLDialogElement | null>, enabled = true) {
+export function useEditorViewport(ref: RefObject<HTMLElement | null>, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     const node = ref.current;

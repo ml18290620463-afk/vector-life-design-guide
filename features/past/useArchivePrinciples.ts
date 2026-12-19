@@ -82,22 +82,28 @@ export const useArchivePrinciples = ({
     displayFirst ? ALL_SECTION : 'extract',
   );
   const [managementOpen, setManagementOpen] = useState(!displayFirst || !!sourceId);
-  const [editingPrincipleId, setEditingPrincipleId] = useState<string | null>(null);
+  // Keep the exact version the user started editing. Live vault refreshes must
+  // never replace their text or silently switch the editor to a new principle.
+  const [editingPrinciple, setEditingPrinciple] = useState<Principle>();
+  const editingPrincipleId = editingPrinciple?.id;
   const [editingPrincipleText, setEditingPrincipleText] = useState('');
   const [revisionKind, setRevisionKind] = useState<PrincipleRevisionKind>('correction');
 
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDeletion, setPendingDeletion] = useState<Principle>();
+  const deletingId = pendingDeletion?.id;
+  const selected = editingPrinciple ?? pendingDeletion;
+  const current = currentPrinciples(principles);
+  const changedElsewhere =
+    !!selected &&
+    JSON.stringify(current.find((p) => p.id === selected.id)) !== JSON.stringify(selected);
   const [confirmExit, setConfirmExit] = useState(false);
   const editorTextareaRef = useRef<HTMLTextAreaElement>(null);
   const managementButtonRef = useRef<HTMLButtonElement>(null);
   const wasManagementOpenRef = useRef(managementOpen);
   const pendingNavigation = useRef<HTMLElement | null>(null);
   const allowNavigation = useRef(false);
-  const editingPrinciple = editingPrincipleId
-    ? principles.find((principle) => principle.id === editingPrincipleId)
-    : undefined;
   const [visibilityOverride, setVisibilityOverride] = useState<'allowed' | 'private' | null>(null);
   const existingVisibility = editingPrinciple?.aiVisibility === 'allowed' ? 'allowed' : 'private';
   const visibility = visibilityOverride ?? existingVisibility;
@@ -174,13 +180,14 @@ export const useArchivePrinciples = ({
     setRevisionKind('correction');
     setSourceId('');
     setAnnotationOpen(false);
-    setEditingPrincipleId(null);
+    setEditingPrinciple(undefined);
     setEditingPrincipleText('');
     setNewPrincipleText('');
     setAnnotation({ trigger: '', action: '' });
   };
 
   const closeManagement = () => {
+    if (practiceReflectionContext) onPracticeReflectionContextDismiss?.();
     resetDraft();
     setManagementOpen(!displayFirst);
     if (displayFirst) onManagementChange?.(false);
@@ -211,7 +218,7 @@ export const useArchivePrinciples = ({
     if (bIndex >= 0) return 1;
     return a.localeCompare(b, language);
   });
-  const visiblePrinciples = currentPrinciples(principles).filter((principle) =>
+  const visiblePrinciples = current.filter((principle) =>
     selectedSection === ALL_SECTION
       ? true
       : selectedSection === UNCATEGORIZED_SECTION
@@ -250,7 +257,7 @@ export const useArchivePrinciples = ({
     managementOpen,
     setManagementOpen,
     editingPrincipleId,
-    setEditingPrincipleId,
+    setEditingPrinciple,
     editingPrincipleText,
     setEditingPrincipleText,
     revisionKind,
@@ -260,7 +267,9 @@ export const useArchivePrinciples = ({
     saveError,
     setSaveError,
     deletingId,
-    setDeletingId,
+    pendingDeletion,
+    setPendingDeletion,
+    changedElsewhere,
     confirmExit,
     setConfirmExit,
     editorTextareaRef,

@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   ActionItem,
   DiaryEntry,
@@ -135,6 +135,10 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
   );
   const [practiceReflectionContext, setPracticeReflectionContext] =
     useState<PracticeReflectionContext | null>(null);
+  // A reflection is a one-time handoff, not part of the saved reading position.
+  useEffect(() => {
+    if (mobileMainTab !== 'past') setPracticeReflectionContext(null);
+  }, [mobileMainTab]);
   const navigate = useMobileShell ? onMobileTabChange : onMainModuleNavigate;
   const openFutureGoal = (goalId: string) => {
     setFutureGoalId(goalId);

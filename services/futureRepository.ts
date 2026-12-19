@@ -1,6 +1,6 @@
 import type { AvatarMemorySourceRef } from '../features/avatar/types';
 import type { ActionItem, Principle } from '../types';
-import { currentPrinciples } from './principleRevision';
+import { currentPrinciples, currentPrincipleIds } from './principleRevision';
 import type { Direction, DirectionState, DirectionStatus } from '../types/futureDirection';
 import { emptyFutureState, localDate, stateFrom } from './futureDomain';
 import { isAuthoredNote, makeDirectionEvent, classifyDirectionNote } from './futureDirectionDomain';
@@ -27,13 +27,83 @@ const read = (values: Record<string, unknown>) =>
     withLegacyValue(values[K.future], K.future),
     storedArray<ActionItem>(values[K.actions], K.actions) ?? [],
   );
+function requireCurrent(values: Record<string, unknown>, source: { id: string; text?: string }) {
+  const candidates = currentPrinciples(
+    storedArray<Principle>(values[K.principles], K.principles) ?? [],
+  );
+  if (
+    !candidates.some(
+      (p) => p.id === source.id && (source.text === undefined || p.text === source.text),
+    )
+  )
+    throw new Error('原则已变更，请重新打开。');
+}
+
+// Losing a dependency must never make its previously private contents readable.
+function isolateDetached(item: Direction | Progress | ActionItem) {
+  if (item.aiVisibility !== 'allowed') return;
+  item.aiVisibility = 'private';
+  item.aiConsentAt = Math.max(Date.now(), (item.aiConsentAt ?? 0) + 1);
+  item.updatedAt = Math.max((item.updatedAt ?? item.createdAt) + 1, item.aiConsentAt);
+}
+
+// Reconcile restored snapshots on read. Persist the same mapping when revising
+// a principle, without reordering actions or changing when they were written.
+function remapSources(state: DirectionState, resolve: (id: string) => string | undefined) {
+  let changed = false;
+  for (const p of state.progress ?? []) {
+    const ids = p.principleIds;
+    if (!ids) continue;
+    const mapped = ids.map(resolve);
+    if (mapped.includes(undefined)) isolateDetached(p);
+    const next = [...new Set(mapped.filter((id): id is string => id !== undefined))];
+    if (next.length !== ids.length || next.some((id, i) => id !== ids[i])) {
+      p.principleIds = next;
+      changed = true;
+    }
+  }
+  for (const d of state.directions) {
+    if (!d.sourcePrincipleId) continue;
+    const next = resolve(d.sourcePrincipleId);
+    if (next === d.sourcePrincipleId) continue;
+    if (next) d.sourcePrincipleId = next;
+    else {
+      isolateDetached(d);
+      delete d.sourcePrincipleId;
+    }
+    changed = true;
+  }
+  return changed;
+}
+
+function resolveFuturePrinciples(state: DirectionState, principles: Principle[]) {
+  const latest = currentPrincipleIds(principles);
+  remapSources(state, (id) => latest.get(id) ?? id);
+  return state;
+}
+
+export function reviseFutureSources(
+  values: Record<string, unknown>,
+  ids: Set<string>,
+  successor?: string,
+) {
+  if (withLegacyValue(values[K.future], K.future) === undefined) return;
+  const state = read(values);
+  if (!remapSources(state, (id) => (ids.has(id) ? successor : id))) return;
+  state.revision++;
+  values[K.future] = stateFrom(state);
+}
+
 export async function readFutureSnapshot() {
   return migrateFuture()
     .then(() =>
       vaultTransaction(
-        keys,
+        [...keys, K.principles],
         (values) => ({
-          state: read(values),
+          state: resolveFuturePrinciples(
+            read(values),
+            storedArray<Principle>(values[K.principles], K.principles) ?? [],
+          ),
           actions: storedArray<ActionItem>(values[K.actions], K.actions) ?? [],
           protectedVault: false,
         }),
@@ -46,8 +116,9 @@ export async function readFutureSnapshot() {
       throw error;
     });
 }
-function command<T>(fn: (state: DirectionState) => T) {
-  return vaultTransaction(keys, (values) => {
+function command<T>(fn: (state: DirectionState) => T, source?: { id: string; text?: string }) {
+  return vaultTransaction(source ? [...keys, K.principles] : keys, (values) => {
+    if (source) requireCurrent(values, source);
     const state = read(values);
     const result = fn(state);
     state.revision++;
@@ -91,21 +162,25 @@ export const saveDirection = (
     },
   expectedUpdatedAt?: number,
 ) =>
-  command((state) => {
-    if (input.id) checkDirection(state, input.id, expectedUpdatedAt);
-    const result = commands.putDirection(
-      state,
-      { ...input, id: input.id ?? generateSecureId('direction') },
-      Date.now(),
-    );
-    if (input.sourcePrincipleId) result.sourcePrincipleId = input.sourcePrincipleId;
-    if (input.sourceEntryIds) result.sourceEntryIds = [...input.sourceEntryIds];
-    if (!input.id && input.progressIds?.length) linkDirection(state, result.id, input.progressIds);
-    const next = input.nextStep?.trim();
-    if (next && next !== result.currentStep?.text)
-      commands.adjustCurrentStep(state, result.id, next, eventInput());
-    return state.directions.find((d) => d.id === result.id)!;
-  });
+  command(
+    (state) => {
+      if (input.id) checkDirection(state, input.id, expectedUpdatedAt);
+      const result = commands.putDirection(
+        state,
+        { ...input, id: input.id ?? generateSecureId('direction') },
+        Date.now(),
+      );
+      if (input.sourcePrincipleId) result.sourcePrincipleId = input.sourcePrincipleId;
+      if (input.sourceEntryIds) result.sourceEntryIds = [...input.sourceEntryIds];
+      if (!input.id && input.progressIds?.length)
+        linkDirection(state, result.id, input.progressIds);
+      const next = input.nextStep?.trim();
+      if (next && next !== result.currentStep?.text)
+        commands.adjustCurrentStep(state, result.id, next, eventInput());
+      return state.directions.find((d) => d.id === result.id)!;
+    },
+    input.sourcePrincipleId ? { id: input.sourcePrincipleId } : undefined,
+  );
 export const deleteDirection = (id: string, expectedUpdatedAt?: number) =>
   vaultTransaction([...keys, FUTURE_DRAFT_KEY], (values) => {
     const state = read(values);
@@ -124,6 +199,7 @@ export const createProgress = (
   ids: string[] = [],
   first?: string,
   newDirection?: string,
+  principle?: Principle,
 ) =>
   command((state) => {
     const directionIds = [...ids];
@@ -135,8 +211,10 @@ export const createProgress = (
           Date.now(),
         ).id,
       );
-    return addProgress(state, title, directionIds, first);
-  });
+    const created = addProgress(state, title, directionIds, first);
+    if (principle) created.principleIds = [principle.id];
+    return created;
+  }, principle);
 /** Link the current principle and an existing action atomically. Stale choices must not resurrect a deleted source. */
 export function setProgressPrinciple(
   expected: Progress,
@@ -144,7 +222,11 @@ export function setProgressPrinciple(
   link: boolean,
 ) {
   return vaultTransaction([...keys, K.principles], (values) => {
-    const state = read(values);
+    requireCurrent(values, principle);
+    const state = resolveFuturePrinciples(
+      read(values),
+      storedArray<Principle>(values[K.principles], K.principles) ?? [],
+    );
     const item = independentProgress(state).find((p) => p.id === expected.id);
     if (!item) throw new Error('推进已删除，请重新选择。');
     const ids = new Set(item.principleIds ?? []);
@@ -152,13 +234,11 @@ export function setProgressPrinciple(
     if (item.updatedAt !== expected.updatedAt) throw new Error('推进已变更，请重新选择。');
     if (link) {
       if (item.endedAt !== undefined) throw new Error('推进已结束。');
-      const sources = currentPrinciples(
-        storedArray<Principle>(values[K.principles], K.principles) ?? [],
-      );
-      if (!sources.some((p) => p.id === principle.id && p.text === principle.text))
-        throw new Error('原则已变更，请重新打开。');
       ids.add(principle.id);
-    } else ids.delete(principle.id);
+    } else {
+      ids.delete(principle.id);
+      isolateDetached(item);
+    }
     item.principleIds = Array.from(ids);
     item.updatedAt = Math.max(Date.now(), item.updatedAt + 1);
     state.revision++;
@@ -308,24 +388,28 @@ export function detachFutureSources(
   removedPrinciples = new Set<string>(),
 ) {
   const state = read(values);
-  if (removedPrinciples.size) {
-    for (const item of state.progress ?? [])
-      if (item.principleIds)
-        item.principleIds = item.principleIds.filter((id) => !removedPrinciples.has(id));
-    for (const d of state.directions)
-      if (d.sourcePrincipleId && removedPrinciples.has(d.sourcePrincipleId))
-        delete d.sourcePrincipleId;
-  }
+  if (removedPrinciples.size)
+    remapSources(state, (id) => (removedPrinciples.has(id) ? undefined : id));
+  const affectedDirections = new Set(
+    state.events
+      .filter((e) => e.sourceEntryId && ids.has(e.sourceEntryId))
+      .map((e) => e.directionId),
+  );
+  for (const origin of Object.values(state.archiveOrigins ?? {}))
+    if (origin.sourceRefs.some((ref) => ref.source === 'entry' && ids.has(ref.id)))
+      affectedDirections.add(origin.id);
   state.events = state.events
     .filter((e) => retain || !e.sourceEntryId || !ids.has(e.sourceEntryId))
     .map((e) =>
       e.sourceEntryId && ids.has(e.sourceEntryId) ? { ...e, sourceEntryId: undefined } : e,
     );
-  for (const d of state.directions)
+  for (const d of state.directions) {
+    if (affectedDirections.has(d.id)) isolateDetached(d);
     if (d.sourceEntryIds?.some((id) => ids.has(id))) {
       d.sourceEntryIds = d.sourceEntryIds.filter((id) => !ids.has(id));
-      d.aiVisibility = 'private';
+      isolateDetached(d);
     }
+  }
   // Raw historical copies must not resurrect deleted sources in a later restore.
   state.archiveOrigins = scrubFutureSources(state.archiveOrigins, ids);
   state.legacyArchives = state.legacyArchives?.map((archive) => ({
@@ -334,12 +418,22 @@ export function detachFutureSources(
     actions: scrubFutureSources(archive.actions, ids),
   }));
   const actions = storedArray<ActionItem>(values[K.actions], K.actions) ?? [];
-  values[K.actions] = actions.map((a) => ({
-    ...a,
-    sourceEntryId: a.sourceEntryId && ids.has(a.sourceEntryId) ? undefined : a.sourceEntryId,
-    resultEntryId: a.resultEntryId && ids.has(a.resultEntryId) ? undefined : a.resultEntryId,
-    evidenceEntryIds: a.evidenceEntryIds?.filter((id) => !ids.has(id)),
-  }));
+  values[K.actions] = actions.map((a) => {
+    const next = { ...a };
+    if (
+      affectedDirections.has(a.id) ||
+      (a.sourceEntryId && ids.has(a.sourceEntryId)) ||
+      (a.resultEntryId && ids.has(a.resultEntryId)) ||
+      a.evidenceEntryIds?.some((id) => ids.has(id))
+    ) {
+      isolateDetached(next);
+      if (next.sourceEntryId && ids.has(next.sourceEntryId)) delete next.sourceEntryId;
+      if (next.resultEntryId && ids.has(next.resultEntryId)) delete next.resultEntryId;
+      if (next.evidenceEntryIds)
+        next.evidenceEntryIds = next.evidenceEntryIds.filter((id) => !ids.has(id));
+    }
+    return next;
+  });
   state.revision++;
   values[K.future] = state;
 }

@@ -127,10 +127,23 @@ for (const width of [320, 390, 1440]) {
         .filter({ hasText: description })
         .getByRole('button', { name: '进展操作' });
     const tools = page.getByRole('group', { name: '进展操作' });
+    // The first note has a separate 3px entrance animation. It may still be
+    // pending when Playwright sees two stable frames on the action button.
+    const waitForDetail = () =>
+      page.locator('.future-action-detail').evaluate(async (detail) => {
+        await Promise.allSettled(
+          detail
+            .getAnimations({ subtree: true })
+            .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+            .map((animation) => animation.finished),
+        );
+      });
+    await waitForDetail();
     const before = await action(latest).boundingBox();
     await action(latest).click();
     await expect(action(latest)).toHaveAttribute('aria-expanded', 'true');
     await expect(tools).toHaveAccessibleDescription(latest);
+    await waitForDetail();
     expect(await action(latest).boundingBox()).toEqual(before);
     await action(first).click();
     await expect(action(latest)).toHaveAttribute('aria-expanded', 'false');

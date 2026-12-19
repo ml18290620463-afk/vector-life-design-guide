@@ -1,7 +1,7 @@
 import { PastSupplements } from '../../components/PastSupplements';
 import { AIVisibleIcon } from '../../components/PrivateVisibilityIcon';
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronDown, Eye, PenLine, BookmarkPlus } from 'lucide-react';
+import { Check, ChevronDown, Eye, PenLine } from 'lucide-react';
 import type { DiaryEntry, Language } from '../../types';
 import { PastEntryMedia } from '../../components/PastEntryMedia';
 import { PastEntryBody, PastEntryTags, PastEntryTitle } from '../../components/PastEntryText';
@@ -189,7 +189,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
                   aria-describedby={contentId + '-time'}
                   onClick={onExtract}
                 >
-                  <BookmarkPlus size={15} strokeWidth={1.6} aria-hidden />
+                  {language === 'zh' ? '提炼' : 'Extract'}
                 </button>
               )}
             </span>

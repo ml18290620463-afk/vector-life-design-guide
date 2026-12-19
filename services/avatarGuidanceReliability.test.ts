@@ -404,3 +404,47 @@ describe('principle revision guidance', () => {
     });
   });
 });
+
+it('blocks the earlier grant and dependent actions when a restored successor is private', () => {
+  const revised: Principle = {
+    ...principle,
+    id: 'revision',
+    text: '后来改变了看法',
+    supersedesPrincipleId: principle.id,
+    revisionKind: 'evolution',
+    aiVisibility: 'private',
+  };
+  const future: import('../types/futureDirection').DirectionState = {
+    schemaVersion: 2,
+    revision: 1,
+    directions: [
+      {
+        id: 'dir',
+        title: '相关方向',
+        sourcePrincipleId: principle.id,
+        aiVisibility: 'allowed',
+        createdAt: 1,
+        updatedAt: 1,
+        status: 'active',
+        currentStep: null,
+      },
+    ],
+    events: [],
+    progress: [
+      {
+        id: 'progress',
+        title: '相关推进',
+        principleIds: [principle.id],
+        aiVisibility: 'allowed',
+        createdAt: 1,
+        updatedAt: 1,
+        directionIds: [],
+        notes: [],
+      },
+    ],
+  };
+  const build = (p: Principle) =>
+    JSON.stringify(buildGuidanceSources({ ...input(), principles: [principle, p], future }));
+  expect(build({ ...revised, aiVisibility: 'allowed' })).toContain('相关推进');
+  expect(build(revised)).not.toMatch(/相关方向|相关推进|先确认范围|后来改变了看法/);
+});

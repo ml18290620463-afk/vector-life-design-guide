@@ -134,6 +134,12 @@ for (const width of [1440, 390])
   test(`历史内联图片在现在和过去继续显示 ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await seedOnboardedApp(page);
+    // The first transition keeps Now mounted while Past loads. Seed the old
+    // draft only after the editor has unmounted so returning actually restores it.
+    const now = page.getByTestId('now-page');
+    const past = page.getByTestId('past-page');
+    await expect(past).toBeVisible();
+    await expect(now).toHaveCount(0);
     await page.evaluate(async () => {
       const draftPath = '/services/nowDraftRepository.ts';
       const rulesPath = '/features/now/state/nowRules.ts';
@@ -157,13 +163,18 @@ for (const width of [1440, 390])
       .getByRole('navigation', { name: '主页面导航' })
       .getByRole('button', { name: /^现在/ })
       .click();
-    await expect(page.locator('.now-material img')).toHaveAttribute(
-      'src',
-      /^data:image\/png;base64,/,
-    );
+    await expect(now).toBeVisible();
+    await expect(now.getByLabel('此刻发生了什么？')).toHaveValue('历史内联图片');
+    const preview = now.locator('.now-material img');
+    await expect(preview).toHaveAttribute('src', /^data:image\/png;base64,/);
+    await expect(preview).toHaveJSProperty('naturalWidth', 1);
     await page.getByLabel('保存到过去').click();
-    await expect(page.getByTestId('past-page')).toBeVisible();
-    await expect(page.locator('img[src^="data:image/png;base64,"]')).toBeVisible();
+    await expect(past).toBeVisible();
+    await expect(now).toHaveCount(0);
+    const record = past.locator('.past-record').filter({ hasText: '历史内联图片' });
+    const image = record.locator('img[src^="data:image/png;base64,"]');
+    await expect(image).toBeVisible();
+    await expect(image).toHaveJSProperty('naturalWidth', 1);
   });
 
 for (const width of [1440, 390])

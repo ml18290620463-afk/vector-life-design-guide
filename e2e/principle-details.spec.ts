@@ -18,12 +18,12 @@ for (const width of [320, 390, 430, 600, 1440]) {
       .click();
     await page.getByRole('tab', { name: '沉淀', exact: true }).click();
     await page.getByRole('button', { name: '写原则', exact: true }).click();
-    await page.getByRole('textbox', { name: '刻录新原则' }).fill('先澄清目标再行动');
-    await expect(page.getByRole('textbox', { name: '刻录新原则' })).toHaveCSS(
+    await page.getByRole('textbox', { name: '写下原则' }).fill('先澄清目标再行动');
+    await expect(page.getByRole('textbox', { name: '写下原则' })).toHaveCSS(
       'font-size',
       nowFontSize,
     );
-    const field = page.getByRole('textbox', { name: '刻录新原则' });
+    const field = page.getByRole('textbox', { name: '写下原则' });
     const paper = page.locator('.principle-writing');
     await expect(paper.locator('h2')).toHaveCSS('font-size', width === 1440 ? '18px' : '16px');
     if (width === 1440) {

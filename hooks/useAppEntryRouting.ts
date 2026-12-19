@@ -12,7 +12,7 @@ import {
   getPreviewScreenAction,
   rememberMainRoute,
 } from '../lib/appEntryRoutes';
-import { replaceAppPath } from '../lib/previewMode';
+import { getAppPathname, replaceAppPath } from '../lib/previewMode';
 
 type UseAppEntryRoutingOptions = {
   isUnlocked: boolean;
@@ -146,7 +146,7 @@ export const useAppEntryRouting = ({
       return;
     }
     // The public root always opens the cover; entering resumes the saved module.
-    if (window.location.pathname === '/') {
+    if (getAppPathname() === '/') {
       setAppState(AppState.COVER);
       return;
     }

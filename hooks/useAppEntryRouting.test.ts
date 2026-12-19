@@ -2,7 +2,11 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppState } from '../types';
 import { useAppEntryRouting } from './useAppEntryRouting';
-vi.mock('../lib/previewMode', () => ({ isMobileExperience: () => false, replaceAppPath: vi.fn() }));
+vi.mock('../lib/previewMode', async (original) => ({
+  ...(await original<typeof import('../lib/previewMode')>()),
+  isMobileExperience: () => false,
+  replaceAppPath: vi.fn(),
+}));
 describe('entry route restoration', () => {
   beforeEach(() => {
     window.history.replaceState({}, '', '/now');

@@ -6,6 +6,7 @@ export function deleteOntologySources(
   values: Record<string, unknown>,
   sourceIds: string[],
   retain: boolean,
+  affectedObjects?: Set<string>,
 ): Set<string> {
   const graph = values[AVATAR_ONTOLOGY_KEY];
   if (graph === undefined) return new Set();
@@ -34,6 +35,7 @@ export function deleteOntologySources(
   const affected = new Set(
     graph.edges.filter((edge) => removedEdges.has(edge.id)).map((edge) => edge.fromId),
   );
+  for (const id of affected) affectedObjects?.add(id);
   graph.sessions = graph.sessions?.filter((session) => !removedSessions.has(session.id));
   graph.objects = graph.objects.flatMap((object) => {
     if (!affected.has(object.id)) return [object];

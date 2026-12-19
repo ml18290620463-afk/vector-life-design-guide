@@ -57,7 +57,9 @@ const silkFiles = ['mobile', 'wide'].flatMap((size) =>
 );
 const coverFiles = readdirSync(coverDir);
 if (coverFiles.length !== silkFiles.length || silkFiles.some((file) => !coverFiles.includes(file)))
-  throw new Error('The cover must ship only the two silk animations (WebM and MP4) and matching posters');
+  throw new Error(
+    'The cover must ship only the two silk animations (WebM and MP4) and matching posters',
+  );
 const models = files(join(root, 'models'));
 const wasm = files(join(root, 'assets')).filter((name) => /ort-.*\.(wasm|mjs)$/.test(name));
 const initialCssChunks = [...initial]

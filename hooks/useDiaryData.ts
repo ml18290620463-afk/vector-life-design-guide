@@ -152,6 +152,7 @@ export const useDiaryData = (userId: string | undefined, language: Language = 'z
 
   const { changeAIVisibility, updateEntryRelatedIds } = useDiaryEntryPermissions({
     userId,
+    entries,
     entriesRef,
     setEntries,
     persistEntries,

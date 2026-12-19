@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { seedOnboardedApp } from './seedHelpers';
+import { enterPrivateSpace, seedOnboardedApp } from './seedHelpers';
 
 for (const width of [390, 1440]) {
   test(`补充保留原记录与时间，图片可查看，刷新可恢复 ${width}`, async ({ page }, info) => {
@@ -78,5 +78,180 @@ for (const width of [390, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+  });
+}
+
+for (const language of ['zh', 'en']) {
+  test(`补充经历 · ${language} · 首字、权限、短屏长文和草稿位置稳定`, async ({ page }, info) => {
+    test.setTimeout(120_000);
+    const zh = language === 'zh';
+    const original = zh
+      ? '走到河边才发现，最难的其实是出门。'
+      : 'Once I reached the river, I realized leaving home was the hardest part. ';
+    const short = zh ? '后来我把跑步改成散步。' : 'I went for a walk instead.';
+    await page.goto('/');
+    if (!zh) await page.getByRole('button', { name: 'EN', exact: true }).click();
+    await page.getByTestId('cover-initialize').click();
+    await enterPrivateSpace(page);
+    await page.locator('#now-record-text').fill(original.repeat(8));
+    await page.getByLabel(zh ? '保存到过去' : 'Save to Past').click();
+    const append = page.locator('.past-record').getByRole('button', {
+      name: zh ? '补充' : 'Add supplement',
+      exact: true,
+    });
+    const dialog = page.getByRole('dialog', { name: zh ? '补充经历' : 'Add supplement' });
+    const input = dialog.getByRole('textbox');
+    const toggle = dialog.getByRole('checkbox');
+    const save = dialog.locator('button[type=submit]');
+    const measure = async () => {
+      await expect(save).toBeInViewport({ ratio: 1 });
+      return dialog.evaluate((element) => {
+        const rect = (selector: string) => element.querySelector(selector)!.getBoundingClientRect();
+        const controls = Array.from(element.querySelectorAll('button, label'));
+        return {
+          save: rect('[type=submit]').y,
+          width: rect('[type=submit]').width,
+          top: rect('textarea').y,
+          height: rect('textarea').height,
+          fits:
+            element.clientWidth >= element.scrollWidth &&
+            element.clientHeight >= element.scrollHeight,
+          largeTargets: controls.every(
+            (c) =>
+              c.clientHeight >= 42 &&
+              c.getBoundingClientRect().height >= 44 &&
+              c.getBoundingClientRect().width >= 44,
+          ),
+        };
+      });
+    };
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [430, 932],
+      [1024, 768],
+      [1440, 900],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await append.click();
+      await expect(input).toBeFocused();
+      const source = dialog.getByRole('button', {
+        name: zh ? '展开原记录' : 'Expand original entry',
+      });
+      await source.click();
+      await expect(
+        dialog.getByRole('button', { name: zh ? '收起原记录' : 'Collapse original entry' }),
+      ).toHaveAttribute('aria-expanded', 'true');
+      await dialog
+        .getByRole('button', { name: zh ? '收起原记录' : 'Collapse original entry' })
+        .click();
+      const snapshot = async (name: string) =>
+        page.screenshot({
+          path: info.outputPath(width + '-' + name + '.png'),
+          animations: 'disabled',
+        });
+      const empty = await measure();
+      await snapshot('empty');
+      await input.fill(short);
+      const first = await measure();
+      await snapshot('short');
+      await toggle.check();
+      await expect(
+        dialog.getByText(zh ? /已发送的内容无法撤回/ : /You can’t unsend data/),
+      ).toBeVisible();
+      const changed = await measure();
+      await snapshot('changed');
+      for (const state of [empty, first, changed]) {
+        expect(state.largeTargets).toBe(true);
+        expect(state.fits).toBe(true);
+        expect(Math.abs(state.top - empty.top)).toBeLessThanOrEqual(2);
+        expect(Math.abs(state.save - empty.save)).toBeLessThanOrEqual(2);
+        expect(Math.abs(state.height - empty.height)).toBeLessThanOrEqual(1);
+        expect(state.width).toEqual(empty.width);
+      }
+      await page.keyboard.press('Escape');
+      await expect(append).toBeFocused();
+      await append.click();
+      await expect(toggle).not.toBeChecked();
+      await expect(input).toHaveValue(short);
+      await snapshot('restored');
+      await input.fill((original + '\n').repeat(22));
+      expect((await measure()).height).toBeGreaterThan(first.height);
+      if (width < 500) {
+        await page.setViewportSize({ width, height: 345 });
+        await toggle.check();
+        await snapshot('reduced');
+        const reduced = await measure();
+        expect(reduced.fits).toBe(true);
+        expect(reduced.largeTargets).toBe(true);
+        await toggle.uncheck();
+        await page.setViewportSize({ width, height });
+      }
+      await input.fill(short + ' ' + width);
+      await page.context().setOffline(true);
+      try {
+        await save.click();
+        await expect(dialog).toHaveCount(0);
+        await expect(append).toBeFocused();
+      } finally {
+        await page.context().setOffline(false);
+      }
+    }
+    await expect(page.locator('.past-supplement')).toHaveCount(3);
+    await page
+      .getByRole('button', { name: zh ? /查看全部 5 条补充/ : 'Show all 5 supplements' })
+      .click();
+    await expect(page.locator('.past-supplement')).toHaveCount(5);
+  });
+}
+
+for (const width of [320, 1440]) {
+  test('补充经历 · 写入失败时留在原处，重试一次并返回原记录 ' + width, async ({ page }, info) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+    await page.goto('/now');
+    await enterPrivateSpace(page);
+    await page.locator('#now-record-text').fill('早晨出门散步。');
+    await page.getByLabel('保存到过去').click();
+    const record = page.locator('.past-record').filter({ hasText: '早晨出门散步。' });
+    const append = record.getByRole('button', { name: '补充', exact: true });
+    await record.getByText('早晨出门散步。', { exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: '补充经历' });
+    const input = dialog.getByRole('textbox');
+    const save = dialog.getByRole('button', { name: '保存', exact: true });
+    await expect(input).toBeFocused();
+    await input.fill('回程遇到了一场雨。');
+    await dialog.getByRole('checkbox').check();
+    // Fail one transaction in this isolated profile. The subsequent retry must
+    // commit both the new text and the visibility change exactly once.
+    await page.evaluate(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (key === 'vector_master_vault_entries') {
+          IDBObjectStore.prototype.put = put;
+          throw new DOMException('Full', 'QuotaExceededError');
+        }
+        return put.call(this, value, ...(key === undefined ? [] : [key]));
+      };
+    });
+    await save.click();
+    await expect(dialog.getByRole('alert')).toContainText('本机空间不足');
+    await expect(input).toHaveValue('回程遇到了一场雨。');
+    await expect(dialog.getByRole('checkbox')).toBeChecked();
+    await expect(record.locator('.past-supplement, .past-record__ai-badge')).toHaveCount(0);
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath('retry.png'), animations: 'disabled' });
+    await expect(save).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(append).toBeFocused();
+    await expect(record.locator('.past-supplement')).toHaveCount(1);
+    await expect(record.locator('.past-supplement')).toContainText('回程遇到了一场雨。');
+    await expect(record.locator('.past-record__ai-badge')).toBeVisible();
+    await append.click();
+    await expect(dialog.getByRole('checkbox')).toBeChecked();
+    await expect(input).toHaveValue('');
+    await page.keyboard.press('Escape');
+    await expect(append).toBeFocused();
   });
 }
