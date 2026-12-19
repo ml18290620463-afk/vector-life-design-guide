@@ -50,6 +50,17 @@ export const seedOnboardedApp = async (
     .click();
 };
 
+/** Isolated test profiles use the browser's download path. Never touch the OS clipboard. */
+export async function saveTestKey(page: Page) {
+  await page.getByTestId('space-key').waitFor({ state: 'visible' });
+  await page.evaluate(() => {
+    Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: undefined });
+  });
+  const saved = page.waitForEvent('download');
+  await page.getByTestId('space-submit').click();
+  await (await saved).delete();
+}
+
 export async function enterPrivateSpace(page: Page, password = 'VectorVisual123!') {
   const field = page.getByTestId('space-pass');
   await field.waitFor({ state: 'visible' });
@@ -57,9 +68,6 @@ export async function enterPrivateSpace(page: Page, password = 'VectorVisual123!
   await field.fill(password);
   if (create) await page.getByTestId('space-repeat').fill(password);
   await page.getByTestId('space-submit').click();
-  if (create) {
-    await page.getByTestId('space-confirm').check();
-    await page.getByTestId('space-submit').click();
-  }
+  if (create) await saveTestKey(page);
   await page.getByRole('navigation').first().waitFor({ state: 'visible' });
 }

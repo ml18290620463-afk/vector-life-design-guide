@@ -21,7 +21,17 @@ export const downloadBlob = async (blob: Blob, filename: string) => {
 
   document.body.appendChild(link);
   try {
+    // Some hosts intercept download links. Do not signal success after a cancelled click.
+    let click: MouseEvent | undefined;
+    link.addEventListener(
+      'click',
+      (event) => {
+        click = event;
+      },
+      { once: true },
+    );
     link.click();
+    if (!click || click.defaultPrevented) throw new Error('Download was blocked');
   } finally {
     document.body.removeChild(link);
     // WebKit resolves the blob asynchronously after the click.

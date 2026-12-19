@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-/** Do not leave a visible recovery key or pending migration open indefinitely.
+/** A pending file picker or clipboard prompt still counts towards the idle limit.
  * Unmounting the gate discards its unpublished space and all input state. */
 export function usePrivateFormTimeout(sensitive: boolean, busy: boolean, onExpire: () => void) {
   useEffect(() => {

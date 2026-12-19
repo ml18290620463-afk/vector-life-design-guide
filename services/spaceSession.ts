@@ -18,6 +18,13 @@ export interface SpaceSession {
 let required = false;
 let current: SpaceSession | undefined;
 
+export const legacyCheckpoint = 'vector-prior-copy-v1';
+export interface LegacyReceipt {
+  fingerprint: string;
+  fileHash: string;
+  count: number;
+}
+
 export function requirePrivateSpace() {
   required = true;
 }

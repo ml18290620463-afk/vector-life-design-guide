@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { useLockVaultAction } from '../../../hooks/useVaultLock';
-import { activeSpace, checkSession } from '../../../services/spaceSession';
+import { activeSpace, checkSession, legacyCheckpoint } from '../../../services/spaceSession';
+import { LegacySpaceImport } from './LegacySpaceImport';
 import { accountLocalStorage } from '../../../services/accountScope';
 import { get } from '../../../services/accountIdb';
 import {
@@ -20,7 +21,7 @@ import { RecoveryKeyCard } from '../../../components/RecoveryKeyCard';
 import '../../../components/privateSpace.css';
 
 const immediate = 'vector:lock-on-hide';
-type Action = 'password' | 'cleanup' | null;
+type Action = 'password' | 'cleanup' | 'import' | null;
 
 export function SpacePreferences() {
   const { t } = useAvatarLanguage();
@@ -33,7 +34,7 @@ export function SpacePreferences() {
       return true;
     }
   });
-  const [prior, setPrior] = useState(false);
+  const [prior, setPrior] = useState<boolean>();
   const [mode, setMode] = useState<Action>(null);
   const [old, setOld] = useState('');
   const [pass, setPass] = useState('');
@@ -48,7 +49,7 @@ export function SpacePreferences() {
   useEffect(() => {
     let active = true;
     if (session)
-      void get('vector-prior-copy-v1')
+      void get(legacyCheckpoint)
         .then((value) => {
           if (active) setPrior(!!value);
         })
@@ -182,7 +183,22 @@ export function SpacePreferences() {
                 )}
               </>
             )}
-            {mode && (
+            {prior === false && (!mode || mode === 'import') && (
+              <LegacySpaceImport
+                key={mode ?? 'closed'}
+                open={mode === 'import'}
+                busy={busy}
+                setBusy={setBusy}
+                onOpen={() => reset('import')}
+                onCancel={() => reset()}
+                onMerged={() => {
+                  reset();
+                  setPrior(true);
+                  setNotice(t('旧资料已合并，原件已保留。', 'Records merged. Originals retained.'));
+                }}
+              />
+            )}
+            {(mode === 'password' || mode === 'cleanup') && (
               <form onSubmit={change} onChange={() => setError('')}>
                 <fieldset disabled={busy}>
                   {!key && (

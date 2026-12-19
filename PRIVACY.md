@@ -1,6 +1,6 @@
 # Privacy / 隐私说明
 
-Updated 2026-12-18 · 默认本机版 / Default local build
+Updated 2026-12-19 · 默认本机版 / Default local build
 
 **正式记录前需要创建私人空间。** 同一站点、同一浏览器配置使用一个随机编号的空间，免注册。用相同昵称或打开同一个链接不会取得其他设备上的日记。获知口令或恢复密钥的人若同时拿到资料库或备份，可以解密。共用设备建议使用独立系统账户。
 
@@ -14,14 +14,16 @@ Updated 2026-12-18 · 默认本机版 / Default local build
 | 图片、视频和音频 / Local attachments                                                       | 本机媒体内容加密。编号、类型、大小、时间等元数据仍可见。Encrypted bytes, visible object metadata.                                                                                                                                                           |
 | 语言、动效、空间编号、密钥封装参数 / Preferences and key slots                             | 非私密偏好及密钥封装信息可见，解锁口令和恢复密钥不写入应用存储。Public preferences and wrapped keys remain visible.                                                                                                                                         |
 | 备份 / Backup                                                                              | 新私人空间生成加密文件，含受支持的资料和引用的本机媒体。外部网址、模型密钥、临时缓存和未保存的输入不保证可恢复。Encrypted exports include supported records and referenced media. Do not rely on them for external resources, credentials or unsaved input. |
-| 旧版副本 / Legacy copies                                                                   | 可能仍为明文。旧库确认归属后复制到新库，原件默认保留。升级前无口令时无法自动验证所有人。Legacy copies may contain readable data. They are retained until a separate verified cleanup.                                                                       |
+| 旧版副本 / Legacy copies                                                                   | 可能仍为明文。进入时不自动合并。仅在设置中主动导入，原件默认保留。旧资料无口令时无法自动验证归属。Legacy data may be readable. Import is optional. Ownership of unprotected data cannot be verified automatically.                                          |
 | 模型密钥 / Model API key                                                                   | 默认仅本次会话。主动选择记住后，私人空间加密保存。Session by default, encrypted persistent storage only by choice.                                                                                                                                          |
 | 演示 / Demo                                                                                | 使用示例和会话内临时内容，退出后清除演示状态。Temporary sample workspace outside the private vault.                                                                                                                                                         |
 
 ## 访问和恢复 / Access and recovery
 
-- 复制或下载密钥图片会在剪贴板或文件中留下完整明文密钥，请与备份分开保管。
-- Copying the key or downloading its image puts the complete key in plain text on the clipboard or in a file. Keep it separate from backups.
+- 选择保存或复制恢复密钥后自动进入。支持系统文件选择器时，写入并核对图片后进入。普通下载模式只能确认下载已发起，请检查下载结果。复制后请及时转存，剪贴板和图片均含完整明文密钥，应与备份分开保管。
+- Saving or copying the recovery key opens your space automatically. With a native file picker, the app checks the saved image. For regular browser downloads it can only detect that the download started. Check your files. Clipboard contents are temporary. Store the complete plaintext key separately from backups.
+- 旧资料只在「分身 → 设置与备份 → 隐私与口令」中主动导入。需验证原口令或确认无口令资料归属，再保存并核对加密迁移备份。合并不会自动删除旧副本。清理需要当前口令和对应备份。独立副本或未能核对的资料会保留。
+- To import old records, open Avatar → Settings and backup → Privacy and passphrase. Verify the original passphrase or confirm ownership of unprotected data, then save and verify the encrypted migration backup. Merging retains the original. Separate cleanup requires the current passphrase and matching file. Independent or unverified copies stay in place.
 - 在「分身 → 设置与备份」手动锁定，或等待 5 分钟闲置锁定。切到后台先遮挡，可选立即锁定。手动锁定通知其他活动页。浏览器挂起、系统任务预览、剪贴板、截图及设备备份仍可能留痕。未保存的表单可能丢失。
 - Lock manually in Avatar settings or after five idle minutes. The app conceals background pages and offers immediate locking on hide. System previews, clipboard history, screenshots and device backups are outside its control. Unsaved forms may be lost.
 - 在清理网站数据或换机前，保存加密备份并验证恢复。备份文件与恢复密钥分开存放。新设备需要备份文件和导出时的口令或恢复密钥。两种凭据都丢失无法恢复。更新口令不会改变旧文件的解锁方式。

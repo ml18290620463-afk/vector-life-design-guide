@@ -123,7 +123,7 @@ const dedupeGeneratedLegacyCopies = (entries: DiaryEntry[]) => {
   return Array.from(uniqueEntriesMap.values());
 };
 
-const collectLegacyValue = (key: string, value: unknown, result: DiaryMigrationResult) => {
+export const collectLegacyValue = (key: string, value: unknown, result: DiaryMigrationResult) => {
   if (!value) return;
 
   const lowerKey = key.toLowerCase();

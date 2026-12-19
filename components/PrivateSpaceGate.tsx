@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, Download, Globe2, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Copy, Download, Globe2, Sparkles } from 'lucide-react';
 import { useAppStore } from '../stores/appStore';
 import {
   activeSpace,
@@ -15,13 +15,11 @@ import {
   prepareSpace,
   readDirectory,
 } from '../services/spaceDirectory';
-import { detectLegacy } from '../services/spaceLegacy';
 import { generateRecoveryKey, validPassphrase, SpaceCredentialError } from '../services/spaceKeys';
 import { usePrivateFormTimeout } from '../hooks/usePrivateFormTimeout';
-import { downloadBlob } from '../services/fileDownload';
+import { saveRecoveryKey, type KeySaveMethod } from '../services/recoveryKeySave';
 import type { Language } from '../types';
 import { SpaceField, NewPassphraseFields, passphraseHint } from './SpaceCredentials';
-import { RecoveryKeyCard } from './RecoveryKeyCard';
 import { entryCopy, type Mode } from './spaceEntryCopy';
 import { PassphraseLoop } from './PassphraseLoop';
 import { SpaceOpening } from './SpaceOpening';
@@ -29,8 +27,6 @@ import '../styles/design-tokens.css';
 import '../styles/silk-palette.css';
 import './privateSpace.css';
 
-type Legacy = Awaited<ReturnType<typeof detectLegacy>>;
-type Staged = Awaited<ReturnType<typeof import('../services/spaceMigration').stageLegacy>>;
 interface Props {
   language: Language;
   onSetLanguage: (language: Language) => void;
@@ -51,16 +47,13 @@ export default function PrivateSpaceGate({
   const t = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const [mode, setMode] = useState<Mode>('checking');
   const [slots, setSlots] = useState<SpaceSlots>();
-  const [legacy, setLegacy] = useState<Legacy>('empty');
   const [pass, setPass] = useState('');
   const [repeat, setRepeat] = useState('');
-  const [old, setOld] = useState('');
   const [rescue, setRescue] = useState('');
   const [key, setKey] = useState('');
-  const [accepted, setAccepted] = useState(false);
+  const [keySaved, setKeySaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | SpaceCredentialError>('');
-  const [staged, setStaged] = useState<Staged>();
   const [file, setFile] = useState<File>();
   const [restoreCredential, setRestoreCredential] = useState('');
   const [restoring, setRestoring] = useState(false);
@@ -68,9 +61,10 @@ export default function PrivateSpaceGate({
   const delivered = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const running = useRef(false);
+  const saving = useRef<AbortController | null>(null);
   usePrivateFormTimeout(
-    Boolean(pass || repeat || old || key || rescue || restoreCredential || file || staged),
-    busy,
+    Boolean(pass || repeat || key || rescue || restoreCredential || file),
+    busy && (mode !== 'save' || keySaved),
     onHome,
   );
   const cancelSession = () => {
@@ -101,11 +95,9 @@ export default function PrivateSpaceGate({
       if (!window.isSecureContext || !window.crypto?.subtle || !window.indexedDB)
         throw new Error('浏览器不支持本机加密。请使用 HTTPS 或本机安全地址。');
       const record = await readDirectory();
-      const prior = record ? 'empty' : await detectLegacy();
       if (ignore) return;
       setSlots(record);
-      setLegacy(prior);
-      setMode(record ? 'unlock' : prior === 'empty' ? 'create' : 'legacy');
+      setMode(record ? 'unlock' : 'create');
     })().catch((e) => {
       if (ignore) return;
       setMode('error');
@@ -118,6 +110,7 @@ export default function PrivateSpaceGate({
       window.removeEventListener('pageshow', restore);
       delete root.dataset.privateHidden;
       alive.current = false;
+      saving.current?.abort();
       if (!delivered.current) cancelSession();
     };
   }, []);
@@ -136,7 +129,7 @@ export default function PrivateSpaceGate({
   };
   const go = (target: Mode) => {
     setError('');
-    setAccepted(false);
+    setKeySaved(false);
     if (target === 'unlock' || target === 'restore') setKey('');
     setMode(target);
   };
@@ -156,13 +149,6 @@ export default function PrivateSpaceGate({
       setPass('');
       setRepeat('');
       go('restore');
-      return;
-    }
-    if (mode === 'create' && legacy !== 'empty') {
-      setPass('');
-      setRepeat('');
-      setKey('');
-      go('legacy');
       return;
     }
     if (mode === 'restore') {
@@ -198,20 +184,8 @@ export default function PrivateSpaceGate({
       cancelSession();
       return;
     }
-    if (legacy !== 'empty' || restoring) {
+    if (restoring) {
       useAppStore.setState({ masterPassword: session.secret, isUnlocked: true });
-      if (legacy !== 'empty') {
-        const { stageLegacy } = await import('../services/spaceMigration');
-        const prepared = await stageLegacy(old, pass);
-        if (!alive.current) {
-          cancelSession();
-          return;
-        }
-        setStaged(prepared);
-        setFile(undefined);
-        go('verify');
-        return;
-      }
       if (!file) throw new Error('请选择备份文件。');
       const { openBackupFile, isEncryptedVaultBackup } =
         await import('../services/vaultBackupFile');
@@ -238,25 +212,21 @@ export default function PrivateSpaceGate({
       if (restored.totalAfter !== value.entryCount)
         throw new Error('还原后数量不符，未切换私人空间。');
     }
-    if (!alive.current || (await detectLegacy()) !== 'empty')
-      throw new Error('本机资料已变化，请重新打开。');
+    if (!alive.current) {
+      cancelSession();
+      return;
+    }
     await activateSpace(session);
     enter(session, !restoring);
   };
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (running.current) return;
+  const submit = async (method?: KeySaveMethod) => {
+    if (running.current || (mode === 'save' && !method)) return;
     running.current = true;
     setBusy(true);
     setError('');
     try {
       if (mode === 'unlock' && slots) {
         enter(await openSpace(slots, pass), false);
-      } else if (mode === 'legacy') {
-        if (!accepted) throw new Error('请确认这是你本人的资料与可信设备。');
-        const { verifyLegacy } = await import('../services/spaceMigration');
-        await verifyLegacy(old);
-        go('create');
       } else if (mode === 'restore') {
         if (!file) throw new Error('请选择备份文件。');
         const { inspectVaultBackup } = await import('../services/vaultBackupInspection');
@@ -273,23 +243,48 @@ export default function PrivateSpaceGate({
         }
         if (!key) setKey(generateRecoveryKey());
         go('save');
-      } else if (mode === 'save' && accepted) {
+      } else if (mode === 'save' && method) {
+        if (!keySaved) {
+          saving.current = new AbortController();
+          try {
+            await saveRecoveryKey(key, method, t, saving.current.signal);
+          } catch (error) {
+            if (error instanceof DOMException && error.name === 'AbortError') return;
+            setError(
+              method === 'copy'
+                ? t('无法复制，请保存密钥图片。', 'Could not copy. Save the key image instead.')
+                : t('图片未保存，请重试或复制密钥。', 'Could not save. Try again or copy the key.'),
+            );
+            return;
+          } finally {
+            saving.current = null;
+          }
+          if (!alive.current) return;
+          setKeySaved(true);
+        }
         await finish();
-      } else if (mode === 'verify' && staged && file) {
-        const { digest, confirmStagedSpace } = await import('../services/spaceMigration');
-        if ((await digest(await file.arrayBuffer())) !== staged.fileHash)
-          throw new Error('文件不匹配，请重新选择刚保存的加密备份。');
-        await confirmStagedSpace(staged.fingerprint);
-        const session = activeSpace();
-        if (!session || !alive.current) throw new Error('请重新开始。');
-        await activateSpace(session);
-        enter(session, false);
       }
     } catch (e) {
-      if (mode !== 'verify' || !activeSpace()) cancelSession();
-      if (mode === 'verify' && !activeSpace()) {
-        setStaged(undefined);
-        go('error');
+      cancelSession();
+      if (mode === 'save' && !slots) {
+        // Another tab may have finished first. A second attempt must never overwrite it.
+        const existing = await readDirectory().catch(() => undefined);
+        if (existing && alive.current) {
+          setSlots(existing);
+          setPass('');
+          setRepeat('');
+          setFile(undefined);
+          setRestoreCredential('');
+          setRestoring(false);
+          go('unlock');
+          setError(
+            t(
+              '另一页面已创建私人空间，请使用该口令解锁。',
+              'Another tab created the space. Use its passphrase to unlock.',
+            ),
+          );
+          return;
+        }
       }
       if ((mode === 'unlock' || mode === 'recover') && e instanceof SpaceCredentialError) {
         setError(e);
@@ -319,31 +314,22 @@ export default function PrivateSpaceGate({
   };
   if (mode === 'checking') return <SpaceOpening language={language} />;
   const newPass = mode === 'create' || mode === 'recover';
-  const firstSetup = mode === 'create' && legacy === 'empty' && !restoring;
+  const firstSetup = mode === 'create' && !restoring;
   const copy = entryCopy(t, {
     mode,
     restoring,
     reset: !!slots,
-    legacy: legacy !== 'empty',
     hasKey: !!key,
   });
-  const confirmation = (label: string) => (
-    <label className="space-accept">
-      <input
-        type="checkbox"
-        data-testid="space-confirm"
-        checked={accepted}
-        onChange={(e) => setAccepted(e.target.checked)}
-      />
-      <span>{label}</span>
-    </label>
-  );
   return (
     <main className="space-screen" lang={language === 'zh' ? 'zh-CN' : 'en'}>
       <form
         className="space-form"
         ref={form}
-        onSubmit={submit}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (mode !== 'save') void submit();
+        }}
         onChange={() => setError('')}
         aria-busy={busy}
         data-mode={mode}
@@ -374,36 +360,6 @@ export default function PrivateSpaceGate({
               </p>
             )}
             <fieldset disabled={busy}>
-              {mode === 'legacy' && (
-                <>
-                  <p>
-                    {t(
-                      '核对加密备份后再切换，原资料会保留。',
-                      'Originals stay in place after you verify the backup.',
-                    )}
-                  </p>
-                  {legacy === 'protected' ? (
-                    <SpaceField
-                      t={t}
-                      name="space-old"
-                      label={t('原口令', 'Existing passphrase')}
-                      value={old}
-                      onChange={setOld}
-                      auto="current-password"
-                    />
-                  ) : (
-                    <p>
-                      {t(
-                        '旧资料没有口令，无法自动确认归属。',
-                        'These records have no passphrase. Ownership cannot be verified automatically.',
-                      )}
-                    </p>
-                  )}
-                  {confirmation(
-                    t('我确认这是我的资料和可信设备', 'These are my records on a trusted device'),
-                  )}
-                </>
-              )}
               {mode === 'recover' && (
                 <SpaceField
                   t={t}
@@ -449,41 +405,13 @@ export default function PrivateSpaceGate({
                 </>
               )}
               {mode === 'save' && (
-                <>
-                  <RecoveryKeyCard value={key} t={t} />
-                  <p className="space-key-note">
-                    {t(
-                      '口令和密钥都丢失后，记录将无法恢复。',
-                      'Losing both your key and passphrase means losing access.',
-                    )}
-                  </p>
-                  {confirmation(t('我已单独保存恢复密钥', 'I saved the key separately.'))}
-                </>
+                <div className="space-key">
+                  <code data-testid="space-key" dir="ltr">
+                    {key}
+                  </code>
+                </div>
               )}
-              {mode === 'verify' && staged && (
-                <>
-                  <p>
-                    {t(
-                      '保存备份后，重新选择该文件核对。',
-                      'Save your backup and select it again to verify.',
-                    )}{' '}
-                    · {staged.count} {t('条记录', 'records')}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void downloadBlob(
-                        staged.blob,
-                        'vector-migration-' + new Date().toISOString().slice(0, 10) + '.json',
-                      )
-                    }
-                  >
-                    <Download aria-hidden size={16} />
-                    {t('保存加密备份', 'Save encrypted backup')}
-                  </button>
-                </>
-              )}
-              {(mode === 'verify' || mode === 'restore') && (
+              {mode === 'restore' && (
                 <label className="space-field">
                   {t('选择备份文件', 'Backup file')}
                   <input
@@ -509,6 +437,22 @@ export default function PrivateSpaceGate({
                 <button type="button" onClick={() => location.reload()}>
                   {t('重新打开', 'Retry')}
                 </button>
+              ) : mode === 'save' ? (
+                <button
+                  className="space-primary"
+                  type="button"
+                  data-testid="space-submit"
+                  onClick={() => void submit('image')}
+                >
+                  {!keySaved && <Download size={16} aria-hidden />}
+                  {busy
+                    ? keySaved
+                      ? copy.busy
+                      : t('正在保存…', 'Saving…')
+                    : keySaved
+                      ? t('重试进入', 'Retry')
+                      : copy.button}
+                </button>
               ) : (
                 <button
                   className="space-primary"
@@ -518,8 +462,7 @@ export default function PrivateSpaceGate({
                     (newPass && (!validPassphrase(pass) || pass !== repeat)) ||
                     (mode === 'recover' && !rescue.trim()) ||
                     (mode === 'unlock' && !pass) ||
-                    ((mode === 'save' || mode === 'legacy') && !accepted) ||
-                    ((mode === 'verify' || mode === 'restore') && !file)
+                    (mode === 'restore' && !file)
                   }
                 >
                   {firstSetup && <Sparkles size={16} aria-hidden />}
@@ -529,6 +472,17 @@ export default function PrivateSpaceGate({
             </fieldset>
           </div>
           <div className="space-links" inert={busy}>
+            {mode === 'save' && !keySaved && (
+              <button
+                type="button"
+                data-testid="space-copy"
+                disabled={busy}
+                onClick={() => void submit('copy')}
+              >
+                <Copy size={15} aria-hidden />
+                {copy.copyAndEnter}
+              </button>
+            )}
             {mode === 'unlock' && (
               <button
                 type="button"
@@ -552,7 +506,7 @@ export default function PrivateSpaceGate({
                 {t('从备份恢复', 'Restore backup')}
               </button>
             )}
-            {['unlock', 'legacy', 'create', 'error'].includes(mode) && (
+            {['unlock', 'create', 'error'].includes(mode) && (
               <button type="button" onClick={onDemo}>
                 {t('体验演示数据', 'Try demo')}
               </button>

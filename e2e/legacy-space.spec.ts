@@ -9,7 +9,7 @@ const entries = 'vector_master_vault_entries';
 const testImage =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const submit = (page: Page) => page.getByTestId('space-submit').click();
+const submit = (page: Page) => button(page, '核对并合并').click();
 
 async function seed(page: Page, protect = false, alternate = false) {
   await page.goto('/');
@@ -78,9 +78,24 @@ async function seed(page: Page, protect = false, alternate = false) {
     { old, marker, entries, protect, testImage, alternate },
   );
   await page.goto('/past');
-  await expect(page.getByRole('heading', { name: '保护本机旧资料' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '创建私人空间' })).toBeVisible();
   await expect(page.locator('body')).not.toContainText(marker);
-  await page.getByTestId('space-confirm').check();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await enterPrivateSpace(page, password);
+  await expect(page.getByTestId('past-page')).toBeVisible();
+  await expect(page.locator('.past-record')).toHaveCount(0);
+  expect(await source(page)).toEqual(original);
+}
+async function openImport(page: Page, protect = false) {
+  await page
+    .getByRole('navigation', { name: '主页面导航' })
+    .getByRole('button', { name: /分身/ })
+    .click();
+  await page.getByRole('tab', { name: '设置与备份' }).click();
+  await page.getByRole('button', { name: /隐私与口令/ }).click();
+  await button(page, '导入本机旧资料').click();
+  await expect(button(page, '保存加密备份')).toBeDisabled();
+  if (!protect) await page.getByLabel('我确认本机未设口令的旧资料属于我').check();
 }
 async function source(page: Page) {
   return page.evaluate(async (key) => {
@@ -103,14 +118,6 @@ async function source(page: Page) {
     };
   }, entries);
 }
-async function finish(page: Page) {
-  await submit(page);
-  await page.getByTestId('space-pass').fill(password);
-  await page.getByTestId('space-repeat').fill(password);
-  await submit(page);
-  await page.getByTestId('space-confirm').check();
-  await submit(page);
-}
 async function download(page: Page) {
   const downloaded = page.waitForEvent('download');
   await button(page, '保存加密备份').click();
@@ -121,12 +128,6 @@ async function download(page: Page) {
   return { buffer, name: 'test.json', mimeType: 'application/json' };
 }
 async function cleanup(page: Page, file: Awaited<ReturnType<typeof download>>) {
-  await page
-    .getByRole('navigation', { name: '主页面导航' })
-    .getByRole('button', { name: /分身/ })
-    .click();
-  await page.getByRole('tab', { name: '设置与备份' }).click();
-  await page.getByRole('button', { name: /隐私与口令/ }).click();
   await button(page, '核对旧版副本').click();
   await page.getByLabel('当前口令', { exact: true }).fill(password);
   await page.getByLabel('迁移备份', { exact: true }).setInputFiles(file);
@@ -142,13 +143,13 @@ test.describe('旧版独立库迁移', () => {
       '验证归属、整包、媒体与主动清理 ' + (protect ? '有旧口令' : '无旧口令'),
       async ({ page }) => {
         await seed(page, protect);
+        await openImport(page, protect);
         if (protect) {
           await page.getByTestId('space-old').fill('test-incorrect');
-          await submit(page);
+          await button(page, '保存加密备份').click();
           await expect(page.getByRole('alert')).toContainText('原口令不正确');
           await page.getByTestId('space-old').fill(old);
-        } else await expect(page.getByText(/无法自动确认归属/)).toBeVisible();
-        await finish(page);
+        }
         const file = await download(page);
         const field = page.getByLabel('选择备份文件');
         await field.setInputFiles({ ...file, buffer: Buffer.from('{}') });
@@ -157,7 +158,7 @@ test.describe('旧版独立库迁移', () => {
         expect(await source(page)).toEqual(original);
         await field.setInputFiles(file);
         await submit(page);
-        await expect(page.locator('.past-record')).toContainText(marker);
+        await expect(page.getByText('旧资料已合并，原件已保留。')).toBeVisible();
         const photo = await page.evaluate(async () => {
           const path = '/services/mediaBlobService.ts';
           const { getMediaBlob } = await import(/* @vite-ignore */ path);
@@ -180,18 +181,28 @@ test.describe('旧版独立库迁移', () => {
   }
   test('核对期间其他页面补写旧记录时不切换', async ({ page }) => {
     await seed(page);
-    await finish(page);
+    await openImport(page);
     const file = await download(page);
     await page.evaluate((k) => localStorage.setItem(k, '[]'), entries);
     await page.getByLabel('选择备份文件').setInputFiles(file);
     await submit(page);
     await expect(page.getByRole('alert')).toContainText('发生变动');
     await page.reload();
-    await expect(page.getByRole('heading', { name: '保护本机旧资料' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '解锁私人空间' })).toBeVisible();
+    await enterPrivateSpace(page, password);
+    await page
+      .getByRole('navigation', { name: '主页面导航' })
+      .getByRole('button', { name: /过去/ })
+      .click();
+    await expect(page.getByTestId('past-page')).toBeVisible();
+    await expect(page.locator('.past-record')).toHaveCount(0);
     expect(await source(page)).toEqual(original);
   });
-  test('配额不足回到旧库，不发布半成品', async ({ page }) => {
+  test('合并时配额不足，不留下半成品和回执', async ({ page }) => {
     await seed(page);
+    await openImport(page);
+    const file = await download(page);
+    await page.getByLabel('选择备份文件').setInputFiles(file);
     await page.evaluate((k) => {
       const put = IDBObjectStore.prototype.put;
       IDBObjectStore.prototype.put = function (value, key) {
@@ -200,19 +211,111 @@ test.describe('旧版独立库迁移', () => {
         return put.call(this, value, ...(key === undefined ? [] : [key]));
       };
     }, entries);
-    await finish(page);
+    await submit(page);
     await expect(page.getByRole('alert')).toContainText('空间不足');
+    expect(
+      await page.evaluate(async () => {
+        const path = '/services/accountIdb.ts';
+        return !!(await (await import(/* @vite-ignore */ path)).get('vector-prior-copy-v1'));
+      }),
+    ).toBe(false);
     await page.reload();
-    await expect(page.getByRole('heading', { name: '保护本机旧资料' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '解锁私人空间' })).toBeVisible();
+    await enterPrivateSpace(page, password);
+    await page
+      .getByRole('navigation', { name: '主页面导航' })
+      .getByRole('button', { name: /过去/ })
+      .click();
+    await expect(page.getByTestId('past-page')).toBeVisible();
+    await expect(page.locator('.past-record')).toHaveCount(0);
+    expect(await source(page)).toEqual(original);
+  });
+  test('先记录再主动导入，退出预检不写入，合并保留两份记录', async ({ page }) => {
+    await seed(page);
+    const newer = '新的本机记录，不能被导入覆盖。';
+    const nav = (name: RegExp) =>
+      page.getByRole('navigation', { name: '主页面导航' }).getByRole('button', { name });
+    await nav(/现在/).click();
+    await page.getByTestId('now-page').locator('#now-record-text').fill(newer);
+    await page.getByLabel('保存到过去').click();
+    await expect(page.locator('.past-record')).toContainText(newer);
+    await openImport(page);
+    await download(page);
+    await button(page, '取消').click();
+    await nav(/过去/).click();
+    await expect(page.locator('.past-record')).toHaveCount(1);
+    await expect(page.locator('.past-record')).toContainText(newer);
+    await openImport(page);
+    const file = await download(page);
+    await page.getByLabel('选择备份文件').setInputFiles(file);
+    await submit(page);
+    await expect(page.getByText('旧资料已合并，原件已保留。')).toBeVisible();
+    await nav(/过去/).click();
+    await expect(page.locator('.past-record')).toHaveCount(2);
+    await expect(page.locator('.past-record').filter({ hasText: marker })).toBeVisible();
+    await expect(page.locator('.past-record').filter({ hasText: newer })).toBeVisible();
+    expect(await source(page)).toEqual(original);
+  });
+
+  test('旧版同编号记录有冲突时保留新记录，不生成导入回执', async ({ page }) => {
+    await seed(page);
+    await page.evaluate(async (key) => {
+      const path = '/services/accountIdb.ts';
+      const { set } = await import(/* @vite-ignore */ path);
+      await set(key, [
+        {
+          id: 'f1',
+          title: '',
+          content: '当前记录',
+          createdAt: Date.now(),
+          tags: [],
+          isEncrypted: false,
+        },
+      ]);
+    }, entries);
+    await openImport(page);
+    await button(page, '保存加密备份').click();
+    await expect(page.getByRole('alert')).toContainText('冲突');
+    const result = await page.evaluate(async (key) => {
+      const path = '/services/accountIdb.ts';
+      const { get } = await import(/* @vite-ignore */ path);
+      return [(await get(key))[0].content, !!(await get('vector-prior-copy-v1'))];
+    }, entries);
+    expect(result).toEqual(['当前记录', false]);
+    expect(await source(page)).toEqual(original);
+  });
+  test('已存在同编号的不同图片时不覆盖新图也不合并旧记录', async ({ page }) => {
+    await seed(page);
+    await openImport(page);
+    const file = await download(page);
+    await page.evaluate(async () => {
+      const path = '/services/mediaBlobService.ts';
+      const { putMediaBlob } = await import(/* @vite-ignore */ path);
+      await putMediaBlob('petal', new Blob(['new image'], { type: 'image/png' }));
+    });
+    await page.getByLabel('选择备份文件').setInputFiles(file);
+    await submit(page);
+    await expect(page.getByRole('alert')).toContainText('媒体编号冲突');
+    const result = await page.evaluate(async (key) => {
+      const load = (name: string) => import(/* @vite-ignore */ '/services/' + name + '.ts');
+      const { getMediaBlob } = await load('mediaBlobService');
+      const { get } = await load('accountIdb');
+      return [
+        await (await getMediaBlob('petal')).text(),
+        (await get(key))?.length ?? 0,
+        !!(await get('vector-prior-copy-v1')),
+      ];
+    }, entries);
+    expect(result).toEqual(['new image', 0, false]);
     expect(await source(page)).toEqual(original);
   });
   test('统一备份含额外旧记录时拒绝清理', async ({ page }) => {
     await seed(page, false, true);
-    await finish(page);
+    await openImport(page);
     const file = await download(page);
     await page.getByLabel('选择备份文件').setInputFiles(file);
     await submit(page);
-    await expect(page.locator('.past-record').filter({ hasText: marker })).toBeVisible();
+    await expect(page.getByText('旧资料已合并，原件已保留。')).toBeVisible();
     await cleanup(page, file);
     await expect(page.getByRole('alert')).toContainText('保留');
     expect(await source(page)).toEqual(original);

@@ -44,13 +44,23 @@
 .space-form:is([data-mode='create'], [data-mode='recover'], [data-mode='save']) {
   padding-bottom: max(20px, env(safe-area-inset-bottom));
 }
-.space-form:is([data-mode='create'], [data-mode='recover'], [data-mode='save']) .space-content {
+.space-form:is([data-mode='create'], [data-mode='recover']) .space-content {
   margin-top: clamp(0px, min(22svh - 124px, 100svh - 710px), 190px);
 }
-.space-form[data-mode='save'] .space-key-note {
-  font-size: 13px;
-  text-wrap: pretty;
-  margin-bottom: -10px;
+.space-form[data-mode='save'] .space-content {
+  padding-block: 12px clamp(12px, 22svh - 85px, 120px);
+}
+.space-form[data-mode='save'] .space-key {
+  padding: 14px 8px;
+}
+.space-form[data-mode='save'] .space-key code {
+  max-width: 26ch;
+  margin-inline: auto;
+  letter-spacing: 0.025em;
+}
+.space-form[data-mode='save'] .space-links {
+  display: flex;
+  min-height: 44px;
 }
 .space-heading {
   text-align: center;
@@ -431,7 +441,6 @@
   font-size: 13px;
   gap: 5px;
 }
-.space-form .space-accept,
 .space-preferences label:not(.space-field-label label, .space-pass-field) {
   display: flex;
   align-items: flex-start;
@@ -516,7 +525,7 @@
     width: min(100%, 394px);
     padding-block: clamp(16px, 4svh, 36px) 0;
   }
-  .space-form:is([data-mode='create'], [data-mode='recover'], [data-mode='save']) .space-content {
+  .space-form:is([data-mode='create'], [data-mode='recover']) .space-content {
     margin-top: clamp(0px, calc(12svh - 94px), 58px);
   }
   .space-heading {

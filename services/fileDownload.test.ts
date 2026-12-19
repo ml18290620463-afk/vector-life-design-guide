@@ -10,7 +10,11 @@ describe('fileDownload', () => {
     vi.useFakeTimers();
     URL.createObjectURL = vi.fn(() => 'blob:test-url');
     URL.revokeObjectURL = vi.fn();
-    clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      this.dispatchEvent(new Event('click', { cancelable: true }));
+    });
   });
 
   afterEach(() => {
@@ -45,6 +49,17 @@ describe('fileDownload', () => {
     await downloadTextFile('encrypted', 'backup.json', 'application/json');
     expect(share).not.toHaveBeenCalled();
     expect(clickSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects intercepted downloads without keeping a link around', async () => {
+    document.addEventListener('click', (event) => event.preventDefault(), {
+      capture: true,
+      once: true,
+    });
+    await expect(downloadBlob(new Blob(['test']), 'note.txt')).rejects.toThrow('blocked');
+    expect(document.body.querySelector('a')).toBeNull();
+    vi.advanceTimersByTime(30_000);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test-url');
   });
 
   it('creates text blobs with the requested filename', async () => {

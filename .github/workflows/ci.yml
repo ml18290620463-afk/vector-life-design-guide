@@ -127,7 +127,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Core flows, backup and accessibility
-        run: npx playwright test e2e/first-run-bilingual.spec.ts e2e/now-functional.spec.ts e2e/future-functional.spec.ts e2e/contextual-pattern-review.spec.ts e2e/past-functional.spec.ts e2e/data-backup-functional.spec.ts e2e/a11y.spec.ts e2e/experience-layout.spec.ts e2e/ai-privacy.spec.ts e2e/ai-request-boundary.spec.ts e2e/private-space.spec.ts e2e/legacy-space.spec.ts e2e/experience-loop.spec.ts e2e/vault-lock.spec.ts --workers=1
+        run: npx playwright test e2e/first-run-bilingual.spec.ts e2e/now-functional.spec.ts e2e/future-functional.spec.ts e2e/contextual-pattern-review.spec.ts e2e/past-functional.spec.ts e2e/data-backup-functional.spec.ts e2e/a11y.spec.ts e2e/experience-layout.spec.ts e2e/ai-privacy.spec.ts e2e/ai-request-boundary.spec.ts e2e/private-space.spec.ts e2e/recovery-entry.spec.ts e2e/legacy-space.spec.ts e2e/avatar-upgrade.spec.ts e2e/experience-loop.spec.ts e2e/vault-lock.spec.ts --workers=1
       - name: Production offline save and recovery
         run: npm run test:offline
       - uses: actions/upload-artifact@v6

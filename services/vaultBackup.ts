@@ -1,4 +1,4 @@
-import { activeSpace } from './spaceSession';
+import { activeSpace, legacyCheckpoint, type LegacyReceipt } from './spaceSession';
 import type { VaultBackup, VaultRecoveryDrill } from './vaultBackupTypes';
 export type { VaultBackup, VaultRecoveryDrill } from './vaultBackupTypes';
 import { mergeFutureBackup } from './vaultBackupNormalization';
@@ -322,7 +322,10 @@ export async function importVaultBackup(
   userId?: string,
   backupPassword?: string,
   confirmResurrection = false,
+  verifiedLegacyCopy?: LegacyReceipt,
 ) {
+  if (verifiedLegacyCopy && (mode !== 'merge' || !activeSpace()))
+    throw new Error('旧资料只能合并到已解锁的私人空间。');
   backup = structuredClone(backup);
   const { summary, protection } = await withAvatarSession(async (assertCurrent) => {
     const domains = domainsFor(userId);
@@ -371,11 +374,17 @@ export async function importVaultBackup(
           PRIVATE_DRAFT_KEY,
           FUTURE_DRAFT_KEY,
           RESTORE_JOB,
+          ...(verifiedLegacyCopy ? [legacyCheckpoint] : []),
           ...avatarBackupKeys,
           DELETION_TOMBSTONES_KEY,
         ],
         async (v) => {
           assertCurrent();
+          // The receipt must never exist without the corresponding records and media.
+          if (verifiedLegacyCopy) {
+            if (v[legacyCheckpoint]) throw new Error('本机旧资料已导入。');
+            v[legacyCheckpoint] = verifiedLegacyCopy;
+          }
           const localTombstones = readDeletionTombstones(v[DELETION_TOMBSTONES_KEY]);
           const deleted = new Map(localTombstones.map((item) => [item.entityIdHash, item]));
           const resurrected = (

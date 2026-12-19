@@ -26,12 +26,15 @@ export function referencedMedia(
   return ids;
 }
 
-export async function attachBackupMedia(backup: VaultBackup): Promise<void> {
+export async function attachBackupMedia(
+  backup: VaultBackup,
+  readBlob = getMediaBlob,
+): Promise<void> {
   const ids = referencedMedia(backup);
   if (!ids.size) return;
   const items: Array<[string, { mimeType: string; size: number; base64: string }]> = [];
   for (const id of ids) {
-    const blob = await getMediaBlob(id);
+    const blob = await readBlob(id);
     if (!blob) throw new Error(`备份媒体无法读取：${id}，未导出任何文件`);
     items.push([
       id,

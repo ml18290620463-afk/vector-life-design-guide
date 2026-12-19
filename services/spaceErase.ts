@@ -2,6 +2,7 @@ import { createStore, get, del } from 'idb-keyval';
 import {
   activeSpace,
   checkSession,
+  legacyCheckpoint as prior,
   spaceDatabase,
   spacePrefix,
   type SpaceSession,
@@ -12,7 +13,6 @@ import { DiaryStorageKeys as K } from './diaryStorage';
 import { MEDIA_BLOB_STORE, openMediaDatabase } from './mediaBlobDatabase';
 
 const eraseJob = 'vector-content-erase-v1';
-const prior = 'vector-prior-copy-v1';
 export const eraseEvent = (id: string) => spaceDatabase(id) + '-erase';
 
 // Keep the original passphrase slots and the receipt identifying an old,

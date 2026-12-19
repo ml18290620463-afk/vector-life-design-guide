@@ -71,23 +71,18 @@ export async function legacyMedia(id: IDBValidKey) {
     db.close();
   }
 }
-export async function credentials() {
-  const ids = [
-    K.passwordHash,
-    K.passwordSalt,
-    'vector_pwd_hash_local-user',
-    'vector_pwd_salt_local-user',
-  ];
-  const stored = await getMany(ids, legacyStore);
-  const values = ids.map((key, i) => stored[i] ?? localStorage.getItem(key));
+const ids = [
+  K.passwordHash,
+  K.passwordSalt,
+  'vector_pwd_hash_local-user',
+  'vector_pwd_salt_local-user',
+];
+// Verify the credentials from the same snapshot as the records being imported.
+export function sourceCredentials(data: Record<string, unknown>, mirrors: Record<string, string>) {
+  const values = ids.map((key) => data[key] ?? mirrors[key]);
   const index = values[0] ? 0 : 2;
   if (
-    ids.some(
-      (key, i) =>
-        stored[i] != null &&
-        localStorage.getItem(key) != null &&
-        stored[i] !== localStorage.getItem(key),
-    ) ||
+    ids.some((key) => data[key] != null && mirrors[key] != null && data[key] !== mirrors[key]) ||
     (values[0] && values[2] && (values[0] !== values[2] || values[1] !== values[3]))
   ) {
     throw new Error('发现不同版本的口令保护信息，请保留旧资料并分别核对。');
@@ -96,7 +91,11 @@ export async function credentials() {
     throw new Error('旧资料保护信息损坏。请保留网站数据。');
   if ((values[1] || values[3]) && !values[index])
     throw new Error('旧资料保护信息不完整，请保留网站数据。');
-  return { hash: values[index] as string | null, salt: String(values[index + 1] ?? '') };
+  return { hash: values[index] as string | undefined, salt: String(values[index + 1] ?? '') };
+}
+export async function credentials() {
+  const stored = await getMany(ids, legacyStore);
+  return sourceCredentials(Object.fromEntries(ids.map((key, i) => [key, stored[i]])), localStorage);
 }
 export async function detectLegacy() {
   const { hash } = await credentials();

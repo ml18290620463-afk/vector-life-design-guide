@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { enterPrivateSpace } from './seedHelpers';
+import { enterPrivateSpace, saveTestKey } from './seedHelpers';
 
 const pass = 'synthetic-home-pass-123';
 const changed = 'new version of sample pass';
@@ -13,9 +13,8 @@ async function create(page: Page, password = pass) {
   await page.getByTestId('space-repeat').fill(password);
   await submit.click();
   const key = await page.getByTestId('space-key').innerText();
-  await expect(submit).toBeDisabled();
-  await page.getByTestId('space-confirm').check();
-  await submit.click();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await saveTestKey(page);
   return key;
 }
 async function start(page: Page) {
@@ -47,7 +46,6 @@ test.describe('私人空间', () => {
     const repeat = page.getByTestId('space-repeat');
     const submit = page.getByTestId('space-submit');
     const key = page.getByTestId('space-key');
-    const confirmed = page.getByTestId('space-confirm');
     const loop = page.getByTestId('passphrase-loop');
     const sample = 'DemoSample#29';
     await expect(input).toHaveAccessibleName('设置接入密令');
@@ -82,15 +80,13 @@ test.describe('私人空间', () => {
     await expect(loop).toHaveAttribute('data-ready', 'true');
     await submit.click();
     const first = await key.innerText();
-    await confirmed.check();
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
     await page.getByRole('button', { name: '返回', exact: true }).click();
     await expect(input).toHaveAttribute('type', 'password');
     await submit.click();
     expect((await key.innerText()) === first).toBe(true);
-    await expect(confirmed).not.toBeChecked();
-    await expect(submit).toBeDisabled();
-    await confirmed.check();
-    await submit.click();
+    await expect(submit).toHaveAccessibleName('保存密钥并进入');
+    await saveTestKey(page);
     await expect(page.getByTestId('now-page')).toBeVisible();
     await expect(page).toHaveURL(/\/now$/);
     await page.reload();
@@ -121,8 +117,7 @@ test.describe('私人空间', () => {
     await expect(loop).toHaveAttribute('data-ready', 'true');
     await expect(submit).toBeEnabled();
     await repeat.press('Enter');
-    await page.getByTestId('space-confirm').check();
-    await submit.click();
+    await saveTestKey(page);
     await expect(page.getByTestId('now-page')).toBeVisible();
     await page.reload();
     await input.fill(sample);
@@ -130,25 +125,37 @@ test.describe('私人空间', () => {
     await expect(page.getByTestId('now-page')).toBeVisible();
   });
 
-  test('主动复制或下载完整密钥后仍需单独确认', async ({ page }) => {
+  test('剪贴板拒绝或下载被拦截时留在原页，保存完整图片后自动进入', async ({ page }) => {
     await page.goto('/now');
     await page.getByTestId('space-pass').fill(pass);
     await page.getByTestId('space-repeat').fill(pass);
     const submit = page.getByTestId('space-submit');
     await submit.click();
-    await page.getByTestId('space-key').evaluate((node) => {
+    await page.evaluate(() => {
+      Object.defineProperty(window, 'showSaveFilePicker', { value: undefined });
       Object.defineProperty(navigator, 'clipboard', {
         value: {
-          writeText: async (value: string) => {
-            node.dataset.copied = String(value === node.textContent);
+          writeText: async () => {
+            throw new DOMException('Clipboard blocked', 'NotAllowedError');
           },
         },
       });
     });
-    await page.getByRole('button', { name: '复制密钥' }).click();
-    await expect(page.getByTestId('space-key')).toHaveAttribute('data-copied', 'true');
+    await page.getByTestId('space-copy').click();
+    await expect(page.getByRole('alert')).toContainText('无法复制');
+    await page.evaluate(() => {
+      const stop = (e: MouseEvent) => {
+        if (!(e.target instanceof HTMLAnchorElement)) return;
+        e.preventDefault();
+        document.removeEventListener('click', stop, true);
+      };
+      document.addEventListener('click', stop, true);
+    });
+    await submit.click();
+    await expect(page.getByRole('alert')).toContainText('图片未保存');
+    await expect(page.getByTestId('now-page')).toHaveCount(0);
     const downloading = page.waitForEvent('download');
-    await page.getByRole('button', { name: '下载密钥图片' }).click();
+    await submit.click();
     const png = await downloading;
     expect(png.suggestedFilename()).toMatch(/^VECTOR-recovery-\d{4}-\d{2}-\d{2}\.png$/);
     const image = await readFile(await png.path());
@@ -156,9 +163,8 @@ test.describe('私人空间', () => {
     expect(image.readUInt32BE(16)).toBe(1440);
     expect(image.readUInt32BE(20)).toBe(810);
     await png.delete();
-    await expect(page.getByTestId('space-confirm')).not.toBeChecked();
-    await expect(submit).toBeDisabled();
-    await expect(page.getByTestId('now-page')).toHaveCount(0);
+    await expect(page.getByTestId('now-page')).toBeVisible();
+    await expect(page.getByTestId('space-key')).toHaveCount(0);
   });
 
   test('写入前设密，密钥重置后旧口令和旧密钥均失效', async ({ page }) => {
@@ -365,6 +371,9 @@ test.describe('私人空间', () => {
     await expect(page.locator('#now-record-text')).toBeVisible();
     await create(other, changed);
     await expect(other.getByRole('alert')).toContainText('另一页面');
+    await expect(other.getByRole('heading', { name: '解锁私人空间' })).toBeVisible();
+    await expect(other.getByTestId('space-key')).toHaveCount(0);
+    await expect(other.getByTestId('space-pass')).toHaveValue('');
     await other.reload();
     await rejectOldWithAlternate(other);
     await enterPrivateSpace(other, pass);

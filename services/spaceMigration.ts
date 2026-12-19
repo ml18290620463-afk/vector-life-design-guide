@@ -6,44 +6,45 @@ import {
   legacyMediaKeys,
   legacyMirrorKeys,
   legacyKeyNames,
-  credentials,
+  sourceCredentials,
   detectLegacy,
 } from './spaceLegacy';
-import { accountLocalStorage } from './accountScope';
-import { rawVaultTransaction } from './vaultTransaction';
 import { SecurityService } from './securityService';
+import { PRIVATE_DRAFT_KEY } from './privateDraftKey';
 import { DiaryStorageKeys as K } from './diaryStorage';
-import { persistMigrationResult, scanLegacyDiaryData } from './diaryMigration';
-import { AVATAR_MIGRATION_SNAPSHOT_KEY, AVATAR_MIGRATION_RESULT_KEY } from './avatarOntologyKey';
-import {
-  avatarMigrationCheckpointFrom,
-  reencryptAvatarMigrationCheckpoint,
-} from './avatarOntologyMigrationCheckpoint';
-import { decodeEntries } from './readableEntries';
-import { decryptMediaBytes, mediaBuffer } from './mediaBlobCrypto';
-import { getMediaBlob, putMediaBlob } from './mediaBlobService';
-import { activeSpace, checkSession } from './spaceSession';
+import { mediaBuffer } from './mediaBlobCrypto';
+import { activeSpace, checkSession, legacyCheckpoint, type LegacyReceipt } from './spaceSession';
 import { verifySpaceCredential } from './spaceKeys';
 import { directoryMatches } from './spaceDirectory';
 import { openMediaDatabase, MEDIA_BLOB_STORE } from './mediaBlobDatabase';
 import { get, del } from './accountIdb';
 import { encodeBase64 } from './backupBase64';
-import { exportVaultBackupFile, drillVaultBackupRestore, validateVaultBackup } from './vaultBackup';
-import { openBackupFile, isEncryptedVaultBackup } from './vaultBackupFile';
+import { importVaultBackup, drillVaultBackupRestore, validateVaultBackup } from './vaultBackup';
+import {
+  encryptVaultBackupFile,
+  decryptVaultBackupFile,
+  isEncryptedVaultBackup,
+} from './vaultBackupFile';
 import { validateBackupMedia } from './vaultBackupMedia';
-import type { DiaryEntry } from '../types';
+import { coveredLegacyKeys, legacyOwner, legacySpaceBackup } from './legacySpaceBackup';
 
-const owner = 'local-user';
-export const legacyCheckpoint = 'vector-prior-copy-v1';
 const changed = () => new Error('旧资料发生变动，请关闭其他页面后重新开始。');
 export const digest = async (bytes: ArrayBuffer) =>
   encodeBase64(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
 const digestObject = (data: unknown) =>
   digest(new Uint8Array(new TextEncoder().encode(JSON.stringify(data))).buffer);
 
-export async function verifyLegacy(input: string) {
-  const { hash, salt } = await credentials();
-  if (!hash) return;
+async function verifyLegacy(
+  source: Awaited<ReturnType<typeof readSource>>,
+  consent: LegacyConsent,
+) {
+  const { hash, salt } = sourceCredentials(source.data, source.mirrors);
+  if (!hash) {
+    if (consent.kind !== 'existing' || !consent.confirmed) throw new Error('请确认旧资料属于你。');
+    return;
+  }
+  if (consent.kind !== 'protected') throw changed();
+  const input = consent.password;
   const ok = hash.startsWith('argon2id:')
     ? await (await import('./argon2idPassword')).verifyArgon2idPassword(input, hash)
     : await SecurityService.verifyPassword(input, salt, hash);
@@ -75,49 +76,6 @@ async function readSource() {
   return { data, mirrors, media, fingerprint: await digestObject([data, mirrors, media]) };
 }
 
-async function transform(key: string, value: unknown, old: string, next: string) {
-  if (
-    value &&
-    typeof value === 'object' &&
-    'format' in value &&
-    value.format === 'vector-private-v1'
-  ) {
-    if (!old || !('ciphertext' in value)) throw new Error('旧资料需要原口令。');
-    return JSON.parse(await SecurityService.decrypt(String(value.ciphertext), old));
-  }
-  if (
-    key.startsWith('past-supplement-draft:') &&
-    value &&
-    typeof value === 'object' &&
-    'encrypted' in value &&
-    value.encrypted &&
-    'content' in value
-  ) {
-    return {
-      ...value,
-      content: await SecurityService.decrypt(String(value.content), old),
-      encrypted: false,
-    };
-  }
-  if (key === K.deviceKeypair && value && typeof value === 'object' && 'encryptedSecret' in value) {
-    const secret = await SecurityService.decrypt(String(value.encryptedSecret), old);
-    return { ...value, encryptedSecret: await SecurityService.encrypt(secret, next) };
-  }
-  if (
-    Array.isArray(value) &&
-    value.some(
-      (row) =>
-        row?.isEncrypted ||
-        row?.supplements?.some?.((s: { isEncrypted?: boolean }) => s.isEncrypted),
-    )
-  ) {
-    const result = await decodeEntries(value as DiaryEntry[], old);
-    if (result.unreadableEntries.length) throw new Error('有旧记录无法解密。请保留旧资料。');
-    return result.entries;
-  }
-  return value;
-}
-
 // An older mirror or fallback may contain a version no longer present in
 // the current diary. A verified export of the latter is not permission
 // to discard that independent copy, even after a user confirms cleanup.
@@ -136,6 +94,11 @@ function hasIndependentCopy({ data, mirrors }: Awaited<ReturnType<typeof readSou
     if (String(data[key]) === mirrors[key] && typeof data[key] !== 'object') continue;
     if (canonical(readMirror(key)) !== canonical(data[key])) return true;
   }
+  if (
+    (data.now_draft || mirrors.now_draft) &&
+    (data[PRIVATE_DRAFT_KEY] || mirrors[PRIVATE_DRAFT_KEY])
+  )
+    return true;
   const main = data[K.entries] ?? readMirror(K.entries);
   const extra = data[K.backup] ?? readMirror(K.backup);
   if (
@@ -155,97 +118,77 @@ function hasIndependentCopy({ data, mirrors }: Awaited<ReturnType<typeof readSou
   });
 }
 
-export async function stageLegacy(oldPassword: string, newPassword: string) {
+export type LegacyConsent =
+  | { kind: 'protected'; password: string }
+  | { kind: 'existing'; confirmed: boolean };
+export interface LegacyImport extends LegacyReceipt {
+  blob: Blob;
+}
+
+async function requireCurrentSpace() {
   const session = activeSpace();
-  if (!session) throw changed();
-  await verifyLegacy(oldPassword);
+  if (!session || !(await directoryMatches(session)) || (await get(legacyCheckpoint)))
+    throw changed();
+  checkSession(session);
+  return session;
+}
+
+// This operation is read-only. No new record, media blob or receipt exists before explicit merge.
+export async function stageLegacy(consent: LegacyConsent): Promise<LegacyImport> {
+  const session = await requireCurrentSpace();
   const source = await readSource();
-  const { data, mirrors, media, fingerprint } = source;
+  await verifyLegacy(source, consent);
   if (
     [
       'vector_vault_wipe_job_v1',
       'vector_source_deletion_journal_v1',
       'vector_backup_restore_job_v1',
-    ].some((key) => data[key])
+    ].some((key) => source.data[key] || source.mirrors[key])
   )
     throw new Error('旧版有未完成的清理或恢复，请先在原版本完成操作。');
-  const exclude = new Set<string>([
-    K.passwordHash,
-    K.passwordSalt,
-    K.initializedFlag,
-    K.semanticEmbeddings,
-    'vector_pwd_hash_local-user',
-    'vector_pwd_salt_local-user',
-    'vector_recovery_hash',
-  ]);
-  const staged: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(data)) {
-    if (!exclude.has(key)) staged[key] = await transform(key, value, oldPassword, session.secret);
-  }
-  if (data[AVATAR_MIGRATION_SNAPSHOT_KEY] || data[AVATAR_MIGRATION_RESULT_KEY]) {
-    const checkpoint = await reencryptAvatarMigrationCheckpoint(
-      avatarMigrationCheckpointFrom(data),
-      oldPassword,
-      session.secret,
-      null,
-    );
-    staged[AVATAR_MIGRATION_SNAPSHOT_KEY] = checkpoint.snapshot;
-    staged[AVATAR_MIGRATION_RESULT_KEY] = checkpoint.result;
-  }
-  for (const [key, raw] of Object.entries(mirrors)) {
-    if (exclude.has(key) || (Object.hasOwn(staged, key) && !key.startsWith('vector.avatar.model.')))
-      continue;
-    if (raw.startsWith('[') || raw.startsWith('{')) {
-      accountLocalStorage.setItem(
-        key,
-        JSON.stringify(await transform(key, JSON.parse(raw), oldPassword, session.secret)),
-      );
-    } else accountLocalStorage.setItem(key, raw);
-  }
-  if (
-    staged[K.entries] === undefined &&
-    mirrors[K.entries] === undefined &&
-    (data[K.initializedFlag] || mirrors[K.initializedFlag])
-  ) {
-    const fallback =
-      staged[K.backup] ??
-      (mirrors[K.backup] ? JSON.parse(accountLocalStorage.getItem(K.backup) ?? 'null') : undefined);
-    if (Array.isArray(fallback)) staged[K.entries] = fallback;
-  }
-  if (Object.keys(staged).length)
-    await rawVaultTransaction(Object.keys(staged), (v) => Object.assign(v, staged));
-  if (!data[K.initializedFlag] && !mirrors[K.initializedFlag]) {
-    await persistMigrationResult(owner, await scanLegacyDiaryData(owner));
-  }
-  for (const id of Object.keys(media)) {
-    const item = await legacyMedia(id);
-    const raw = item.encryption ? await decryptMediaBytes(item.encryption, oldPassword) : item.data;
-    if (!raw) throw new Error('媒体无法解密。');
-    const bytes = await mediaBuffer(raw);
-    await putMediaBlob(id, new Blob([bytes], { type: item.mimeType }));
-    const copy = await getMediaBlob(id);
-    if (!copy || (await digest(await copy.arrayBuffer())) !== (await digest(bytes)))
-      throw new Error('媒体校验失败。');
-  }
-  const file = await exportVaultBackupFile('1.1.0', owner);
-  if (!isEncryptedVaultBackup(file)) throw new Error('备份未加密，已停止。');
-  const { value, sourcePassword } = await openBackupFile(file, newPassword);
+  checkSession(session);
+  const backup = await legacySpaceBackup(
+    source,
+    consent.kind === 'protected' ? consent.password : '',
+    session.secret,
+  );
+  checkSession(session);
+  const file = await encryptVaultBackupFile(backup, session.secret, session.slots);
+  const value = await decryptVaultBackupFile(file, session.secret);
   validateVaultBackup(value);
   validateBackupMedia(value);
-  const drill = await drillVaultBackupRestore(value, 'replace', owner, sourcePassword);
-  if (!drill.canRestore || value.entryCount !== drill.totalAfter)
-    throw new Error('备份恢复预检未通过，旧资料未改动。');
+  const drill = await drillVaultBackupRestore(value, 'merge', legacyOwner, session.secret);
+  if (!drill.canRestore) throw new Error('新旧资料有冲突，未合并。请核对记录和草稿。');
   const blob = new Blob([JSON.stringify(file)], { type: 'application/json' });
   const fileHash = await digest(await blob.arrayBuffer());
-  const count = value.entryCount;
-  await rawVaultTransaction([legacyCheckpoint], (v) => {
-    v[legacyCheckpoint] = { fingerprint, fileHash, count };
-  });
-  return { blob, fileHash, count, fingerprint };
+  await confirmStagedSpace(source.fingerprint);
+  if (!(await directoryMatches(session))) throw changed();
+  checkSession(session);
+  return { blob, fileHash, count: value.entryCount, fingerprint: source.fingerprint };
 }
-export async function confirmStagedSpace(source?: string) {
-  if (source ? (await readSource()).fingerprint !== source : (await detectLegacy()) !== 'empty')
-    throw changed();
+
+async function confirmStagedSpace(source: string) {
+  if ((await readSource()).fingerprint !== source) throw changed();
+}
+
+export async function mergeLegacy(staged: LegacyImport, backup: File) {
+  const session = await requireCurrentSpace();
+  const { fileHash, count, fingerprint } = staged;
+  if ((await digest(await backup.arrayBuffer())) !== fileHash)
+    throw new Error('文件不匹配，请选择刚保存的加密备份。');
+  const file: unknown = JSON.parse(await backup.text());
+  if (!isEncryptedVaultBackup(file) || file.space?.id !== session.slots.id) throw changed();
+  const value = await decryptVaultBackupFile(file, session.secret);
+  validateVaultBackup(value);
+  if (value.entryCount !== count) throw changed();
+  await confirmStagedSpace(fingerprint);
+  if (!(await directoryMatches(session))) throw changed();
+  checkSession(session);
+  return importVaultBackup(value, 'merge', legacyOwner, session.secret, false, {
+    fingerprint,
+    fileHash,
+    count,
+  });
 }
 
 /** Explicit, separately authenticated cleanup only. Never clear an origin or delete a database. */
@@ -263,16 +206,16 @@ export async function removeVerifiedLegacyCopy(passphrase: string, backup: File)
   const { data, mirrors, media } = source;
   const oldKeys = Object.keys(data);
   const known = [...oldKeys, ...Object.keys(mirrors)];
-  if (known.some((k) => !/^vector[._:]|^past-supplement-draft:/.test(k)))
+  if (known.some((k) => !coveredLegacyKeys.has(k) || !/^vector[._:]/.test(k)))
     throw new Error('含无法确定归属的旧版字段，已保留副本，请单独核对。');
   const ids = Object.keys(media);
   // Require every legacy blob to be represented in the verified, portable backup.
   // The header can be older than the current password after a passphrase change.
   const file: unknown = JSON.parse(await backup.text());
   if (!isEncryptedVaultBackup(file) || file.space?.id !== session.slots.id) throw changed();
-  const { decryptVaultBackupFile } = await import('./vaultBackupFile');
   const saved = await decryptVaultBackupFile(file, session.secret);
   validateVaultBackup(saved);
+  validateBackupMedia(saved);
   if (ids.some((id) => !Object.hasOwn(saved.mediaBlobs?.items ?? {}, id)))
     throw new Error('备份未包含全部旧媒体，已保留副本。');
   await confirmStagedSpace(receipt.fingerprint);
