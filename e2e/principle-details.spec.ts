@@ -92,7 +92,7 @@ for (const width of [320, 390, 430, 600, 1440]) {
       await expect(details.getByText(value, { exact: true })).toBeVisible();
     }
     await details.locator('summary').click();
-    await expect(page.getByRole('button', { name: '带到未来', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '带到未来', exact: true })).toHaveCount(0);
     await page.screenshot({ path: `/private/tmp/principle-library-${width}.png` });
     const more = page.getByRole('button', { name: /更多操作：先澄清目标再行动/ });
     await more.click();

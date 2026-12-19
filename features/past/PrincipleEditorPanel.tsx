@@ -103,7 +103,7 @@ export function PrincipleEditorPanel({
           });
         }
       } else {
-        const createdId = await onAddPrinciple(
+        await onAddPrinciple(
           editorText.trim(),
           new Date().getFullYear(),
           false,
@@ -114,7 +114,6 @@ export function PrincipleEditorPanel({
           practiceReflectionContext ? [practiceReflectionContext.practiceRecordId] : [],
           visibility,
         );
-        model.setFreshId(createdId || undefined);
       }
     }, closeManagement);
   };

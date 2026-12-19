@@ -87,7 +87,6 @@ export const useArchivePrinciples = ({
   const [revisionKind, setRevisionKind] = useState<PrincipleRevisionKind>('correction');
 
   const [busy, setBusy] = useState(false);
-  const [freshId, setFreshId] = useState<string>();
   const [saveError, setSaveError] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -258,8 +257,6 @@ export const useArchivePrinciples = ({
     setRevisionKind,
     busy,
     setBusy,
-    freshId,
-    setFreshId,
     saveError,
     setSaveError,
     deletingId,

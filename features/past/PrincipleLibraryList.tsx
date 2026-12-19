@@ -35,7 +35,6 @@ export function PrincipleLibraryList({
   const active = visiblePrinciples.find((p) => p.id === activeId);
   const zh = language === 'zh';
   const [picking, setPicking] = useState(false);
-  const [direct, setDirect] = useState(false);
   const [notice, setNotice] = useState<{ id: string; message: string }>();
   const moreRef = React.useRef<HTMLButtonElement>(null);
   React.useLayoutEffect(() => {
@@ -45,7 +44,6 @@ export function PrincipleLibraryList({
     if (!active || !onOpenFutureAction) return;
     setActiveId(null);
     setPicking(false);
-    setDirect(false);
     onOpenFutureAction({
       principleId: active.id,
       sourceEntryId: active.derivedFromEntryIds?.[0],
@@ -122,22 +120,6 @@ export function PrincipleLibraryList({
                       </button>
                     </div>
                   </div>
-                  {onOpenFutureAction && id === model.freshId && (
-                    <button
-                      type="button"
-                      className="principle-next"
-                      disabled={busy}
-                      aria-haspopup="dialog"
-                      onClick={() => {
-                        setNotice(undefined);
-                        setDirect(true);
-                        setActiveId(id);
-                        setPicking(true);
-                      }}
-                    >
-                      {zh ? '带到未来' : 'Bring to Future'} <ArrowUpRight size={16} aria-hidden />
-                    </button>
-                  )}
                   {notice?.id === id && (
                     <p role="status" className="principle-saved">
                       {notice.message}
@@ -170,15 +152,9 @@ export function PrincipleLibraryList({
           zh={zh}
           principle={active}
           onNew={openNew}
-          onClose={() => {
-            setPicking(false);
-            if (direct) setActiveId(null);
-            setDirect(false);
-          }}
+          onClose={() => setPicking(false)}
           onSaved={(message) => {
             setNotice({ id: active.id, message });
-            model.setFreshId(undefined);
-            setDirect(false);
             setPicking(false);
             setActiveId(null);
           }}

@@ -669,18 +669,6 @@ html.vector-force-mobile #root .principle-reading__item :is(dl, .principle-readi
   color: var(--principle-action, #31577b);
   padding: 0 10px;
 }
-#root .principle-reading__item .principle-next {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 12px;
-  margin-top: 6px;
-  font-size: var(--reading-control, 14px);
-  color: var(--ds-accent-pressed);
-  background: var(--ds-selected);
-  border-radius: 14px;
-}
 
 #root .principle-choices button[aria-pressed] {
   color: var(--ds-accent-pressed);

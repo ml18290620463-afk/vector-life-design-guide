@@ -47,7 +47,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText(/已授权的记录可在本机查询|本机尚未连接模型/)).toHaveCount(0);
   });
 
-  test('从原记录提炼，两击关联独立推进，可回看和取消关联 ' + width, async ({ page }) => {
+  test('从原记录提炼，通过更多操作关联独立推进，可回看和取消关联 ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 860 });
     await page.goto('/future');
     await enterPrivateSpace(page);
@@ -72,9 +72,8 @@ for (const width of [390, 1440]) {
       await button(page, label + ' · ' + progress).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
     };
-    await button(page, '带到未来').click();
-    await button(page, '关联推进 · ' + progress).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(button(page, '带到未来')).toHaveCount(0);
+    await choose('关联推进');
     await page.goto('/future');
     await enterPrivateSpace(page);
     await tab('定向').click();
