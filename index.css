@@ -99,6 +99,14 @@ html[data-private-hidden] body,
 html[data-private-hidden] body * {
   visibility: hidden !important;
 }
+.vector-space-opening {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: var(--ds-page, #f7f9fd);
+  color: var(--ds-text-muted, #59636f);
+  font: 400 14px/1.6 var(--font-sans);
+}
 /* Recovery remains usable even when a workspace stylesheet cannot be fetched. */
 .vector-load-error {
   min-height: 100svh;

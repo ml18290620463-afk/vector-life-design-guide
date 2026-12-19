@@ -3,6 +3,7 @@ import { createStore, get, clear, set } from 'idb-keyval';
 import {
   createSpaceSlots,
   generateRecoveryKey,
+  passphraseIssue,
   rotateSpaceSlots,
   unlockSpaceKeys,
   validPassphrase,
@@ -28,6 +29,21 @@ afterEach(async () => {
 });
 
 describe('independent local spaces', () => {
+  it('uses the same Unicode, padding, diversity and prefix rules for feedback and saving', () => {
+    const dozen = '春夏秋🌱'.repeat(3);
+    for (const [text, problem] of [
+      [dozen, null],
+      ['  ' + dozen.slice(0, -2) + '  ', 'short'],
+      ['春夏🌱'.repeat(4), 'repeated'],
+      ['   VeCtOr-' + dozen, 'reserved'],
+      ['abcd'.repeat(128), null],
+      ['abcd'.repeat(128) + ' ', 'long'],
+    ] as const) {
+      expect(passphraseIssue(text)).toBe(problem);
+      expect(validPassphrase(text)).toBe(problem === null);
+    }
+  });
+
   it('rejects short or degenerate passphrases and creates a random recovery key', () => {
     expect(validPassphrase('12345678')).toBe(false);
     expect(validPassphrase('a'.repeat(40))).toBe(false);

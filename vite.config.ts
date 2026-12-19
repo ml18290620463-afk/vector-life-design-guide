@@ -32,6 +32,8 @@ export default defineConfig(({ mode }) => {
   const devPort = Number(env.VITE_DEV_PORT || env.PORT || 3000);
   const hmrPort = Number(env.VITE_HMR_PORT || 24678);
   return {
+    // Scanning generated Storybook and review pages can reload an in-progress setup.
+    optimizeDeps: { entries: ['index.html'] },
     server: {
       // Worktrees may share dependencies through a node_modules symlink.
       fs: {

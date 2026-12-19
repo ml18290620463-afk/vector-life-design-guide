@@ -9,15 +9,33 @@ const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
 type Method = 'passphrase' | 'recovery';
 const format = 'vector-keyring-v1';
 const invalid = () => new Error('口令或恢复密钥不正确，也可能是资料损坏。原资料未改动。');
-export const validPassphrase = (value: string) => {
+
+/** Keep an unsuccessful credential check distinct from errors reading the vault. */
+export class SpaceCredentialError extends Error {
+  constructor() {
+    super('口令或恢复密钥验证失败。');
+  }
+}
+
+/** One set of rules for live feedback, creation and key rotation. */
+export function passphraseChecks(value: string) {
   const trimmed = value.trim();
-  return (
-    [...trimmed].length >= 12 &&
-    value.length <= 512 &&
-    new Set(trimmed).size >= 4 &&
-    !/^VECTOR-/i.test(trimmed)
-  );
-};
+  return {
+    length: [...trimmed].length >= 12,
+    variety: new Set(trimmed).size >= 4,
+    prefix: !/^VECTOR-/i.test(trimmed),
+    size: value.length <= 512,
+  };
+}
+export function passphraseIssue(value: string) {
+  const checks = passphraseChecks(value);
+  if (!checks.prefix) return 'reserved';
+  if (!checks.length) return 'short';
+  if (!checks.size) return 'long';
+  if (!checks.variety) return 'repeated';
+  return null;
+}
+export const validPassphrase = (value: string) => passphraseIssue(value) === null;
 export function generateRecoveryKey() {
   const bytes = random(24);
   try {
@@ -101,7 +119,7 @@ async function unwrap(slots: SpaceSlots, input: string, method: Method) {
       ),
     );
   } catch {
-    throw invalid();
+    throw new SpaceCredentialError();
   }
 }
 

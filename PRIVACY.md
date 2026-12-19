@@ -20,6 +20,8 @@ Updated 2026-12-18 · 默认本机版 / Default local build
 
 ## 访问和恢复 / Access and recovery
 
+- 复制或下载密钥图片会在剪贴板或文件中留下完整明文密钥，请与备份分开保管。
+- Copying the key or downloading its image puts the complete key in plain text on the clipboard or in a file. Keep it separate from backups.
 - 在「分身 → 设置与备份」手动锁定，或等待 5 分钟闲置锁定。切到后台先遮挡，可选立即锁定。手动锁定通知其他活动页。浏览器挂起、系统任务预览、剪贴板、截图及设备备份仍可能留痕。未保存的表单可能丢失。
 - Lock manually in Avatar settings or after five idle minutes. The app conceals background pages and offers immediate locking on hide. System previews, clipboard history, screenshots and device backups are outside its control. Unsaved forms may be lost.
 - 在清理网站数据或换机前，保存加密备份并验证恢复。备份文件与恢复密钥分开存放。新设备需要备份文件和导出时的口令或恢复密钥。两种凭据都丢失无法恢复。更新口令不会改变旧文件的解锁方式。

@@ -5,6 +5,7 @@ import { endSpace, type SpaceSession } from '../services/spaceSession';
 import { getLastMainRoute, getPreviewScreen } from '../lib/appEntryRoutes';
 import { isMobileExperience, removeObsoletePreviewQuery, replaceAppPath } from '../lib/previewMode';
 import { CoverScreen } from './CoverScreen';
+import { SpaceOpening } from './SpaceOpening';
 import { ErrorBoundary } from './ErrorBoundary';
 import '../styles/vector-silk-tokens.css';
 
@@ -70,7 +71,7 @@ export default function LocalAppBoundary() {
   };
   return (
     <ErrorBoundary>
-      <Suspense fallback={<div className="min-h-screen" role="status" aria-busy="true" />}>
+      <Suspense fallback={<SpaceOpening language={language} />}>
         {surface === 'private' ? (
           <App />
         ) : surface === 'demo' ? (

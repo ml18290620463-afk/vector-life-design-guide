@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ChevronLeft, Copy, Download } from 'lucide-react';
+import { ArrowLeft, Download, Globe2 } from 'lucide-react';
 import { useAppStore } from '../stores/appStore';
 import {
   activeSpace,
@@ -16,22 +16,19 @@ import {
   readDirectory,
 } from '../services/spaceDirectory';
 import { detectLegacy } from '../services/spaceLegacy';
-import { generateRecoveryKey, validPassphrase } from '../services/spaceKeys';
+import { generateRecoveryKey, validPassphrase, SpaceCredentialError } from '../services/spaceKeys';
 import { usePrivateFormTimeout } from '../hooks/usePrivateFormTimeout';
 import { downloadBlob } from '../services/fileDownload';
 import type { Language } from '../types';
+import { SpaceField, NewPassphraseFields, passphraseHint } from './SpaceCredentials';
+import { RecoveryKeyCard } from './RecoveryKeyCard';
+import { entryCopy, type Mode } from './spaceEntryCopy';
+import { PassphraseLoop } from './PassphraseLoop';
+import { SpaceOpening } from './SpaceOpening';
+import '../styles/design-tokens.css';
+import '../styles/silk-palette.css';
 import './privateSpace.css';
 
-type Mode =
-  | 'checking'
-  | 'error'
-  | 'legacy'
-  | 'create'
-  | 'unlock'
-  | 'recover'
-  | 'save'
-  | 'verify'
-  | 'restore';
 type Legacy = Awaited<ReturnType<typeof detectLegacy>>;
 type Staged = Awaited<ReturnType<typeof import('../services/spaceMigration').stageLegacy>>;
 interface Props {
@@ -62,8 +59,7 @@ export default function PrivateSpaceGate({
   const [key, setKey] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | SpaceCredentialError>('');
   const [staged, setStaged] = useState<Staged>();
   const [file, setFile] = useState<File>();
   const [restoreCredential, setRestoreCredential] = useState('');
@@ -126,7 +122,9 @@ export default function PrivateSpaceGate({
     };
   }, []);
   useEffect(() => {
-    if (mode !== 'checking') form.current?.querySelector('h1')?.focus({ preventScroll: true });
+    if (mode === 'checking') return;
+    form.current?.querySelector('h1')?.focus({ preventScroll: true });
+    if (window.scrollY) window.scrollTo(0, 0);
   }, [mode]);
   const enter = (session: SpaceSession, fresh: boolean) => {
     if (!alive.current) {
@@ -139,7 +137,7 @@ export default function PrivateSpaceGate({
   const go = (target: Mode) => {
     setError('');
     setAccepted(false);
-    setCopied(false);
+    if (target === 'unlock' || target === 'restore') setKey('');
     setMode(target);
   };
   const back = () => {
@@ -151,6 +149,22 @@ export default function PrivateSpaceGate({
       go('unlock');
       return;
     }
+    if (mode === 'create' && restoring) {
+      setRestoring(false);
+      setFile(undefined);
+      setRestoreCredential('');
+      setPass('');
+      setRepeat('');
+      go('restore');
+      return;
+    }
+    if (mode === 'create' && legacy !== 'empty') {
+      setPass('');
+      setRepeat('');
+      setKey('');
+      go('legacy');
+      return;
+    }
     if (mode === 'restore') {
       setFile(undefined);
       setRestoreCredential('');
@@ -158,7 +172,7 @@ export default function PrivateSpaceGate({
       return;
     }
     if (mode === 'save') {
-      setKey('');
+      // Keep the same key for this setup attempt, even when reviewing the passphrase.
       go(slots ? 'recover' : 'create');
       return;
     }
@@ -251,20 +265,13 @@ export default function PrivateSpaceGate({
         setRestoring(true);
         go('create');
       } else if (mode === 'create' || mode === 'recover') {
-        if (!validPassphrase(pass))
-          throw new Error(
-            t(
-              '口令至少 12 个字符，避免重复字符或以 VECTOR- 开头。',
-              'Use 12+ characters with some variety. Avoid the VECTOR- prefix.',
-            ),
-          );
-        if (pass !== repeat)
-          throw new Error(t('两次输入的口令不同。', 'Passphrases do not match.'));
+        if (!validPassphrase(pass)) throw new Error(passphraseHint(pass, t));
+        if (pass !== repeat) throw new Error(t('两次输入不一致。', 'Passphrases do not match.'));
         if (mode === 'recover' && slots) {
           const { unlockSpaceKeys } = await import('../services/spaceKeys');
           (await unlockSpaceKeys(slots, rescue, 'recovery')).destroy();
         }
-        setKey(generateRecoveryKey());
+        if (!key) setKey(generateRecoveryKey());
         go('save');
       } else if (mode === 'save' && accepted) {
         await finish();
@@ -283,6 +290,10 @@ export default function PrivateSpaceGate({
       if (mode === 'verify' && !activeSpace()) {
         setStaged(undefined);
         go('error');
+      }
+      if ((mode === 'unlock' || mode === 'recover') && e instanceof SpaceCredentialError) {
+        setError(e);
+        return;
       }
       const quota = e instanceof DOMException && e.name === 'QuotaExceededError';
       setError(
@@ -306,71 +317,15 @@ export default function PrivateSpaceGate({
       setBusy(false);
     }
   };
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(key);
-      setCopied(true);
-    } catch {
-      setError(t('请长按密钥手动复制。', 'Select the key and copy it manually.'));
-    }
-  };
-  const titles: Record<Mode, [string, string]> = {
-    checking: ['正在检查本机存储', 'Checking local storage'],
-    error: ['暂时无法打开', 'Unable to open'],
-    legacy: ['保护本机旧资料', 'Protect existing data'],
-    create: [
-      restoring ? '设置新设备口令' : '创建私人空间',
-      restoring ? 'Set a new passphrase' : 'Create private space',
-    ],
-    unlock: ['解锁私人空间', 'Unlock private space'],
-    recover: ['重设口令', 'Reset passphrase'],
-    save: ['保存恢复密钥', 'Save your recovery key'],
-    verify: ['核对加密备份', 'Verify encrypted backup'],
-    restore: ['从备份恢复', 'Restore from backup'],
-  };
-  const captions: Record<Mode, [string, string]> = {
-    ...titles,
-    create: ['下一步', 'Next'],
-    recover: ['下一步', 'Next'],
-    unlock: ['解锁', 'Unlock'],
-    legacy: ['确认并保护', 'Continue'],
-    save: slots
-      ? ['更新并解锁', 'Reset and unlock']
-      : legacy !== 'empty'
-        ? ['生成加密备份', 'Prepare backup']
-        : restoring
-          ? ['恢复私人空间', 'Restore space']
-          : ['进入私人空间', 'Enter private space'],
-    verify: ['验证并启用', 'Verify and use'],
-    restore: ['检查备份', 'Check backup'],
-  };
-  const field = (
-    label: string,
-    value: string,
-    onChange: (v: string) => void,
-    name: string,
-    auto = 'new-password',
-  ) => (
-    <label className="space-field">
-      {label}
-      <input
-        required
-        name={name}
-        id={name === 'space-pass' && mode === 'unlock' ? 'master-password-input' : name}
-        data-testid={name}
-        placeholder={
-          name === 'space-pass' && mode === 'unlock' ? t('输入口令', 'Enter passphrase') : undefined
-        }
-        type="password"
-        value={value}
-        autoComplete={auto}
-        onChange={(e) => onChange(e.target.value)}
-        maxLength={512}
-        spellCheck={false}
-        autoCapitalize="none"
-      />
-    </label>
-  );
+  if (mode === 'checking') return <SpaceOpening language={language} />;
+  const newPass = mode === 'create' || mode === 'recover';
+  const copy = entryCopy(t, {
+    mode,
+    restoring,
+    reset: !!slots,
+    legacy: legacy !== 'empty',
+    hasKey: !!key,
+  });
   const confirmation = (label: string) => (
     <label className="space-accept">
       <input
@@ -384,164 +339,193 @@ export default function PrivateSpaceGate({
   );
   return (
     <main className="space-screen" lang={language === 'zh' ? 'zh-CN' : 'en'}>
-      <form className="space-form" ref={form} onSubmit={submit} aria-busy={busy}>
+      <form
+        className="space-form"
+        ref={form}
+        onSubmit={submit}
+        onChange={() => setError('')}
+        aria-busy={busy}
+        data-mode={mode}
+      >
         <div className="space-tools">
-          <button type="button" disabled={busy} onClick={back}>
-            <ChevronLeft aria-hidden size={16} />
-            {t('返回', 'Back')}
+          <button type="button" disabled={busy} onClick={back} aria-label={t('返回', 'Back')}>
+            <ArrowLeft aria-hidden size={20} />
           </button>
-          <button type="button" onClick={() => onSetLanguage(language === 'zh' ? 'en' : 'zh')}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onSetLanguage(language === 'zh' ? 'en' : 'zh')}
+          >
+            <Globe2 size={15} aria-hidden />
             {t('EN', '中文')}
           </button>
         </div>
-        <h1 tabIndex={-1}>{t(...titles[mode])}</h1>
-        {warning && mode === 'unlock' && (
-          <p role="alert">
-            {t('部分修改可能未保存，解锁后请检查。', 'Some changes may not have been saved.')}
-          </p>
-        )}
-        <fieldset disabled={busy}>
-          {mode === 'legacy' && (
-            <>
-              <p>
-                {t(
-                  '请在本人的可信设备上操作。旧资料会保留，核对加密备份后才会切换。',
-                  'Use your own trusted device. Originals remain until you choose to remove them.',
-                )}
+        <div className="space-content">
+          <header className="space-heading">
+            <h1 tabIndex={-1}>{copy.title}</h1>
+            {copy.subtitle && <p>{copy.subtitle}</p>}
+          </header>
+          <div className="space-panel">
+            {warning && mode === 'unlock' && (
+              <p role="alert">
+                {t('部分修改可能未保存，解锁后请检查。', 'Some changes may not have been saved.')}
               </p>
-              {legacy === 'protected' ? (
-                field(
-                  t('原口令', 'Existing passphrase'),
-                  old,
-                  setOld,
-                  'space-old',
-                  'current-password',
-                )
-              ) : (
-                <p>
-                  {t(
-                    '旧资料没有口令，无法自动确认归属。',
-                    'These records have no passphrase. Ownership cannot be verified automatically.',
-                  )}
-                </p>
-              )}
-              {confirmation(
-                t('我确认这是我的资料和可信设备', 'These are my records on a trusted device'),
-              )}
-            </>
-          )}
-          {mode === 'create' && (
-            <p>
-              {t(
-                '资料仅保存在此浏览器。请使用至少 12 个字符的独立口令。',
-                'Stored only in this browser. Use a unique passphrase of at least 12 characters.',
-              )}
-            </p>
-          )}
-          {mode === 'recover' &&
-            field(t('恢复密钥', 'Recovery key'), rescue, setRescue, 'space-rescue', 'off')}
-          {(mode === 'create' || mode === 'unlock' || mode === 'recover') &&
-            field(
-              mode === 'unlock' ? t('口令', 'Passphrase') : t('设置口令', 'New passphrase'),
-              pass,
-              setPass,
-              'space-pass',
-              mode === 'unlock' ? 'current-password' : 'new-password',
             )}
-          {(mode === 'create' || mode === 'recover') &&
-            field(t('确认口令', 'Confirm passphrase'), repeat, setRepeat, 'space-repeat')}
-          {mode === 'save' && (
-            <>
-              <p>
-                {t(
-                  '忘记口令时可用它解锁。换设备还需要备份文件，请分开保管。',
-                  'Use this key if you forget your passphrase. A new device also needs your backup. Keep them apart.',
-                )}
-              </p>
-              <div className="space-key">
-                <code data-testid="space-key">{key}</code>
-                <button type="button" onClick={() => void copy()}>
-                  <Copy size={15} aria-hidden />
-                  {copied ? t('已复制', 'Copied') : t('复制密钥', 'Copy key')}
-                </button>
-              </div>
-              {confirmation(
-                t(
-                  '已单独保存，知道两者都丢失将无法恢复',
-                  'I saved the key. Losing both credentials means losing access.',
-                ),
+            <fieldset disabled={busy}>
+              {mode === 'legacy' && (
+                <>
+                  <p>
+                    {t(
+                      '核对加密备份后再切换，原资料会保留。',
+                      'Originals stay in place after you verify the backup.',
+                    )}
+                  </p>
+                  {legacy === 'protected' ? (
+                    <SpaceField
+                      t={t}
+                      name="space-old"
+                      label={t('原口令', 'Existing passphrase')}
+                      value={old}
+                      onChange={setOld}
+                      auto="current-password"
+                    />
+                  ) : (
+                    <p>
+                      {t(
+                        '旧资料没有口令，无法自动确认归属。',
+                        'These records have no passphrase. Ownership cannot be verified automatically.',
+                      )}
+                    </p>
+                  )}
+                  {confirmation(
+                    t('我确认这是我的资料和可信设备', 'These are my records on a trusted device'),
+                  )}
+                </>
               )}
-            </>
-          )}
-          {mode === 'verify' && staged && (
-            <>
-              <p>
-                {t(
-                  '已通过恢复预检。保存文件，再选中它进行核对。',
-                  'Restore check passed. Save the file and select it again to verify.',
-                )}{' '}
-                · {staged.count} {t('条记录', 'records')}
-              </p>
-              <button
-                type="button"
-                onClick={() =>
-                  void downloadBlob(
-                    staged.blob,
-                    'vector-migration-' + new Date().toISOString().slice(0, 10) + '.json',
-                  )
-                }
-              >
-                <Download aria-hidden size={16} />
-                {t('保存加密备份', 'Save encrypted backup')}
-              </button>
-            </>
-          )}
-          {(mode === 'verify' || mode === 'restore') && (
-            <label className="space-field">
-              {t('选择备份文件', 'Backup file')}
-              <input
-                type="file"
-                accept=".json,application/json"
-                onChange={(e) => setFile(e.target.files?.[0])}
-              />
-            </label>
-          )}
-          {mode === 'restore' && (
-            <label className="space-field">
-              {t('备份时的口令或恢复密钥', 'Backup passphrase or recovery key')}
-              <input
-                type="password"
-                autoComplete="off"
-                value={restoreCredential}
-                onChange={(e) => setRestoreCredential(e.target.value)}
-              />
-            </label>
-          )}
-          {error && (
-            <p role="alert" className="master-unlock-message">
-              {error}
-            </p>
-          )}
-          {mode === 'error' ? (
-            <button type="button" onClick={() => location.reload()}>
-              {t('重新打开', 'Retry')}
-            </button>
-          ) : (
-            mode !== 'checking' && (
-              <button
-                className="space-primary"
-                type="submit"
-                data-testid="space-submit"
-                disabled={
-                  ((mode === 'save' || mode === 'legacy') && !accepted) ||
-                  ((mode === 'verify' || mode === 'restore') && !file)
-                }
-              >
-                {busy ? t('正在处理…', 'Working…') : t(...captions[mode])}
-              </button>
-            )
-          )}
-          <div className="space-links">
+              {mode === 'recover' && (
+                <SpaceField
+                  t={t}
+                  name="space-rescue"
+                  label={t('恢复密钥', 'Recovery key')}
+                  verificationError={
+                    error instanceof SpaceCredentialError
+                      ? t('密钥验证失败', 'Check the key')
+                      : undefined
+                  }
+                  value={rescue}
+                  onChange={setRescue}
+                  auto="off"
+                />
+              )}
+              {mode === 'unlock' && (
+                <SpaceField
+                  t={t}
+                  name="space-pass"
+                  id="master-password-input"
+                  label={t('口令', 'Passphrase')}
+                  verificationError={
+                    error instanceof SpaceCredentialError
+                      ? t('口令验证失败', 'Check the passphrase')
+                      : undefined
+                  }
+                  value={pass}
+                  onChange={setPass}
+                  auto="current-password"
+                />
+              )}
+              {newPass && (
+                <>
+                  <NewPassphraseFields
+                    t={t}
+                    pass={pass}
+                    repeat={repeat}
+                    setPass={setPass}
+                    setRepeat={setRepeat}
+                    change={mode === 'recover' || restoring || legacy !== 'empty'}
+                  />
+                  <PassphraseLoop pass={pass} repeat={repeat} t={t} />
+                </>
+              )}
+              {mode === 'save' && (
+                <>
+                  <RecoveryKeyCard value={key} t={t} />
+                  <p className="space-key-note">
+                    {t(
+                      '口令和密钥都丢失后，记录将无法恢复。',
+                      'Losing both your key and passphrase means losing access.',
+                    )}
+                  </p>
+                  {confirmation(t('我已单独保存恢复密钥', 'I saved the key separately.'))}
+                </>
+              )}
+              {mode === 'verify' && staged && (
+                <>
+                  <p>
+                    {t(
+                      '保存备份后，重新选择该文件核对。',
+                      'Save your backup and select it again to verify.',
+                    )}{' '}
+                    · {staged.count} {t('条记录', 'records')}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void downloadBlob(
+                        staged.blob,
+                        'vector-migration-' + new Date().toISOString().slice(0, 10) + '.json',
+                      )
+                    }
+                  >
+                    <Download aria-hidden size={16} />
+                    {t('保存加密备份', 'Save encrypted backup')}
+                  </button>
+                </>
+              )}
+              {(mode === 'verify' || mode === 'restore') && (
+                <label className="space-field">
+                  {t('选择备份文件', 'Backup file')}
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={(e) => setFile(e.target.files?.[0])}
+                  />
+                </label>
+              )}
+              {mode === 'restore' && (
+                <SpaceField
+                  t={t}
+                  name="space-backup"
+                  label={t('备份时的口令或恢复密钥', 'Backup passphrase or recovery key')}
+                  value={restoreCredential}
+                  onChange={setRestoreCredential}
+                  auto="off"
+                  required={false}
+                />
+              )}
+              {typeof error === 'string' && error && <p role="alert">{error}</p>}
+              {mode === 'error' ? (
+                <button type="button" onClick={() => location.reload()}>
+                  {t('重新打开', 'Retry')}
+                </button>
+              ) : (
+                <button
+                  className="space-primary"
+                  type="submit"
+                  data-testid="space-submit"
+                  disabled={
+                    (newPass && (!validPassphrase(pass) || pass !== repeat)) ||
+                    (mode === 'recover' && !rescue.trim()) ||
+                    (mode === 'unlock' && !pass) ||
+                    ((mode === 'save' || mode === 'legacy') && !accepted) ||
+                    ((mode === 'verify' || mode === 'restore') && !file)
+                  }
+                >
+                  {busy ? copy.busy : copy.button}
+                </button>
+              )}
+            </fieldset>
+          </div>
+          <div className="space-links" inert={busy}>
             {mode === 'unlock' && (
               <button
                 type="button"
@@ -554,7 +538,14 @@ export default function PrivateSpaceGate({
               </button>
             )}
             {mode === 'create' && legacy === 'empty' && !restoring && (
-              <button type="button" onClick={() => go('restore')}>
+              <button
+                type="button"
+                onClick={() => {
+                  setPass('');
+                  setRepeat('');
+                  go('restore');
+                }}
+              >
                 {t('从备份恢复', 'Restore backup')}
               </button>
             )}
@@ -564,7 +555,7 @@ export default function PrivateSpaceGate({
               </button>
             )}
           </div>
-        </fieldset>
+        </div>
       </form>
     </main>
   );

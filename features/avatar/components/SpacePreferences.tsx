@@ -1,10 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ChevronDown, ChevronRight, Copy } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { useLockVaultAction } from '../../../hooks/useVaultLock';
 import { activeSpace, checkSession } from '../../../services/spaceSession';
 import { accountLocalStorage } from '../../../services/accountScope';
 import { get } from '../../../services/accountIdb';
+import {
+  validPassphrase,
+  generateRecoveryKey,
+  SpaceCredentialError,
+  verifySpaceCredential,
+} from '../../../services/spaceKeys';
+import {
+  SpaceField,
+  NewPassphraseFields,
+  passphraseHint,
+} from '../../../components/SpaceCredentials';
+import { RecoveryKeyCard } from '../../../components/RecoveryKeyCard';
 import '../../../components/privateSpace.css';
 
 const immediate = 'vector:lock-on-hide';
@@ -27,11 +39,10 @@ export function SpacePreferences() {
   const [pass, setPass] = useState('');
   const [repeat, setRepeat] = useState('');
   const [key, setKey] = useState('');
-  const [copied, setCopied] = useState(false);
   const [file, setFile] = useState<File>();
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | SpaceCredentialError>('');
   const [notice, setNotice] = useState('');
   const session = activeSpace();
   useEffect(() => {
@@ -54,7 +65,6 @@ export function SpacePreferences() {
     setError('');
     setNotice('');
     setFile(undefined);
-    setCopied(false);
     setOld('');
     setPass('');
     setRepeat('');
@@ -67,8 +77,6 @@ export function SpacePreferences() {
     setBusy(true);
     setError('');
     try {
-      const { validPassphrase, generateRecoveryKey, verifySpaceCredential } =
-        await import('../../../services/spaceKeys');
       if (mode === 'cleanup') {
         if (!file || !confirmed) return;
         const { removeVerifiedLegacyCopy } = await import('../../../services/spaceMigration');
@@ -79,13 +87,9 @@ export function SpacePreferences() {
         return;
       }
       if (!key) {
-        if (!validPassphrase(pass) || pass === old)
-          throw new Error(
-            t(
-              '请使用至少 12 个字符的新口令，避免重复字符和 VECTOR- 前缀。',
-              'Use a different passphrase of at least 12 characters. Avoid repetition and the VECTOR- prefix.',
-            ),
-          );
+        if (!validPassphrase(pass)) throw new Error(passphraseHint(pass, t));
+        if (pass === old)
+          throw new Error(t('新口令不能与当前口令相同。', 'Choose a different passphrase.'));
         if (pass !== repeat)
           throw new Error(t('两次输入的口令不同。', 'Passphrases do not match.'));
         await verifySpaceCredential(session.slots, old);
@@ -100,6 +104,10 @@ export function SpacePreferences() {
       reset();
       lock();
     } catch (e) {
+      if (mode === 'password' && !key && e instanceof SpaceCredentialError) {
+        setError(e);
+        return;
+      }
       setError(
         e instanceof Error && /[\u4e00-\u9fa5]/.test(e.message)
           ? t(e.message, 'Check the passphrase, backup and local data. No change confirmed.')
@@ -109,24 +117,6 @@ export function SpacePreferences() {
       setBusy(false);
     }
   };
-  const field = (
-    label: string,
-    value: string,
-    update: (value: string) => void,
-    current = false,
-  ) => (
-    <label className="space-pass-field">
-      {label}
-      <input
-        type="password"
-        autoComplete={current ? 'current-password' : 'new-password'}
-        required
-        maxLength={512}
-        value={value}
-        onChange={(e) => update(e.target.value)}
-      />
-    </label>
-  );
   return (
     <>
       <button
@@ -193,42 +183,42 @@ export function SpacePreferences() {
               </>
             )}
             {mode && (
-              <form onSubmit={change}>
+              <form onSubmit={change} onChange={() => setError('')}>
                 <fieldset disabled={busy}>
-                  {!key && field(t('当前口令', 'Current passphrase'), old, setOld, true)}
+                  {!key && (
+                    <SpaceField
+                      name="space-current"
+                      label={t('当前口令', 'Current passphrase')}
+                      verificationError={
+                        error instanceof SpaceCredentialError
+                          ? t('口令验证失败', 'Check the passphrase')
+                          : undefined
+                      }
+                      value={old}
+                      onChange={setOld}
+                      auto="current-password"
+                      t={t}
+                    />
+                  )}
                   {mode === 'password' && !key && (
-                    <>
-                      {field(t('新口令', 'New passphrase'), pass, setPass)}
-                      {field(t('确认新口令', 'Confirm new passphrase'), repeat, setRepeat)}
-                    </>
+                    <NewPassphraseFields
+                      t={t}
+                      pass={pass}
+                      repeat={repeat}
+                      setPass={setPass}
+                      setRepeat={setRepeat}
+                      change
+                    />
                   )}
                   {mode === 'password' && key && (
                     <>
                       <p>
                         {t(
-                          '保存新恢复密钥。更新后将锁定所有标签页。旧备份仍需要原来的口令或密钥。',
-                          'Save your new recovery key. Updating locks all tabs. Earlier backups still need their original credentials.',
+                          '更新后锁定所有页面。旧备份仍需原口令或密钥。',
+                          'Updating locks all tabs. Older backups still need their original passphrase or key.',
                         )}
                       </p>
-                      <div className="space-key">
-                        <code data-testid="space-next-key">{key}</code>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              await navigator.clipboard.writeText(key);
-                              setCopied(true);
-                            } catch {
-                              setError(
-                                t('请手动复制密钥。', 'Select the key to copy it manually.'),
-                              );
-                            }
-                          }}
-                        >
-                          <Copy size={15} aria-hidden />
-                          {copied ? t('已复制', 'Copied') : t('复制密钥', 'Copy key')}
-                        </button>
-                      </div>
+                      <RecoveryKeyCard testId="space-next-key" value={key} t={t} />
                       <label>
                         <input
                           type="checkbox"
@@ -275,7 +265,14 @@ export function SpacePreferences() {
                     </button>
                     <button
                       type="submit"
-                      disabled={mode === 'cleanup' ? !file || !confirmed : !!key && !confirmed}
+                      className={mode === 'password' ? 'space-primary' : undefined}
+                      disabled={
+                        mode === 'cleanup'
+                          ? !file || !confirmed || !old
+                          : key
+                            ? !confirmed
+                            : !old || !validPassphrase(pass) || pass !== repeat
+                      }
                     >
                       {busy
                         ? t('处理中…', 'Working…')
@@ -289,7 +286,7 @@ export function SpacePreferences() {
                 </fieldset>
               </form>
             )}
-            {error && <p role="alert">{error}</p>}
+            {typeof error === 'string' && error && <p role="alert">{error}</p>}
             {notice && <p role="status">{notice}</p>}
           </>
         )}

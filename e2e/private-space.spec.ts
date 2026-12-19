@@ -39,20 +39,99 @@ async function rejectOld(page: Page) {
 }
 test.describe('私人空间', () => {
   test.setTimeout(100_000);
+  test('从首页设密，连线校验、返回和找回口令沿用同一次设置的密钥', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.getByTestId('cover-initialize').click();
+    const input = page.getByTestId('space-pass');
+    const repeat = page.getByTestId('space-repeat');
+    const submit = page.getByTestId('space-submit');
+    const key = page.getByTestId('space-key');
+    const confirmed = page.getByTestId('space-confirm');
+    const loop = page.getByTestId('passphrase-loop');
+    const sample = '测试春天的花开秋天的月光';
+    await expect(loop.locator('li[data-met="true"]')).toHaveCount(0);
+    await input.fill(sample);
+    await page.getByRole('button', { name: '显示口令', exact: true }).click();
+    await expect(input).toHaveAttribute('type', 'text');
+    await expect(repeat).toHaveAttribute('type', 'password');
+    await repeat.fill(sample + '错');
+    await expect(input).toHaveAttribute('type', 'password');
+    await expect(page.getByRole('alert')).toContainText('不一致');
+    await expect(loop).toHaveAttribute('data-ready', 'false');
+    await expect(submit).toBeDisabled();
+    await repeat.fill(sample);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(loop.locator('li[data-met="true"]')).toHaveCount(6);
+    await expect(loop).toHaveAttribute('data-ready', 'true');
+    await submit.click();
+    const first = await key.innerText();
+    await confirmed.check();
+    await page.getByRole('button', { name: '返回', exact: true }).click();
+    await expect(input).toHaveAttribute('type', 'password');
+    await submit.click();
+    expect((await key.innerText()) === first).toBe(true);
+    await expect(confirmed).not.toBeChecked();
+    await expect(submit).toBeDisabled();
+    await confirmed.check();
+    await submit.click();
+    await expect(page.getByTestId('now-page')).toBeVisible();
+    await expect(page).toHaveURL(/\/now$/);
+    await page.reload();
+    await page.getByRole('button', { name: '忘记口令' }).click();
+    await page.getByTestId('space-rescue').fill(first);
+    expect((await create(page, changed)) === first).toBe(false);
+    await expect(page.getByTestId('now-page')).toBeVisible();
+  });
+
+  test('主动复制或下载完整密钥后仍需单独确认', async ({ page }) => {
+    await page.goto('/now');
+    await page.getByTestId('space-pass').fill(pass);
+    await page.getByTestId('space-repeat').fill(pass);
+    const submit = page.getByTestId('space-submit');
+    await submit.click();
+    await page.getByTestId('space-key').evaluate((node) => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText: async (value: string) => {
+            node.dataset.copied = String(value === node.textContent);
+          },
+        },
+      });
+    });
+    await page.getByRole('button', { name: '复制密钥' }).click();
+    await expect(page.getByTestId('space-key')).toHaveAttribute('data-copied', 'true');
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('button', { name: '下载密钥图片' }).click();
+    const png = await downloading;
+    expect(png.suggestedFilename()).toMatch(/^VECTOR-recovery-\d{4}-\d{2}-\d{2}\.png$/);
+    const image = await readFile(await png.path());
+    expect(image.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(image.readUInt32BE(16)).toBe(1440);
+    expect(image.readUInt32BE(20)).toBe(810);
+    await png.delete();
+    await expect(page.getByTestId('space-confirm')).not.toBeChecked();
+    await expect(submit).toBeDisabled();
+    await expect(page.getByTestId('now-page')).toHaveCount(0);
+  });
+
   test('写入前设密，密钥重置后旧口令和旧密钥均失效', async ({ page }) => {
     await page.goto('/now');
     await expect(page.getByRole('heading', { name: '创建私人空间' })).toBeVisible();
     await expect(page.locator('#now-record-text')).toHaveCount(0);
     await page.getByTestId('space-pass').fill('short');
     await page.getByTestId('space-repeat').fill('short');
-    await page.getByTestId('space-submit').click();
+    await expect(page.getByTestId('space-submit')).toBeDisabled();
     await expect(page.getByRole('alert')).toContainText('12');
+    await page.getByTestId('space-repeat').press('Enter');
+    await expect(page.getByTestId('space-key')).toHaveCount(0);
+    await expect(page.locator('#now-record-text')).toHaveCount(0);
     const key = await start(page);
     await page.reload();
     await page.getByRole('button', { name: '忘记口令' }).click();
     await page.getByTestId('space-rescue').fill(key);
     const nextKey = await create(page, changed);
-    expect(nextKey).not.toEqual(key);
+    expect(nextKey === key).toBe(false);
     await expect(page.locator('.past-record')).toContainText(marker);
     await page.reload();
     await rejectOld(page);

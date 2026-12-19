@@ -10,6 +10,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppOverlayLayer } from './components/AppOverlayLayer';
 import { AppCommandPaletteLayer } from './components/AppCommandPaletteLayer';
 import { AppEntryGateScreens } from './components/AppEntryGateScreens';
+import { SpaceOpening } from './components/SpaceOpening';
 import { AppMainModuleScreens } from './components/AppMainModuleScreens';
 import { SpaceTimeBackground } from './components/appLazyComponents';
 import { removeObsoletePreviewQuery, replaceAppPath } from './lib/previewMode';
@@ -312,6 +313,7 @@ const RealApp: React.FC<{ onTryDemo: () => void }> = ({ onTryDemo }) => {
               : 'Locked. Some changes may not have been saved. Check after unlocking.'}
           </aside>
         )}
+        {sessionOpen && appState === AppState.LOGIN && <SpaceOpening language={language} />}
         {!sessionOpen && (
           <AppEntryGateScreens
             appState={gateState}
