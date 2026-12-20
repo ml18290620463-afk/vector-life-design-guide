@@ -1,16 +1,17 @@
 export const MOOD_TAGS = ['平静', '开心', '兴奋', '焦虑', '疲惫', '迷茫', '难过', '愤怒', '感动'];
 
-export const EVENT_TAGS = [
-  '工作事业',
-  '学习探索',
-  '财务收支',
-  '身心健康',
-  '人际交往',
-  '家庭亲密',
-  '生活起居',
-  '兴趣休闲',
-  '自定义锚点',
-];
+export const EVENT_TAG_HINTS: Record<string, string> = {
+  工作事业: '工作 · 求职 · 发展',
+  学习探索: '学业 · 技能 · 求知',
+  财务收支: '收入 · 消费 · 理财',
+  身心健康: '身体 · 情绪 · 作息',
+  人际交往: '朋友 · 同事 · 社交',
+  家庭亲密: '家人 · 伴侣 · 亲子',
+  生活起居: '居住 · 家务 · 出行',
+  兴趣休闲: '爱好 · 娱乐 · 游玩',
+};
+
+export const EVENT_TAGS = [...Object.keys(EVENT_TAG_HINTS), '自定义锚点'];
 
 // Historical labels remain valid without reinterpreting existing diary entries.
 export const LEGACY_EVENT_TAGS = [
@@ -77,5 +78,17 @@ const EN_TAGS: Record<string, string> = {
   兴趣休闲: 'Leisure',
   自定义锚点: 'Custom tag',
 };
+const EN_HINTS: Record<string, string> = {
+  工作事业: 'Work · Jobs · Career',
+  学习探索: 'Study · Skills · Curiosity',
+  财务收支: 'Income · Spending · Planning',
+  身心健康: 'Body · Emotions · Rest',
+  人际交往: 'Friends · Colleagues · Community',
+  家庭亲密: 'Family · Partner · Children',
+  生活起居: 'Home · Chores · Travel',
+  兴趣休闲: 'Hobbies · Entertainment · Play',
+};
 export const tagLabel = (tag: string, language: string) =>
   language === 'en' ? (EN_TAGS[tag] ?? tag) : tag;
+export const tagHint = (tag: string, language: string) =>
+  language === 'en' ? EN_HINTS[tag] : EVENT_TAG_HINTS[tag];

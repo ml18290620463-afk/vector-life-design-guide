@@ -1,9 +1,9 @@
 import { useSystemClose } from '../../../hooks/useSystemClose';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
-import React, { useState, useRef, useLayoutEffect } from 'react';
+import React, { useId, useState, useRef, useLayoutEffect } from 'react';
 import { ArrowLeft, Plus, Check, MinusCircle } from 'lucide-react';
 import { CONFIG } from '../constants/config';
-import { EVENT_TAGS, MOOD_TAGS, tagLabel } from '../constants/tags';
+import { EVENT_TAGS, EVENT_TAG_HINTS, MOOD_TAGS, tagLabel, tagHint } from '../constants/tags';
 import { readAnchorGroups, writeAnchorGroups, type AnchorGroups } from '../state/nowStorage';
 import type { NowDraft } from '../types/now';
 
@@ -30,6 +30,8 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
   showToast,
 }) => {
   const { language, t } = useAvatarLanguage();
+  const hintId = useId();
+  const [preview, setPreview] = useState<string | null>(null);
   const [selected, select] = useState({ mood: draft.mood_tags, event: draft.event_tags });
   const [groups, setGroups] = useState(readAnchorGroups);
   const [adding, setAdding] = useState<Group | null>(null);
@@ -40,6 +42,7 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
   const input = useRef<HTMLInputElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
+  const touchTag = useRef<string | null>(null);
   const labels = { mood: t('心情', 'Mood'), event: t('事件', 'Event') };
   const editable = (group: Group) => groups[group].filter((tag) => !defaults[group].includes(tag));
   const hasCustom = editable('mood').length + editable('event').length > 0;
@@ -114,7 +117,36 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
     if (editable('mood').length + editable('event').length === 1) setManaging(false);
   };
 
-  useSystemClose(true, leave);
+  const dismiss = () => {
+    if (preview !== null) setPreview(null);
+    else leave();
+  };
+  const previewEvents = (tag: string): React.DOMAttributes<HTMLButtonElement> => {
+    const close = () => setPreview((open) => (open === tag ? null : open));
+    return {
+      onPointerEnter: (event) => {
+        if (event.pointerType !== 'touch') setPreview(tag);
+      },
+      onPointerLeave: (event) => {
+        if (event.pointerType !== 'touch') close();
+      },
+      onPointerDown: (event) => {
+        touchTag.current = event.pointerType === 'touch' ? tag : null;
+      },
+      onPointerCancel: () => {
+        touchTag.current = null;
+        close();
+      },
+      onFocus: (event) => {
+        if (event.currentTarget.matches(':focus-visible')) {
+          setPreview(tag);
+          event.currentTarget.scrollIntoView({ block: 'nearest' });
+        }
+      },
+      onBlur: close,
+    };
+  };
+  useSystemClose(true, dismiss);
   React.useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (
@@ -125,13 +157,19 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
       )
         return;
       event.preventDefault();
-      leave();
+      dismiss();
     };
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
   });
   return (
-    <main className="now-page now-tags-page" lang={language}>
+    <main
+      className="now-page now-tags-page"
+      lang={language}
+      onPointerDownCapture={(event) => {
+        if (!(event.target as Element).closest('[aria-describedby]')) setPreview(null);
+      }}
+    >
       <header className="tag-select-head">
         <button ref={back} type="button" onClick={leave} aria-label={t('返回', 'Back')}>
           <ArrowLeft size={20} />
@@ -222,7 +260,9 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
                 </div>
               )}
               <div className="tag-select-options" data-group={group}>
-                {tags.map((tag) => {
+                {tags.map((tag, index) => {
+                  const hint =
+                    group === 'event' && !managing && Object.hasOwn(EVENT_TAG_HINTS, tag);
                   const label = tagLabel(tag, language);
                   const checked = values.includes(tag);
                   return (
@@ -238,9 +278,17 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
                             )
                           : label
                       }
+                      aria-describedby={hint ? `${hintId}-${index}` : undefined}
+                      data-preview={hint && preview === tag ? '' : undefined}
                       data-custom={defaults[group].includes(tag) ? undefined : ''}
+                      {...(hint ? previewEvents(tag) : {})}
                       onClick={(event) => {
                         if (!managing) {
+                          if (hint && touchTag.current === tag) {
+                            touchTag.current = null;
+                            setPreview(checked ? null : tag);
+                            if (!checked) event.currentTarget.scrollIntoView({ block: 'nearest' });
+                          }
                           toggle(group, tag);
                           setError('');
                           return;
@@ -258,6 +306,11 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
                         ) : null}
                         {label}
                       </span>
+                      {hint && (
+                        <span id={`${hintId}-${index}`} role="tooltip">
+                          {tagHint(tag, language)}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
