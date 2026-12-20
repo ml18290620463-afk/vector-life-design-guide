@@ -595,7 +595,11 @@ html.vector-force-mobile
   ) {
   font-size: var(--reading-control);
 }
-html.vector-force-mobile #root :is(.past-start p, .principle-library-heading strong) {
+html.vector-force-mobile #root .past-start p {
+  font-size: var(--reading-body);
+  font-weight: 400;
+}
+html.vector-force-mobile #root .principle-library-heading strong {
   font-size: var(--reading-title);
   font-weight: 500;
 }

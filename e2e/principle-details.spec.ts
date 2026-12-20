@@ -25,7 +25,7 @@ for (const width of [320, 390, 430, 600, 1440]) {
     );
     const field = page.getByRole('textbox', { name: '写下原则' });
     const paper = page.locator('.principle-writing');
-    await expect(paper.locator('h2')).toHaveCSS('font-size', width === 1440 ? '18px' : '16px');
+    await expect(paper.locator('h2')).toHaveCSS('font-size', width === 1440 ? '18px' : '15px');
     if (width === 1440) {
       await expect(paper).toHaveCSS('width', '800px');
       expect((await field.boundingBox())!.width).toBeGreaterThanOrEqual(680);

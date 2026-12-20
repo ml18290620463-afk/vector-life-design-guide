@@ -121,6 +121,10 @@ html.vector-force-mobile
 .future-orbit {
   margin-bottom: 18px;
 }
+html.vector-force-mobile .future-page .future-empty h2 {
+  font-size: var(--reading-body);
+  font-weight: 400;
+}
 .future-empty h2 {
   margin: 0;
   color: var(--future-text);

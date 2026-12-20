@@ -426,6 +426,12 @@
     align-items: flex-start;
   }
 }
+html.vector-force-mobile .space-form .space-heading h1 {
+  font-size: 1.0625rem;
+}
+html.vector-force-mobile .space-form[data-first-setup] .space-loop :is(li, .space-length-trigger) {
+  font-size: var(--reading-meta, 0.75rem);
+}
 @media (max-width: 600px) {
   .space-screen {
     font-size: 14px;

@@ -8,19 +8,23 @@ async function expectType(target: Locator, size: number, weight: 400 | 500) {
   await expect(target).toHaveCSS('font-weight', String(weight));
 }
 
-for (const width of [320, 390, 1440]) {
+for (const width of [320, 390, 430, 1440]) {
   test(`以写下此刻和回看为基准，四个模块区分阅读、标题、操作和说明 · ${width}`, async ({
     page,
   }) => {
     const mobile = width < 860;
     const reading = mobile ? 14 : 15;
-    const heading = mobile ? 16 : 18;
+    const heading = mobile ? 15 : 18;
     const action = mobile ? 13 : 14;
     await page.setViewportSize({ width, height: 844 });
     await page.route('**/api/v1/avatar/model/status', (route) =>
       route.fulfill({ json: { configured: false } }),
     );
     await page.goto('/now?preview=' + (mobile ? 'mobile' : 'web'));
+    if (mobile) {
+      await expectType(page.locator('.space-heading h1'), 17, 500);
+      await expectType(page.locator('.space-length-trigger .space-loop-label'), 12, 500);
+    }
     await enterPrivateSpace(page);
     const nav = page.getByRole('navigation', { name: '主页面导航' });
     const editor = page.locator('#now-record-text');
@@ -56,6 +60,9 @@ for (const width of [320, 390, 1440]) {
     await page.getByLabel('保存到过去').click();
     const record = page.locator('.mobile-past-timeline__content p').first();
     await expectType(record, reading, 400);
+    await page.getByRole('tab', { name: '沉淀' }).click();
+    await expectType(page.locator('.past-start p'), mobile ? 14 : 18, mobile ? 400 : 500);
+    await page.getByRole('tab', { name: '回看' }).click();
     await expectType(page.getByRole('tab', { name: '回看' }), reading, 500);
     await expectType(page.getByRole('textbox', { name: '搜索记录' }), reading, 400);
     await record.click();
@@ -69,6 +76,7 @@ for (const width of [320, 390, 1440]) {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(record).toHaveCSS('line-height', `${reading * 1.75}px`);
     await nav.getByRole('button', { name: /^未来/ }).click();
+    await expectType(page.locator('.future-empty h2'), mobile ? 14 : 18, mobile ? 400 : 500);
     await page.getByRole('button', { name: '+ 新建定向' }).click();
     const dialog = page.getByRole('dialog');
     await expectType(dialog.getByRole('heading'), heading, 500);
@@ -131,7 +139,7 @@ for (const width of [390, 1280]) {
     await expect(page.locator('.now-bottom-bar')).toHaveText('保存');
     await send.click();
     await chooseSupplement(entryDetails(page.locator('.past-record')));
-    await expectType(dialog.getByRole('heading'), 16, 500);
+    await expectType(dialog.getByRole('heading'), 15, 500);
     await expectType(dialog.getByLabel('补充内容'), 14, 400);
     await expectType(dialog.locator('time'), 12, 400);
     const save = dialog.getByRole('button', { name: '保存', exact: true });
@@ -153,11 +161,11 @@ for (const width of [390, 1280]) {
     const navigation = page.getByRole('navigation', { name: '主页面导航' });
     await navigation.getByRole('button', { name: /^未来/ }).click();
     await page.getByRole('button', { name: '+ 新建定向' }).click();
-    await expectType(dialog.getByRole('heading'), 16, 500);
+    await expectType(dialog.getByRole('heading'), 15, 500);
     await page.keyboard.press('Escape');
     await navigation.getByRole('button', { name: /^分身/ }).click();
     await page.getByRole('button', { name: '设置', exact: true }).click();
-    await expectType(page.getByRole('heading', { name: '设置', exact: true }), 16, 500);
+    await expectType(page.getByRole('heading', { name: '设置', exact: true }), 15, 500);
     const backup = page.getByRole('button', { name: '隐私与数据' });
     await backup.click();
     await expect(
@@ -167,7 +175,7 @@ for (const width of [390, 1280]) {
     await expect(page.getByText(/备份工具|抢救备份|核验下载文件|备份可读取的内容/)).toHaveCount(0);
     await page.getByRole('button', { name: '返回设置', exact: true }).click();
     await page.getByRole('button', { name: '配置模型' }).click();
-    await expectType(dialog.getByRole('heading', { name: '模型连接' }), 16, 500);
+    await expectType(dialog.getByRole('heading', { name: '模型连接' }), 15, 500);
     await expect(dialog.getByText(/模型服务商按其政策/)).toHaveCount(0);
     for (const name of ['服务商', '模型']) {
       const select = dialog.getByRole('combobox', { name, exact: true });
@@ -187,7 +195,7 @@ test('小屏演示保留两级标题，页头和退出按钮不超出实际视�
   await page.getByTestId('cover-initialize').click();
   await page.getByRole('button', { name: '体验演示数据' }).click();
   const demo = page.getByTestId('demo-workspace');
-  await expectType(demo.locator('h1'), 16, 500);
+  await expectType(demo.locator('h1'), 15, 500);
   await expectType(demo.locator('h2').first(), 14, 500);
   await expectType(demo.locator('.demo-row p').first(), 14, 400);
   await expectType(demo.locator('time').first(), 12, 400);

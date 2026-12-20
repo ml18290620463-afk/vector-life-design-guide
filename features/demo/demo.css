@@ -456,13 +456,16 @@ body:has(.demo-workspace--phone),
   --reading-support: 12px;
   --writing-size: 16px;
 }
+.demo-workspace--phone {
+  --reading-title: 0.9375rem;
+}
 .demo-workspace .demo-main .demo-past-tabs {
   display: flex;
   align-items: center;
   gap: 20px;
   min-height: 44px;
   margin: 0;
-  font-size: 16px;
+  font-size: var(--reading-title);
   font-weight: 500;
 }
 .demo-workspace .demo-past-tabs button {

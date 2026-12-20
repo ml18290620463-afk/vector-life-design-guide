@@ -55,7 +55,7 @@ for (const viewport of [
       const link = dialog.getByRole('textbox', { name: '网页链接' });
       await expect(link).toBeFocused();
       await expect(link).toHaveCSS('outline-offset', '-2px');
-      await expect(dialog.getByRole('heading')).toHaveCSS('font-size', mobile ? '16px' : '18px');
+      await expect(dialog.getByRole('heading')).toHaveCSS('font-size', mobile ? '15px' : '18px');
       expect(
         await dialog.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft)),
       ).toBeGreaterThanOrEqual(20);

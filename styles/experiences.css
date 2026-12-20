@@ -940,7 +940,7 @@ html.vector-force-mobile:has(.onboarding-simple-card, .master-lock-card) {
 }
 html.vector-force-mobile,
 .demo-workspace {
-  --reading-title: 1rem;
+  --reading-title: 0.9375rem;
   --reading-body: 0.875rem;
   --reading-section: var(--reading-body);
   --reading-control: 0.8125rem;
