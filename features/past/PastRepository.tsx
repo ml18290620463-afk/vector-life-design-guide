@@ -366,6 +366,7 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
             <li key={row.id}>
               <MobilePastTimelineEntry
                 dayLabel={renderedTimelineRows[index - 1]?.day === row.day ? undefined : row.day}
+                extracting={extractFrom === row.id}
                 initialExpanded={Boolean(source)}
                 searchQuery={source ? '' : normalizedTimelineQuery}
                 draftPassword={draftPassword}
@@ -377,7 +378,6 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
                     ? undefined
                     : () => {
                         setExtractFrom(row.id);
-                        switchSection('principle');
                       }
                 }
                 searchMatchKind={row.match}
@@ -628,7 +628,7 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
           </dialog>
         )}
 
-        {section === 'principle' && (
+        {(section === 'principle' || extractFrom) && (
           <div className="mobile-past-experience">
             <ArchivePrinciplesView
               initialSourceId={extractFrom}

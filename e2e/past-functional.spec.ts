@@ -78,7 +78,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByText('先澄清目标再行动', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '写原则', exact: true })).toBeFocused();
 
-    await page.getByRole('button', { name: '更多操作：先澄清目标再行动', exact: true }).click();
+    await page.getByRole('button', { name: '原则详情：先澄清目标再行动', exact: true }).click();
     await page.getByRole('button', { name: '编辑原则：先澄清目标再行动', exact: true }).click();
     const editor = page.getByRole('textbox', { name: '编辑原则：先澄清目标再行动' });
     await editor.fill('取消的修改');
@@ -86,7 +86,7 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: '放弃修改', exact: true }).click();
     await expect(page.getByText('先澄清目标再行动', { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: '更多操作：先澄清目标再行动', exact: true }).click();
+    await page.getByRole('button', { name: '原则详情：先澄清目标再行动', exact: true }).click();
     await page.getByRole('button', { name: '编辑原则：先澄清目标再行动', exact: true }).click();
     await editor.fill('先明确目标，再选择行动');
     await page.getByRole('button', { name: '保存修改', exact: true }).click();
@@ -123,8 +123,9 @@ for (const width of [1440, 390]) {
     ).toEqual([]);
 
     await page
-      .getByRole('button', { name: '更多操作：先明确目标，再选择行动', exact: true })
+      .getByRole('button', { name: '原则详情：先明确目标，再选择行动', exact: true })
       .click();
+    await page.locator('.principle-more summary').click();
     await page.getByRole('button', { name: '删除原则：先明确目标，再选择行动' }).click();
     await page.getByRole('button', { name: '确认删除', exact: true }).click();
     await expect(page.getByText('先明确目标，再选择行动', { exact: true })).toHaveCount(0);

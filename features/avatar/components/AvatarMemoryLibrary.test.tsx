@@ -124,7 +124,6 @@ it('excludes candidates from confirmed search and keeps failed reviews retryable
   search('');
   click('关闭搜索');
   openPending();
-  click('我喜欢安静');
   const failed = vi
     .spyOn(archive, 'reviewArchiveCognition')
     .mockRejectedValueOnce(new Error('write failed'));
@@ -145,7 +144,6 @@ it('confirms cognition without mirroring it into Future or principles', async ()
   const future = await get(K.future);
   const principles = await get(K.principles);
   openPending();
-  click('我喜欢安静');
   click('让分身记住');
   await waitFor(async () =>
     expect((await readAvatarOntology()).objects[0].status).toBe('confirmed'),
@@ -177,7 +175,7 @@ it('filters native about-me categories without duplicating or hiding pending ite
   expect(screen.getByRole('button', { name: /我是一名设计师/ })).toBeInTheDocument();
   click('返回');
   openPending();
-  expect(screen.getByText('待确认的偏好')).toBeInTheDocument();
+  expect(within(screen.getByRole('dialog')).getByRole('textbox')).toHaveValue('待确认的偏好');
 });
 it('searches across the whole library and keeps the query on category return', async () => {
   await setup([
@@ -194,13 +192,15 @@ it('searches across the whole library and keeps the query on category return', a
   expect(screen.getByRole('searchbox')).toHaveValue('准备');
   expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
   click('清除筛选');
+  expect(screen.getByRole('searchbox')).toHaveValue('');
+  click('关闭搜索');
   click(/理解与判断/);
   click('搜索记忆');
   search('准备');
   click('返回');
   expect(screen.getByRole('searchbox')).toHaveValue('准备');
   expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
-  click('清除筛选');
+  click('关闭搜索');
   expect(screen.queryByRole('searchbox')).toBeNull();
 });
 it('filters confirmed cognition across domains by record tag', async () => {
@@ -278,7 +278,6 @@ it('routes candidate edits through re-verification and keeps failed edits availa
   const { graph, revise, toast } = await setup([pending()]);
   revise.mockRejectedValueOnce(new Error('verification failed'));
   openPending();
-  click('我喜欢安静');
   fireEvent.change(screen.getByRole('textbox'), { target: { value: '我偏好独处' } });
   click('让分身记住');
   await waitFor(() => expect(toast).toHaveBeenCalledWith('保存失败，请重试'));
@@ -346,7 +345,6 @@ it('hides private retained memories, tags, counts and search without changing th
 it('supports rejection in the review dialog and no source deletion', async () => {
   await setup([pending()]);
   openPending();
-  click('我喜欢安静');
   click('暂不采用');
   await waitFor(async () =>
     expect((await readAvatarOntology()).objects[0].status).toBe('rejected'),
@@ -367,7 +365,6 @@ it('requires one dialog per memory and never adopts the remaining queue', async 
   );
   openPending(2);
   expect(screen.queryByText(/一键确认/)).toBeNull();
-  click('逐条审核 (2)');
   expect(within(screen.getByRole('dialog')).queryByRole('checkbox')).toBeNull();
   click('让分身记住');
   await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('我会提前准备'));
@@ -411,6 +408,7 @@ it('confirms only the selected memory and compares revisions in a separate dialo
     },
   );
   openPending(3);
+  click('关闭');
   click('搜索记忆');
   click('#工作');
   click('工作时我喜欢安静');
@@ -451,7 +449,7 @@ it('clears the active tag filter when clicking back from tag search results', as
   expect(screen.getByText('搜索结果')).toBeInTheDocument();
   click('清除筛选');
   expect(screen.queryByText('搜索结果')).toBeNull();
-  click('搜索记忆');
+  expect(screen.getByRole('searchbox')).toHaveValue('');
   expect(screen.getByRole('button', { name: '#工作' })).toHaveAttribute('aria-pressed', 'false');
 });
 it('shows top 6 tags with expand toggle, folds unready observations to bottom, and keeps confirmed statements out of the directory', async () => {

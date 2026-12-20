@@ -86,17 +86,18 @@ for (const width of [320, 390, 430, 600, 1440]) {
     const measure = (await text.boundingBox())!.width;
     if (width >= 390) expect(measure).toBeGreaterThanOrEqual(300);
     expect(measure).toBeLessThanOrEqual(704);
-    const details = page.locator('.principle-reading__item details').first();
-    await details.locator('summary').click();
+    await text.click();
+    const details = page.getByRole('dialog', { name: '原则详情' });
     for (const value of ['开始新项目时', '写下预期结果', '需要立刻响应']) {
       await expect(details.getByText(value, { exact: true })).toBeVisible();
     }
-    await details.locator('summary').click();
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: '带到未来', exact: true })).toHaveCount(0);
     await page.screenshot({ path: `/private/tmp/principle-library-${width}.png` });
-    const more = page.getByRole('button', { name: /更多操作：先澄清目标再行动/ });
+    const more = page.getByRole('button', { name: /原则详情：先澄清目标再行动/ });
     await more.click();
     await expect(page.getByRole('button', { name: '编辑原则：先澄清目标再行动' })).toBeVisible();
+    await page.locator('.principle-more summary').click();
     await expect(page.getByRole('button', { name: '带到未来：先澄清目标再行动' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(more).toBeFocused();

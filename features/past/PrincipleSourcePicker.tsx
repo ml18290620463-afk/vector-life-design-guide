@@ -27,6 +27,9 @@ export function PrincipleSourcePreview({
         {new Date(entry.createdAt).toLocaleString(language)}
       </time>
       {body && <p>{body}</p>}
+      {entry.supplements?.map((s) => (
+        <p key={s.id}>{s.content}</p>
+      ))}
     </details>
   );
 }

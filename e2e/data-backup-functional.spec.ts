@@ -82,8 +82,10 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   await page.locator('#archive-principle-text').fill(principle);
   await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByText(principle, { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: `更多操作：${principle}` }).click();
+  await page.getByRole('button', { name: `原则详情：${principle}` }).click();
+  await page.locator('.principle-more summary').click();
   await page.getByRole('button', { name: `带到未来：${principle}` }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '定向', exact: true }).click();
   await page.getByRole('button', { name: '新建定向', exact: true }).click();
   const editor = page.getByRole('dialog', { name: '新建定向' });
   await expect(editor).toContainText(principle);
@@ -112,7 +114,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   const revised = '先说清目标，再采取行动';
   await navigate(page, /^过去/);
   await page.getByRole('tab', { name: '沉淀', exact: true }).click();
-  await button('更多操作：' + principle).click();
+  await button('原则详情：' + principle).click();
   await button('编辑原则：' + principle).click();
   await page.locator('#archive-principle-text').fill(revised);
   await button('保存修改').click();
@@ -213,19 +215,19 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
     for (const item of [action, effect, '已结束'])
       await expect(fresh.locator('.future-action-detail')).toContainText(item);
     await fresh.getByRole('button', { name: goal, exact: true }).click();
-    await fresh.getByRole('button', { name: '管理定向' }).click();
-    await expect(fresh.getByRole('group', { name: '管理定向' })).toContainText(revised);
+    await expect(fresh.locator('.future-source')).toContainText(revised);
     await fresh.getByText('查看原记录').click();
-    await expect(fresh).toHaveURL(/\/past(?:\?|$)/);
+    await expect(fresh).toHaveURL(/\/future(?:\?|$)/);
     await expect(fresh.getByRole('heading', { name: '原记录' })).toBeVisible();
     await expect(fresh.getByText(original, { exact: false }).first()).toBeVisible();
     await expect(fresh.locator('.past-record')).toHaveCount(1);
     await expect(fresh.locator('.past-video-player video')).toBeVisible();
-    const back = fresh.getByRole('button', { name: '沉淀', exact: true });
-    await expect(back).toBeFocused();
+    const back = fresh
+      .getByRole('dialog', { name: '原记录' })
+      .getByRole('button', { name: '返回' });
     await back.click();
-    await expect(fresh.getByRole('tab', { name: '沉淀' })).toBeFocused();
-    await expect(fresh.getByText(revised, { exact: true })).toBeVisible();
+    await expect(fresh.locator('.future-source')).toContainText(revised);
+    await expect(fresh.getByRole('heading', { name: goal })).toBeVisible();
   } finally {
     await freshContext.close();
   }

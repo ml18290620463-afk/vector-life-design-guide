@@ -175,16 +175,16 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
           <ArrowLeft size={20} />
         </button>
         <h1>{managing ? t('管理标签', 'Manage tags') : t('选择标签', 'Choose tags')}</h1>
-        {allowCustomTags && hasCustom && !adding && (
+        {allowCustomTags && hasCustom && !adding && !managing && (
           <button
             type="button"
             onClick={() => {
               setRemoving(null);
               setError('');
-              setManaging(!managing);
+              setManaging(true);
             }}
           >
-            {managing ? t('完成', 'Done') : t('管理', 'Manage')}
+            {t('管理', 'Manage')}
           </button>
         )}
       </header>

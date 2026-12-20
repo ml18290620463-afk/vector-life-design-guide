@@ -233,7 +233,7 @@ it('keeps the latest edit pending when an earlier encrypted write finishes', asy
   expect(screen.getByRole('status')).not.toHaveTextContent('已加密');
 });
 
-it('keeps an edited note in place on reflection failure and retries with the committed version', async () => {
+it('keeps an edited note in place on save failure and retries with the committed version', async () => {
   const note = { id: 'n', kind: 'advance' as const, createdAt: 1, content: '走了十分钟' };
   const item = {
     id: 'p',
@@ -244,7 +244,7 @@ it('keeps an edited note in place on reflection failure and retries with the com
     createdAt: 1,
     updatedAt: 1,
   };
-  const reflect = vi.fn();
+
   const close = vi.fn();
   const saved = { ...note, content: '走了三十分钟' };
   const submit = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(saved);
@@ -256,7 +256,6 @@ it('keeps an edited note in place on reflection failure and retries with the com
       notice=""
       submit={submit}
       close={close}
-      onReflectNote={reflect}
     />,
   );
   const text = screen.getByRole('textbox');
@@ -265,16 +264,17 @@ it('keeps an edited note in place on reflection failure and retries with the com
   fireEvent.change(text, { target: { value: '  走了十分钟  ' } });
   expect(screen.queryByRole('button', { name: /沉淀至过去/ })).toBeNull();
   fireEvent.change(text, { target: { value: '  走了三十分钟  ' } });
-  const save = screen.getByRole('button', { name: '保存并沉淀至过去' });
+  expect(screen.queryByRole('button', { name: /提炼原则|沉淀至过去/ })).toBeNull();
+  const save = screen.getByRole('button', { name: '保存' });
   fireEvent.click(save);
   await waitFor(() => expect(save).toBeEnabled());
   expect(submit).toHaveBeenCalledOnce();
   expect(close).not.toHaveBeenCalled();
-  expect(reflect).not.toHaveBeenCalled();
+
   expect(text).toHaveValue('  走了三十分钟  ');
   fireEvent.click(save);
-  await waitFor(() => expect(reflect).toHaveBeenCalledWith(item, saved));
-  expect(close).toHaveBeenCalledOnce();
+  await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  expect(submit).toHaveBeenCalledTimes(2);
 });
 
 it('keeps a local draft on close, but discards it only on explicit confirmation', async () => {

@@ -215,6 +215,38 @@ export const createProgress = (
     if (principle) created.principleIds = [principle.id];
     return created;
   }, principle);
+// A direction has one source. Never replace an existing source implicitly.
+export function setDirectionPrinciple(
+  expected: Direction,
+  principle: Pick<Principle, 'id' | 'text'>,
+  link: boolean,
+) {
+  return vaultTransaction([...keys, K.principles], (values) => {
+    requireCurrent(values, principle);
+    const state = resolveFuturePrinciples(
+      read(values),
+      storedArray<Principle>(values[K.principles], K.principles) ?? [],
+    );
+    checkDirection(state, expected.id, expected.updatedAt);
+    const item = state.directions.find((d) => d.id === expected.id)!;
+    if (
+      item.sourcePrincipleId !== expected.sourcePrincipleId ||
+      (item.sourcePrincipleId && item.sourcePrincipleId !== principle.id)
+    )
+      throw new DirectionChangedError();
+    if (link === (item.sourcePrincipleId === principle.id)) return item;
+    if (link) item.sourcePrincipleId = principle.id;
+    else {
+      delete item.sourcePrincipleId;
+      isolateDetached(item);
+    }
+    item.updatedAt = Math.max(Date.now(), item.updatedAt + 1);
+    state.revision++;
+    values[K.future] = stateFrom(state);
+    return item;
+  });
+}
+
 /** Link the current principle and an existing action atomically. Stale choices must not resurrect a deleted source. */
 export function setProgressPrinciple(
   expected: Progress,

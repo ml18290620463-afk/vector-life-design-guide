@@ -101,7 +101,7 @@ export const en = {
   futureDirection_recordHint: 'What’s new?',
   futureDirection_addStep: 'Set action',
   futureDirection_recent: 'Latest',
-  futureDirection_reflect: 'Distill to Past',
+  futureDirection_reflect: 'Extract principle',
   futureDirection_advance: 'Progress',
   futureDirection_obstacle: 'Obstacle',
   futureDirection_pivot: 'Adjustment',

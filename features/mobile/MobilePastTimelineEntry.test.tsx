@@ -67,6 +67,11 @@ describe('MobilePastTimelineEntry', () => {
     fireEvent.click(screen.getByText('看云。'));
     fireEvent.click(screen.getByText('提炼原则'));
     expect(onExtract).toHaveBeenCalledTimes(1);
+    view.rerender(<MobilePastTimelineEntry {...props} extracting />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    view.rerender(<MobilePastTimelineEntry {...props} />);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('关闭'));
     expect(screen.queryByRole('dialog')).toBeNull();
     view.rerender(<MobilePastTimelineEntry {...props} entry={{ ...entry, isLocked: true }} />);
     fireEvent.click(screen.getByText('看云。'));

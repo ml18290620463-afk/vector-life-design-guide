@@ -59,7 +59,7 @@ for (const width of [320, 390, 1440]) {
       await tab('沉淀');
     };
     const change = async (from: string, to: string, evolution = false) => {
-      await press('更多操作：' + from);
+      await press('原则详情：' + from);
       await press('编辑原则：' + from);
       await input.fill(to);
       if (evolution) await page.getByLabel('记录新的变化').check();
@@ -80,7 +80,8 @@ for (const width of [320, 390, 1440]) {
     await input.fill(first);
     await consent.check();
     await press('保存');
-    await press('更多操作：' + first);
+    await press('原则详情：' + first);
+    await page.locator('.principle-more summary').click();
     await press('带到未来：' + first);
     await press('新建推进');
     const editor = page.getByRole('dialog', { name: '新建推进' });
@@ -96,7 +97,7 @@ for (const width of [320, 390, 1440]) {
     await page.goto(pastPath());
     await enterPrivateSpace(page);
     await tab('沉淀');
-    await press('更多操作：' + latest);
+    await press('原则详情：' + latest);
     await page.getByText('历史版本', { exact: true }).click();
     const history = page.locator('.principle-versions');
     for (const phrase of [first, second, '变化前', '修正前'])
@@ -108,16 +109,19 @@ for (const width of [320, 390, 1440]) {
     await page.keyboard.press('Escape');
     await press('放弃修改');
     for (const action of ['取消关联', '关联推进']) {
-      await press('更多操作：' + latest);
+      await press('原则详情：' + latest);
+      await page.locator('.principle-more summary').click();
       await press('带到未来：' + latest);
       await press(action + ' · ' + progress);
+      if (action === '取消关联') await press('确认解除');
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await showProgress(action === '关联推进' ? latest : undefined);
       await library();
     }
     await ask('目前没有可供查询的原则');
     await library();
-    await press('更多操作：' + latest);
+    await press('原则详情：' + latest);
+    await page.locator('.principle-more summary').click();
     await press('删除原则：' + latest);
     await expect(page.getByRole('dialog', { name: '删除这条原则及所有版本？' })).toBeVisible();
     await press('确认删除');
@@ -147,21 +151,22 @@ test('跨标签撤回或删除时保留本页未提交的文字，阻止旧页�
   await box.fill(original);
   await page.getByRole('checkbox', { name: '允许 AI 可见' }).check();
   await button('保存').click();
-  await button('更多操作：' + original).click();
+  await button('原则详情：' + original).click();
   await button('编辑原则：' + original).click();
   const draft = '下周走十分钟';
   await box.fill(draft);
   await other.goto(pastPath());
   await enterPrivateSpace(other);
   await other.getByRole('tab', { name: '沉淀' }).click();
-  await second('更多操作：' + original).click();
+  await second('原则详情：' + original).click();
   await second('编辑原则：' + original).click();
   await other.getByRole('checkbox', { name: '允许 AI 可见' }).uncheck();
   await second('保存修改').click();
   await expect(button('保存修改')).toBeDisabled();
   await expect(page.getByText(/已在其他页面变更/)).toBeVisible();
   await expect(box).toHaveValue(draft);
-  await second('更多操作：' + original).click();
+  await second('原则详情：' + original).click();
+  await other.locator('.principle-more summary').click();
   await second('删除原则：' + original).click();
   await second('确认删除').click();
   await expect(other.getByRole('dialog')).toHaveCount(0);

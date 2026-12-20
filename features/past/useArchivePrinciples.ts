@@ -10,6 +10,7 @@ import type { PracticeReflectionContext } from '../../types/future';
 
 export interface ArchivePrinciplesViewProps {
   entries?: DiaryEntry[];
+  startWriting?: boolean;
   initialSourceId?: string;
   onOpenFutureAction?: (context: ActionDraftContext) => void;
   language?: Language;
@@ -56,6 +57,7 @@ type PrincipleSection = 'extract' | typeof ALL_SECTION | string;
 
 export const useArchivePrinciples = ({
   entries = [],
+  startWriting = false,
   initialSourceId,
   onOpenFutureAction,
   language = 'zh',
@@ -81,7 +83,7 @@ export const useArchivePrinciples = ({
   const [selectedSection, setSelectedSection] = useState<PrincipleSection>(
     displayFirst ? ALL_SECTION : 'extract',
   );
-  const [managementOpen, setManagementOpen] = useState(!displayFirst || !!sourceId);
+  const [managementOpen, setManagementOpen] = useState(!displayFirst || !!sourceId || startWriting);
   // Keep the exact version the user started editing. Live vault refreshes must
   // never replace their text or silently switch the editor to a new principle.
   const [editingPrinciple, setEditingPrinciple] = useState<Principle>();

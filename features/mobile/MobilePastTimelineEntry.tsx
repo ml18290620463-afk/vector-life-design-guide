@@ -29,6 +29,7 @@ interface MobilePastTimelineEntryProps {
   language: Language;
   selectionMode?: boolean;
   selected?: boolean;
+  extracting?: boolean;
   onExtract?: () => void;
   onToggleSelection?: (id: string) => void;
 }
@@ -46,6 +47,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
   language,
   selectionMode = false,
   selected = false,
+  extracting = false,
   onExtract,
   onToggleSelection,
 }) => {
@@ -67,6 +69,13 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
   const body = splitEntryContent(entry.content).body;
   const searchMatch = getPastSearchMatch(entry, searchQuery);
   const readingBody = useRef<HTMLDivElement>(null);
+  const resumeOffset = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!extracting && reading && readingBody.current && resumeOffset.current != null) {
+      readingBody.current.scrollTop = resumeOffset.current;
+      resumeOffset.current = undefined;
+    }
+  }, [extracting, reading]);
   const selectedSupplement = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
     const scroller = readingBody.current;
@@ -274,6 +283,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
       </div>
       {interactive &&
         reading &&
+        !extracting &&
         createPortal(
           <SilkModal
             open
@@ -347,7 +357,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
                 <button
                   type="button"
                   onClick={() => {
-                    setReading(false);
+                    resumeOffset.current = readingBody.current?.scrollTop;
                     onExtract?.();
                   }}
                 >

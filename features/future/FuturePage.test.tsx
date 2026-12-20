@@ -92,7 +92,7 @@ it('keeps direction and progress separate and restores a paused direction', asyn
   await click('行动历史');
   fireEvent.click(screen.getByRole('button', { name: /第一章/ }));
   await click('管理推进');
-  expect(screen.queryByRole('button', { name: '沉淀至过去' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '提炼原则' })).toBeNull();
   expect(screen.queryByRole('button', { name: '进展操作' })).toBeNull();
   expect(reflect).not.toHaveBeenCalled();
   await click('管理推进');
@@ -324,12 +324,12 @@ it('reflects only the chosen update, including earlier updates on ended work', a
   render(<FuturePage entries={[]} onSelectEntry={vi.fn()} onReflectInPast={reflect} />);
   await click('阅读计划');
   await click('管理推进');
-  expect(screen.queryByRole('button', { name: '沉淀至过去' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '提炼原则' })).toBeNull();
   await click('管理推进');
   const choose = (description: string) =>
     fireEvent.click(screen.getByRole('button', { name: '进展操作', description }));
   choose('读完第二章');
-  await click('沉淀至过去');
+  await click('提炼原则');
   await waitFor(() => expect(reflect).toHaveBeenCalledTimes(1));
   expect(reflect).toHaveBeenLastCalledWith(
     expect.objectContaining({
@@ -344,7 +344,7 @@ it('reflects only the chosen update, including earlier updates on ended work', a
   fireEvent.click(screen.getByRole('button', { name: /阅读计划/ }));
   choose('读完第一章');
   expect(screen.queryByRole('button', { name: '修改进展' })).toBeNull();
-  await click('沉淀至过去');
+  await click('提炼原则');
   await waitFor(() => expect(reflect).toHaveBeenCalledTimes(2));
   expect(reflect).toHaveBeenLastCalledWith(
     expect.objectContaining({
@@ -443,7 +443,11 @@ it('confirms scope, edits tags after sending, reflects the committed update and 
   change(screen.getByRole('combobox', { name: '记录类型' }), 'effective');
   const field = screen.getByRole('dialog').querySelector('textarea')!;
   change(field, '  提前摆好跑鞋，走了三十分钟。 ');
-  await click('保存并沉淀至过去');
+  await click('保存');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(onReflectInPast).not.toHaveBeenCalled();
+  await click('进展操作');
+  await click('提炼原则');
   await waitFor(() => expect(onReflectInPast).toHaveBeenCalledTimes(1));
   const notes = (await readFutureSnapshot()).state.progress![0].notes;
   expect(notes).toHaveLength(1);
@@ -461,7 +465,7 @@ it('confirms scope, edits tags after sending, reflects the committed update and 
     }),
   );
   await click('进展操作');
-  await click('沉淀至过去');
+  await click('提炼原则');
   await waitFor(() => expect(onReflectInPast).toHaveBeenCalledTimes(2));
 
   change(screen.getByRole('textbox', { name: '更新进展' }), '未发出的复盘草稿');

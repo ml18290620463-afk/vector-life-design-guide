@@ -33,7 +33,6 @@ html.vector-force-mobile
     .future-editor-form label,
     .future-earlier summary,
     .future-options button,
-    .future-note-reflect-action,
     .future-confirm-body button,
     .future-discard button
   ) {
@@ -997,15 +996,6 @@ html.vector-force-web .future-page:has(.future-compose) {
   max-width: 100%;
   text-align: end;
 }
-.future-page .future-note-reflect-action {
-  display: inline-flex;
-  justify-self: start;
-  width: fit-content;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  font-size: 15px;
-}
 .future-note-editor .future-draft-status,
 .future-note-privacy {
   display: flex;
@@ -1119,4 +1109,21 @@ html.vector-force-web .future-page:has(.future-compose) {
   --ds-disabled: #52647a;
   opacity: 1;
   transition: none;
+}
+
+.future-page .future-source > button {
+  text-align: start;
+  line-height: 1.65;
+  min-height: 44px;
+  padding: 6px 0;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .future-page .future-source > button {
+    transition: color 150ms ease;
+  }
+  .future-page .future-source > button:hover {
+    color: var(--ds-accent-pressed);
+  }
 }

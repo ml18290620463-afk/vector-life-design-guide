@@ -143,10 +143,11 @@ for (const mode of ['mobile', 'web'] as const) {
     const cards = page.locator('.principle-reading__item');
     await expect(cards).toHaveCount(10);
     await expect(page.getByRole('button', { name: '写原则', exact: true })).toBeVisible();
-    const more = cards.first().getByRole('button', { name: /^更多操作/ });
+    const more = cards.first().getByRole('button', { name: /^原则详情/ });
     await more.click();
     const options = page.getByRole('dialog');
     await expect(options.getByRole('button', { name: /^编辑原则/ })).toBeVisible();
+    await options.locator('.principle-more summary').click();
     await expect(options.getByRole('button', { name: /^删除原则/ })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(more).toBeFocused();
@@ -159,10 +160,13 @@ for (const mode of ['mobile', 'web'] as const) {
       for (let index = 0; index < (await cards.count()); index += 1) {
         const card = cards.nth(index);
         const text = await card.locator('.principle-reading__text').boundingBox();
-        const actions = await card.getByRole('button', { name: /^更多操作/ }).boundingBox();
+        const actions = await card.getByRole('button', { name: /^原则详情/ }).boundingBox();
         expect(text).not.toBeNull();
         expect(actions).not.toBeNull();
-        expect(actions!.x).toBeGreaterThanOrEqual(text!.x + text!.width - 0.5);
+        expect(actions).toEqual(text);
+        await expect(card.getByRole('button')).toHaveCount(1);
+        expect(actions!.x).toBeGreaterThanOrEqual(0);
+        expect(actions!.x + actions!.width).toBeLessThanOrEqual(width);
         expect(actions!.width).toBeGreaterThanOrEqual(44);
         expect(actions!.height).toBeGreaterThanOrEqual(44);
         if (width >= 768) expect(text!.width).toBeLessThanOrEqual(760);

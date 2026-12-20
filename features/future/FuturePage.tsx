@@ -58,6 +58,7 @@ export function FuturePage({
   entries,
   principles,
   onSelectEntry,
+  onNavigateModule,
   onContextConsumed,
   initialGoalId,
   initialActionContext,
@@ -129,17 +130,15 @@ export function FuturePage({
     setView(tab);
     setNotice('');
   };
-  const sources = (d: Pick<Direction, 'sourcePrincipleId' | 'sourceEntryIds'>) => (
+  const sources = (target: Pick<Direction, 'sourcePrincipleId' | 'sourceEntryIds'>) => (
     <FutureSources
-      target={d}
+      key={target.sourcePrincipleId}
+      target={target}
       entries={entries}
       principles={principles}
       language={language}
       busy={busy}
-      select={(entry) => {
-        setPanel(null);
-        onSelectEntry(entry);
-      }}
+      select={onSelectEntry}
     />
   );
   const [notice, setNotice] = useState('');
@@ -180,7 +179,7 @@ export function FuturePage({
   const submit = async (data: FormData) => {
     if (!editor) return false;
     const text = String(data.get('text') ?? '').trim();
-    let savedNote: ProgressNote | undefined;
+
     const ok = await run(async () => {
       if (editor.kind === 'direction') {
         const { direction, context } = editor;
@@ -240,17 +239,16 @@ export function FuturePage({
               ? 'advance'
               : undefined;
         const effective = noteTag ? noteTag === 'effective' : undefined;
-        const saved = await updateProgress(editor.item, {
+        await updateProgress(editor.item, {
           kind: 'edit',
           id: editor.event.id,
           text,
           noteKind,
           effective,
         });
-        savedNote = saved.notes.find((note) => note.id === editor.event.id);
       }
     });
-    return ok && (savedNote ?? true);
+    return ok;
   };
   const reflectProgressNote = (target: Progress, note: ProgressNote) => {
     onReflectInPast?.({
@@ -317,7 +315,6 @@ export function FuturePage({
         <DirectionOptions
           language={language}
           busy={busy}
-          sources={sources(selected)}
           edit={() => open({ kind: 'direction', direction: selected })}
           remove={() => {
             setPanel(null);
@@ -502,7 +499,7 @@ export function FuturePage({
               setNotice('');
               void run(() => changeVisibility(selected));
             }}
-            changeStatus={(id, status) => void run(() => setDirectionStatus(id, status))}
+            sources={sources(selected)}
             busy={busy}
             language={language}
           />
@@ -511,14 +508,9 @@ export function FuturePage({
           <ProgressDetails
             key={item.id}
             item={item}
-            principleSources={item.principleIds?.map((id) => {
-              const p = principles?.find((row) => row.id === id);
-              return p ? (
-                <div key={id}>
-                  {sources({ sourcePrincipleId: id, sourceEntryIds: p.derivedFromEntryIds })}
-                </div>
-              ) : null;
-            })}
+            principleSources={item.principleIds?.map((sourcePrincipleId) =>
+              sources({ sourcePrincipleId }),
+            )}
             directions={directions.filter((d) => item.directionIds.includes(d.id))}
             language={language}
             busy={busy}
@@ -592,7 +584,14 @@ export function FuturePage({
             language={language}
             busy={busy}
             notice={notice}
-            onReflectNote={onReflectInPast ? reflectProgressNote : undefined}
+            cancel={
+              editor.kind !== 'note' && editor.context?.principleId && onNavigateModule
+                ? () => {
+                    setEditor(null);
+                    onNavigateModule('past');
+                  }
+                : undefined
+            }
             flushComposeDraft={flushComposeDraft}
             submit={submit}
             close={() => {

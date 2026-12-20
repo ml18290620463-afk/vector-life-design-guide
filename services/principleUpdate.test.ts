@@ -8,6 +8,7 @@ import {
   createProgress,
   saveDirection,
   readFutureSnapshot,
+  setDirectionPrinciple,
   setProgressPrinciple,
 } from './futureRepository';
 import {
@@ -251,4 +252,18 @@ it('does not re-grant historical access when the user reallows a private revisio
   expect(result.principles.filter((p) => p.aiVisibility === 'allowed').map((p) => p.id)).toEqual([
     latest.id,
   ]);
+});
+
+it('links a direction once, rejects stale replacements, and isolates a detached source', async () => {
+  const other = { ...principle, id: 'other', text: '第二条' };
+  await set(K.principles, [principle, other]);
+  const original = await saveDirection({ title: '目标', aiVisibility: 'allowed' });
+  const linked = await setDirectionPrinciple(original, principle, true);
+  await expect(setDirectionPrinciple(original, other, true)).rejects.toThrow();
+  await expect(setDirectionPrinciple(linked, other, true)).rejects.toThrow();
+  expect((await readFutureSnapshot()).state.directions[0].sourcePrincipleId).toBe(principle.id);
+  await setDirectionPrinciple(linked, principle, false);
+  const detached = (await readFutureSnapshot()).state.directions[0];
+  expect(detached.sourcePrincipleId).toBeUndefined();
+  expect(detached.aiVisibility).toBe('private');
 });

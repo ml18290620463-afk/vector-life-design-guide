@@ -320,7 +320,7 @@ describe('PastRepository', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: '沉淀' }));
     expect(screen.getByText('先确认事实，再作判断')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '更多操作：先确认事实，再作判断' }));
+    fireEvent.click(screen.getByRole('button', { name: '原则详情：先确认事实，再作判断' }));
     fireEvent.click(screen.getByRole('button', { name: '编辑原则：先确认事实，再作判断' }));
     fireEvent.change(screen.getByLabelText('编辑原则：先确认事实，再作判断'), {
       target: { value: '先核对事实，再作判断' },

@@ -1,5 +1,7 @@
+import { canAIReadEntry } from '../services/aiEntryAccess';
+import { TRANSLATIONS } from '../constants';
 import type { FC } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type {
   ActionItem,
   DiaryEntry,
@@ -26,6 +28,10 @@ import type { AvatarLaunchContext } from '../features/avatar/types';
 import type { ActionDraftContext, PracticeReflectionContext } from '../types/future';
 import type { PrincipleRevisionKind } from '../services/principleRevision';
 
+const SourceReader = lazy(() => import('../features/past/SourceReader'));
+const ReflectionEditor = lazy(async () => ({
+  default: (await import('../features/past/ArchivePrinciplesView')).ArchivePrinciplesView,
+}));
 type AppMainModuleScreensProps = {
   sourceEntryId?: string;
   onCloseSource: () => void;
@@ -122,6 +128,21 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
   const [futureGoalId, setFutureGoalId] = useState<string>();
   const [futureActionContext, setFutureActionContext] = useState<ActionDraftContext | null>(null);
   const pastPosition = useRef<PastReadingPosition>({});
+  const [reading, setReading] = useState<{ id: string; origin: MobileMainTab }>();
+  useEffect(() => {
+    setReading(undefined);
+  }, [mobileMainTab]);
+  const original =
+    reading && reading.origin === mobileMainTab
+      ? entries.find(
+          (e) =>
+            e.id === reading.id &&
+            !e.isLocked &&
+            !e.isEncrypted &&
+            !(e.unlockAt && e.unlockAt > Date.now()) &&
+            (reading.origin !== 'avatar' || canAIReadEntry(e)),
+        )
+      : undefined;
   const [pastSection, setPastSection] = useState<'timeline' | 'principle'>('timeline');
   const [pastQuery, setPastQuery] = useState('');
   const [pastFilters, setPastFilters] = useState<PastFilters>();
@@ -137,7 +158,7 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
     useState<PracticeReflectionContext | null>(null);
   // A reflection is a one-time handoff, not part of the saved reading position.
   useEffect(() => {
-    if (mobileMainTab !== 'past') setPracticeReflectionContext(null);
+    if (mobileMainTab !== 'future') setPracticeReflectionContext(null);
   }, [mobileMainTab]);
   const navigate = useMobileShell ? onMobileTabChange : onMainModuleNavigate;
   const openFutureGoal = (goalId: string) => {
@@ -157,15 +178,6 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
     setPastFilters(undefined);
     navigate('past');
   };
-  const openPastReflection = useCallback(
-    (context: PracticeReflectionContext) => {
-      setPracticeReflectionContext(context);
-      pastPosition.current.principle = 0;
-      setPastSection('principle');
-      navigate('past');
-    },
-    [navigate],
-  );
   if (!mobileMainTab) return null;
   return (
     <AppPageFrame
@@ -191,8 +203,6 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
           readingPosition={pastPosition}
           onOpenNow={() => navigate('now')}
           onViewChange={rememberPastView}
-          practiceReflectionContext={practiceReflectionContext}
-          onPracticeReflectionContextDismiss={() => setPracticeReflectionContext(null)}
           onOpenFutureGoal={openFutureGoal}
           language={language}
           entries={entries}
@@ -224,7 +234,9 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
           avatarLaunchContext={avatarLaunchContext}
           onSelectEntry={(entryId) => {
             const entry = entries.find((item) => item.id === entryId);
-            if (entry) onSelectEntry(entry);
+            if (mobileMainTab === 'avatar') {
+              if (entry && canAIReadEntry(entry)) setReading({ id: entry.id, origin: 'avatar' });
+            } else if (entry) onSelectEntry(entry);
           }}
           onNavigate={navigate}
         />
@@ -237,10 +249,36 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
           onContextConsumed={() => setFutureActionContext(null)}
           entries={entries}
           principles={principles}
-          onSelectEntry={onSelectEntry}
+          onSelectEntry={(entry) => setReading({ id: entry.id, origin: 'future' })}
           onNavigateModule={navigate}
-          onReflectInPast={openPastReflection}
+          onReflectInPast={setPracticeReflectionContext}
         />
+      )}
+      {appState === AppState.FUTURE && practiceReflectionContext && (
+        <Suspense fallback={null}>
+          <ReflectionEditor
+            key={practiceReflectionContext.practiceRecordId}
+            startWriting
+            displayFirst
+            language={language}
+            t={TRANSLATIONS[language]}
+            entries={entries}
+            principles={principles}
+            onAddPrinciple={addPrinciple}
+            onDeletePrinciple={deletePrinciple}
+            onUpdatePrinciple={updatePrinciple}
+            onRevisePrinciple={revisePrinciple}
+            practiceReflectionContext={practiceReflectionContext}
+            onManagementChange={(open) => {
+              if (!open) setPracticeReflectionContext(null);
+            }}
+          />
+        </Suspense>
+      )}
+      {original && (
+        <Suspense fallback={null}>
+          <SourceReader entry={original} language={language} close={() => setReading(undefined)} />
+        </Suspense>
       )}
     </AppPageFrame>
   );

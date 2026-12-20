@@ -195,24 +195,23 @@ export function FutureEditor({
   language,
   busy,
   notice,
-  onReflectNote,
   flushComposeDraft,
   submit,
   close,
+  cancel,
 }: {
+  cancel?: () => void;
   editor: Editor;
   choices?: Choice[];
   language: 'zh' | 'en';
   busy: boolean;
   notice: string;
   flushComposeDraft?: () => Promise<unknown>;
-  onReflectNote?: (item: Progress, note: ProgressNote) => void;
   submit: (data: FormData) => Promise<boolean | ProgressNote>;
   close: () => void;
 }) {
   const c = futureCopy[language];
   const composing = useRef(false);
-  const [edited, setEdited] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const discardDescription = useId();
@@ -226,7 +225,6 @@ export function FutureEditor({
   }, [discarding]);
   const [submitting, setSubmitting] = useState(false);
   const pending = busy || leaving || submitting;
-  const savedNote = useRef<ProgressNote | undefined>(undefined);
   const zh = language === 'zh';
   const note = editor.kind === 'note';
   const allowed = note && editor.item.aiVisibility === 'allowed';
@@ -259,11 +257,11 @@ export function FutureEditor({
       return;
     }
     if (!draft.hasDraft || draft.saved) {
-      close();
+      (cancel ?? close)();
       return;
     }
     setLeaving(true);
-    if (await draft.leave(discard)) close();
+    if (await draft.leave(discard)) (cancel ?? close)();
     else {
       setLeaving(false);
       setDiscarding(false);
@@ -272,16 +270,6 @@ export function FutureEditor({
   const changedNote = (data: FormData) =>
     editor.kind === 'note' &&
     (String(data.get('text') ?? '').trim() !== editor.event.content || !!data.get('noteTag'));
-  useEffect(() => {
-    if (draft.ready && form.current && editor.kind === 'note') {
-      const fields = form.current;
-      setEdited(
-        fields.querySelector<HTMLTextAreaElement>('[name="text"]')?.value.trim() !==
-          editor.event.content ||
-          !!fields.querySelector<HTMLSelectElement>('[name="noteTag"]')?.value,
-      );
-    }
-  }, [draft.ready, editor]);
   useEffect(() => {
     if (notice && !pending) form.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
   }, [notice, pending]);
@@ -310,9 +298,8 @@ export function FutureEditor({
       <form
         ref={form}
         className="future-editor-form"
-        onChange={(e) => {
+        onChange={() => {
           draft.changed();
-          setEdited(changedNote(new FormData(e.currentTarget)));
           setDiscarding(false);
         }}
         onCompositionStart={() => {
@@ -325,20 +312,15 @@ export function FutureEditor({
           e.preventDefault();
           if (composing.current || pending || discarding || !draft.ready) return;
           const data = new FormData(e.currentTarget);
-          const reflect =
-            (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'reflect';
           setSubmitting(true);
           const saved = await draft.finish(async () => {
-            if (editor.kind === 'note' && !changedNote(data)) return !reflect;
+            if (editor.kind === 'note' && !changedNote(data)) return true;
             const result = await submit(data);
-            if (typeof result === 'object') savedNote.current = result;
             return !!result;
           });
           setSubmitting(false);
           if (!saved) return;
           close();
-          if (reflect && editor.kind === 'note' && savedNote.current)
-            onReflectNote?.(editor.item, savedNote.current);
         }}
       >
         {note && (
@@ -433,11 +415,7 @@ export function FutureEditor({
               )}
             </>
           ) : (
-            <FutureNoteFields
-              note={editor.event}
-              language={language}
-              reflect={!!onReflectNote && edited}
-            />
+            <FutureNoteFields note={editor.event} language={language} />
           )}
         </fieldset>
         {notice && (

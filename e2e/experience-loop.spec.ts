@@ -78,10 +78,14 @@ for (const width of [320, 390, 1440]) {
       await text.fill(principle);
       await capture('source');
       await press('保存');
-      await press('更多操作：' + principle);
+      await expect(details).toBeVisible();
+      await page.keyboard.press('Escape');
+      await page.getByRole('tab', { name: '沉淀' }).click();
+      await press('原则详情：' + principle);
       await capture('menu');
+      await page.locator('.principle-more summary').click();
       await press('带到未来：' + principle);
-      await expect(button(page, '新建定向')).toBeVisible();
+      await expect(button(page, '定向')).toBeVisible();
       await expect(page.getByText('关联已有推进')).toHaveCount(0);
       await capture('targets');
       await press('新建推进');
@@ -118,13 +122,14 @@ for (const width of [320, 390, 1440]) {
       await expect(button(page, '练习倾听')).toBeVisible();
       await expect(page.locator('.future-source')).toContainText(principle);
       await press('进展操作');
-      await press('沉淀至过去');
-      await expect(page.getByLabel('行动沉淀提示')).toContainText(progress);
-      await press('写原则');
+      await press('提炼原则');
+
       await expect(summary).toContainText(progress);
       await text.fill('访谈前先试问一个问题');
       await press('保存');
-      await expect(page.getByLabel('行动沉淀提示')).toHaveCount(0);
+      await expect(button(page, '进展操作')).toBeVisible();
+      await go(page, '过去');
+      await page.getByRole('tab', { name: '沉淀' }).click();
       await press('写原则');
       await expect(summary).toHaveCount(0);
       await expect(page.getByLabel('来源记录')).toHaveValue('');
@@ -177,10 +182,15 @@ for (const width of [390, 1440]) {
     await source.locator('summary').click();
     await page.locator('#archive-principle-text').fill(principle);
     await button(page, '保存').click();
+    await expect(page.getByRole('dialog', { name: '记录详情' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await tab('沉淀').click();
     const choose = async (label: string) => {
-      await button(page, '更多操作：' + principle).click();
+      await button(page, '原则详情：' + principle).click();
+      await page.locator('.principle-more summary').click();
       await button(page, '带到未来：' + principle).click();
       await button(page, label + ' · ' + progress).click();
+      if (label === '取消关联') await button(page, '确认解除').click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
     };
     await expect(button(page, '带到未来')).toHaveCount(0);
@@ -193,8 +203,16 @@ for (const width of [390, 1440]) {
     await tab('推进').click();
     await button(page, progress).click();
     await expect(page.locator('.future-source')).toContainText(principle);
+    await page.locator('.future-source').getByRole('button').filter({ hasText: principle }).click();
+    await expect(page.locator('.principle-body')).toContainText(principle);
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /查看原记录/ }).click();
     await expect(page.getByText(record, { exact: true }).first()).toBeVisible();
+    await page
+      .getByRole('dialog', { name: '原记录' })
+      .getByRole('button', { name: '返回' })
+      .click();
+    await expect(page.getByRole('textbox', { name: '更新进展' })).toBeVisible();
     await page.goto('/past');
     await enterPrivateSpace(page);
     await tab('沉淀').click();
@@ -253,7 +271,7 @@ test('分身无需外部模型，授权前没有推荐题，授权后可查证�
   const hint = page.locator('.avatar-local-records details');
   await expect(hint.locator('p')).toBeHidden();
   await hint.locator('summary').click();
-  await expect(hint.locator('p')).toContainText('允许 AI 可见');
+  await expect(hint.locator('p')).toContainText('已授权记录');
   await expect(local).toHaveCount(0);
   await page.evaluate(async () => {
     const path = '/services/accountIdb.ts';
@@ -300,5 +318,50 @@ test('分身无需外部模型，授权前没有推荐题，授权后可查证�
   await expect(answer.getByRole('button', { name: '原记录' })).toHaveCount(4);
   await expect(answer).toContainText('太阳穴抽痛');
   await expect(answer).not.toContainText(/Trace Record|朋友说|没有头疼|隐私样本|锁定样本|往年样本/);
+  await answer.getByRole('button', { name: '原记录' }).first().click();
+  const original = page.getByRole('dialog', { name: '原记录' });
+  await expect(original).toBeVisible();
+  await original.getByRole('button', { name: '返回' }).click();
+  await expect(answer).toContainText('太阳穴抽痛');
   expect(posts).toEqual([]);
 });
+
+for (const width of [390, 1440])
+  test('原则关联已有定向，取消解除与确认解除 ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/past');
+    await enterPrivateSpace(page);
+    await page.evaluate(async () => {
+      const module = '/services/futureRepository.ts';
+      const repo = await import(module);
+      await repo.saveDirection({ title: '阅读计划', aiVisibility: 'private' });
+    });
+    await page.getByRole('tab', { name: '沉淀' }).click();
+    await button(page, '写原则').click();
+    await page.locator('#archive-principle-text').fill(principle);
+    await button(page, '保存').click();
+    const pick = async () => {
+      await button(page, '原则详情：' + principle).click();
+      await page.locator('.principle-more summary').click();
+      await button(page, '带到未来：' + principle).click();
+      await button(page, '定向').click();
+    };
+    await pick();
+    await button(page, '关联定向 · 阅读计划').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await go(page, '未来');
+    await button(page, '阅读计划').click();
+    await expect(page.locator('.future-source')).toContainText(principle);
+    await expect(page.getByRole('combobox', { name: /阅读计划/ })).toHaveCount(0);
+    await go(page, '过去');
+    await page.getByRole('tab', { name: '沉淀' }).click();
+    await pick();
+    await button(page, '取消关联 · 阅读计划').click();
+    await button(page, '取消').click();
+    await button(page, '取消关联 · 阅读计划').click();
+    await button(page, '确认解除').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await go(page, '未来');
+    await button(page, '阅读计划').click();
+    await expect(page.locator('.future-source')).toHaveCount(0);
+  });

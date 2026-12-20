@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, ChevronDown, ChevronRight, Ellipsis, Pencil, Trash2 } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, Ellipsis, Pencil, Trash2 } from 'lucide-react';
 import { revisionLineage } from '../../services/principleRevision';
 import type { Principle } from '../../types';
+import { PrincipleBody } from './PrincipleBody';
 import { PrincipleTargetPicker } from './PrincipleTargetPicker';
 import { PastActionDialog } from '../../components/PastActionDialog';
 import { AIVisibleIcon } from '../../components/PrivateVisibilityIcon';
@@ -29,7 +30,7 @@ export function PrincipleLibraryList({
     busy,
     setSaveError,
     setPendingDeletion,
-    runMutation,
+
     visiblePrinciples,
     years,
   } = model;
@@ -94,76 +95,36 @@ export function PrincipleLibraryList({
             .filter((p) => p.year === year)
             .sort((a, b) => b.createdAt - a.createdAt)
             .map((principle) => {
-              const { id, text, aiVisibility, application } = principle;
-              const notes = [
-                [zh ? '适用时刻' : 'When', application?.trigger],
-                [zh ? '具体做法' : 'Action', application?.action],
-                [zh ? '例外情况' : 'Exceptions', application?.exception],
-              ].filter(([, value]) => value?.trim());
-              const detail = notes.length > 0 && (
-                <dl>
-                  {notes.map(([key, value]) => (
-                    <div key={key}>
-                      <dt>{key}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              );
+              const { id, text, aiVisibility } = principle;
               return (
                 <article key={id} className="principle-reading__item">
                   <div className="principle-reading__row">
-                    <p className="principle-reading__text">{text}</p>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="principle-reading__text"
+                      aria-haspopup="dialog"
+                      aria-label={zh ? '原则详情：' + text : 'Principle details: ' + text}
+                      ref={notice?.id === id ? moreRef : undefined}
+                      onClick={() => {
+                        setSaveError('');
+                        setActiveId(id);
+                      }}
+                    >
+                      {text}
+                    </button>
                     <div className="principle-reading__row-trailing">
                       {aiVisibility === 'allowed' && (
                         <span className="principle-reading__privacy">
                           <AIVisibleIcon label={zh ? 'AI 可见' : 'Visible to AI'} />
                         </span>
                       )}
-                      <button
-                        type="button"
-                        aria-label={zh ? `更多操作：${text}` : `More actions: ${text}`}
-                        aria-haspopup="dialog"
-                        className="principle-reading__more"
-                        title={
-                          onOpenFutureAction
-                            ? zh
-                              ? '带到未来、编辑或删除'
-                              : 'Bring to Future, edit or delete'
-                            : undefined
-                        }
-                        ref={notice?.id === id ? moreRef : undefined}
-                        disabled={busy}
-                        onClick={() => {
-                          setSaveError('');
-                          setActiveId(id);
-                        }}
-                      >
-                        <Ellipsis size={20} aria-hidden="true" />
-                      </button>
                     </div>
                   </div>
                   {notice?.id === id && (
                     <p role="status" className="principle-saved">
                       {notice.message}
                     </p>
-                  )}
-                  {detail && (
-                    <div className="principle-reading__actions">
-                      {displayFirst ? (
-                        <details>
-                          <summary>
-                            <span className="principle-reading__toggle">
-                              {zh ? '补充说明' : 'Details'}
-                              <ChevronDown size={14} aria-hidden="true" />
-                            </span>
-                          </summary>
-                          {detail}
-                        </details>
-                      ) : (
-                        detail
-                      )}
-                    </div>
                   )}
                 </article>
               );
@@ -185,12 +146,12 @@ export function PrincipleLibraryList({
       )}
       {active && !picking && (
         <PastActionDialog
-          title={zh ? '原则操作' : 'Principle actions'}
+          title={zh ? '原则详情' : 'Principle details'}
           className="principle-reading-actions"
           busy={busy}
           onCancel={() => setActiveId(null)}
         >
-          <p>{active.text}</p>
+          <PrincipleBody principle={active} entries={model.sources} language={language} />
           <time dateTime={String(active.year)}>
             {zh ? `形成于 ${active.year}` : `Formed in ${active.year}`}
           </time>
@@ -220,23 +181,7 @@ export function PrincipleLibraryList({
               })}
             </details>
           )}
-          <div className="principle-reading-actions__options">
-            {onOpenFutureAction && (
-              <button
-                type="button"
-                className="principle-bring"
-                disabled={busy}
-                aria-label={zh ? `带到未来：${active.text}` : `Bring to Future: ${active.text}`}
-                onClick={() => {
-                  setNotice(undefined);
-                  setPicking(true);
-                }}
-              >
-                <ArrowUpRight size={17} aria-hidden="true" />
-                {zh ? '带到未来' : 'Bring to Future'}
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            )}
+          <div className="principle-reading-actions__options principle-tools">
             <button
               type="button"
               disabled={busy}
@@ -244,26 +189,45 @@ export function PrincipleLibraryList({
               onClick={() => edit(active)}
             >
               <Pencil size={17} aria-hidden="true" />
-              {zh ? '编辑原则' : 'Edit principle'}
+              {zh ? '编辑' : 'Edit'}
             </button>
-            <button
-              type="button"
-              disabled={busy}
-              className="principle-remove"
-              aria-label={zh ? `删除原则：${active.text}` : `Delete principle: ${active.text}`}
-              onClick={() => {
-                setActiveId(null);
-                setPendingDeletion(active);
-              }}
-            >
-              <Trash2 size={17} aria-hidden="true" />
-              {zh ? '删除原则' : 'Delete principle'}
-            </button>
-          </div>
-          <div className="past-action-dialog__actions">
             <button type="button" data-cancel disabled={busy} onClick={() => setActiveId(null)}>
-              {zh ? '取消' : 'Cancel'}
+              {zh ? '关闭' : 'Close'}
             </button>
+            <details className="principle-more">
+              <summary aria-label={zh ? '更多操作' : 'More actions'}>
+                <Ellipsis size={20} />
+              </summary>
+              {onOpenFutureAction && (
+                <button
+                  type="button"
+                  className="principle-bring"
+                  disabled={busy}
+                  aria-label={zh ? `带到未来：${active.text}` : `Bring to Future: ${active.text}`}
+                  onClick={() => {
+                    setNotice(undefined);
+                    setPicking(true);
+                  }}
+                >
+                  <ArrowUpRight size={17} aria-hidden="true" />
+                  {zh ? '带到未来' : 'Bring to Future'}
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                className="principle-remove"
+                aria-label={zh ? `删除原则：${active.text}` : `Delete principle: ${active.text}`}
+                onClick={() => {
+                  setActiveId(null);
+                  setPendingDeletion(active);
+                }}
+              >
+                <Trash2 size={17} aria-hidden="true" />
+                {zh ? '删除原则' : 'Delete principle'}
+              </button>
+            </details>
           </div>
         </PastActionDialog>
       )}

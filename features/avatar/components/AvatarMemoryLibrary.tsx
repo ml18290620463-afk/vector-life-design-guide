@@ -163,6 +163,16 @@ export function AvatarMemoryLibrary({
     setSelectedDimension(dimension);
   };
   const visibleCandidates = showingPending ? visible : [];
+  // A mixed queue continues with the first remaining candidate only after the
+  // last inbox proposal has been reviewed. Never confirm on transition.
+  useLayoutEffect(() => {
+    if (!showingPending || !reviewingInbox || inboxProposals.length || saving) return;
+    setReviewingInbox(false);
+    if (pending.length) {
+      setReviewQueueIds(pending.map((m) => m.id));
+      setSelected(pending[0]);
+    }
+  }, [showingPending, reviewingInbox, inboxProposals.length, saving, pending]);
   const showMemoryList = !history && (showingPending || isDetail || searching);
   const compact = isDetail || showingPending;
   const canSearch =
@@ -198,7 +208,9 @@ export function AvatarMemoryLibrary({
     try {
       if (status === 'confirmed' && statement.trim() !== memory.statement.trim()) {
         await onRevise(memory, statement);
+        // Edited wording is a new proposal, not an accepted memory.
         setSelected(null);
+        setReviewQueueIds(null);
         return;
       }
       await reviewArchiveCognition(
@@ -299,6 +311,10 @@ export function AvatarMemoryLibrary({
                 resetFilters();
                 setPendingOpen(true);
                 setReviewingInbox(inboxProposals.length > 0);
+                if (!inboxProposals.length && pending.length) {
+                  setSelected(pending[0]);
+                  setReviewQueueIds(pending.map((m) => m.id));
+                }
               }}
             >
               {t('待确认')} · {totalPendingCount}
@@ -374,20 +390,18 @@ export function AvatarMemoryLibrary({
       {!compact && searching && (
         <div className="avatar-library__results">
           <span>{history ? t('我的变化') : t('搜索结果')}</span>
-          <button type="button" onClick={closeSearch}>
+          <button
+            type="button"
+            onClick={() => {
+              setExpanded(true);
+              setQuery('');
+              setSelectedTag(null);
+              libraryRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+            }}
+          >
             {t('清除筛选', 'Clear filters')}
           </button>
         </div>
-      )}
-      {showingPending && proposals.length > 0 && !reviewingInbox && (
-        <button
-          className="avatar-library__row"
-          type="button"
-          onClick={() => setReviewingInbox(true)}
-        >
-          {t('查看待确认记忆', 'Review memories')} · {proposals.length}
-          <ChevronRight size={16} />
-        </button>
       )}
       {showingPending && reviewingInbox && proposals.length > 0 && (
         <AvatarInboxProposals
@@ -406,20 +420,6 @@ export function AvatarMemoryLibrary({
           onRejectProposal={onRejectInboxProposal}
           onConfirmProposal={onConfirmInboxProposal}
         />
-      )}
-      {showingPending && visibleCandidates.length > 1 && (
-        <div className="avatar-library__candidate-actions">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => {
-              setReviewQueueIds(visibleCandidates.map((item) => item.id));
-              setSelected(visibleCandidates[0]);
-            }}
-          >
-            {t('逐条审核', 'Review one by one')} ({visibleCandidates.length})
-          </button>
-        </div>
       )}
       {!compact &&
         !searching &&
@@ -495,7 +495,13 @@ export function AvatarMemoryLibrary({
                 key={memory.id}
                 memory={memory}
                 saving={saving}
-                onInspect={() => setSelected(memory)}
+                onInspect={() => {
+                  setReviewQueueIds([
+                    memory.id,
+                    ...visibleCandidates.filter((row) => row.id !== memory.id).map((row) => row.id),
+                  ]);
+                  setSelected(memory);
+                }}
               />
             ) : (
               <button
@@ -533,6 +539,7 @@ export function AvatarMemoryLibrary({
             entries={entries}
             onSelectEntry={onSelectEntry}
             onClose={() => {
+              if (showingPending && totalPendingCount === 1) setPendingOpen(false);
               setSelected(null);
               setReviewQueueIds(null);
             }}

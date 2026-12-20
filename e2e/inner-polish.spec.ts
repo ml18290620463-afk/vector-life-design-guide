@@ -178,7 +178,7 @@ for (const viewport of [
       await first.click();
       const menu = page.getByRole('group', { name: '进展操作' });
       await expect(menu).toHaveAccessibleDescription(/第4次练习/);
-      await expect(menu.getByRole('button')).toHaveText(['修改进展', '沉淀至过去']);
+      await expect(menu.getByRole('button')).toHaveText(['修改进展', '提炼原则']);
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(input).toBeInViewport({ ratio: 1 });
       expect(Math.abs((await top(input)) - before)).toBeLessThanOrEqual(2);
@@ -188,7 +188,7 @@ for (const viewport of [
       await manage.click();
       const options = page.getByRole('group', { name: '管理推进' });
       await expect(options).toHaveAccessibleDescription(title);
-      await expect(options).not.toContainText('沉淀至过去');
+      await expect(options).not.toContainText('提炼原则');
       await button(page, '修改推进名称').click();
       const rename = page.getByRole('dialog').getByRole('textbox');
       await rename.fill('准备周末的比赛');

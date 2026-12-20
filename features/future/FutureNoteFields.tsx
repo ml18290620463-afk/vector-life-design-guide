@@ -1,15 +1,12 @@
-import { ArrowRight } from 'lucide-react';
 import type { ProgressNote } from '../../types/futureDirection';
 import { futureCopy } from './futureCopy';
 
 export function FutureNoteFields({
   note,
   language,
-  reflect,
 }: {
   note: ProgressNote;
   language: 'zh' | 'en';
-  reflect: boolean;
 }) {
   const c = futureCopy[language];
   const zh = language === 'zh';
@@ -29,12 +26,6 @@ export function FutureNoteFields({
           <option value="effective">{effective}</option>
         </select>
       </label>
-      {reflect && (
-        <button className="future-note-reflect-action" type="submit" name="intent" value="reflect">
-          {zh ? '保存并沉淀至过去' : 'Save and reflect in Past'}
-          <ArrowRight size={17} aria-hidden="true" />
-        </button>
-      )}
     </>
   );
 }

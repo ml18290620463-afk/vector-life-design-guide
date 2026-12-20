@@ -1,7 +1,7 @@
 import { SilkIllustration } from '../../components/silk/SilkIllustration';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { Pencil, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { currentPrinciples, revisionLineage } from '../../services/principleRevision';
 import { PastActionDialog } from '../../components/PastActionDialog';
 
@@ -53,6 +53,8 @@ export function PrincipleLibraryHeader({
       type="button"
       ref={managementButtonRef}
       className="principle-write"
+      aria-label={language === 'zh' ? '写原则' : 'Write a principle'}
+      title={language === 'zh' ? '新建原则' : 'New principle'}
       aria-haspopup="dialog"
       disabled={busy}
       onClick={() => {
@@ -62,8 +64,8 @@ export function PrincipleLibraryHeader({
         onManagementChange?.(true);
       }}
     >
-      <Pencil size={16} strokeWidth={1.6} aria-hidden="true" />
-      {language === 'zh' ? '写原则' : 'Write a principle'}
+      <Plus size={21} strokeWidth={1.6} aria-hidden="true" />
+      {showInvitation && (language === 'zh' ? '写原则' : 'Write a principle')}
     </button>
   );
   const cancelDelete = () => {

@@ -8,7 +8,7 @@ import type { Principle } from '../../types';
 
 const t = TRANSLATIONS.zh;
 const openActions = (text: string) =>
-  fireEvent.click(screen.getByRole('button', { name: `更多操作：${text}` }));
+  fireEvent.click(screen.getByRole('button', { name: `原则详情：${text}` }));
 const baseProps = {
   t,
   principles: [] as Principle[],
@@ -423,6 +423,7 @@ describe('ArchivePrinciplesView', () => {
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: '未分类' }));
+    openActions('沟通前先对齐');
     expect(screen.getByText('重要沟通开始前')).toBeTruthy();
     expect(screen.getByText('写下唯一目标')).toBeTruthy();
   });
@@ -911,6 +912,7 @@ it.each([
   expect(screen.queryByRole('button', { name: /实践这条原则|带到未来/ })).toBeNull();
   openActions('先确认');
   fireEvent.click(screen.getByRole('button', { name: '带到未来：先确认' }));
+  if (target === 'direction') fireEvent.click(await screen.findByRole('button', { name: '定向' }));
   fireEvent.click(await screen.findByRole('button', { name: label }));
   await waitFor(() =>
     expect(practice).toHaveBeenCalledWith({

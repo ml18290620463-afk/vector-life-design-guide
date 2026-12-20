@@ -30,7 +30,7 @@ for (const width of [390, 1440]) {
       const change = scenario === '已修改' || scenario === '并发修改';
       const conflict = scenario === '并发修改' || scenario === '原文已过期';
       await button('管理推进').click();
-      await expect(button('沉淀至过去')).toHaveCount(0);
+      await expect(button('提炼原则')).toHaveCount(0);
       await page.keyboard.press('Escape');
       const entry = page.getByRole('listitem').filter({ has: button('进展操作') });
       await button('进展操作').click();
@@ -42,7 +42,7 @@ for (const width of [390, 1440]) {
       if (change) {
         await button('修改进展').click();
         await expect(text).toBeEditable();
-        await expect(target.getByRole('button', { name: /沉淀至过去/ })).toHaveCount(0);
+        await expect(target.getByRole('button', { name: /提炼原则/ })).toHaveCount(0);
         await text.fill(edited);
       }
       if (conflict)
@@ -53,7 +53,7 @@ for (const width of [390, 1440]) {
           await repo.updateProgress(item, { kind: 'edit', id: item.notes[0].id, text: content });
         }, concurrent);
       const reflect = target.getByRole('button', {
-        name: change ? '保存并沉淀至过去' : '沉淀至过去',
+        name: change ? '保存' : '提炼原则',
         exact: true,
       });
       if (conflict && !change) await expect(reflect).toBeDisabled();
@@ -78,8 +78,18 @@ for (const width of [390, 1440]) {
           await expect(reflect).toBeEnabled();
         }
       } else {
-        await expect(page.getByLabel('行动沉淀提示')).toContainText(change ? edited : original);
-        await expect(page.getByLabel('行动沉淀提示')).toContainText('本次推进');
+        if (change) {
+          await button('进展操作').click();
+          await button('提炼原则').click();
+        }
+        await expect(page.locator('.principle-source-preview')).toContainText(
+          change ? edited : original,
+        );
+        await page
+          .getByRole('dialog', { name: '书写原则' })
+          .getByRole('button', { name: '返回' })
+          .click();
+        await expect(button('进展操作')).toBeVisible();
       }
       const notes = await page.evaluate(async () => {
         const path = '/services/futureRepository.ts';

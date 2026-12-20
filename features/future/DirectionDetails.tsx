@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { ChevronRight, Link2, Pencil, Trash2 } from 'lucide-react';
 import { localDate } from '../../services/futureDomain';
-import type { Progress, Direction, DirectionStatus } from '../../types/futureDirection';
-import { DirectionStatusPicker } from './DirectionCard';
+import type { Progress, Direction } from '../../types/futureDirection';
+
 import { VisibilityButton } from './FutureVisibility';
 import { futureCopy } from './futureCopy';
 
@@ -12,7 +12,7 @@ export function DirectionDetails({
   linkProgress,
   show,
   visibility,
-  changeStatus,
+  sources,
   busy = false,
   language,
 }: {
@@ -21,7 +21,7 @@ export function DirectionDetails({
   linkProgress: () => void;
   show: (id: string) => void;
   visibility: () => void;
-  changeStatus: (id: string, status: DirectionStatus) => void;
+  sources: ReactNode;
   busy?: boolean;
   language: 'zh' | 'en';
 }) {
@@ -31,16 +31,14 @@ export function DirectionDetails({
     <div className="future-focus">
       <h2 id="future-detail-title">{d.title}</h2>
       <div className="future-meta">
-        <DirectionStatusPicker
-          direction={d}
-          language={language}
-          busy={busy}
-          changeStatus={changeStatus}
-        />
+        <span className="future-status" data-status={d.status}>
+          {c[d.status]}
+        </span>
         <time dateTime={date}>{date.replaceAll('-', '.')}</time>
         <VisibilityButton target={d} language={language} busy={busy} open={visibility} />
       </div>
       {d.why && <p className="future-intention">{d.why}</p>}
+      {sources}
       <section className="future-related" aria-label={c.related}>
         <button
           className="future-link-action"
@@ -72,13 +70,13 @@ export function DirectionDetails({
 
 export function DirectionOptions({
   language,
-  sources,
+
   busy,
   edit,
   remove,
 }: {
   language: 'zh' | 'en';
-  sources: ReactNode;
+
   busy: boolean;
   edit: () => void;
   remove: () => void;
@@ -90,7 +88,7 @@ export function DirectionOptions({
         <Pencil size={16} aria-hidden="true" />
         {c.edit}
       </button>
-      {sources}
+
       <button className="future-danger" disabled={busy} aria-haspopup="dialog" onClick={remove}>
         <Trash2 size={16} aria-hidden="true" />
         {c.removeDirection}

@@ -100,7 +100,7 @@ export const zh = {
   futureDirection_recordHint: '最近有什么新进展？',
   futureDirection_addStep: '设定行动',
   futureDirection_recent: '最新',
-  futureDirection_reflect: '沉淀至过去',
+  futureDirection_reflect: '提炼原则',
   futureDirection_advance: '进展',
   futureDirection_obstacle: '卡点',
   futureDirection_pivot: '调整',
