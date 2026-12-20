@@ -327,11 +327,7 @@ export function AvatarMemoryLibrary({
             }}
           >
             <ChevronLeft size={16} aria-hidden="true" />
-            {showingPending
-              ? t('理解', 'Insights')
-              : archiveScope === 'self'
-                ? t('关于我')
-                : t('我的认识')}
+            {showingPending && t('理解', 'Insights')}
           </button>
           <h2>{showingPending ? t('待确认') : t(detailDimension?.label ?? '')}</h2>
           {toggle}

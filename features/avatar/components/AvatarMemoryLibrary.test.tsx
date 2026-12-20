@@ -502,17 +502,23 @@ it('shows top 6 tags with expand toggle, folds unready observations to bottom, a
   expect(screen.getByRole('button', { name: '#标签8' })).toBeInTheDocument();
 });
 
-it('keeps an empty category quiet and restores the directory on return', async () => {
-  await setup([]);
-  expect(screen.queryByRole('searchbox')).toBeNull();
-  expect(screen.getByRole('heading', { name: '我的认识' })).toBeVisible();
-  click(/理解与判断/);
-  expect(screen.getByText('暂无内容')).toBeInTheDocument();
-  expect(screen.queryByRole('navigation')).toBeNull();
-  expect(screen.queryByRole('button', { name: '搜索记忆' })).toBeNull();
-  click('返回');
-  expect(screen.getByRole('button', { name: /理解与判断/ })).toHaveFocus();
-});
+it.each(['基础与处境', '理解与判断'])(
+  'shows only the category title for %s and restores focus on return',
+  async (name) => {
+    await setup([]);
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getByRole('heading', { name: '我的认识' })).toBeVisible();
+    const category = screen.getByRole('button', { name });
+    fireEvent.click(category);
+    expect(screen.getByRole('button', { name: '返回' })).toHaveTextContent(/^$/);
+    expect(screen.getByRole('heading', { name })).toBeVisible();
+    expect(screen.getByText('暂无内容')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('button', { name: '搜索记忆' })).toBeNull();
+    click('返回');
+    expect(screen.getByRole('button', { name })).toHaveFocus();
+  },
+);
 it('excludes private records from mixed results and category counts', async () => {
   await setup([
     confirmed(),

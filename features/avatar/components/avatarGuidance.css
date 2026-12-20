@@ -628,6 +628,8 @@
   font-size: var(--reading-control);
 }
 #root .avatar-library .avatar-library__back {
+  min-width: 44px;
+  justify-content: center;
   min-height: 44px;
 }
 #root .avatar-library .avatar-library__detail-heading {
