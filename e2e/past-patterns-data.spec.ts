@@ -40,8 +40,8 @@ const objects = statements.map((statement, index) => {
     id,
     lineageId: id,
     statement,
-    createdAt: date,
-    updatedAt: date,
+    createdAt: confirmed ? date : new Date(Date.now() - 10000).toISOString(),
+    updatedAt: confirmed ? date : new Date().toISOString(),
     status: confirmed ? 'confirmed' : 'candidate',
     confirmedAt: confirmed ? date : undefined,
     evidenceGate: {
@@ -58,7 +58,7 @@ const graph = evidenceGraph(objects, entries.slice(0, 2));
 graph.edges.push(...evidenceGraph([objects[1]], entries.slice(2)).edges);
 
 for (const mode of ['mobile', 'web'] as const) {
-  test('过去的多条经历在分身中可回查出处并确认认识 ' + mode, async ({ page }) => {
+  test('过去的多条经历在分身中可回查出处并确认认识 ' + mode, async ({ page }, info) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize(
       mode === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 },
@@ -83,7 +83,20 @@ for (const mode of ['mobile', 'web'] as const) {
     await page.getByRole('button', { name: '我的认识', exact: true }).click();
     const directory = page.getByRole('button', { name: /^理解与判断/ });
     await expect(directory).toContainText('5 条');
+    const library = page.locator('.avatar-library');
+    const search = library.getByRole('searchbox');
+    await expect(search).toHaveCSS('font-size', '14px');
+    await page.screenshot({ path: info.outputPath('insights.png') });
     await directory.click();
+    await expect(search).toHaveCount(0);
+    await library.getByRole('button', { name: '搜索记忆' }).click();
+    await expect(search).toBeFocused();
+    await search.fill('分清事实');
+    await expect(library.locator('.avatar-library__row')).toHaveCount(1);
+    await search.press('Escape');
+    await expect(search).toHaveCount(0);
+    await expect(library.getByRole('button', { name: '搜索记忆' })).toBeFocused();
+    await page.screenshot({ path: info.outputPath('judgment.png') });
     const rows = page.getByLabel('已确认记忆').locator('.avatar-library__row');
     await expect(rows).toHaveCount(5);
     const detail = page.getByRole('dialog');
@@ -93,9 +106,11 @@ for (const mode of ['mobile', 'web'] as const) {
     await evidence.click();
     await expect(detail.locator('blockquote')).toHaveCount(2);
     await page.keyboard.press('Escape');
+    await page.locator('.avatar-library__back').click();
     await page.getByRole('button', { name: '待确认 · 5' }).click();
     const cards = page.locator('.avatar-library__candidate');
     await expect(cards).toHaveCount(5);
+    await page.screenshot({ path: info.outputPath('pending.png') });
     const inspect = cards.getByRole('button', { name: /先整理再表达/ });
     await inspect.click();
     await expect(detail.locator('blockquote').first()).toBeHidden();
@@ -128,26 +143,25 @@ for (const mode of ['mobile', 'web'] as const) {
       );
       const readable = await cards.evaluateAll((nodes) =>
         nodes.every((card) => {
-          const label = card.querySelector('.avatar-library__candidate-statement')!;
-          const actions = card.querySelector('.avatar-library__candidate-actions')!;
+          const label = card.querySelector('.avatar-library__row')!;
           return (
             label.scrollWidth <= label.clientWidth + 1 &&
-            label.getBoundingClientRect().bottom <= actions.getBoundingClientRect().top + 1 &&
-            actions.querySelectorAll('button').length === 2
+            card.querySelectorAll('button').length === 1 &&
+            !card.querySelector('input')
           );
         }),
       );
       expect(readable).toBe(true);
     }
     await inspect.click();
-    await detail.getByRole('button', { name: '确认记住' }).click();
+    await detail.getByRole('button', { name: '让分身记住' }).click();
     await expect(cards).toHaveCount(4);
     await page.getByRole('button', { name: '返回记忆库' }).click();
     await expect(directory).toContainText('6 条');
     await directory.click();
     await expect(rows).toHaveCount(6);
     const stored = rows.filter({ hasText: '先整理再表达' });
-    await expect(stored).toContainText('仅自己可见');
+    await expect(stored).not.toContainText('仅自己可见');
     await stored.click();
     await expect(detail).toContainText('已确认');
     await evidence.click();

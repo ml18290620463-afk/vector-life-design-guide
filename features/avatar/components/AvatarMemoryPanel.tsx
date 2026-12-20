@@ -23,28 +23,32 @@ export function AvatarMemoryPanel({
   return (
     <>
       {memoryCapture.dialog}
-      {understanding && (
-        <AvatarMemoryDetail
-          key={understanding.id}
-          memory={understanding}
-          entries={pastEntries}
-          onClose={() => setUnderstanding(null)}
-          onSave={(_statement, status) => {
-            if (status !== 'rejected') return;
-            void reviewArchiveCognition(liveGraph, understanding, status, false)
-              .then(() => {
-                setUnderstanding(null);
-                refreshAvatarKnowledge();
-              })
-              .catch((error) => showToast(error.message));
-          }}
-          onSupersede={(statement) => {
-            void reviseMemory(understanding, statement)
-              .then(() => setUnderstanding(null))
-              .catch((error) => showToast(error.message));
-          }}
-        />
-      )}
+      {understanding &&
+        liveGraph.objects.some(
+          (item) =>
+            item.id === understanding.id && item.privacy.aiVisible && item.status === 'confirmed',
+        ) && (
+          <AvatarMemoryDetail
+            key={understanding.id}
+            memory={understanding}
+            entries={pastEntries}
+            onClose={() => setUnderstanding(null)}
+            onSave={(_statement, status) => {
+              if (status !== 'rejected') return;
+              void reviewArchiveCognition(liveGraph, understanding, status, false)
+                .then(() => {
+                  setUnderstanding(null);
+                  refreshAvatarKnowledge();
+                })
+                .catch((error) => showToast(error.message));
+            }}
+            onSupersede={(statement) => {
+              void reviseMemory(understanding, statement)
+                .then(() => setUnderstanding(null))
+                .catch((error) => showToast(error.message));
+            }}
+          />
+        )}
     </>
   );
 }

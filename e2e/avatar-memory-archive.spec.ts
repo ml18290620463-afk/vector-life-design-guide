@@ -80,12 +80,13 @@ for (const width of [320, 393, 1280]) {
     await expect(page.getByText('好的。', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: '整理本段记忆', exact: true }).click();
     await expect(page.getByTestId('avatar-pending-dot')).toBeVisible();
+    await page.getByRole('button', { name: '稍后处理' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
     await page.getByRole('button', { name: '待确认 · 1', exact: true }).click();
     const proposal = page.getByRole('region', { name: '待确认整理建议' });
     await expect(proposal).toContainText('用户倾向使用简短直接的语句');
-    await proposal.getByRole('button', { name: '记下', exact: true }).click();
+    await proposal.getByRole('button', { name: '让分身记住', exact: true }).click();
     await expect(page.getByTestId('avatar-pending-dot')).toHaveCount(0);
     await page.getByRole('button', { name: /^偏好与边界/ }).click();
     await expect(page.getByRole('button', { name: /我倾向使用简短直接的语句/ })).toBeVisible();
@@ -93,8 +94,9 @@ for (const width of [320, 393, 1280]) {
       true,
     );
     await page.screenshot({ path: info.outputPath('archive.png') });
+    await page.locator('.avatar-library__back').click();
     await page.getByRole('button', { name: '我的变化', exact: true }).click();
-    await expect(page.getByText('尚无已确认的观点修订。')).toBeVisible();
+    await expect(page.getByText('暂无变化')).toBeVisible();
     await expect(page.getByRole('button', { name: /新增|添加/ })).toHaveCount(0);
     await page.getByRole('button', { name: '关于我', exact: true }).click();
     await page.getByRole('button', { name: /^偏好与边界/ }).click();
@@ -105,9 +107,12 @@ for (const width of [320, 393, 1280]) {
     await expect(page.getByRole('button', { name: '保存修改' })).toBeInViewport();
     await page.screenshot({ path: info.outputPath('archive-edit-landscape.png') });
     await page.getByRole('button', { name: '保存修改' }).click();
-    await page.getByRole('button', { name: '确认记住', exact: true }).click();
+    await page.getByRole('button', { name: '确认更新', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /我喜欢直接表达/ })).toContainText('仅自己可见');
+    await expect(page.getByRole('button', { name: /我喜欢直接表达/ })).not.toContainText(
+      '仅自己可见',
+    );
+    await page.locator('.avatar-library__back').click();
     await page.getByRole('button', { name: '我的变化', exact: true }).click();
     const revisions = page.getByRole('region', { name: '已确认的变化' });
     await expect(revisions.getByRole('article')).toHaveCount(1);
@@ -123,10 +128,10 @@ for (const width of [320, 393, 1280]) {
     await page.getByRole('button', { name: '调整表述', exact: true }).click();
     await page.getByRole('textbox', { name: '记忆内容' }).fill('用户喜欢清晰直接地表达');
     await page.getByRole('button', { name: '保存修改', exact: true }).click();
-    await page.getByRole('button', { name: '确认记住', exact: true }).click();
+    await page.getByRole('button', { name: '确认更新', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     const updated = page.getByRole('button', { name: /我喜欢清晰直接地表达/ });
-    await expect(updated).toContainText('仅自己可见');
+    await expect(updated).not.toContainText('仅自己可见');
     await updated.click();
     await page.getByRole('button', { name: '暂不采用', exact: true }).click();
     await expect(page.getByRole('heading', { name: '暂不采用这条理解？' })).toBeVisible();
@@ -147,3 +152,68 @@ for (const width of [320, 393, 1280]) {
     ).toBeNull();
   });
 }
+
+test('open proposal is cancelled at expiry and does not reappear after reload', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const width = 390;
+  await page.setViewportSize({ width, height: 852 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/__avatar-spec', (route) =>
+    route.fulfill({ contentType: 'text/html', body: harness }),
+  );
+  await page.route('**/api/v1/avatar/chat', (route) =>
+    route.fulfill({ json: { reply: '好的。' } }),
+  );
+  await page.route('**/api/v1/avatar/memory/extract', (route) => {
+    const { messages } = route.request().postDataJSON() as {
+      messages: { role: string; content: string }[];
+    };
+    const index = messages.findLastIndex((message) => message.role === 'user');
+    return route.fulfill({
+      json: {
+        candidate: {
+          statement: messages[index].content,
+          kind: 'expression',
+          sourceIndexes: [index],
+          evidences: [messages[index].content],
+        },
+      },
+    });
+  });
+  await page.addInitScript(() =>
+    sessionStorage.setItem(
+      'vector.avatar.model.session.v1',
+      JSON.stringify({
+        baseUrl: 'https://api.example.test/v1',
+        apiKey: 'test-key',
+        model: 'test-model',
+        endpoint: 'chat',
+      }),
+    ),
+  );
+  await page.goto('/__avatar-spec');
+  await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
+  for (const name of ['关于我', '我的认识', '我的变化']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  }
+  await expect(page.getByText('重要选择先留出思考时间')).toHaveCount(0);
+  await expect(page.getByText('管理标签')).toHaveCount(0);
+  await page.getByLabel('返回聊天', { exact: true }).click();
+  await page.getByLabel('对话内容', { exact: true }).fill('用户倾向使用简短直接的语句');
+  await page.getByRole('button', { name: '发送', exact: true }).click();
+  await expect(page.getByText('好的。', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '整理本段记忆', exact: true }).click();
+  await expect(page.getByTestId('avatar-pending-dot')).toBeVisible();
+
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.clock.fastForward(86400001);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('avatar-pending-dot')).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('tab', { name: '记忆档案' }).click();
+  await expect(page.getByRole('button', { name: /偏好与边界/ })).toBeVisible();
+  await expect(page.getByText(/待确认 ·/)).toHaveCount(0);
+  await expect(page.getByTestId('avatar-pending-dot')).toHaveCount(0);
+});

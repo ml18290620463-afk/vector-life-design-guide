@@ -122,16 +122,18 @@ test('分身模型设置会校验、保留服务商草稿并在解锁后恢复�
 async function openPendingMemory(page: import('@playwright/test').Page, category = /^偏好与边界/) {
   await page.getByRole('button', { name: '整理本段记忆', exact: true }).click();
   await expect(page.getByTestId('avatar-pending-dot')).toBeVisible();
+  await page.getByRole('button', { name: '稍后处理' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
   await page.getByRole('button', { name: category }).click();
-  await expect(page.getByText('暂无已确认记忆', { exact: true })).toBeVisible();
+  await expect(page.getByText('暂无内容', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回', exact: true }).click();
   await page.getByRole('button', { name: '待确认 · 1', exact: true }).click();
   const proposal = page.getByRole('region', { name: '待确认整理建议' });
   const visibility = proposal.getByRole('checkbox', { name: '允许 AI 可见', exact: true });
-  await expect(visibility).toBeVisible();
-  await expect(visibility).not.toBeChecked();
+  await expect(visibility).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toContainText('24 小时');
+
   const source = proposal.locator('blockquote');
   const toggle = proposal.getByText('出处摘录', { exact: true });
   await expect(source).toBeHidden();
@@ -140,14 +142,15 @@ async function openPendingMemory(page: import('@playwright/test').Page, category
   expect(await source.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await toggle.press('Enter');
   await expect(source).toBeHidden();
-  await expect(visibility).not.toBeChecked();
-  const save = proposal.getByRole('button', { name: '记下', exact: true });
+
+  await page.screenshot({ path: test.info().outputPath('proposal.png') });
+  const save = proposal.getByRole('button', { name: '让分身记住', exact: true });
   await page.mouse.move(0, 0);
   await expect(save).toHaveCSS('background-color', 'rgb(213, 230, 246)');
   await expect(save).toHaveCSS('color', 'rgb(48, 78, 107)');
   await expect(save).toHaveCSS('background-image', 'none');
   await expect(save).toHaveCSS('box-shadow', 'none');
-  expect((await visibility.locator('..').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   return proposal;
 }
 
@@ -190,12 +193,12 @@ test('分身只在确认后保存记忆，档案支持修改、取消停用、�
   await expect(proposal.getByText('我更喜欢在安静的环境中思考。', { exact: true })).toBeVisible();
   await expect(proposal).toContainText(chat);
   expect(extractionRequests).toBe(1);
-  await proposal.getByRole('button', { name: '记下', exact: true }).click();
+  await proposal.getByRole('button', { name: '让分身记住', exact: true }).click();
   await expect(page.getByTestId('avatar-pending-dot')).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: /^偏好与边界/ }).click();
   const saved = page.getByRole('button', { name: /我更喜欢在安静的环境中思考/ });
-  await expect(saved).toContainText('仅自己可见');
+  await expect(saved).not.toContainText('仅自己可见');
   await page.screenshot({ path: testInfo.outputPath('archive-desktop.png'), fullPage: true });
   await saved.click();
   const detail = page.getByRole('dialog', { name: '记忆详情' });
@@ -219,7 +222,7 @@ test('分身只在确认后保存记忆，档案支持修改、取消停用、�
   expect(extractionRequests).toBe(2);
   await revised.fill('我在安静环境中更容易专注思考。');
   await expect(revised).toHaveCSS('font-size', '15px');
-  const confirm = page.getByRole('button', { name: '确认记住', exact: true });
+  const confirm = page.getByRole('button', { name: '确认更新', exact: true });
   await confirm.click();
   await expect.poll(() => extractionRequests).toBe(3);
   await expect(confirm).toBeEnabled();
@@ -228,7 +231,7 @@ test('分身只在确认后保存记忆，档案支持修改、取消停用、�
   await confirm.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const updated = page.getByRole('button', { name: /我在安静环境中更容易专注思考/ });
-  await expect(updated).toContainText('仅自己可见');
+  await expect(updated).not.toContainText('仅自己可见');
   await expect(saved).toHaveCount(0);
   await updated.click();
   await page.getByRole('button', { name: '暂不采用', exact: true }).click();
@@ -239,7 +242,7 @@ test('分身只在确认后保存记忆，档案支持修改、取消停用、�
   await page.getByRole('button', { name: '暂不采用', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(updated).toHaveCount(0);
-  await expect(page.getByText('暂无已确认记忆', { exact: true })).toBeVisible();
+  await expect(page.getByText('暂无内容', { exact: true })).toBeVisible();
 
   await page.reload();
   await unlockAfterRefresh(page);
@@ -247,7 +250,7 @@ test('分身只在确认后保存记忆，档案支持修改、取消停用、�
   await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
   await page.getByRole('button', { name: /^偏好与边界/ }).click();
   await expect(updated).toHaveCount(0);
-  await expect(page.getByText('暂无已确认记忆', { exact: true })).toBeVisible();
+  await expect(page.getByText('暂无内容', { exact: true })).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     .toBe(true);
@@ -291,14 +294,14 @@ test('分身取消提炼和各层返回不会写入记忆，窄屏仍可继续�
     'font-size',
     '14px',
   );
-  await page.getByRole('button', { name: '返回记忆库', exact: true }).click();
+  await page.getByRole('button', { name: '稍后处理', exact: true }).click();
   await expect(proposal).toBeHidden();
   await expect(page.getByTestId('avatar-pending-dot')).toBeVisible();
   await page.getByRole('button', { name: '待确认 · 1', exact: true }).click();
   await proposal.getByRole('button', { name: '不用', exact: true }).click();
   await expect(page.getByTestId('avatar-pending-dot')).toHaveCount(0);
   await page.getByRole('button', { name: /^偏好与边界/ }).click();
-  await expect(page.getByText('暂无已确认记忆', { exact: true })).toBeVisible();
+  await expect(page.getByText('暂无内容', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回', exact: true }).click();
   await expect(page.getByRole('button', { name: /^偏好与边界/ })).toBeVisible();
   await page.getByLabel('返回聊天', { exact: true }).click();
@@ -334,7 +337,7 @@ test('记忆删除确认按 Escape 会返回详情而非关闭整个窗口', asy
   await page.getByLabel('对话内容', { exact: true }).fill('我习惯先写下想法再讨论。');
   await page.getByRole('button', { name: '发送', exact: true }).click();
   const proposal = await openPendingMemory(page, /^基础与处境/);
-  await proposal.getByRole('button', { name: '记下', exact: true }).click();
+  await proposal.getByRole('button', { name: '让分身记住', exact: true }).click();
   await expect(page.getByTestId('avatar-pending-dot')).toHaveCount(0);
   await page.getByRole('button', { name: /^基础与处境/ }).click();
   await page.getByRole('button', { name: /我喜欢先写下想法再讨论/ }).click();

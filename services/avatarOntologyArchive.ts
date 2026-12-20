@@ -1,3 +1,5 @@
+import { canAIReadEntry } from './aiEntryAccess';
+import type { DiaryEntry } from '../types';
 import type { CognitiveObject } from '../features/avatar/types';
 import {
   confirmAvatarCognition,
@@ -52,10 +54,38 @@ export async function reviewArchiveBatch(
   );
 }
 
-export function archiveRevisions(graph: AvatarOntologySnapshot) {
+// A later source restriction takes precedence over permission at extraction time.
+export function visibleArchiveIds(graph: AvatarOntologySnapshot, entries: DiaryEntry[]) {
+  const readable = new Set(
+    entries.filter((entry) => canAIReadEntry(entry)).map((entry) => entry.id),
+  );
+  const visible = new Set(
+    graph.objects
+      .filter((o) => o.privacy.aiVisible && !o.privacy.traceabilityDegraded)
+      .map((o) => o.id),
+  );
+  for (const edge of graph.edges) {
+    if (edge.type !== 'EVIDENCED_BY') continue;
+    if (
+      (edge.sourceKind === 'now_entry' || edge.sourceKind === 'past_experience') &&
+      !readable.has(edge.toId)
+    )
+      visible.delete(edge.fromId);
+  }
+  for (const item of graph.objects) {
+    const target =
+      item.pendingRevision?.previousObjectId ?? item.pendingReinforcement?.targetObjectId;
+    if (target && !visible.has(target)) visible.delete(item.id);
+  }
+  return visible;
+}
+
+export function archiveRevisions(graph: AvatarOntologySnapshot, visible: ReadonlySet<string>) {
   return getRevisionTrajectories(graph)
+    .filter((item) => visible.has(item.previousObject.id) && visible.has(item.currentObject.id))
     .map((item) => ({
       id: item.edgeId,
+      previousObjectId: item.previousObject.id,
       currentObjectId: item.currentObject.id,
       before: item.previousObject.statement,
       after: item.currentObject.statement,

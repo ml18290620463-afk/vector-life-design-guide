@@ -1,6 +1,5 @@
 import { SilkButton } from '../../../components/silk/SilkButton';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
-import { AIVisibleIcon, PrivateVisibilityIcon } from '../../../components/PrivateVisibilityIcon';
 import { resolveOntologyEvidence } from '../../../services/avatarSourceEvidence';
 import { readAvatarConfirmationPreview } from '../../../services/avatarOntologyStore';
 import { subscribeVault } from '../../../services/vaultTransaction';
@@ -102,7 +101,6 @@ export function AvatarMemoryDetail({
   const [editing, setEditing] = useState(pending);
   const [forgetting, setForgetting] = useState(false);
   const [text, setText] = useState(memory.statement);
-  const [allowAI, setAllowAI] = useState(pending ? false : memory.privacy.aiVisible);
   const [discarding, setDiscarding] = useState(false);
   const dirty = editing && text !== memory.statement;
   const requestClose = () => {
@@ -161,8 +159,8 @@ export function AvatarMemoryDetail({
               <small>{memory.pendingRevision.reason}</small>
             </div>
           )}
-          <label htmlFor="avatar-memory-edit">{t('记忆内容')}</label>
           <textarea
+            aria-label={t('记忆内容')}
             id="avatar-memory-edit"
             readOnly={isLocalAvatarOnly()}
             rows={3}
@@ -171,36 +169,23 @@ export function AvatarMemoryDetail({
             onChange={(event) => setText(event.target.value)}
           />
           {pending && (
-            <label className="avatar-inbox-proposals__visibility">
-              <input
-                type="checkbox"
-                checked={allowAI}
-                disabled={busy || discarding}
-                onChange={(event) => setAllowAI(event.target.checked)}
-              />
-              <span>{t('允许 AI 可见', 'Allow AI access')}</span>
-            </label>
+            <p className="avatar-memory-dialog__hint">
+              {t(
+                '生成后 24 小时内未确认，自动取消。',
+                'Unconfirmed suggestions expire 24 hours after creation.',
+              )}
+            </p>
           )}
         </>
       ) : (
         <>
-          <p className="avatar-memory-detail__privacy">
-            {memory.privacy.aiVisible ? (
-              <AIVisibleIcon label={t('AI 可见', 'Visible to AI')} />
-            ) : (
-              <>
-                <PrivateVisibilityIcon />
-                {t('仅自己可见')}
-              </>
-            )}
-          </p>
           <p className="avatar-memory-detail__statement">{selfMemoryVoice(memory.statement)}</p>
         </>
       )}
       {!forgetting && !pending && (
         <p className="avatar-memory-detail__status">
           {timeSensitive ? t('当前状态 · ') : t('已确认 · ')}
-          {t('最近更新于', 'Updated')}{' '}
+          {t('更新于', 'Updated')}{' '}
           {new Date(updatedAt).toLocaleDateString(language === 'en' ? 'en-US' : 'zh-CN')}
         </p>
       )}
@@ -308,12 +293,12 @@ export function AvatarMemoryDetail({
                 <SilkButton
                   type="button"
                   disabled={busy || !text.trim()}
-                  onClick={() => (pending ? onSave(text, 'confirmed', allowAI) : onSupersede(text))}
+                  onClick={() => (pending ? onSave(text, 'confirmed', true) : onSupersede(text))}
                 >
                   {pending
                     ? memory.pendingRevision
                       ? t('确认更新', 'Confirm update')
-                      : t('确认记住')
+                      : t('让分身记住', 'Remember this')
                     : updateLabel}
                 </SilkButton>
               </>

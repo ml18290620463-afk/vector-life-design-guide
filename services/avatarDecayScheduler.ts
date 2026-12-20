@@ -1,5 +1,6 @@
+import { reviewExpired } from './avatarReviewExpiry';
 import type { AvatarOntologySnapshot } from './avatarOntologyStore';
-import { readAvatarOntology, settleExpiredAvatarOntology } from './avatarOntologyStore';
+import { settleExpiredAvatarOntology } from './avatarOntologyStore';
 import { memoryStatementKey } from './avatarStatementComparison';
 
 /** Lifecycle inspection only reads the authoritative v2 graph. No candidate is deleted. */
@@ -19,7 +20,9 @@ export function inspectAvatarMemorySnapshot(graph: AvatarOntologySnapshot, now =
   }
   return {
     duplicateGroups: [...groups.values()].filter((ids) => ids.length > 1),
-    expiredCandidateIds: [] as string[],
+    expiredCandidateIds: graph.objects
+      .filter((o) => o.status === 'candidate' && reviewExpired(o, now))
+      .map((o) => o.id),
     stagedExpiringSoonIds: active
       .filter(
         (object) =>
@@ -33,8 +36,8 @@ export function inspectAvatarMemorySnapshot(graph: AvatarOntologySnapshot, now =
   };
 }
 
-/** Read-only inbox entry point; pending candidates have no time-to-live cleanup. */
+/** Settle stale candidates before displaying the inbox. */
 export async function readAvatarPendingInbox() {
-  const graph = await readAvatarOntology();
+  const graph = await settleExpiredAvatarOntology();
   return graph.objects.filter((object) => object.status === 'candidate');
 }

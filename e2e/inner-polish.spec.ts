@@ -269,11 +269,13 @@ for (const [width, height] of [
 
     await aligned(composer);
     await tab('记忆档案').click();
-    await aligned(search);
+    await expect(search).toHaveCount(0);
+    await aligned(page.locator('.avatar-library__scopes'));
     await aligned(page.locator('.avatar-library__dimension-card').first());
     for (const scope of ['我的认识', '我的变化']) {
       await button(page, scope).click();
-      await aligned(search);
+      await expect(search).toHaveCount(0);
+      await aligned(page.locator('.avatar-library__scopes'));
     }
     await tab('设置').click();
     const backup = button(page, '隐私与数据');
@@ -287,7 +289,8 @@ for (const [width, height] of [
     await aligned(model);
     await button(page, '返回分身').click();
     await expect(button(page, '我的变化')).toHaveAttribute('aria-pressed', 'true');
-    await aligned(search);
+    await expect(search).toHaveCount(0);
+    await aligned(page.locator('.avatar-library__scopes'));
     await expect(tab('设置')).toBeFocused();
     await page.keyboard.press('Home');
     await expect(tab('对话')).toBeFocused();

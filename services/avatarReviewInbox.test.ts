@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clear } from 'idb-keyval';
 import { useAppStore } from '../stores/appStore';
 import { ontologyPrivacyToken } from './aiPrivacy';
@@ -156,4 +156,34 @@ describe('local encrypted avatar review inbox', () => {
     expect(rejected.proposals[0].status).toBe('rejected');
     expect((await readAvatarOntology()).objects).toHaveLength(1);
   });
+});
+
+it('rejects an expired dialog even before refreshing the inbox, then settles exactly once', async () => {
+  const { inbox } = await commitAvatarReviewBatch({
+    sessionId: 's1',
+    lastUserMessageId: 'm1',
+    lastUserMessageCount: 1,
+    items: [
+      {
+        extraction: await verifiedCandidate(),
+        domain: 'about_me',
+        category: 'preferences_boundaries',
+      },
+    ],
+  });
+  const item = inbox.proposals[0];
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse(item.createdAt) + 86400000 - 1);
+  try {
+    expect((await readAvatarReviewInbox()).proposals[0].status).toBe('pending');
+    clock.mockReturnValue(Date.parse(item.createdAt) + 86400000);
+    await expect(
+      confirmAvatarReviewProposal({ proposalId: item.id, aiVisible: true }),
+    ).rejects.toThrow();
+    const expired = await readAvatarReviewInbox();
+    expect(expired.proposals[0].status).toBe('rejected');
+    expect(await readAvatarReviewInbox()).toEqual(expired);
+    expect((await readAvatarOntology()).objects).toEqual([]);
+  } finally {
+    clock.mockRestore();
+  }
 });

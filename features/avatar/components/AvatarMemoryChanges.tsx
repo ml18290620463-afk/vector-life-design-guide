@@ -1,8 +1,10 @@
+import { canAIReadEntry } from '../../../services/aiEntryAccess';
 import type { DiaryEntry } from '../../../types';
 import type { AvatarOntologySnapshot } from '../../../services/avatarOntologyStore';
 import { archiveTags, type archiveRevisions } from '../../../services/avatarOntologyArchive';
 
 interface AvatarMemoryChangesProps {
+  searching: boolean;
   changes: ReturnType<typeof archiveRevisions>;
   graph: AvatarOntologySnapshot;
   entries: DiaryEntry[];
@@ -13,6 +15,7 @@ interface AvatarMemoryChangesProps {
 
 export function AvatarMemoryChanges({
   changes,
+  searching,
   graph,
   entries,
   language,
@@ -48,7 +51,7 @@ export function AvatarMemoryChanges({
               (edge) => edge.type === 'EVIDENCED_BY' && edge.fromId === change.currentObjectId,
             )
             .map((edge) => {
-              const entry = entries.find((item) => item.id === edge.toId);
+              const entry = entries.find((item) => item.id === edge.toId && canAIReadEntry(item));
               return entry ? (
                 <button
                   key={edge.id}
@@ -56,7 +59,7 @@ export function AvatarMemoryChanges({
                   disabled={!onSelectEntry}
                   onClick={() => onSelectEntry?.(entry.id)}
                 >
-                  {t('查看触发修订的原始记录', 'View source record')} ·{' '}
+                  {t('查看原始记录', 'View original record')} ·{' '}
                   {new Date(entry.createdAt).toLocaleDateString(
                     language === 'en' ? 'en-US' : 'zh-CN',
                   )}
@@ -67,7 +70,9 @@ export function AvatarMemoryChanges({
       ))}
       {changes.length === 0 && (
         <p className="avatar-library__empty" role="status">
-          {t('尚无已确认的观点修订。', 'No confirmed revisions yet.')}
+          {searching
+            ? t('没有匹配的变化', 'No matching revisions')
+            : t('暂无变化', 'No changes yet')}
         </p>
       )}
     </section>

@@ -1,3 +1,4 @@
+import { reviewExpired } from './avatarReviewExpiry';
 import type { EvidencedByEdge, ScopedInEdge } from '../features/avatar/types';
 import type { DiaryEntry } from '../types';
 import type { AvatarOntologySnapshot } from './avatarOntologyStore';
@@ -237,6 +238,7 @@ export function applyReviewedCandidateDecision(
   aiVisible?: boolean,
 ): void {
   const candidate = next.objects.find((item) => item.id === objectId);
+  if (candidate?.status === 'candidate' && reviewExpired(candidate)) fail('待确认记忆已过期');
   if (
     candidate?.pendingRevision &&
     revision?.previousObjectId !== candidate.pendingRevision.previousObjectId

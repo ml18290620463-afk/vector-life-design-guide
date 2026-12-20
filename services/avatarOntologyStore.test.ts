@@ -295,7 +295,8 @@ describe('ontology lineage integrity', () => {
     isLocked: false,
   });
   async function seedConfirmation(inferred = false, days = [1]) {
-    const candidate = object('a');
+    const now = new Date().toISOString();
+    const candidate = { ...object('a'), createdAt: now, updatedAt: now };
     const entries = days.map((day, index) => entry(`e${index}`, day));
     await set(K.entries, entries);
     await set(AVATAR_ONTOLOGY_KEY, {

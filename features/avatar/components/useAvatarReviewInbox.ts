@@ -33,6 +33,7 @@ export function useAvatarReviewInbox({
     proposals: [],
     cursors: {},
   });
+  const [batch, setBatch] = useState<string | null>(null);
   const [organizing, setOrganizing] = useState(false);
   const [disclosureOpen, setDisclosureOpen] = useState(false);
   const [statusNotice, setStatusNotice] = useState('');
@@ -81,18 +82,19 @@ export function useAvatarReviewInbox({
             : ('about_me' as const),
         category: resolveCognitiveCategory(candidate),
       }));
-      const { inbox: updated, addedCount } = await commitAvatarReviewBatch({
+      const {
+        inbox: updated,
+        addedCount,
+        batchId,
+      } = await commitAvatarReviewBatch({
         sessionId,
         lastUserMessageId: latestUserMessage.id,
         lastUserMessageCount: userMessages.length,
         items,
       });
       setInbox(updated);
-      setStatusNotice(
-        addedCount > 0
-          ? `已整理 ${addedCount} 条待确认，可随时在记忆档案查看`
-          : '已整理，暂无新记忆',
-      );
+      setBatch(addedCount ? batchId : null);
+      setStatusNotice(addedCount ? '' : '已整理，暂无新记忆');
     } catch (error) {
       const code = error instanceof Error ? error.message : 'memory_extraction_failed';
       setErrorNotice(
@@ -137,6 +139,9 @@ export function useAvatarReviewInbox({
   return {
     inbox,
     pendingProposals,
+    activeProposals: pendingProposals.filter((p) => p.batchId === batch),
+    closeReview: () => setBatch(null),
+    reloadInbox,
     hasUnorganizedMessages,
     organizing,
     disclosureOpen,

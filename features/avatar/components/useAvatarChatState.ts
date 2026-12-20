@@ -4,7 +4,7 @@ import { aiPrivacyToken, isAIMessageAllowed } from '../../../services/aiPrivacy'
 
 import { isAccessibleDiaryEntry } from '../../../services/avatarQueryPlan';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildGuidanceSources } from '../../../services/avatarGuidance';
 import { generateSecureId } from '../../../services/idGenerator';
 import {
@@ -96,7 +96,7 @@ export function useAvatarChatState({
     [privacyToken],
   );
   const general = launchContext.mode === 'general';
-  const refreshAvatarKnowledge = () => {
+  const refreshAvatarKnowledge = useCallback(() => {
     void readAvatarOntology()
       .then(setLiveGraph)
       .catch(() => {
@@ -105,7 +105,7 @@ export function useAvatarChatState({
           t('分身资料核验失败，请重新进入。', 'Avatar verification failed. Please reopen it.'),
         );
       });
-  };
+  }, [t]);
   useEffect(() => {
     let active = true;
     let generation = 0;

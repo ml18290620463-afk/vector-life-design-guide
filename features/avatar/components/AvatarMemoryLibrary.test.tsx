@@ -33,6 +33,8 @@ const pending = (id = 'p', statement = '我喜欢安静') =>
     domain: 'about_me',
     category: 'preferences_boundaries',
     status: 'candidate',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     confirmedAt: undefined,
     statement,
     evidenceGate: {
@@ -105,7 +107,10 @@ async function setup(
 }
 
 it('excludes candidates from confirmed search and keeps failed reviews retryable', async () => {
-  const { toast, refresh } = await setup([pending()]);
+  const { toast, refresh } = await setup([
+    pending(),
+    confirmed({ id: 'other', statement: '我喜欢散步' }),
+  ]);
   search('安静');
   expect(screen.queryByText('我喜欢安静')).toBeNull();
   search('');
@@ -114,16 +119,16 @@ it('excludes candidates from confirmed search and keeps failed reviews retryable
   const failed = vi
     .spyOn(archive, 'reviewArchiveCognition')
     .mockRejectedValueOnce(new Error('write failed'));
-  click('确认记住');
+  click('让分身记住');
   await waitFor(() => expect(toast).toHaveBeenCalledWith('保存失败，请重试'));
   expect(refresh).not.toHaveBeenCalled();
   expect(screen.getByRole('textbox', { name: '记忆内容' })).toHaveValue('我喜欢安静');
   failed.mockRestore();
-  click('确认记住');
+  click('让分身记住');
   await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
   expect((await readAvatarOntology()).objects[0]).toMatchObject({
     status: 'confirmed',
-    privacy: { aiVisible: false },
+    privacy: { aiVisible: true },
   });
 });
 it('confirms cognition without mirroring it into Future or principles', async () => {
@@ -131,7 +136,8 @@ it('confirms cognition without mirroring it into Future or principles', async ()
   const future = await get(K.future);
   const principles = await get(K.principles);
   openPending();
-  click('确认记住');
+  click('我喜欢安静');
+  click('让分身记住');
   await waitFor(async () =>
     expect((await readAvatarOntology()).objects[0].status).toBe('confirmed'),
   );
@@ -139,7 +145,7 @@ it('confirms cognition without mirroring it into Future or principles', async ()
     expect(screen.getByRole('button', { name: /偏好与边界/ })).toHaveTextContent('1 条'),
   );
   click(/偏好与边界/);
-  expect(screen.getByRole('button', { name: /我喜欢安静.*仅自己可见/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /我喜欢安静/ })).toBeInTheDocument();
   expect(await get(K.future)).toEqual(future);
   expect(await get(K.principles)).toEqual(principles);
 });
@@ -161,6 +167,7 @@ it('filters native about-me categories without duplicating or hiding pending ite
   click('返回');
   click(/基础与处境/);
   expect(screen.getByRole('button', { name: /我是一名设计师/ })).toBeInTheDocument();
+  click('返回');
   openPending();
   expect(screen.getByText('待确认的偏好')).toBeInTheDocument();
 });
@@ -179,13 +186,14 @@ it('searches across the whole library and keeps the query while switching scopes
   click('我的认识');
   expect(screen.getByRole('searchbox')).toHaveValue('准备');
   expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
-  click('返回');
+  click('清除筛选');
   click(/理解与判断/);
+  click('搜索记忆');
   search('准备');
   click('返回');
   expect(screen.getByRole('searchbox')).toHaveValue('准备');
   expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
-  click('返回');
+  click('清除筛选');
   expect(screen.getByRole('searchbox')).toHaveValue('');
 });
 it('filters confirmed cognition across domains by record tag', async () => {
@@ -264,7 +272,7 @@ it('routes candidate edits through re-verification and keeps failed edits availa
   openPending();
   click('我喜欢安静');
   fireEvent.change(screen.getByRole('textbox'), { target: { value: '我偏好独处' } });
-  click('确认记住');
+  click('让分身记住');
   await waitFor(() => expect(toast).toHaveBeenCalledWith('保存失败，请重试'));
   expect(screen.getByRole('textbox')).toHaveValue('我偏好独处');
   expect(await readAvatarOntology()).toEqual(graph);
@@ -300,67 +308,60 @@ it('shows confirmed revisions as revisions, never proof of growth or manual addi
   expect(screen.getByText('以前偏好独处')).toBeInTheDocument();
   expect(screen.getByText('最新认识')).toBeInTheDocument();
   expect(screen.getByText('现在偏好协作')).toBeInTheDocument();
+  search('协作');
+  expect(screen.getAllByText('现在偏好协作')).toHaveLength(1);
+  expect(screen.queryByLabelText('已确认记忆')).toBeNull();
+  search('不存在');
+  expect(screen.getByText('没有匹配的变化')).toBeInTheDocument();
+  click('关于我');
+  expect(screen.getByRole('searchbox')).toHaveValue('');
   expect(screen.queryByRole('button', { name: '去对话中添加记忆' })).toBeNull();
 });
-it('retains deleted-source cognition without displaying unavailable evidence', async () => {
-  await setup(
+it('hides private retained memories, tags, counts and search without changing the underlying record', async () => {
+  const { graph } = await setup(
     [
       confirmed({
         status: 'retained_after_source_delete',
         privacy: { sensitivity: 'normal', aiVisible: false, traceabilityDegraded: true },
       }),
     ],
-    (graph) => {
-      graph.edges = [];
+    (g) => {
+      g.edges = [];
     },
   );
+  expect(screen.queryByText('我喜欢安静')).toBeNull();
+  expect(screen.queryByRole('searchbox')).toBeNull();
   click(/偏好与边界/);
-  click(/我喜欢安静/);
-  expect(screen.getByText(/因此不再显示经历依据/)).toBeInTheDocument();
-  expect(screen.queryByText('出处摘录')).toBeNull();
+  expect(screen.getByText('暂无内容')).toBeInTheDocument();
+  expect(await readAvatarOntology()).toEqual(graph);
 });
-it('supports inline rejection with no consent dialog and no source deletion', async () => {
+it('supports rejection in the review dialog and no source deletion', async () => {
   await setup([pending()]);
   openPending();
-  click('忽略');
+  click('我喜欢安静');
+  click('暂不采用');
   await waitFor(async () =>
     expect((await readAvatarOntology()).objects[0].status).toBe('rejected'),
   );
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(await get(K.entries)).toEqual(entries);
 });
-it('does not silently expire old candidates', async () => {
-  const { graph } = await setup([pending()]);
-  openPending();
-  expect(screen.getByText('我喜欢安静')).toBeInTheDocument();
-  expect(await readAvatarOntology()).toEqual(graph);
+it('omits expired candidates from the pending list', async () => {
+  await setup([{ ...pending(), createdAt: new Date(Date.now() - 86400000).toISOString() }]);
+  expect(screen.queryByText(/待确认 ·/)).toBeNull();
 });
-it('confirms the visible pending batch directly with the inline AI visibility choice', async () => {
-  await setup([pending('first'), pending('second', '我会提前准备')]);
+it('requires one dialog per memory and never adopts the remaining queue', async () => {
+  await setup(
+    [pending('first'), pending('second', '我会提前准备')].map((o) => ({
+      ...o,
+      updatedAt: new Date().toISOString(),
+    })),
+  );
   openPending(2);
-  click('一键确认 (2)');
-  await waitFor(async () =>
-    expect((await readAvatarOntology()).objects.map((object) => object.status)).toEqual([
-      'confirmed',
-      'confirmed',
-    ]),
-  );
-  expect((await readAvatarOntology()).objects.every((object) => !object.privacy.aiVisible)).toBe(
-    true,
-  );
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: /偏好与边界/ })).toHaveTextContent('2 条'),
-  );
-});
-it('reviews one candidate at a time using inline AI visibility and never adopts the remaining queue', async () => {
-  await setup([pending('first'), pending('second', '我会提前准备')]);
-  openPending(2);
+  expect(screen.queryByText(/一键确认/)).toBeNull();
   click('逐条审核 (2)');
-  const checkbox = within(screen.getByRole('dialog')).getByRole('checkbox', {
-    name: '允许 AI 可见',
-  });
-  expect(checkbox).not.toBeChecked();
-  click('确认记住');
+  expect(within(screen.getByRole('dialog')).queryByRole('checkbox')).toBeNull();
+  click('让分身记住');
   await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('我会提前准备'));
   click('关闭');
   expect((await readAvatarOntology()).objects.map((object) => object.status)).toEqual([
@@ -368,7 +369,7 @@ it('reviews one candidate at a time using inline AI visibility and never adopts 
     'candidate',
   ]);
 });
-it('restricts batch confirm to visible non-revision candidates and requires side-by-side review for revisions', async () => {
+it('confirms only the selected memory and compares revisions in a separate dialog', async () => {
   const prior = confirmed({ id: 'prior', lineageId: 'prior', statement: '以前喜欢独自做决定' });
   const rev = cognition({
     ...pending('rev', '现在重要方案喜欢先讨论'),
@@ -403,10 +404,8 @@ it('restricts batch confirm to visible non-revision candidates and requires side
   );
   openPending(3);
   click('#工作');
-  // Visible under #工作: 1 regular (tagged-a) + 1 revision (rev). hidden-b is NOT visible.
-  expect(screen.getByText('此前看法')).toBeInTheDocument();
-  expect(screen.getByText('以前喜欢独自做决定')).toBeInTheDocument();
-  click('一键确认 (1)');
+  click('工作时我喜欢安静');
+  click('让分身记住');
   await waitFor(async () => {
     const objs = (await readAvatarOntology()).objects;
     expect(objs.find((o) => o.id === 'tagged-a')?.status).toBe('confirmed');
@@ -415,6 +414,8 @@ it('restricts batch confirm to visible non-revision candidates and requires side
     expect(objs.find((o) => o.id === 'prior')?.status).toBe('confirmed');
   });
   // Clicking 保留原说法 keeps prior intact and marks rev rejected.
+  click('现在重要方案喜欢先讨论');
+  expect(screen.getByText('以前喜欢独自做决定')).toBeInTheDocument();
   click('保留原说法');
   await waitFor(async () => {
     const objs = (await readAvatarOntology()).objects;
@@ -438,7 +439,7 @@ it('clears the active tag filter when clicking back from tag search results', as
   });
   click('#工作');
   expect(screen.getByText('搜索结果')).toBeInTheDocument();
-  click('返回');
+  click('清除筛选');
   expect(screen.queryByText('搜索结果')).toBeNull();
   expect(screen.getByRole('button', { name: '#工作' })).toHaveAttribute('aria-pressed', 'false');
 });
@@ -449,6 +450,8 @@ it('shows top 6 tags with expand toggle, folds unready observations to bottom, a
     domain: 'my_understanding',
     category: 'understanding_judgment',
     status: 'candidate',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     confirmedAt: undefined,
     statement: '压力下我可能倾向先独处',
     evidenceGate: {
@@ -481,9 +484,53 @@ it('shows top 6 tags with expand toggle, folds unready observations to bottom, a
   );
   // Unready observation is folded at the bottom and NOT counted in top pending button.
   expect(screen.queryByRole('button', { name: /待确认 ·/ })).toBeNull();
+  expect(screen.queryByText(/还在观察中/)).toBeNull();
+  click('我的认识');
   expect(screen.getByText('还在观察中（1 条线索）')).toBeInTheDocument();
   // Only top 6 tags shown initially, with expand button for remaining 2.
   expect(screen.getByRole('button', { name: '更多标签 (+2)' })).toBeInTheDocument();
   click('更多标签 (+2)');
   expect(screen.getByRole('button', { name: '#标签8' })).toBeInTheDocument();
+});
+
+it('keeps an empty category quiet and restores the directory on return', async () => {
+  await setup([]);
+  expect(screen.queryByRole('searchbox')).toBeNull();
+  click('我的认识');
+  click(/理解与判断/);
+  expect(screen.getByText('暂无内容')).toBeInTheDocument();
+  expect(screen.queryByRole('navigation')).toBeNull();
+  expect(screen.queryByRole('button', { name: '搜索记忆' })).toBeNull();
+  click('返回');
+  expect(screen.getByRole('button', { name: /理解与判断/ })).toHaveFocus();
+});
+it('excludes private records from mixed results and category counts', async () => {
+  await setup([
+    confirmed(),
+    confirmed({
+      id: 'private',
+      statement: '私人记录',
+      privacy: { sensitivity: 'normal', aiVisible: false, traceabilityDegraded: false },
+    }),
+  ]);
+  expect(screen.getByRole('button', { name: /偏好与边界/ })).toHaveTextContent('1 条');
+  search('私人记录');
+  expect(screen.getByText('没有匹配的记忆')).toBeInTheDocument();
+});
+
+it('removes a memory when a source becomes private, including an already open detail', async () => {
+  const graph = evidenceGraph([confirmed()], entries);
+  const props = { graph, entries, onRevise: vi.fn(), onRefresh: vi.fn(), showToast: vi.fn() };
+  const view = render(<AvatarMemoryLibrary {...props} />);
+  click(/偏好与边界/);
+  click(/我喜欢安静/);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  view.rerender(
+    <AvatarMemoryLibrary
+      {...props}
+      entries={entries.map((e) => ({ ...e, aiVisibility: 'private' }))}
+    />,
+  );
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.queryByText(/我喜欢安静/)).toBeNull();
 });

@@ -32,9 +32,7 @@ it('makes a proposed change explicit before the user confirms it', () => {
   expect(screen.getByRole('heading', { name: '更新这条关于你的理解？' })).toBeTruthy();
   expect(screen.getByText('「我偏好绝对安静的工作环境」')).toBeTruthy();
   expect(screen.queryByText('提炼说明')).toBeNull();
-  expect((screen.getByRole('checkbox', { name: '允许 AI 可见' }) as HTMLInputElement).checked).toBe(
-    false,
-  );
+  expect(screen.queryByRole('checkbox')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '确认更新' }));
-  expect(confirm).toHaveBeenCalledWith([], 'recent_state', 'explicit', undefined, 'private');
+  expect(confirm).toHaveBeenCalledWith([], 'recent_state', 'explicit', undefined, 'allowed');
 });

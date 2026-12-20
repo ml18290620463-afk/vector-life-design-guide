@@ -12,7 +12,7 @@ beforeEach(async () => {
   useAppStore.setState({ isUnlocked: true, masterPassword: null });
 });
 
-it('keeps an unreviewed candidate after more than 24 hours without mutating its evidence', async () => {
+it('expires a candidate at exactly 24 hours and preserves its evidence', async () => {
   const candidate = cognition({
     id: 'old-candidate',
     lineageId: 'old-candidate',
@@ -22,8 +22,12 @@ it('keeps an unreviewed candidate after more than 24 hours without mutating its 
   });
   const graph = { ontologySchemaVersion: 2 as const, revision: 0, objects: [candidate], edges: [] };
   await set(AVATAR_ONTOLOGY_KEY, graph);
-  const afterThirtyDays = 30 * 86400000;
-  expect((await readAvatarPendingInbox()).map((item) => item.id)).toEqual(['old-candidate']);
-  expect((await inspectAvatarMemoryHealth(afterThirtyDays)).expiredCandidateIds).toEqual([]);
+  await inspectAvatarMemoryHealth(86400000 - 1);
   expect((await readAvatarOntology()).objects).toEqual([candidate]);
+  await inspectAvatarMemoryHealth(86400000);
+  expect((await readAvatarOntology()).objects).toEqual([
+    { ...candidate, status: 'rejected', privacy: { ...candidate.privacy, aiVisible: false } },
+  ]);
+  expect(await readAvatarPendingInbox()).toEqual([]);
+  expect((await readAvatarOntology()).revision).toBe(1);
 });

@@ -54,7 +54,7 @@ export function AvatarMemoryConfirm({
 }) {
   const { t } = useAvatarLanguage();
   const [directionKind, setDirectionKind] = useState<'vision' | 'goal' | 'action'>('goal');
-  const [allowAI, setAllowAI] = useState(false);
+
   const dialog = useRef<HTMLDialogElement>(null);
   const resolvedNature = nature;
   const category =
@@ -152,15 +152,6 @@ export function AvatarMemoryConfirm({
             </select>
           </label>
         )}
-        <label className="avatar-inbox-proposals__visibility">
-          <input
-            type="checkbox"
-            checked={allowAI}
-            disabled={sending}
-            onChange={(event) => setAllowAI(event.target.checked)}
-          />
-          <span>{t('允许 AI 可见', 'Allow AI access')}</span>
-        </label>
         <div className="avatar-memory-dialog__actions">
           <button type="button" disabled={sending} onClick={onCancel}>
             {t('暂不记住')}
@@ -174,7 +165,7 @@ export function AvatarMemoryConfirm({
                 category,
                 resolvedNature,
                 isDirection ? directionKind : undefined,
-                allowAI ? 'allowed' : 'private',
+                isDirection ? 'private' : 'allowed',
               )
             }
           >
@@ -182,7 +173,9 @@ export function AvatarMemoryConfirm({
               ? t('确认更新')
               : candidateKind === 'pattern_candidate'
                 ? t('保留观察')
-                : t('确认记住')}
+                : isDirection
+                  ? t('保存', 'Save')
+                  : t('让分身记住', 'Remember this')}
           </SilkButton>
         </div>
       </UnifiedArtifactCard>

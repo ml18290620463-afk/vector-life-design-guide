@@ -862,8 +862,7 @@ html.vector-force-web {
   :is(
     .future-primary-tabs button,
     .mobile-past-page__segments button,
-    .avatar-section-tabs button,
-    .avatar-library__scopes button
+    .avatar-section-tabs button
   ) {
   font-size: var(--reading-nav) !important;
   font-weight: 500;
@@ -1001,7 +1000,6 @@ html:is(.vector-force-web, .vector-force-mobile)
   :is(
     .tag-select-head h1,
     .avatar-data-model-center__header h1,
-    .avatar-library__detail-heading h2,
     .past-bulk-editor-screen__header h2,
     .silk-modal h2,
     .now-link-dialog h2,

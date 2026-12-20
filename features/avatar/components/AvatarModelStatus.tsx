@@ -57,15 +57,10 @@ export function AvatarModelStatus({
             <ChevronDown size={14} aria-hidden />
           </summary>
           <p>
-            {isLocalAvatarOnly()
-              ? t(
-                  '勾选「允许 AI 可见」后，用关键词查找原文、标签和补充。查询只在本机进行。',
-                  'Select “Allow AI access” to search text, tags and supplements by keyword on this device.',
-                )
-              : t(
-                  '写下记录时勾选「允许 AI 可见」，就能在本机查找。',
-                  'Select “Allow AI access” on an entry to include it in local searches.',
-                )}
+            {t(
+              '用关键词查找已授权记录的正文、标签和补充。',
+              'Search authorized entries, tags and supplements by keyword.',
+            )}
           </p>
         </details>
       )}

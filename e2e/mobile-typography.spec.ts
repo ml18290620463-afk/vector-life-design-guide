@@ -84,9 +84,10 @@ for (const width of [320, 390, 1440]) {
     await expect(page.getByText(/确认后才会保存/)).toHaveCount(0);
     const category = page.locator('.avatar-library__dimension-card-title').first();
     await expectType(category, reading, 400);
-    await expectType(page.getByRole('button', { name: '关于我', exact: true }), reading, 500);
+    await expectType(page.getByRole('button', { name: '关于我', exact: true }), action, 500);
     await category.click();
-    await expectType(page.locator('.avatar-library__detail-heading h2'), heading, 500);
+    await expectType(page.locator('.avatar-library__detail-heading h2'), reading, 500);
+    await expectType(page.locator('.avatar-library__empty'), mobile ? 12 : 13, 400);
     await page.getByRole('tab', { name: '设置' }).click();
     await expectType(page.getByRole('heading', { name: '设置', exact: true }), heading, 500);
     await expectType(page.locator('.avatar-settings-row__copy strong').first(), reading, 400);

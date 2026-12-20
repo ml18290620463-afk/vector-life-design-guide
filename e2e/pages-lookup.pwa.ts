@@ -75,7 +75,8 @@ for (const zh of [true, false]) {
       await memoriesTab.click();
       await expect(
         page.getByRole('searchbox', { name: zh ? '搜索记忆' : 'Search memories' }),
-      ).toBeVisible();
+      ).toHaveCount(0);
+      await expect(page.locator('.avatar-library__dimension-card')).toHaveCount(4);
       await chatTab.click();
       await ask(mark, visible);
       await page.screenshot({ path: info.outputPath('lookup.png'), animations: 'disabled' });

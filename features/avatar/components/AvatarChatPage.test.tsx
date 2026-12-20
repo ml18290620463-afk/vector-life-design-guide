@@ -957,8 +957,8 @@ describe('AvatarChatPage', () => {
     await waitFor(() => expect((organizeBtn as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(organizeBtn);
 
-    // Zero interrupting dialog on chat; blue dot lights up on memory tab instead.
     await screen.findByTestId('avatar-pending-dot');
+    fireEvent.click(await screen.findByRole('button', { name: '稍后处理' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect((await readAvatarOntology()).objects).toHaveLength(0);
 
@@ -967,8 +967,8 @@ describe('AvatarChatPage', () => {
     expect(screen.getByRole('region', { name: '待确认整理建议' }).textContent).toContain(
       '我喜欢安静的工作环境',
     );
-    // Inline permission defaults to private; clicking 记下 confirms directly with NO second modal!
-    fireEvent.click(screen.getByRole('button', { name: '记下' }));
+    expect(screen.queryByRole('checkbox', { name: '允许 AI 可见' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '让分身记住' }));
     expect(screen.queryByRole('dialog', { name: '是否允许 AI 可见？' })).toBeNull();
 
     await waitFor(async () =>
@@ -976,7 +976,7 @@ describe('AvatarChatPage', () => {
         statement: '用户喜欢安静的工作环境',
         category: 'preferences_boundaries',
         status: 'confirmed',
-        privacy: { aiVisible: false },
+        privacy: { aiVisible: true },
       }),
     );
   });
@@ -1026,9 +1026,9 @@ describe('AvatarChatPage', () => {
       await waitFor(async () =>
         expect(fetchMock.mock.calls.some(([url]) => url.includes('/memory/extract'))).toBe(true),
       );
-      expect(screen.queryByRole('dialog')).toBeNull();
       expect((await readAvatarOntology()).objects).toHaveLength(0);
       if (outcome === 'candidate') {
+        expect(await screen.findByRole('dialog')).toBeTruthy();
         expect(await screen.findByTestId('avatar-pending-dot')).toBeTruthy();
       } else if (outcome === 'empty') {
         expect(await screen.findByText('已整理，暂无新记忆')).toBeTruthy();

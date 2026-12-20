@@ -1,3 +1,4 @@
+import { reviewExpired } from './avatarReviewExpiry';
 import type { CognitiveObject, EvidencedByEdge, ScopedInEdge } from '../features/avatar/types';
 import type { ActionItem, DiaryEntry, Principle } from '../types';
 import type { FutureState } from '../types/future';
@@ -178,6 +179,7 @@ async function persistSelectedCognitions(args: {
             review?.replacesCandidateId &&
             (!replacedCandidate ||
               replacedCandidate.status !== 'candidate' ||
+              reviewExpired(replacedCandidate) ||
               replacedCandidate.domain !== input.domain ||
               replacedCandidate.category !== input.category)
           )
@@ -219,6 +221,7 @@ async function persistSelectedCognitions(args: {
                     item.category === input.category &&
                     item.validity.mode === 'long_term' &&
                     ['candidate', 'confirmed'].includes(item.status) &&
+                    (item.status !== 'candidate' || !reviewExpired(item)) &&
                     inheritedScope(next, item.id) === candidateScope &&
                     sameAssertion(item, { statement: receipt.statement, category: input.category }),
                 )

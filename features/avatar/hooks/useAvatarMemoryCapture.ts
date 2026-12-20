@@ -1,3 +1,4 @@
+import { REVIEW_WINDOW, reviewDeadline } from '../../../services/avatarReviewExpiry';
 import { selectRevisionCandidates } from '../../../services/avatarRevisionSelection';
 import { saveReviewedAvatarCognition } from '../../../services/avatarOntologyCandidates';
 import { readAvatarOntology } from '../../../services/avatarOntologyStore';
@@ -133,7 +134,22 @@ export const useAvatarMemoryCapture = ({
   const [candidateSources, setCandidateSources] = useState<AvatarMemorySourceRef[]>([]);
   const [extractedFacets, setExtractedFacets] = useState<AvatarMemoryFacet[] | null>(null);
   type CapturedCandidate = Awaited<ReturnType<typeof extractAvatarFacts>>[number];
+  const deadline = useRef(0);
   const [candidateQueue, setCandidateQueue] = useState<CapturedCandidate[]>([]);
+  useEffect(() => {
+    if (!candidateQueue.length) return;
+    const expire = () => {
+      if (Date.now() < deadline.current) return;
+      setCandidateQueue([]);
+      setCompanionSummary(null);
+    };
+    const timer = window.setTimeout(expire, Math.max(0, deadline.current - Date.now()));
+    document.addEventListener('visibilitychange', expire);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', expire);
+    };
+  }, [candidateQueue]);
   const [candidatePosition, setCandidatePosition] = useState(0);
   const [memorySaving, setMemorySaving] = useState(false);
   const [generatingMemory, setGeneratingMemory] = useState(false);
@@ -251,6 +267,10 @@ export const useAvatarMemoryCapture = ({
       }
       // One explicit revision action can replace the target only once.
       const reviewCandidates = revision ? uniqueCandidates.slice(0, 1) : uniqueCandidates;
+      deadline.current = Math.min(
+        Date.now() + REVIEW_WINDOW,
+        revision?.status === 'candidate' ? reviewDeadline(revision) : Infinity,
+      );
       setCandidateQueue(reviewCandidates);
       setCandidatePosition(0);
       showCandidate(uniqueCandidates[0]);
@@ -276,7 +296,8 @@ export const useAvatarMemoryCapture = ({
     directionKind?: 'vision' | 'goal' | 'action',
     aiVisibility: 'private' | 'allowed' = 'private',
   ) => {
-    if (!companionSummary?.text.trim()) return;
+    if (!companionSummary?.text.trim() || (candidateQueue.length && Date.now() >= deadline.current))
+      return;
     // This hook only handles chat candidates. Past entries are created through
     // the recording flow, never by confirming a conversation extraction.
     if (confirmedNature === 'experience' || category === 'experience') {

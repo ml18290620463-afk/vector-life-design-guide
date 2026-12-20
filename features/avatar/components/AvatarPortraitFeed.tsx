@@ -1,6 +1,5 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
-import { AIVisibleIcon, PrivateVisibilityIcon } from '../../../components/PrivateVisibilityIcon';
 import { selfMemoryVoice } from '../../../services/avatarMemoryVoice';
 import type { CognitiveObject } from '../types';
 
@@ -25,7 +24,7 @@ export function AvatarPortraitFeed({
     <>
       {showPortrait && stagedMemories.length > 0 && (
         <section className="avatar-library__staged" aria-label={t('此刻脉络', 'Current context')}>
-          <h3>{t('此刻脉络', 'Current context')}</h3>
+          <h3>{t('近况', 'Recently')}</h3>
           {stagedMemories.map((memory) => (
             <div key={memory.id} className="avatar-library__row-wrap">
               <button
@@ -35,16 +34,6 @@ export function AvatarPortraitFeed({
               >
                 <span className="avatar-library__row-content">
                   <span>{selfMemoryVoice(memory.statement)}</span>
-                  <small className="avatar-library__privacy">
-                    {memory.privacy.aiVisible ? (
-                      <AIVisibleIcon label={t('AI 可见', 'Visible to AI')} />
-                    ) : (
-                      <>
-                        <PrivateVisibilityIcon />
-                        {t('仅自己可见')}
-                      </>
-                    )}
-                  </small>
                 </span>
                 <ChevronRight size={16} aria-hidden="true" />
               </button>
@@ -57,6 +46,7 @@ export function AvatarPortraitFeed({
           className="avatar-library__portrait-feed"
           aria-label={t('已确认画像', 'Confirmed portrait')}
         >
+          <h3>{t('最近确认', 'Recently confirmed')}</h3>
           {portraitMemories.map((memory) => (
             <div key={memory.id} className="avatar-library__row-wrap">
               <button
@@ -66,16 +56,6 @@ export function AvatarPortraitFeed({
               >
                 <span className="avatar-library__row-content">
                   <span>{selfMemoryVoice(memory.statement)}</span>
-                  <small className="avatar-library__privacy">
-                    {memory.privacy.aiVisible ? (
-                      <AIVisibleIcon label={t('AI 可见', 'Visible to AI')} />
-                    ) : (
-                      <>
-                        <PrivateVisibilityIcon />
-                        {t('仅自己可见')}
-                      </>
-                    )}
-                  </small>
                 </span>
                 <ChevronRight size={16} aria-hidden="true" />
               </button>

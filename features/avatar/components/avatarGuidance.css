@@ -625,7 +625,7 @@
   width: 0;
   min-width: 0;
   padding-inline-start: 38px;
-  font-size: var(--writing-size, 15px);
+  font-size: var(--reading-control);
 }
 #root .avatar-guide-page .avatar-library__scopes {
   justify-content: flex-start;
@@ -635,6 +635,7 @@
 #root .avatar-library__scopes button {
   min-height: 44px;
   white-space: normal;
+  font-size: var(--reading-control);
   font-weight: 400;
 }
 #root .avatar-library__scopes button[aria-pressed='true'] {
@@ -644,7 +645,8 @@
   min-height: 44px;
 }
 #root .avatar-library .avatar-library__detail-heading {
-  margin-top: 10px;
+  margin: 2px 0 12px;
+  border-bottom: 1px solid var(--line-subtle);
 }
 #root .avatar-guide-page .now-chat-list:focus-visible {
   outline: 2px solid var(--state-focus-ring);
@@ -764,7 +766,10 @@ html.vector-force-mobile #root .avatar-library__toolbar input[type='search'] {
 .avatar-library__empty {
   color: var(--mobile-muted);
   text-align: center;
-  padding: 32px 0;
+  font-size: var(--reading-support);
+  font-weight: 400;
+  margin: 0;
+  padding: clamp(48px, 12dvh, 112px) 0;
 }
 .avatar-memory-dialog .avatar-memory-detail__statement {
   margin-block: 6px 0;
@@ -1089,10 +1094,83 @@ html:is(.vector-force-web, .vector-force-mobile)
   background: transparent;
   color: var(--mobile-muted);
 }
-.avatar-library__detail-heading h2 {
+#root .avatar-library .avatar-library__detail-heading h2 {
   margin: 0;
   color: var(--ds-text);
-  font-size: var(--reading-title);
+  font-size: var(--reading-body) !important;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.avatar-guide-page:has(.avatar-library__detail-heading)
+  .avatar-page-controls__left
+  > .now-icon-button {
+  visibility: hidden;
+}
+.avatar-library .avatar-library__back {
+  padding-inline: 0;
+  font-size: var(--reading-control);
+  flex: none;
+}
+#root .avatar-library .avatar-library__search-toggle,
+#root .avatar-library .avatar-library__results button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-inline-start: auto;
+  color: var(--accent-link);
+  border: 0;
+  background: transparent;
+  font-size: var(--reading-control);
+}
+.avatar-library__results {
+  display: flex;
+  align-items: center;
+  font-size: var(--reading-support);
+  color: var(--ds-text-muted);
+}
+.avatar-library__row-content > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.avatar-library__row-wrap,
+.avatar-library__row-wrap > button:first-child {
+  min-width: 0;
+}
+.avatar-library__staged h3,
+.avatar-library__portrait-feed h3 {
+  margin: 0;
+  color: var(--ds-text-muted);
+  font-size: var(--reading-support);
+  font-weight: 400;
+}
+.avatar-library__candidate,
+.avatar-library__observing-item,
+.avatar-memory-dialog blockquote {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.avatar-library .avatar-library__candidate-actions button,
+.avatar-memory-dialog label[for='avatar-memory-edit'] {
+  font-size: var(--reading-control);
+}
+.avatar-library .avatar-library__candidate {
+  border: none;
+  border-bottom: 1px solid var(--line-subtle);
+  border-radius: 0;
+  padding: 16px 2px;
+  background: transparent;
+}
+.avatar-library .avatar-library__tags button {
+  border: none;
+  color: var(--ds-text-muted);
+  font-size: var(--reading-meta);
+}
+.avatar-library .avatar-library__tags button[aria-pressed='true'] {
+  color: var(--accent-link);
 }
 @media (max-width: 480px) {
   .avatar-library .avatar-library__dimension-card {
@@ -1727,10 +1805,11 @@ html.vector-force-mobile #root .avatar-data-model-center__header h1 {
 
 .avatar-library__revision-pair > div {
   min-width: 0;
-  padding: 14px;
-  border: 1px solid rgba(92, 130, 163, 0.15);
-  border-radius: 14px;
-  background: rgba(245, 250, 253, 0.7);
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--line-subtle);
+}
+.avatar-library__revision-pair > div:last-child {
+  border-color: color-mix(in srgb, var(--accent-link) 35%, transparent);
 }
 
 :is(.avatar-library__revision-pair, .avatar-memory-detail__revision-compare) strong {
@@ -2320,9 +2399,9 @@ html.vector-force-mobile #root .avatar-local-records button {
   margin-top: 14px;
   padding: 10px 12px;
   border-radius: 14px;
-  border: 1px dashed var(--mobile-line);
+  border: none;
   color: var(--mobile-muted);
-  font-size: 13px;
+  font-size: var(--reading-support);
 }
 .avatar-library__observing > summary {
   cursor: pointer;
@@ -2473,4 +2552,29 @@ html:is(.vector-force-mobile, .vector-force-web)
   #root :is(.avatar-local-records, .avatar-conversation-invitation) .avatar-signal {
     display: none;
   }
+}
+
+.avatar-review-dialog .avatar-library__candidate {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+}
+.avatar-review-dialog .avatar-library__candidate-statement {
+  font-size: var(--reading-body);
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+.avatar-review-dialog .avatar-library__candidate-actions {
+  margin-top: 20px;
+}
+.avatar-review-dialog .avatar-library__candidate-actions .avatar-library__candidate-confirm {
+  background: var(--task-action-fill);
+  color: var(--ds-accent-pressed);
+  border-color: transparent;
+}
+.avatar-library__candidate:has(> .avatar-library__row) {
+  padding: 0;
+  border: 0;
+  margin: 0;
 }

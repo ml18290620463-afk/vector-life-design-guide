@@ -24,7 +24,12 @@ beforeEach(async () => {
   await initializeAvatarOntology();
 });
 async function seed(count = 2) {
-  const object = cognition({ status: 'candidate', confirmedAt: undefined });
+  const object = cognition({
+    status: 'candidate',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    confirmedAt: undefined,
+  });
   const graph = evidenceGraph([object], entries.slice(0, count));
   await set(K.entries, entries);
   await set(AVATAR_ONTOLOGY_KEY, graph);
@@ -86,6 +91,8 @@ it('confirms a staged revision through the review action and writes its lineage'
     lineageId: 'revised',
     statement: '我会提前准备',
     status: 'candidate',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     confirmedAt: undefined,
     pendingRevision: { previousObjectId: 'prior', reason: '后来改变了做法' },
   });

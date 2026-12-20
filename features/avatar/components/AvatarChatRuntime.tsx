@@ -1,3 +1,7 @@
+import { visibleArchiveIds } from '../../../services/avatarOntologyArchive';
+import { AvatarInboxProposals } from './AvatarInboxProposals';
+import { reviewDeadline, reviewExpired } from '../../../services/avatarReviewExpiry';
+import { settleExpiredAvatarOntology } from '../../../services/avatarOntologyStore';
 import {
   hasExcludedSourceInHistory,
   resolveGuidanceBudget,
@@ -155,27 +159,81 @@ export function AvatarChatRuntime(
       }),
     onRefreshKnowledge: refreshAvatarKnowledge,
   });
-  const graphPendingCount = liveGraph.objects.filter(
-    (item) => item.status === 'candidate' && item.evidenceGate.isReadyForConfirmation,
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const candidates = liveGraph.objects.filter((item) => item.status === 'candidate');
+  const deadline = [...candidates, ...reviewInbox.pendingProposals].reduce(
+    (min, item) => Math.min(min, reviewDeadline(item)),
+    Infinity,
+  );
+  const reloadInbox = reviewInbox.reloadInbox;
+  useEffect(() => {
+    if (!Number.isFinite(deadline)) return;
+    let timer: number;
+    let active = true;
+    const check = () => {
+      window.clearTimeout(timer);
+      const remaining = deadline - Date.now();
+      if (remaining > 0) {
+        timer = window.setTimeout(check, Math.min(remaining, 2147483647));
+        return;
+      }
+      reloadInbox();
+      void settleExpiredAvatarOntology()
+        .then(() => {
+          if (active) refreshAvatarKnowledge();
+        })
+        .catch(() => {});
+      timer = window.setTimeout(check, 300000);
+    };
+    check();
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [deadline, refreshAvatarKnowledge, reloadInbox]);
+  const visibleIds = visibleArchiveIds(liveGraph, pastEntries);
+  const permitted = (p: (typeof reviewInbox.pendingProposals)[number]) =>
+    !reviewExpired(p) && (!p.targetObjectId || visibleIds.has(p.targetObjectId));
+  const activeProposals = reviewInbox.activeProposals.filter(permitted);
+  const pendingProposals = reviewInbox.pendingProposals.filter(permitted);
+  const graphPendingCount = candidates.filter(
+    (item) =>
+      visibleIds.has(item.id) &&
+      !reviewExpired(item) &&
+      (item.domain !== 'my_understanding' || item.evidenceGate.isReadyForConfirmation),
   ).length;
-  const pendingReviewCount = graphPendingCount + reviewInbox.pendingProposals.length;
+  const pendingReviewCount = graphPendingCount + pendingProposals.length;
 
   const handleDiscussMemory = (memory: import('../types').CognitiveObject) => {
-    const prompt = memory.privacy.aiVisible
-      ? t(
-          `想聊聊这条记忆：「${selfMemoryVoice(memory.statement)}」`,
-          `Let's talk about this memory: "${selfMemoryVoice(memory.statement)}"`,
-        )
-      : t(
-          '想聊聊我记忆库里一条仅自己可见的个人想法',
-          'I want to talk about a private note from my memory without sharing its text',
-        );
+    if (!memory.privacy.aiVisible) return;
+    const prompt = t(
+      `想聊聊这条记忆：「${selfMemoryVoice(memory.statement)}」`,
+      `Let's talk about this memory: "${selfMemoryVoice(memory.statement)}"`,
+    );
     setInput((current) => (current.trim() ? `${current.trim()}\n${prompt}` : prompt));
     setLibraryView('chat');
   };
 
   return (
     <>
+      {libraryView === 'chat' && activeProposals.length > 0 && (
+        <AvatarInboxProposals
+          key={activeProposals[0].id}
+          graph={liveGraph}
+          proposals={activeProposals}
+          saving={reviewBusy}
+          setSaving={setReviewBusy}
+          onClose={reviewInbox.closeReview}
+          t={t}
+          showToast={showToast}
+          onConfirmProposal={reviewInbox.confirmProposal}
+          onRejectProposal={reviewInbox.rejectProposal}
+        />
+      )}
       <AvatarMemoryPanel model={model} chatActions={chatActions} />
       <AvatarChatSurface
         hasLocalModel={hasLocalModel}
@@ -183,7 +241,7 @@ export function AvatarChatRuntime(
         onOpenModel={props.onOpenModel}
         onRetryModelCheck={props.onRetryModelCheck}
         pendingReviewCount={pendingReviewCount}
-        inboxProposals={reviewInbox.pendingProposals}
+        inboxProposals={pendingProposals}
         onConfirmInboxProposal={reviewInbox.confirmProposal}
         onRejectInboxProposal={reviewInbox.rejectProposal}
         onDiscussMemory={isLocalAvatarOnly() ? undefined : handleDiscussMemory}

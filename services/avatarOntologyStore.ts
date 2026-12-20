@@ -1,3 +1,4 @@
+import { reviewExpired } from './avatarReviewExpiry';
 import { avatarConfirmationToken } from './avatarConfirmationPreview';
 export {
   avatarConfirmationToken,
@@ -245,6 +246,13 @@ export async function settleExpiredAvatarOntology(
         const next = structuredClone(stored);
         let changed = false;
         for (const object of next.objects) {
+          if (object.status === 'candidate' && reviewExpired(object, now)) {
+            object.status = 'rejected';
+            object.privacy.aiVisible = false;
+            delete object.pendingRevision;
+            delete object.pendingReinforcement;
+            changed = true;
+          }
           if (
             object.status === 'confirmed' &&
             object.validity.mode === 'staged' &&

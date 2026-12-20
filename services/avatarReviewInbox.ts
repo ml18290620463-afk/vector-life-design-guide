@@ -1,3 +1,4 @@
+import { reviewExpired } from './avatarReviewExpiry';
 import type { AvatarFactKind } from '../server/avatarFactExtraction';
 import type {
   CognitiveCategory,
@@ -82,6 +83,18 @@ function parseInbox(raw: unknown): AvatarReviewInboxSnapshot {
   };
 }
 
+function expireInbox(inbox: AvatarReviewInboxSnapshot) {
+  const now = Date.now();
+  let changed = false;
+  for (const proposal of inbox.proposals) {
+    if (proposal.status !== 'pending' || !reviewExpired(proposal, now)) continue;
+    proposal.status = 'rejected';
+    proposal.decidedAt = new Date(now).toISOString();
+    changed = true;
+  }
+  if (changed) inbox.revision++;
+  return changed;
+}
 export async function readAvatarReviewInbox(): Promise<AvatarReviewInboxSnapshot> {
   return withAvatarSession(async (assertCurrent) => {
     const { output } = await privateKeyTransaction(
@@ -92,7 +105,15 @@ export async function readAvatarReviewInbox(): Promise<AvatarReviewInboxSnapshot
       },
       true,
     );
-    return output;
+    if (!output.proposals.some((p) => p.status === 'pending' && reviewExpired(p))) return output;
+    return (
+      await privateKeyTransaction(AVATAR_REVIEW_INBOX_KEY, (values) => {
+        assertCurrent();
+        const latest = parseInbox(values[AVATAR_REVIEW_INBOX_KEY]);
+        if (expireInbox(latest)) values[AVATAR_REVIEW_INBOX_KEY] = latest;
+        return latest;
+      })
+    ).output;
   });
 }
 
@@ -105,7 +126,7 @@ export async function commitAvatarReviewBatch(args: {
     domain: CognitiveDomain;
     category: CognitiveCategory;
   }[];
-}): Promise<{ inbox: AvatarReviewInboxSnapshot; addedCount: number }> {
+}): Promise<{ inbox: AvatarReviewInboxSnapshot; addedCount: number; batchId: string }> {
   const verified = args.items.slice(0, 3).map((item) => ({
     receipt: readAvatarExtractionReceipt(item.extraction),
     domain: item.domain,
@@ -120,6 +141,7 @@ export async function commitAvatarReviewBatch(args: {
         assertCurrent();
         const current = parseInbox(values[AVATAR_REVIEW_INBOX_KEY]);
         const next = structuredClone(current);
+        expireInbox(next);
         let addedCount = 0;
         for (const { receipt, domain, category } of verified) {
           const duplicate = next.proposals.some(
@@ -157,7 +179,7 @@ export async function commitAvatarReviewBatch(args: {
         };
         next.revision += 1;
         values[AVATAR_REVIEW_INBOX_KEY] = next;
-        return { inbox: structuredClone(next), addedCount };
+        return { inbox: structuredClone(next), addedCount, batchId };
       },
       false,
     );
@@ -177,7 +199,7 @@ export async function decideAvatarReviewProposal(
         const next = parseInbox(values[AVATAR_REVIEW_INBOX_KEY]);
         const target = next.proposals.find((item) => item.id === proposalId);
         if (!target || target.status !== 'pending') return next;
-        target.status = decision;
+        target.status = reviewExpired(target) ? 'rejected' : decision;
         target.decidedAt = new Date().toISOString();
         next.revision += 1;
         values[AVATAR_REVIEW_INBOX_KEY] = next;
@@ -202,7 +224,8 @@ export async function confirmAvatarReviewProposal(args: {
         assertCurrent();
         const inbox = parseInbox(values[AVATAR_REVIEW_INBOX_KEY]);
         const proposal = inbox.proposals.find((item) => item.id === args.proposalId);
-        if (!proposal || proposal.status !== 'pending') throw new Error('待确认提案已处理或不存在');
+        if (!proposal || proposal.status !== 'pending' || reviewExpired(proposal))
+          throw new Error('待确认提案已处理或不存在');
         if (proposal.kind === 'goal') throw new Error('行动与目标请通过「送到未来」单独提交');
         if (
           proposal.action === 'propose_supersede' &&
