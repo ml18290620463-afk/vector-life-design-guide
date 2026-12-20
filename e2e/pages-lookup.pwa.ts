@@ -88,6 +88,13 @@ for (const zh of [true, false]) {
       await expect(source).toContainText(visible);
       await expect(source).toContainText(extra);
       await source.getByRole('button').click();
+      const reader = page.getByRole('dialog', { name: zh ? '原记录' : 'Original entry' });
+      await expect(reader).toContainText(visible);
+      await expect(reader).toContainText(extra);
+      await expect(reader).not.toContainText(hidden);
+      await reader.getByRole('button', { name: zh ? '返回' : 'Back' }).click();
+      await expect(source).toBeVisible();
+      await open('past');
       await expect(detailsTrigger).toBeVisible();
       const other = await page.context().newPage();
       await other.goto('./?page=%2Favatar', { waitUntil: 'domcontentloaded' });
