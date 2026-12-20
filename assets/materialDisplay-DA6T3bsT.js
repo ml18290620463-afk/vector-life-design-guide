@@ -1,0 +1,1 @@
+const i={image:{zh:"图片素材",en:"Image material"},video:{zh:"视频素材",en:"Video material"},audio:{zh:"录音",en:"Audio recording"},link:{zh:"链接",en:"Link"}},o=(e,a="zh")=>{var t;return((t=e.meta)==null?void 0:t.title)||e.local_path||e.url||i[e.type][a==="zh"?"zh":"en"]},n=(e,a="zh")=>o(e,a),h=(e="zh")=>e==="zh"?"▶ 播放录音":"▶ Play audio";export{o as a,h as b,n as g};
