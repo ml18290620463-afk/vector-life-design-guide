@@ -91,7 +91,7 @@ async function openImport(page: Page, protect = false) {
     .getByRole('navigation', { name: '主页面导航' })
     .getByRole('button', { name: /分身/ })
     .click();
-  await page.getByRole('tab', { name: '设置' }).click();
+  await page.getByRole('button', { name: '设置', exact: true }).click();
   await page.getByRole('button', { name: /隐私与数据/ }).click();
   await button(page, '导入本机旧资料').click();
   await expect(button(page, '保存加密迁移文件')).toBeDisabled();

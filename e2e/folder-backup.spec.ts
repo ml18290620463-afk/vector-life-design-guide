@@ -24,7 +24,7 @@ test('目录备份复用密文附件，独立设备拒绝损坏的版本并恢�
     .getByRole('navigation', { name: '主页面导航' })
     .getByRole('button', { name: /分身/ })
     .click();
-  await page.getByRole('tab', { name: '设置' }).click();
+  await page.getByRole('button', { name: '设置', exact: true }).click();
   await expect(page.locator('.avatar-settings-row')).toHaveCount(2);
   await expect(page.locator('.avatar-settings-row[aria-expanded=true]')).toHaveCount(0);
   await expect(page.locator('#privacy-status')).toHaveText('尚未备份');

@@ -24,7 +24,7 @@ const original = JSON.stringify([
     confirmedBy: 'user',
   },
 ]);
-async function openBoundary(page: Page, mode: 'new' | 'legacy' | 'locked') {
+async function openBoundary(page: Page, mode: 'new' | 'legacy' | 'locked', fixture = original) {
   await page.route('**/__avatar-upgrade', (route) =>
     route.fulfill({
       contentType: 'text/html; charset=utf-8',
@@ -42,7 +42,7 @@ async function openBoundary(page: Page, mode: 'new' | 'legacy' | 'locked') {
     const repo=await import('/services/avatarOntologyStore.ts');
     window.inspect=async()=>({graph:await get(keys.AVATAR_ONTOLOGY_KEY),snapshot:await get(keys.AVATAR_MIGRATION_SNAPSHOT_KEY),original:localStorage.getItem(AVATAR_V1_KEYS.atoms),mounted:window.mounted||0});
     window.readGraph=()=>repo.readAvatarOntology();
-    if (${JSON.stringify(mode)}!=='new') localStorage.setItem(AVATAR_V1_KEYS.atoms,${JSON.stringify(original)});
+    if (${JSON.stringify(mode)}!=='new') localStorage.setItem(AVATAR_V1_KEYS.atoms,${JSON.stringify(fixture)});
     const save=async(password)=>{const salt='browser-phase-one';await set(K.passwordHash,await SecurityService.hashPassword(password,salt));await set(K.passwordSalt,salt);useAppStore.setState({masterPassword:password,isUnlocked:true});};
     useAppStore.setState({masterPassword:null,isUnlocked:true});
     if (${JSON.stringify(mode)}==='locked'){await save('Phase1-private-123!');useAppStore.setState({masterPassword:null,isUnlocked:false});}
@@ -79,7 +79,7 @@ test('legacy account upgrades through the real app navigation and returns to ava
     .getByRole('navigation', { name: '主页面导航' })
     .getByRole('button', { name: /^分身/ })
     .click();
-  await page.getByRole('tab', { name: '设置' }).click();
+  await page.getByRole('button', { name: '设置', exact: true }).click();
   await page.getByRole('button', { name: /隐私与数据/ }).click();
   await page.getByRole('button', { name: '导入本机旧资料' }).click();
   await page.getByLabel('我确认本机未设口令的旧资料属于我').check();
@@ -120,16 +120,22 @@ test('passwordless new account initializes one empty v2 graph', async ({ page })
   expect(state.mounted).toBe(1);
 });
 test('legacy account pauses consumers and upgrades through password CTA', async ({ page }) => {
-  await openBoundary(page, 'legacy');
+  const recent = Date.now() - 60000;
+  const [old] = JSON.parse(original);
+  const fixture = JSON.stringify([
+    old,
+    { ...old, id: 'recent', statement: '喜欢晨跑', createdAt: recent, confirmedAt: recent },
+  ]);
+  await openBoundary(page, 'legacy', fixture);
   await expect(page.getByRole('button', { name: '设置密码并升级' })).toBeVisible();
-  expect(await inspect(page)).toEqual({ original, mounted: 0 });
+  expect(await inspect(page)).toEqual({ original: fixture, mounted: 0 });
   await page.getByRole('button', { name: '设置密码并升级' }).click();
   await page.getByTestId('onboarding-password').fill('Phase1-private-123!');
   await page.getByTestId('onboarding-password-confirm').fill('Phase1-private-123!');
   await page.getByTestId('onboarding-protect').click();
   await expect(page.getByText('分身已恢复', { exact: true })).toBeVisible({ timeout: 30000 });
   const state = await inspect(page);
-  expect(state.original).toBe(original);
+  expect(state.original).toBe(fixture);
   expect(state.graph).toMatchObject({ format: 'vector-private-v1' });
   expect(state.snapshot).toMatchObject({
     type: 'vector-encrypted-vault-backup',
@@ -138,13 +144,16 @@ test('legacy account pauses consumers and upgrades through password CTA', async 
   expect(JSON.stringify(state.graph)).not.toContain('喜欢安静');
   expect(JSON.stringify(state.snapshot)).not.toContain('喜欢安静');
   const graph = await page.evaluate<AvatarOntologySnapshot>('window.readGraph()');
-  expect(graph.objects).toHaveLength(1);
-  expect(graph.objects[0]).toMatchObject({
+  expect(graph.objects).toHaveLength(2);
+  const expired = graph.objects.find((item) => item.statement.includes('安静'));
+  expect(expired).toMatchObject({ status: 'rejected', privacy: { aiVisible: false } });
+  const fresh = graph.objects.find((item) => item.statement.includes('晨跑'));
+  expect(fresh).toMatchObject({
     status: 'candidate',
     privacy: { aiVisible: false },
     evidenceGate: { isReadyForConfirmation: false },
   });
-  expect(graph.objects[0].migration.legacyConfirmedAt).toBeTruthy();
+  expect(fresh?.migration.legacyConfirmedAt).toBeTruthy();
   expect(graph.edges.filter((edge: { type: string }) => edge.type === 'EVIDENCED_BY')).toHaveLength(
     0,
   );

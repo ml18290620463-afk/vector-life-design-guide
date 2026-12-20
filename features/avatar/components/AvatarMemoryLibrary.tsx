@@ -8,7 +8,6 @@ import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import type { CognitiveObject } from '../types';
 import type { AvatarOntologySnapshot } from '../../../services/avatarOntologyStore';
 import {
-  archiveScope as archiveScopeForMemory,
   archiveRevisions,
   visibleArchiveIds,
   reviewArchiveCognition,
@@ -29,6 +28,7 @@ import {
 } from './avatarMemoryDimensions';
 
 export function AvatarMemoryLibrary({
+  historyView = false,
   graph,
   inboxProposals = [],
   onConfirmInboxProposal,
@@ -40,6 +40,7 @@ export function AvatarMemoryLibrary({
   onRevise,
   onSelectEntry,
 }: {
+  historyView?: boolean;
   graph: AvatarOntologySnapshot;
   inboxProposals?: import('../../../services/avatarReviewInbox').AvatarReviewProposal[];
   onConfirmInboxProposal?: (
@@ -60,8 +61,12 @@ export function AvatarMemoryLibrary({
   const [reviewQueueIds, setReviewQueueIds] = useState<string[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [converted, setConverted] = useState<string[]>([]);
-  const [archiveScope, setArchiveScope] = useState<ArchiveScope>('self');
   const [selectedDimension, setSelectedDimension] = useState<Dimension | null>(null);
+  const archiveScope: ArchiveScope = historyView
+    ? 'changes'
+    : PATTERN_DIMENSIONS.some((item) => item.id === selectedDimension)
+      ? 'pattern'
+      : 'self';
   const [expanded, setExpanded] = useState(false);
   const searchButton = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState('');
@@ -137,20 +142,7 @@ export function AvatarMemoryLibrary({
     searching,
   });
   const stagedMemories = allMemories
-    .filter(
-      (memory) =>
-        memory.status === 'confirmed' &&
-        memory.validity.mode === 'staged' &&
-        archiveScopeForMemory(memory) === archiveScope,
-    )
-    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
-  const portraitMemories = allMemories
-    .filter(
-      (memory) =>
-        memory.status !== 'candidate' &&
-        memory.validity.mode !== 'staged' &&
-        archiveScopeForMemory(memory) === archiveScope,
-    )
+    .filter((memory) => memory.status === 'confirmed' && memory.validity.mode === 'staged')
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const resetFilters = () => {
     setSelectedTag(null);
@@ -164,13 +156,8 @@ export function AvatarMemoryLibrary({
       resetFilters();
     }
   }, [pendingOpen, totalPendingCount]);
-  const changeScope = (scope: ArchiveScope) => {
-    if (scope !== archiveScope && (history || scope === 'changes')) resetFilters();
-    setArchiveScope(scope);
-    setSelectedDimension(null);
-    setPendingOpen(false);
-  };
   const openDimension = (dimension: Dimension) => {
+    searchPosition.current = null;
     categoryPosition.current = { id: dimension, scrollTop: libraryRef.current?.scrollTop ?? 0 };
     resetFilters();
     setSelectedDimension(dimension);
@@ -181,10 +168,17 @@ export function AvatarMemoryLibrary({
   const canSearch =
     searching ||
     (history ? revisions.length > 0 : showingPending ? totalPendingCount > 1 : pool.length > 0);
-  const showSearch = canSearch && (!compact || expanded || searching);
+  const showSearch = canSearch && (expanded || searching);
+  const searchPosition = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (!showSearch && searchPosition.current !== null) {
+      if (libraryRef.current) libraryRef.current.scrollTop = searchPosition.current;
+      searchPosition.current = null;
+    }
+  }, [showSearch]);
   const closeSearch = () => {
     resetFilters();
-    searchButton.current?.focus();
+    searchButton.current?.focus({ preventScroll: true });
   };
 
   const previousStatementFor = (memory: CognitiveObject) => {
@@ -273,6 +267,22 @@ export function AvatarMemoryLibrary({
       setSaving(false);
     }
   };
+  const openSearch = () => {
+    searchPosition.current = libraryRef.current?.scrollTop ?? 0;
+    setExpanded(true);
+  };
+  const toggle = canSearch && (
+    <button
+      className="avatar-library__search-toggle"
+      ref={searchButton}
+      type="button"
+      aria-expanded={showSearch}
+      aria-label={showSearch ? t('关闭搜索', 'Close search') : t('搜索记忆')}
+      onClick={() => (showSearch ? closeSearch() : openSearch())}
+    >
+      {showSearch ? <X size={16} /> : <Search size={17} strokeWidth={1.5} />}
+    </button>
+  );
   const detailDimension =
     archiveScope === 'self'
       ? SELF_DIMENSIONS.find((item) => item.id === selectedDimension)
@@ -280,24 +290,23 @@ export function AvatarMemoryLibrary({
   return (
     <section ref={libraryRef} className="avatar-library" aria-label={t('记忆库')}>
       {!compact && (
-        <nav className="avatar-self-categories avatar-library__scopes" aria-label={t('记忆库范围')}>
-          {(
-            [
-              { id: 'self', label: t('关于我') },
-              { id: 'pattern', label: t('我的认识') },
-              { id: 'changes', label: t('我的变化') },
-            ] as const
-          ).map((item) => (
+        <div className="avatar-library__tools">
+          {!history && !showSearch && totalPendingCount > 0 && (
             <button
               type="button"
-              key={item.id}
-              aria-pressed={archiveScope === item.id}
-              onClick={() => changeScope(item.id)}
+              className="avatar-library__pending"
+              onClick={() => {
+                resetFilters();
+                setPendingOpen(true);
+                setReviewingInbox(inboxProposals.length > 0);
+              }}
             >
-              {t(item.label)}
+              {t('待确认')} · {totalPendingCount}
+              <ChevronRight size={16} aria-hidden="true" />
             </button>
-          ))}
-        </nav>
+          )}
+          {toggle}
+        </div>
       )}
       {compact && (
         <div className="avatar-library__detail-heading">
@@ -311,27 +320,21 @@ export function AvatarMemoryLibrary({
                 resetFilters();
                 setPendingOpen(false);
               } else {
+                searchPosition.current = categoryPosition.current?.scrollTop ?? null;
                 setSelectedDimension(null);
                 setExpanded(false);
               }
             }}
           >
             <ChevronLeft size={16} aria-hidden="true" />
-            {showingPending ? t('记忆档案') : archiveScope === 'self' ? t('关于我') : t('我的认识')}
+            {showingPending
+              ? t('理解', 'Insights')
+              : archiveScope === 'self'
+                ? t('关于我')
+                : t('我的认识')}
           </button>
           <h2>{showingPending ? t('待确认') : t(detailDimension?.label ?? '')}</h2>
-          {canSearch && (
-            <button
-              className="avatar-library__search-toggle"
-              ref={searchButton}
-              type="button"
-              aria-expanded={showSearch}
-              aria-label={showSearch ? t('关闭搜索', 'Close search') : t('搜索记忆')}
-              onClick={() => (showSearch ? closeSearch() : setExpanded(true))}
-            >
-              {showSearch ? <X size={16} /> : <Search size={16} />}
-            </button>
-          )}
+          {toggle}
         </div>
       )}
       {showSearch && (
@@ -339,7 +342,7 @@ export function AvatarMemoryLibrary({
           <Search size={16} strokeWidth={1.6} aria-hidden="true" />
           <input
             type="search"
-            autoFocus={compact && expanded}
+            autoFocus={expanded}
             aria-label={t('搜索记忆')}
             placeholder={
               history
@@ -362,7 +365,7 @@ export function AvatarMemoryLibrary({
           />
         </div>
       )}
-      {tags.length > 0 && (
+      {showSearch && tags.length > 0 && (
         <AvatarMemoryTags
           key={showingPending ? 'pending' : (selectedDimension ?? archiveScope)}
           tags={tags}
@@ -375,24 +378,10 @@ export function AvatarMemoryLibrary({
       {!compact && searching && (
         <div className="avatar-library__results">
           <span>{history ? t('我的变化') : t('搜索结果')}</span>
-          <button type="button" onClick={resetFilters}>
+          <button type="button" onClick={closeSearch}>
             {t('清除筛选', 'Clear filters')}
           </button>
         </div>
-      )}
-      {!compact && !searching && totalPendingCount > 0 && (
-        <button
-          type="button"
-          className="avatar-library__pending"
-          onClick={() => {
-            resetFilters();
-            setPendingOpen(true);
-            setReviewingInbox(inboxProposals.length > 0);
-          }}
-        >
-          {t('待确认')} · {totalPendingCount}
-          <ChevronRight size={16} aria-hidden="true" />
-        </button>
       )}
       {showingPending && proposals.length > 0 && !reviewingInbox && (
         <button
@@ -436,47 +425,52 @@ export function AvatarMemoryLibrary({
           </button>
         </div>
       )}
+      {!compact &&
+        !searching &&
+        !history &&
+        [
+          { label: t('关于我'), description: t('关于我的内部维度'), items: SELF_DIMENSIONS },
+          { label: t('我的认识'), description: t('我的认识的内部维度'), items: PATTERN_DIMENSIONS },
+        ].map((group) => (
+          <section className="avatar-library__group" key={group.label}>
+            <h2>{group.label}</h2>
+            <div
+              className="avatar-library__dimension-grid avatar-library__directory"
+              aria-label={group.description}
+            >
+              {group.items.map((item) => {
+                const matches = confirmed.filter((memory) => inCategory(memory, item.id));
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-dimension={item.id}
+                    className="avatar-library__dimension-card"
+                    onClick={() => openDimension(item.id)}
+                  >
+                    <span className="avatar-library__dimension-card-title">
+                      {t(item.label)}
+                      {matches.length > 0 && (
+                        <small>
+                          {matches.length} {t('条', 'items')}
+                        </small>
+                      )}
+                    </span>
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
       {!showingPending && (
         <AvatarPortraitFeed
           stagedMemories={stagedMemories.slice(0, 1)}
-          portraitMemories={portraitMemories.slice(0, 1)}
-          observingCandidates={
-            archiveScope === 'pattern' && !isDetail && !searching ? observingCandidates : []
-          }
+          observingCandidates={!history && !isDetail && !searching ? observingCandidates : []}
           showPortrait={!isDetail && !searching && archiveScope !== 'changes'}
           t={t}
           onSelect={setSelected}
-          onDiscussMemory={onDiscussMemory}
         />
-      )}
-      {!showingPending && !isDetail && !searching && archiveScope !== 'changes' && (
-        <div
-          className="avatar-library__dimension-grid avatar-library__directory"
-          aria-label={archiveScope === 'self' ? t('关于我的内部维度') : t('我的认识的内部维度')}
-        >
-          {(archiveScope === 'self' ? SELF_DIMENSIONS : PATTERN_DIMENSIONS).map((item) => {
-            const matches = confirmed.filter((memory) => inCategory(memory, item.id));
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-dimension={item.id}
-                className="avatar-library__dimension-card"
-                onClick={() => openDimension(item.id)}
-              >
-                <span className="avatar-library__dimension-card-title">
-                  {t(item.label)}
-                  {matches.length > 0 && (
-                    <small>
-                      {matches.length} {t('条', 'items')}
-                    </small>
-                  )}
-                </span>
-                <ChevronRight size={18} aria-hidden="true" />
-              </button>
-            );
-          })}
-        </div>
       )}
       {!showingPending && archiveScope === 'changes' && (
         <AvatarMemoryChanges
@@ -534,6 +528,11 @@ export function AvatarMemoryLibrary({
             key={selected.id}
             busy={saving}
             memory={selected}
+            onDiscuss={
+              onDiscussMemory && selected.status === 'confirmed' && selected.privacy.aiVisible
+                ? () => onDiscussMemory(selected)
+                : undefined
+            }
             previousStatement={previousStatementFor(selected)}
             entries={entries}
             onSelectEntry={onSelectEntry}

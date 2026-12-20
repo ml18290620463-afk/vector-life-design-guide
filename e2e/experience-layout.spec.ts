@@ -401,18 +401,18 @@ for (const mode of ['web', 'mobile']) {
           mode === 'web' ? { width: 1440, height: 1000 } : { width: 390, height: 844 },
         );
 
-        await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
+        await page.getByRole('tab', { name: '理解', exact: true }).click();
         const cards = page.locator('.avatar-library__dimension-card');
         await expect(cards.first()).toBeVisible();
         const first = await cards.nth(0).boundingBox();
         const second = await cards.nth(1).boundingBox();
         expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height);
         await page.screenshot({ path: info.outputPath(`${mode}-archive.png`) });
-        await page.getByRole('button', { name: '我的认识', exact: true }).click();
+        await page.getByRole('heading', { name: '我的认识', exact: true }).waitFor();
         await page.screenshot({ path: info.outputPath(`${mode}-archive-patterns.png`) });
-        await page.getByRole('button', { name: '我的变化', exact: true }).click();
+        await page.getByRole('tab', { name: '变化', exact: true }).click();
         await page.screenshot({ path: info.outputPath(`${mode}-archive-changes.png`) });
-        await page.getByRole('tab', { name: '设置', exact: true }).click();
+        await page.getByRole('button', { name: '设置', exact: true }).click();
         await expect
           .poll(() =>
             page.evaluate(() => (window as Window & { __layoutRoute?: string }).__layoutRoute),

@@ -63,8 +63,10 @@ const confirmed = (overrides: Partial<CognitiveObject> = {}) =>
   });
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const openPending = (count = 1) => click(`待确认 · ${count}`);
-const search = (value: string) =>
+const search = (value: string) => {
+  if (!screen.queryByRole('searchbox')) click('搜索记忆');
   fireEvent.change(screen.getByRole('searchbox'), { target: { value } });
+};
 
 beforeEach(async () => {
   await clear();
@@ -88,18 +90,24 @@ async function setup(
   const refresh = vi.fn();
   function Harness() {
     const [current, update] = useState(graph);
+    const [history, setHistory] = useState(false);
     return (
-      <AvatarMemoryLibrary
-        graph={current}
-        entries={entries}
-        showToast={toast}
-        onAdd={vi.fn()}
-        onRevise={revise}
-        onRefresh={() => {
-          refresh();
-          void readAvatarOntology().then(update);
-        }}
-      />
+      <>
+        <button onClick={() => setHistory(!history)}>{history ? '理解' : '变化'}</button>
+        <AvatarMemoryLibrary
+          key={String(history)}
+          historyView={history}
+          graph={current}
+          entries={entries}
+          showToast={toast}
+          onAdd={vi.fn()}
+          onRevise={revise}
+          onRefresh={() => {
+            refresh();
+            void readAvatarOntology().then(update);
+          }}
+        />
+      </>
     );
   }
   render(<Harness />);
@@ -114,6 +122,7 @@ it('excludes candidates from confirmed search and keeps failed reviews retryable
   search('安静');
   expect(screen.queryByText('我喜欢安静')).toBeNull();
   search('');
+  click('关闭搜索');
   openPending();
   click('我喜欢安静');
   const failed = vi
@@ -155,9 +164,8 @@ it('filters native about-me categories without duplicating or hiding pending ite
     confirmed({ id: 'role', category: 'foundation_situation', statement: '我是一名设计师' }),
     pending('waiting', '待确认的偏好'),
   ]);
-  expect(
-    within(screen.getByRole('region', { name: '已确认画像' })).getAllByRole('button'),
-  ).toHaveLength(1);
+  expect(screen.queryByText('最近确认')).toBeNull();
+  expect(screen.queryByText('我是一名设计师')).toBeNull();
   const directory = within(screen.getByLabelText('关于我的内部维度'));
   expect(directory.queryByText('我喜欢安静')).toBeNull();
   expect(directory.queryByText('我是一名设计师')).toBeNull();
@@ -171,7 +179,7 @@ it('filters native about-me categories without duplicating or hiding pending ite
   openPending();
   expect(screen.getByText('待确认的偏好')).toBeInTheDocument();
 });
-it('searches across the whole library and keeps the query while switching scopes', async () => {
+it('searches across the whole library and keeps the query on category return', async () => {
   await setup([
     confirmed(),
     confirmed({
@@ -183,7 +191,6 @@ it('searches across the whole library and keeps the query while switching scopes
   ]);
   search('准备');
   expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
-  click('我的认识');
   expect(screen.getByRole('searchbox')).toHaveValue('准备');
   expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
   click('清除筛选');
@@ -194,7 +201,7 @@ it('searches across the whole library and keeps the query while switching scopes
   expect(screen.getByRole('searchbox')).toHaveValue('准备');
   expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
   click('清除筛选');
-  expect(screen.getByRole('searchbox')).toHaveValue('');
+  expect(screen.queryByRole('searchbox')).toBeNull();
 });
 it('filters confirmed cognition across domains by record tag', async () => {
   await setup(
@@ -232,6 +239,7 @@ it('filters confirmed cognition across domains by record tag', async () => {
       });
     },
   );
+  click('搜索记忆');
   click('#工作');
   expect(screen.getByRole('button', { name: /我喜欢安静/ })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /我会提前准备/ })).toBeInTheDocument();
@@ -300,7 +308,7 @@ it('shows confirmed revisions as revisions, never proof of growth or manual addi
       });
     },
   );
-  click('我的变化');
+  click('变化');
   const revisions = screen.getByRole('region', { name: '已确认的变化' });
   expect(within(revisions).getAllByRole('article')).toHaveLength(1);
   expect(revisions).not.toHaveTextContent('成长');
@@ -313,8 +321,8 @@ it('shows confirmed revisions as revisions, never proof of growth or manual addi
   expect(screen.queryByLabelText('已确认记忆')).toBeNull();
   search('不存在');
   expect(screen.getByText('没有匹配的变化')).toBeInTheDocument();
-  click('关于我');
-  expect(screen.getByRole('searchbox')).toHaveValue('');
+  click('理解');
+  expect(screen.queryByRole('searchbox')).toBeNull();
   expect(screen.queryByRole('button', { name: '去对话中添加记忆' })).toBeNull();
 });
 it('hides private retained memories, tags, counts and search without changing the underlying record', async () => {
@@ -403,6 +411,7 @@ it('confirms only the selected memory and compares revisions in a separate dialo
     },
   );
   openPending(3);
+  click('搜索记忆');
   click('#工作');
   click('工作时我喜欢安静');
   click('让分身记住');
@@ -437,13 +446,15 @@ it('clears the active tag filter when clicking back from tag search results', as
       createdAt: new Date().toISOString(),
     });
   });
+  click('搜索记忆');
   click('#工作');
   expect(screen.getByText('搜索结果')).toBeInTheDocument();
   click('清除筛选');
   expect(screen.queryByText('搜索结果')).toBeNull();
+  click('搜索记忆');
   expect(screen.getByRole('button', { name: '#工作' })).toHaveAttribute('aria-pressed', 'false');
 });
-it('shows top 6 tags with expand toggle, folds unready observations to bottom, and renders direct-read portrait', async () => {
+it('shows top 6 tags with expand toggle, folds unready observations to bottom, and keeps confirmed statements out of the directory', async () => {
   const unreadyObs = cognition({
     id: 'obs-1',
     lineageId: 'obs-1',
@@ -478,16 +489,14 @@ it('shows top 6 tags with expand toggle, folds unready observations to bottom, a
       });
     }
   });
-  // Direct-read portrait shows confirmed sentence without needing to open a dimension folder first.
-  expect(screen.getByRole('region', { name: '已确认画像' }).textContent).toContain(
-    '写作时我需要安静',
-  );
+  expect(screen.queryByText('写作时我需要安静')).toBeNull();
   // Unready observation is folded at the bottom and NOT counted in top pending button.
   expect(screen.queryByRole('button', { name: /待确认 ·/ })).toBeNull();
-  expect(screen.queryByText(/还在观察中/)).toBeNull();
-  click('我的认识');
+  expect(screen.getByText(/还在观察中/).closest('details')).not.toHaveAttribute('open');
+  expect(screen.getByRole('heading', { name: '我的认识' })).toBeVisible();
   expect(screen.getByText('还在观察中（1 条线索）')).toBeInTheDocument();
   // Only top 6 tags shown initially, with expand button for remaining 2.
+  click('搜索记忆');
   expect(screen.getByRole('button', { name: '更多标签 (+2)' })).toBeInTheDocument();
   click('更多标签 (+2)');
   expect(screen.getByRole('button', { name: '#标签8' })).toBeInTheDocument();
@@ -496,7 +505,7 @@ it('shows top 6 tags with expand toggle, folds unready observations to bottom, a
 it('keeps an empty category quiet and restores the directory on return', async () => {
   await setup([]);
   expect(screen.queryByRole('searchbox')).toBeNull();
-  click('我的认识');
+  expect(screen.getByRole('heading', { name: '我的认识' })).toBeVisible();
   click(/理解与判断/);
   expect(screen.getByText('暂无内容')).toBeInTheDocument();
   expect(screen.queryByRole('navigation')).toBeNull();

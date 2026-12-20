@@ -72,7 +72,7 @@ test('settings omits local semantic toggles and chat expands fuzzy queries witho
   await page.getByLabel('保存到过去').click();
   await expect(page.getByTestId('past-page')).toBeVisible();
   await nav.getByRole('button', { name: /^分身/ }).click();
-  await page.getByRole('tab', { name: '设置' }).click();
+  await page.getByRole('button', { name: '设置', exact: true }).click();
   await expect(page.getByRole('button', { name: /本机检索/ })).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: /启用本地语义检索/ })).toHaveCount(0);
   await expect(page.getByText(/37 MB/)).toHaveCount(0);

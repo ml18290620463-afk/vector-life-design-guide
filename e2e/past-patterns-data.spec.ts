@@ -65,9 +65,9 @@ for (const mode of ['mobile', 'web'] as const) {
     );
     await page.goto('/avatar?preview=' + mode);
     await enterPrivateSpace(page);
-    const archive = page.getByRole('tab', { name: '记忆档案' });
+    const archive = page.getByRole('tab', { name: '理解' });
     await archive.click();
-    await page.getByRole('button', { name: '我的认识' }).waitFor();
+    await page.getByRole('heading', { name: '我的认识' }).waitFor();
     await page.evaluate(
       async ({ entries, graph, key }) => {
         const path = '/services/accountIdb.ts';
@@ -80,13 +80,29 @@ for (const mode of ['mobile', 'web'] as const) {
     await page.reload();
     await enterPrivateSpace(page);
     await archive.click();
-    await page.getByRole('button', { name: '我的认识', exact: true }).click();
+    await page.getByRole('heading', { name: '我的认识', exact: true }).waitFor();
     const directory = page.getByRole('button', { name: /^理解与判断/ });
     await expect(directory).toContainText('5 条');
     const library = page.locator('.avatar-library');
+    await expect(library.getByText('最近确认')).toHaveCount(0);
+    await expect(library.locator('.avatar-library__row')).toHaveCount(0);
     const search = library.getByRole('searchbox');
-    await expect(search).toHaveCSS('font-size', '14px');
+    const toggle = library.getByRole('button', { name: '搜索记忆' });
+    const box = (await toggle.boundingBox())!;
+    const title = (await library.getByRole('heading', { name: '关于我' }).boundingBox())!;
+    expect(box.y + box.height / 2).toBeLessThan(title.y);
+    expect(Math.abs(box.x + box.width - title.x - title.width)).toBeLessThan(2);
     await page.screenshot({ path: info.outputPath('insights.png') });
+    await toggle.click();
+    await expect(search).toBeFocused();
+    await expect(search).toHaveCSS('font-size', '14px');
+    const openedTitle = await library.getByRole('heading', { name: '关于我' }).boundingBox();
+    expect(Math.abs(openedTitle!.y - title.y)).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: info.outputPath('expanded.png'), animations: 'disabled' });
+    await search.fill('分清事实');
+    await expect(library.locator('.avatar-library__row')).toHaveCount(1);
+    await search.press('Escape');
+    await expect(toggle).toBeFocused();
     await directory.click();
     await expect(search).toHaveCount(0);
     await library.getByRole('button', { name: '搜索记忆' }).click();

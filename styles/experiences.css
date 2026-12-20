@@ -1110,9 +1110,6 @@ html.vector-force-mobile
 html.vector-force-mobile .mobile-shell .mobile-past-timeline__tags span {
   font-size: var(--reading-meta) !important;
 }
-html.vector-force-mobile .mobile-shell .avatar-library__scopes button:not([aria-pressed='true']) {
-  font-weight: 400;
-}
 .desktop-main-module-frame .desktop-main-nav__item span {
   font-size: var(--reading-nav, 15px);
   font-weight: 500;

@@ -16,7 +16,7 @@ async function openBackup(page: Page) {
     const columns = await mobileNav.evaluate((el) => getComputedStyle(el).gridTemplateColumns);
     expect(columns.split(' ')).toHaveLength(4);
   }
-  await page.getByRole('tab', { name: '设置' }).click();
+  await page.getByRole('button', { name: '设置', exact: true }).click();
   const center = page.getByTestId('avatar-data-model-center');
   await expect(center).toBeVisible();
   await center.getByRole('button', { name: '隐私与数据' }).click();

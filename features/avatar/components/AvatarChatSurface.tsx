@@ -2,7 +2,7 @@ import { AvatarModelStatus } from './AvatarModelStatus';
 import { isLocalAvatarOnly } from '../api/avatarModel';
 import type { DiaryEntry } from '../../../types';
 import React, { type RefObject } from 'react';
-import { ArrowLeft, X } from 'lucide-react';
+import { ArrowLeft, Settings, X } from 'lucide-react';
 import { SilkSegmentedTabs } from '../../../components/silk/SilkSegmentedTabs';
 import { SilkFocusIsland } from '../../../components/silk/SilkFocusIsland';
 import { SilkButton } from '../../../components/silk/SilkButton';
@@ -47,7 +47,7 @@ interface AvatarChatSurfaceProps {
   input: string;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   launchContext: AvatarLaunchContext;
-  libraryView: 'chat' | 'library';
+  libraryView: 'chat' | 'library' | 'changes';
   memoryFacets: AvatarMemoryFacet[] | null;
   memoryNature: AvatarMemoryNature;
   candidateKind?: React.ComponentProps<typeof AvatarMemoryConfirm>['candidateKind'];
@@ -70,7 +70,7 @@ interface AvatarChatSurfaceProps {
   onDismissMemory: () => void;
   onGenerateMemory: () => void;
   onMemoryTextChange: (text: string) => void;
-  onSetLibraryView: (view: 'chat' | 'library') => void;
+  onSetLibraryView: (view: 'chat' | 'library' | 'changes') => void;
   onOpenSettings: () => void;
   onOpenModel?: () => void;
   onOpenFuture?: () => void;
@@ -190,7 +190,7 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
                   { id: 'chat', label: t('对话') },
                   {
                     id: 'library',
-                    label: t('记忆档案'),
+                    label: t('理解', 'Insights'),
                     badge:
                       pendingReviewCount > 0 ? (
                         <span
@@ -200,12 +200,20 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
                         />
                       ) : undefined,
                   },
-                  { id: 'settings', label: t('设置', 'Settings') },
+                  { id: 'changes', label: t('变化', 'Changes') },
                 ] as const
               }
-              onChange={(view) => (view === 'settings' ? onOpenSettings() : onSetLibraryView(view))}
+              onChange={onSetLibraryView}
             />
           </div>
+          <button
+            type="button"
+            className="now-icon-button avatar-gear"
+            aria-label={t('设置', 'Settings')}
+            onClick={onOpenSettings}
+          >
+            <Settings size={18} strokeWidth={1.6} aria-hidden="true" />
+          </button>
         </header>
       ) : (
         <header className="now-header">
@@ -242,6 +250,8 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
       )}
       {general && libraryView !== 'chat' && (
         <AvatarMemoryLibrary
+          key={libraryView}
+          historyView={libraryView === 'changes'}
           graph={graph}
           inboxProposals={inboxProposals}
           onConfirmInboxProposal={onConfirmInboxProposal}

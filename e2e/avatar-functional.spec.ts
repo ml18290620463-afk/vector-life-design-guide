@@ -13,7 +13,7 @@ async function openAvatar(page: import('@playwright/test').Page) {
 }
 
 async function openModelCenter(page: import('@playwright/test').Page) {
-  await page.getByRole('tab', { name: '设置' }).click();
+  await page.getByRole('button', { name: '设置', exact: true }).click();
   await expect(page.getByTestId('avatar-data-model-center')).toBeVisible();
   await page.getByRole('button', { name: '配置模型' }).click();
 }
@@ -124,7 +124,7 @@ async function openPendingMemory(page: import('@playwright/test').Page, category
   await expect(page.getByTestId('avatar-pending-dot')).toBeVisible();
   await page.getByRole('button', { name: '稍后处理' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
+  await page.getByRole('tab', { name: '理解', exact: true }).click();
   await page.getByRole('button', { name: category }).click();
   await expect(page.getByText('暂无内容', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回', exact: true }).click();
@@ -247,7 +247,7 @@ test('分身只在确认后保存记忆，档案支持修改、取消停用、�
   await page.reload();
   await unlockAfterRefresh(page);
   await openAvatar(page);
-  await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
+  await page.getByRole('tab', { name: '理解', exact: true }).click();
   await page.getByRole('button', { name: /^偏好与边界/ }).click();
   await expect(updated).toHaveCount(0);
   await expect(page.getByText('暂无内容', { exact: true })).toBeVisible();
@@ -284,7 +284,7 @@ test('分身取消提炼和各层返回不会写入记忆，窄屏仍可继续�
   await expect(page.getByText('我记住了这段交流。', { exact: true })).toBeVisible();
   // Leaving without organizing does not create a suggestion. The current flow
   // also lets people leave a suggestion pending without committing it.
-  await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
+  await page.getByRole('tab', { name: '理解', exact: true }).click();
   await expect(page.getByRole('button', { name: /待确认 ·/ })).toHaveCount(0);
   await expect(page.getByTestId('avatar-pending-dot')).toHaveCount(0);
   await page.getByLabel('返回聊天', { exact: true }).click();

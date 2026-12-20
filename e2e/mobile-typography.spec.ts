@@ -80,15 +80,19 @@ for (const width of [320, 390, 1440]) {
     await expectType(page.locator('.avatar-local-records p').first(), reading, 400);
     await expectType(page.getByRole('tab', { name: '对话' }), reading, 500);
     await expectType(page.locator('.avatar-chat-textarea'), reading, 400);
-    await page.getByRole('tab', { name: '记忆档案' }).click();
+    await page.getByRole('tab', { name: '理解' }).click();
     await expect(page.getByText(/确认后才会保存/)).toHaveCount(0);
     const category = page.locator('.avatar-library__dimension-card-title').first();
     await expectType(category, reading, 400);
-    await expectType(page.getByRole('button', { name: '关于我', exact: true }), action, 500);
+    await expectType(
+      page.getByRole('heading', { name: '关于我', exact: true }),
+      mobile ? 12 : 13,
+      500,
+    );
     await category.click();
     await expectType(page.locator('.avatar-library__detail-heading h2'), reading, 500);
     await expectType(page.locator('.avatar-library__empty'), mobile ? 12 : 13, 400);
-    await page.getByRole('tab', { name: '设置' }).click();
+    await page.getByRole('button', { name: '设置', exact: true }).click();
     await expectType(page.getByRole('heading', { name: '设置', exact: true }), heading, 500);
     await expectType(page.locator('.avatar-settings-row__copy strong').first(), reading, 400);
     await page.getByRole('button', { name: '隐私与数据' }).click();
@@ -152,7 +156,7 @@ for (const width of [390, 1280]) {
     await expectType(dialog.getByRole('heading'), 16, 500);
     await page.keyboard.press('Escape');
     await navigation.getByRole('button', { name: /^分身/ }).click();
-    await page.getByRole('tab', { name: '设置' }).click();
+    await page.getByRole('button', { name: '设置', exact: true }).click();
     await expectType(page.getByRole('heading', { name: '设置', exact: true }), 16, 500);
     const backup = page.getByRole('button', { name: '隐私与数据' });
     await backup.click();

@@ -68,7 +68,7 @@ for (const zh of [true, false]) {
       await expect(box).toBeVisible();
       const chatTab = page.getByRole('tab', { name: zh ? '对话' : 'Chat', exact: true });
       const memoriesTab = page.getByRole('tab', {
-        name: zh ? '记忆档案' : 'Memories',
+        name: zh ? '理解' : 'Insights',
         exact: true,
       });
       await expect(chatTab).toBeVisible();
@@ -76,7 +76,7 @@ for (const zh of [true, false]) {
       await expect(
         page.getByRole('searchbox', { name: zh ? '搜索记忆' : 'Search memories' }),
       ).toHaveCount(0);
-      await expect(page.locator('.avatar-library__dimension-card')).toHaveCount(4);
+      await expect(page.locator('.avatar-library__dimension-card')).toHaveCount(7);
       await chatTab.click();
       await ask(mark, visible);
       await page.screenshot({ path: info.outputPath('lookup.png'), animations: 'disabled' });
@@ -116,7 +116,7 @@ for (const zh of [true, false]) {
       await page.screenshot({ path: info.outputPath('revoked.png'), animations: 'disabled' });
       await expect(page.locator('.avatar-chat-content')).not.toContainText(visible);
       await expect(page.locator('.avatar-chat-content')).not.toContainText(extra);
-      await page.getByRole('tab', { name: zh ? '设置' : 'Settings' }).click();
+      await page.getByRole('button', { name: zh ? '设置' : 'Settings', exact: true }).click();
       await expect(
         page.getByRole('heading', { name: zh ? '隐私与数据' : 'Privacy and data' }),
       ).toBeVisible();

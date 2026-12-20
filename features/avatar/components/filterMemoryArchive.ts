@@ -9,6 +9,7 @@ import {
 } from '../../../services/avatarOntologyArchive';
 import {
   matchesPatternDimension,
+  PATTERN_DIMENSIONS,
   selfCategoriesForMemory,
   type ArchiveScope,
   type MemoryDimension as Dimension,
@@ -44,11 +45,15 @@ export function filterMemoryArchive({
 }) {
   const history = archiveScope === 'changes' && !showingPending;
   const isDetail = selectedDimension !== null;
-  const inCategory = (memory: CognitiveObject, dimension: Dimension) =>
-    archiveScopeForMemory(memory) === archiveScope &&
-    (archiveScope === 'self'
-      ? selfCategoriesForMemory(memory).includes(dimension as SelfCategory)
-      : matchesPatternDimension(memory, dimension as PatternDimension));
+  const inCategory = (memory: CognitiveObject, dimension: Dimension) => {
+    const scope = PATTERN_DIMENSIONS.some((item) => item.id === dimension) ? 'pattern' : 'self';
+    return (
+      archiveScopeForMemory(memory) === scope &&
+      (scope === 'self'
+        ? selfCategoriesForMemory(memory).includes(dimension as SelfCategory)
+        : matchesPatternDimension(memory, dimension as PatternDimension))
+    );
+  };
   const confirmed = allMemories.filter((memory) => memory.status !== 'candidate');
   const pool = showingPending
     ? pending

@@ -79,7 +79,7 @@ export function useAvatarChatState({
   useEffect(() => {
     if (!excludedSources.length) setSendLatestOnly(false);
   }, [excludedSources]);
-  const [libraryView, setLibraryView] = useState<'chat' | 'library'>('chat');
+  const [libraryView, setLibraryView] = useState<'chat' | 'library' | 'changes'>('chat');
   const [failure, setFailure] = useState<ChatFailure | null>(null);
   // Do not expose the previous authorization's retry even for one render.
   const chatError =

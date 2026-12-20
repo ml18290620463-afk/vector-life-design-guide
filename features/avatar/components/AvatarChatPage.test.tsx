@@ -781,7 +781,7 @@ describe('AvatarChatPage', () => {
       />,
     );
 
-    expect(screen.getByRole('tab', { name: '设置' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '设置' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '陪聊' })).toBeNull();
     expect(screen.queryByRole('button', { name: '工具' })).toBeNull();
 
@@ -856,9 +856,11 @@ describe('AvatarChatPage', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('tab', { name: '记忆档案' }));
+    fireEvent.click(screen.getByRole('tab', { name: '理解' }));
     expect(screen.queryByText('管理标签')).toBeNull();
     expect(screen.queryByText('工具与记录')).toBeNull();
+    if (!screen.queryByRole('searchbox'))
+      fireEvent.click(screen.getByRole('button', { name: '搜索记忆' }));
     fireEvent.change(screen.getByRole('searchbox', { name: '搜索记忆' }), {
       target: { value: '职业发展' },
     });
@@ -894,7 +896,9 @@ describe('AvatarChatPage', () => {
       (await readAvatarOntology()).objects.find((memory) => memory.id === 'memory-ui-tag-2')
         ?.status,
     ).toBe('superseded');
-    fireEvent.click(screen.getByRole('tab', { name: '记忆档案' }));
+    fireEvent.click(screen.getByRole('tab', { name: '理解' }));
+    if (!screen.queryByRole('searchbox'))
+      fireEvent.click(screen.getByRole('button', { name: '搜索记忆' }));
     fireEvent.change(screen.getByRole('searchbox', { name: '搜索记忆' }), {
       target: { value: '职业发展' },
     });
@@ -962,7 +966,7 @@ describe('AvatarChatPage', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect((await readAvatarOntology()).objects).toHaveLength(0);
 
-    fireEvent.click(screen.getByRole('tab', { name: '记忆档案' }));
+    fireEvent.click(screen.getByRole('tab', { name: '理解' }));
     fireEvent.click(await screen.findByRole('button', { name: /待确认 · 1/ }));
     expect(screen.getByRole('region', { name: '待确认整理建议' }).textContent).toContain(
       '我喜欢安静的工作环境',
@@ -1098,7 +1102,7 @@ describe('AvatarChatPage', () => {
         launchContext={{ mode: 'general', source: 'global' }}
       />,
     );
-    fireEvent.click(screen.getByRole('tab', { name: '记忆档案' }));
+    fireEvent.click(screen.getByRole('tab', { name: '理解' }));
     expect(screen.queryByRole('button', { name: '去对话中添加记忆' })).toBeNull();
     expect(screen.queryByRole('button', { name: '管理共享范围' })).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();

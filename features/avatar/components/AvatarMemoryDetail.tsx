@@ -19,6 +19,7 @@ export function AvatarMemoryDetail({
   entries = EMPTY_ENTRIES,
   onSelectEntry,
   onClose,
+  onDiscuss,
   onSave,
   onSupersede,
   onToggleGuardrail,
@@ -31,6 +32,7 @@ export function AvatarMemoryDetail({
   entries?: DiaryEntry[];
   onSelectEntry?: (entryId: string) => void;
   onClose: () => void;
+  onDiscuss?: () => void;
   busy?: boolean;
   onSave: (statement: string, status: 'confirmed' | 'rejected', aiVisible?: boolean) => void;
   onSupersede: (statement: string) => void;
@@ -304,6 +306,11 @@ export function AvatarMemoryDetail({
               </>
             ) : (
               <>
+                {onDiscuss && (
+                  <button disabled={busy} type="button" onClick={onDiscuss}>
+                    {t('聊聊这条', 'Discuss')}
+                  </button>
+                )}
                 {!readOnly && (
                   <>
                     {!isLocalAvatarOnly() && (

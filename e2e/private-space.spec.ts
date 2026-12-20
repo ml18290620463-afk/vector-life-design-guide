@@ -27,7 +27,7 @@ async function start(page: Page) {
 }
 async function settings(page: Page) {
   await nav(page, /^分身/).click();
-  await page.getByRole('tab', { name: '设置' }).click();
+  await page.getByRole('button', { name: '设置', exact: true }).click();
   await expect(page.getByTestId('avatar-data-model-center')).toBeVisible();
 }
 async function rejectOld(page: Page) {

@@ -627,20 +627,6 @@
   padding-inline-start: 38px;
   font-size: var(--reading-control);
 }
-#root .avatar-guide-page .avatar-library__scopes {
-  justify-content: flex-start;
-  gap: clamp(12px, 2vw, 24px);
-  margin-block: 2px 14px;
-}
-#root .avatar-library__scopes button {
-  min-height: 44px;
-  white-space: normal;
-  font-size: var(--reading-control);
-  font-weight: 400;
-}
-#root .avatar-library__scopes button[aria-pressed='true'] {
-  font-weight: 500;
-}
 #root .avatar-library .avatar-library__back {
   min-height: 44px;
 }
@@ -1140,8 +1126,7 @@ html:is(.vector-force-web, .vector-force-mobile)
 .avatar-library__row-wrap > button:first-child {
   min-width: 0;
 }
-.avatar-library__staged h3,
-.avatar-library__portrait-feed h3 {
+.avatar-library__staged h3 {
   margin: 0;
   color: var(--ds-text-muted);
   font-size: var(--reading-support);
@@ -2367,7 +2352,6 @@ html.vector-force-mobile #root .avatar-local-records button {
   background: var(--mobile-surface);
   color: var(--mobile-ink);
 }
-.avatar-library__portrait-feed,
 .avatar-library__staged {
   display: grid;
   gap: 8px;
@@ -2380,20 +2364,6 @@ html.vector-force-mobile #root .avatar-local-records button {
 }
 .avatar-library__row-wrap > .avatar-library__row {
   flex: 1;
-}
-.avatar-library__row-discuss {
-  flex-shrink: 0;
-  padding: 6px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--mobile-line);
-  background: transparent;
-  color: var(--mobile-muted);
-  font-size: 12px;
-  cursor: pointer;
-}
-.avatar-library__row-discuss:hover {
-  color: var(--mobile-accent, #2563eb);
-  border-color: color-mix(in srgb, var(--mobile-accent, #2563eb) 45%, var(--mobile-line));
 }
 .avatar-library__observing {
   margin-top: 14px;
@@ -2443,8 +2413,8 @@ html:is(.vector-force-mobile, .vector-force-web)
   .avatar-library__directory
   .avatar-library__dimension-card {
   grid-template-areas: 'title arrow';
-  min-height: 60px;
-  padding: 12px 2px;
+  min-height: var(--archive-row, 56px);
+  padding: 8px 2px;
   border: 0;
   border-bottom: 1px solid var(--line-subtle);
   border-radius: 0;
@@ -2577,4 +2547,92 @@ html:is(.vector-force-mobile, .vector-force-web)
   padding: 0;
   border: 0;
   margin: 0;
+}
+
+.avatar-page-controls .avatar-gear {
+  grid-area: gear;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+}
+.avatar-page-controls__left {
+  min-width: 0;
+}
+.avatar-library__tools {
+  position: relative;
+  height: 0;
+}
+#root .avatar-library__tools .avatar-library__search-toggle {
+  position: absolute;
+  inset: 0 0 auto auto;
+  z-index: 1;
+  border-radius: 50%;
+  color: var(--ink-3);
+}
+#root .avatar-library__tools .avatar-library__search-toggle:hover {
+  background: color-mix(in srgb, var(--ink-3) 8%, transparent);
+}
+#root .avatar-library__tools .avatar-library__pending {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: auto;
+  min-height: 44px;
+  padding: 0;
+  gap: 4px;
+  font-size: var(--reading-support);
+}
+.avatar-library__tools + .avatar-library__group,
+.avatar-library__tools:has(.avatar-library__search-toggle)
+  + :not(.avatar-library__group, .avatar-library__toolbar) {
+  padding-top: 48px;
+}
+#root .avatar-library__tools + .avatar-library__toolbar {
+  margin: 0 48px 0 0;
+  height: 48px;
+  align-items: flex-start;
+}
+#root .avatar-library__tools + .avatar-library__toolbar input[type='search'] {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+}
+.avatar-library__group + :is(.avatar-library__group, .avatar-library__staged) {
+  margin-top: 40px;
+}
+#root .avatar-library__group h2 {
+  margin: 0 0 4px;
+  font-size: var(--reading-support);
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+#root .avatar-library__directory small {
+  font-size: 12px;
+}
+html.vector-force-mobile .avatar-library__group {
+  --archive-row: 52px;
+}
+html.vector-force-mobile
+  .avatar-library__group
+  + :is(.avatar-library__group, .avatar-library__staged) {
+  margin-top: 32px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .avatar-library__tools + .avatar-library__toolbar {
+    animation: archive-search-in 240ms ease-out;
+  }
+}
+@keyframes archive-search-in {
+  from {
+    clip-path: inset(0 0 0 100%);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0);
+    opacity: 1;
+  }
 }

@@ -74,7 +74,7 @@ test('touch lock in settings also closes other unlocked tabs without sharing the
     .getByRole('navigation', { name: '主页面导航' })
     .getByRole('button', { name: /^分身/ })
     .click();
-  await page.getByRole('tab', { name: '设置' }).click();
+  await page.getByRole('button', { name: '设置', exact: true }).click();
   const lock = page.getByRole('button', { name: '立即锁定' });
   await expect(lock).toBeInViewport();
   const second = await page.context().newPage();

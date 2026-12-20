@@ -68,9 +68,9 @@ for (const width of [320, 393, 1280]) {
       ),
     );
     await page.goto('/__avatar-spec');
-    await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
-    for (const name of ['关于我', '我的认识', '我的变化']) {
-      await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+    await page.getByRole('tab', { name: '理解', exact: true }).click();
+    for (const name of ['关于我', '我的认识']) {
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     }
     await expect(page.getByText('重要选择先留出思考时间')).toHaveCount(0);
     await expect(page.getByText('管理标签')).toHaveCount(0);
@@ -82,7 +82,7 @@ for (const width of [320, 393, 1280]) {
     await expect(page.getByTestId('avatar-pending-dot')).toBeVisible();
     await page.getByRole('button', { name: '稍后处理' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
+    await page.getByRole('tab', { name: '理解', exact: true }).click();
     await page.getByRole('button', { name: '待确认 · 1', exact: true }).click();
     const proposal = page.getByRole('region', { name: '待确认整理建议' });
     await expect(proposal).toContainText('用户倾向使用简短直接的语句');
@@ -95,10 +95,10 @@ for (const width of [320, 393, 1280]) {
     );
     await page.screenshot({ path: info.outputPath('archive.png') });
     await page.locator('.avatar-library__back').click();
-    await page.getByRole('button', { name: '我的变化', exact: true }).click();
+    await page.getByRole('tab', { name: '变化', exact: true }).click();
     await expect(page.getByText('暂无变化')).toBeVisible();
     await expect(page.getByRole('button', { name: /新增|添加/ })).toHaveCount(0);
-    await page.getByRole('button', { name: '关于我', exact: true }).click();
+    await page.getByRole('tab', { name: '理解', exact: true }).click();
     await page.getByRole('button', { name: /^偏好与边界/ }).click();
     await page.getByRole('button', { name: /我倾向使用简短直接的语句/ }).click();
     await page.getByRole('button', { name: '调整表述', exact: true }).click();
@@ -113,7 +113,7 @@ for (const width of [320, 393, 1280]) {
       '仅自己可见',
     );
     await page.locator('.avatar-library__back').click();
-    await page.getByRole('button', { name: '我的变化', exact: true }).click();
+    await page.getByRole('tab', { name: '变化', exact: true }).click();
     const revisions = page.getByRole('region', { name: '已确认的变化' });
     await expect(revisions.getByRole('article')).toHaveCount(1);
     await expect(revisions).not.toContainText('成长');
@@ -122,7 +122,7 @@ for (const width of [320, 393, 1280]) {
     await expect(revisions.getByText('最新认识')).toBeVisible();
     await expect(revisions.getByText('用户喜欢直接表达')).toBeVisible();
     await expect(page.getByRole('button', { name: /新增|添加/ })).toHaveCount(0);
-    await page.getByRole('button', { name: '关于我', exact: true }).click();
+    await page.getByRole('tab', { name: '理解', exact: true }).click();
     await page.getByRole('button', { name: /^偏好与边界/ }).click();
     await page.getByRole('button', { name: /我喜欢直接表达/ }).click();
     await page.getByRole('button', { name: '调整表述', exact: true }).click();
@@ -194,9 +194,9 @@ test('open proposal is cancelled at expiry and does not reappear after reload', 
     ),
   );
   await page.goto('/__avatar-spec');
-  await page.getByRole('tab', { name: '记忆档案', exact: true }).click();
-  for (const name of ['关于我', '我的认识', '我的变化']) {
-    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: '理解', exact: true }).click();
+  for (const name of ['关于我', '我的认识']) {
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByText('重要选择先留出思考时间')).toHaveCount(0);
   await expect(page.getByText('管理标签')).toHaveCount(0);
@@ -212,7 +212,7 @@ test('open proposal is cancelled at expiry and does not reappear after reload', 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByTestId('avatar-pending-dot')).toHaveCount(0);
   await page.reload();
-  await page.getByRole('tab', { name: '记忆档案' }).click();
+  await page.getByRole('tab', { name: '理解' }).click();
   await expect(page.getByRole('button', { name: /偏好与边界/ })).toBeVisible();
   await expect(page.getByText(/待确认 ·/)).toHaveCount(0);
   await expect(page.getByTestId('avatar-pending-dot')).toHaveCount(0);

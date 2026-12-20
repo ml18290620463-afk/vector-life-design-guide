@@ -268,16 +268,14 @@ for (const [width, height] of [
     };
 
     await aligned(composer);
-    await tab('记忆档案').click();
+    await tab('理解').click();
     await expect(search).toHaveCount(0);
-    await aligned(page.locator('.avatar-library__scopes'));
+    await aligned(page.locator('.avatar-library__group').first());
+    await aligned(page.locator('.avatar-library__group').last());
     await aligned(page.locator('.avatar-library__dimension-card').first());
-    for (const scope of ['我的认识', '我的变化']) {
-      await button(page, scope).click();
-      await expect(search).toHaveCount(0);
-      await aligned(page.locator('.avatar-library__scopes'));
-    }
-    await tab('设置').click();
+    await tab('变化').click();
+    await expect(search).toHaveCount(0);
+    await button(page, '设置').click();
     const backup = button(page, '隐私与数据');
     const model = button(page, '配置模型');
     await aligned(backup);
@@ -288,10 +286,11 @@ for (const [width, height] of [
     await expect(backup).toBeFocused();
     await aligned(model);
     await button(page, '返回分身').click();
-    await expect(button(page, '我的变化')).toHaveAttribute('aria-pressed', 'true');
+    await expect(tab('变化')).toHaveAttribute('aria-selected', 'true');
     await expect(search).toHaveCount(0);
-    await aligned(page.locator('.avatar-library__scopes'));
-    await expect(tab('设置')).toBeFocused();
+    await aligned(page.locator('.avatar-library'));
+    await expect(button(page, '设置')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Home');
     await expect(tab('对话')).toBeFocused();
     await expect(tab('对话')).toHaveCSS('outline-offset', '-2px');

@@ -678,8 +678,8 @@ html.vector-force-mobile .mobile-shell .now-page.avatar-guide-page {
 }
 html.vector-force-mobile .avatar-guide-page .avatar-page-controls {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  grid-template-areas: 'back tabs';
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-areas: 'back tabs gear';
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -732,14 +732,6 @@ html.vector-force-mobile .avatar-guide-page .now-chat-input {
 html.vector-force-mobile .avatar-guide-page .avatar-library__dimension-card {
   min-height: 80px;
   padding: 16px;
-}
-html.vector-force-mobile .avatar-guide-page .avatar-library__scopes {
-  margin: 8px 0 16px;
-  gap: 4px;
-}
-html.vector-force-mobile .avatar-guide-page .avatar-library__scopes button {
-  font-size: 13px;
-  padding-inline: 4px;
 }
 html.vector-force-mobile .avatar-library__dimension-grid {
   grid-template-columns: 1fr;
