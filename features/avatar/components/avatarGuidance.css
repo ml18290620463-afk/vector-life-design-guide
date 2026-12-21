@@ -1445,6 +1445,14 @@ html:is(.vector-force-web, .vector-force-mobile)
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+.avatar-direct-source {
+  display: block;
+  font-size: 13px;
+  color: var(--experience-accent);
+  padding-inline: 2px;
+  min-height: 44px;
+  cursor: pointer;
+}
 .avatar-message-references summary {
   min-height: 44px;
   line-height: 44px;

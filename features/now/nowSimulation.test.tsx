@@ -86,7 +86,7 @@ describe('Now simulated input integration', () => {
     const persist = vi.fn(saved);
     render(<Flow persist={persist} />);
     await waitFor(() => expect(input()).toBeEnabled());
-    const visibility = screen.getByRole('checkbox', { name: '允许 AI 可见' });
+    const visibility = screen.getByRole('checkbox', { name: '允许分身参考' });
     expect(visibility).not.toBeChecked();
     fireEvent.click(visibility);
     expect(visibility).toBeChecked();
@@ -95,7 +95,7 @@ describe('Now simulated input integration', () => {
     fireEvent.click(screen.getByLabelText('保存到过去'));
     await waitFor(() => expect(persist).toHaveBeenCalledOnce());
     expect(persist.mock.calls[0][0]).toMatchObject({ aiVisibility: 'allowed' });
-    expect(screen.queryByRole('dialog', { name: '是否允许 AI 可见？' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '是否允许分身参考？' })).toBeNull();
   });
 
   it('saves entered text and event without mood, preserves timestamp, clears editor', async () => {
@@ -208,7 +208,7 @@ describe('Now simulated input integration', () => {
     await screen.findByLabelText('此刻发生了什么？');
     await waitFor(() => expect(screen.getByLabelText('此刻发生了什么？')).toBeEnabled());
     await fillRecord();
-    fireEvent.click(screen.getByLabelText('允许 AI 可见'));
+    fireEvent.click(screen.getByLabelText('允许分身参考'));
     fireEvent.click(screen.getByLabelText('返回过去'));
     await waitFor(() => expect(exit).toHaveBeenCalledOnce());
     expect(screen.queryByRole('dialog')).toBeNull();

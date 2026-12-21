@@ -130,7 +130,7 @@ async function openPendingMemory(page: import('@playwright/test').Page, category
   await page.getByRole('button', { name: '返回', exact: true }).click();
   await page.getByRole('button', { name: '待确认 · 1', exact: true }).click();
   const proposal = page.getByRole('region', { name: '待确认整理建议' });
-  const visibility = proposal.getByRole('checkbox', { name: '允许 AI 可见', exact: true });
+  const visibility = proposal.getByRole('checkbox', { name: '允许分身参考', exact: true });
   await expect(visibility).toHaveCount(0);
   await expect(page.getByRole('dialog')).toContainText('24 小时');
 
@@ -209,7 +209,7 @@ test('分身只在确认后保存记忆，档案支持修改、取消停用、�
   expect((await guardrail.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.getByRole('button', { name: '调整表述', exact: true }).click();
   await page.getByLabel('记忆内容', { exact: true }).fill('我在安静环境中更容易进入深度思考。');
-  await page.getByRole('button', { name: '保存修改', exact: true }).click();
+  await page.getByRole('button', { name: '重新核验', exact: true }).click();
   const revised = page.getByLabel('提炼的信息', { exact: true });
   await expect(revised).toHaveValue('我在安静环境中更容易进入深度思考。');
   await expect(page.locator('#avatar-memory-confirm-title')).toHaveCSS('font-size', '18px');
@@ -227,7 +227,7 @@ test('分身只在确认后保存记忆，档案支持修改、取消停用、�
   await expect.poll(() => extractionRequests).toBe(3);
   await expect(confirm).toBeEnabled();
   await expect(revised).toHaveValue('我在安静环境中更容易专注思考。');
-  await expect(page.getByRole('dialog', { name: '是否允许 AI 可见？' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: '是否允许分身参考？' })).toHaveCount(0);
   await confirm.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const updated = page.getByRole('button', { name: /我在安静环境中更容易专注思考/ });

@@ -3,13 +3,13 @@ import { ArrowUp, ChevronRight, CircleCheck, Link2, Pencil, RotateCcw, Trash2 } 
 import type { Direction, Progress, ProgressNote } from '../../types/futureDirection';
 
 import { FutureActions, futureScrollContainer } from './FutureNavigation';
-import { VisibilityButton } from './FutureVisibility';
+
 import { eventDate } from './futureEventCopy';
 import { futureCopy } from './futureCopy';
 
 export function ProgressDetails({
   item,
-  principleSources,
+
   directions,
   language,
   busy,
@@ -22,12 +22,12 @@ export function ProgressDetails({
   draftError,
   retryDraft,
   editNote,
-  visibility,
+  openAccess,
   onReflectNote,
   send,
 }: {
   item: Progress;
-  principleSources?: React.ReactNode;
+
   directions: Direction[];
   language: 'zh' | 'en';
   busy: boolean;
@@ -40,7 +40,7 @@ export function ProgressDetails({
   draftError: boolean;
   retryDraft: () => void;
   editNote: (note: ProgressNote) => void;
-  visibility: () => void;
+  openAccess: () => void;
   onReflectNote?: (item: Progress, note: ProgressNote) => Promise<boolean>;
   send: (text: string) => Promise<boolean>;
 }) {
@@ -99,9 +99,8 @@ export function ProgressDetails({
               {c.ended} · {eventDate({ createdAt: item.endedAt })}
             </time>
           )}
-          <VisibilityButton target={item} language={language} busy={busy} open={visibility} />
         </div>
-        {principleSources}
+
         {directions.length > 0 && (
           <div className="future-links">
             {directions.map((d) => (
@@ -183,6 +182,16 @@ export function ProgressDetails({
       </ol>
       {!done && (
         <div className="future-compose">
+          {item.aiVisibility === 'allowed' && text.trim() && (
+            <button
+              type="button"
+              className="future-compose-access"
+              disabled={busy}
+              onClick={openAccess}
+            >
+              {c.allowed}
+            </button>
+          )}
           {!selection && notice && <div role="alert">{notice}</div>}
           {draftError && (
             <div role="alert">

@@ -54,7 +54,7 @@ export function FutureSources({
               title={c.sourcePrinciple}
               onClose={() => setReading(false)}
             >
-              <PrincipleBody principle={principle} entries={entries} language={language} />
+              <PrincipleBody principle={principle} language={language} />
               <div className="past-action-dialog__actions">
                 <button data-cancel onClick={() => setReading(false)}>
                   {c.close}

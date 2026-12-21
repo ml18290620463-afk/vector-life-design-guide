@@ -20,7 +20,7 @@ export function normalizeFutureDrafts(value: unknown): Record<string, FutureDraf
   for (const [key, draft] of Object.entries(value)) {
     const d = draft as FutureDraft;
     if (
-      !/^(?:(?:vision|goal|action):|v2:(?:direction|step|advance|obstacle|progress):)[^\s]+$/.test(
+      !/^(?:(?:vision|goal|action):|v2:(?:direction|step|advance|obstacle|progress|reflection):)[^\s]+$/.test(
         key,
       ) ||
       !d ||
@@ -108,7 +108,11 @@ export async function saveFutureDraft(
       // rebase across unrelated writes. Existing items still require the global
       // revision so deletion in another tab can never recreate their drafts.
       if ((current?.revision ?? 0) !== revision) {
-        const canRebase = source || key === 'v2:direction:new' || key === 'v2:progress:new';
+        const canRebase =
+          source ||
+          (key === 'v2:reflection:new' && !draft?.fields.sourceId) ||
+          key === 'v2:direction:new' ||
+          key === 'v2:progress:new';
         if (
           !canRebase ||
           guard?.previous === undefined ||
@@ -139,7 +143,10 @@ export function removeProgressDrafts(
   const drafts = { ...normalizeFutureDrafts(row?.drafts) };
   delete drafts['v2:progress:' + item.id];
   delete drafts['v2:progress:compose:' + item.id];
-  for (const n of item.notes) delete drafts['v2:advance:note:' + n.id];
+  for (const n of item.notes) {
+    delete drafts['v2:advance:note:' + n.id];
+    delete drafts['v2:reflection:note:' + n.id];
+  }
   for (const d of Object.values(drafts)) delete d.fields['link:' + item.id];
   values[FUTURE_DRAFT_KEY] = { revision: (row?.revision ?? 0) + 1, drafts };
 }
@@ -155,6 +162,10 @@ export function revisePrincipleDrafts(
   const drafts = { ...normalizeFutureDrafts(row?.drafts) };
   let changed = false;
   for (const id of ids) {
+    if (drafts['v2:reflection:edit:' + id]) {
+      delete drafts['v2:reflection:edit:' + id];
+      changed = true;
+    }
     for (const prefix of ['v2:progress:principle:', 'v2:direction:']) {
       if (prefix === 'v2:direction:' && id === 'new') continue;
       const key = prefix + id;

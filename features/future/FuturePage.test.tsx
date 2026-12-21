@@ -424,13 +424,15 @@ it('confirms scope, edits tags after sending, reflects the committed update and 
   );
   await click('夜跑两公里');
 
-  const scope = screen.getByRole('checkbox', { name: '允许 AI 可见' });
+  await click('管理推进');
+  const scope = screen.getByRole('checkbox', { name: '允许分身参考' });
   expect(scope).not.toBeChecked();
   expect((await readFutureSnapshot()).state.progress?.[0]?.aiVisibility ?? 'private').toBe(
     'private',
   );
   fireEvent.click(scope);
-  await waitFor(() => expect(screen.getByRole('checkbox', { name: '允许 AI 可见' })).toBeChecked());
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: '允许分身参考' })).toBeChecked());
+  await click('管理推进');
   expect((await readFutureSnapshot()).state.progress![0].aiVisibility).toBe('allowed');
   expect((await readFutureSnapshot()).state.directions[0].aiVisibility).toBe('private');
   expect(screen.queryByRole('button', { name: '有效经验' })).toBeNull();

@@ -135,7 +135,7 @@ export function PrincipleLibraryHeader({
           )}
           <p>
             {language === 'zh'
-              ? '保留原始经历。关联的定向和推进将仅自己可见，相关草稿会删除。'
+              ? '保留原始经历。将撤回关联定向和推进的授权，相关草稿会删除。'
               : 'Original entries will stay. Linked directions and progress will become private. Linked drafts will be deleted.'}
           </p>
           {saveError && <p role="alert">{saveError}</p>}

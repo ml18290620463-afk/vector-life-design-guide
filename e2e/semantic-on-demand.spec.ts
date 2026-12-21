@@ -68,7 +68,7 @@ test('settings omits local semantic toggles and chat expands fuzzy queries witho
   const nav = page.getByRole('navigation', { name: '主页面导航' });
   await nav.getByRole('button', { name: /^现在/ }).click();
   await page.getByLabel('此刻发生了什么？').fill('周会时被临时加需求，整个人僵住了。');
-  await page.getByLabel('允许 AI 可见').click();
+  await page.getByLabel('允许分身参考').click();
   await page.getByLabel('保存到过去').click();
   await expect(page.getByTestId('past-page')).toBeVisible();
   await nav.getByRole('button', { name: /^分身/ }).click();

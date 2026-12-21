@@ -126,6 +126,11 @@ export function FutureActions({
   useLayoutEffect(() => {
     if (!open || busy) return;
     const outside = (event: Event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('dialog[open],.silk-modal-backdrop')
+      )
+        return;
       if (!root.current?.contains(event.target as Node)) onToggle(false);
     };
     document.addEventListener('pointerdown', outside, true);

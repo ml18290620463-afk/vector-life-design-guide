@@ -43,7 +43,9 @@ for (const width of [320, 390, 430, 600, 1440]) {
     expect((await field.boundingBox())!.height).toBeGreaterThan(short);
     await field.fill('先澄清目标再行动');
     expect((await field.boundingBox())!.height).toBe(short);
-    const access = page.getByRole('checkbox', { name: '允许 AI 可见', exact: true });
+    const access = page.getByRole('checkbox', { name: '允许分身参考', exact: true });
+    await expect(access).toBeHidden();
+    await page.locator('.principle-access summary').click();
     await expect(access).toBeVisible();
     await expect(access).not.toBeChecked();
     if (width <= 600) {

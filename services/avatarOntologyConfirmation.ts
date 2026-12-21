@@ -178,8 +178,7 @@ export function applyPendingReinforcementConfirmation(
   )
     fail('同义目标已变化，请重新审核');
   const requestedVisible = aiVisible ?? candidate.privacy.aiVisible;
-  if (target.privacy.aiVisible && !requestedVisible)
-    fail('仅自己可见的新依据不能直接并入已允许 AI 引用的记忆');
+  if (target.privacy.aiVisible && !requestedVisible) fail('未授权的新依据不能直接并入已授权的记忆');
   const candidateEvidence = next.edges.filter(
     (edge): edge is EvidencedByEdge => edge.type === 'EVIDENCED_BY' && edge.fromId === candidateId,
   );
@@ -246,7 +245,7 @@ export function applyReviewedCandidateDecision(
     fail('修订候选必须由显式修订确认动作审核');
   if (candidate?.pendingRevision && revision?.reason !== candidate.pendingRevision.reason)
     fail('修订理由已变化，请重新审核');
-  if (aiVisible !== undefined && typeof aiVisible !== 'boolean') fail('AI 可见性选择无效');
+  if (aiVisible !== undefined && typeof aiVisible !== 'boolean') fail('分身授权选择无效');
   if (candidate?.pendingReinforcement) {
     if (revision) fail('证据补充候选不能同时修订观点');
     applyPendingReinforcementConfirmation(next, objectId, entries, privacyToken, aiVisible);

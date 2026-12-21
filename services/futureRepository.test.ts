@@ -8,6 +8,7 @@ import {
   recordObstacle,
   setDirectionStatus,
   deleteDirection,
+  deleteProgress,
   readFutureSnapshot,
   stateFrom,
   saveArchiveDirection,
@@ -138,6 +139,24 @@ describe('Future two-layer repository', () => {
     await expect(saveDirection({ ...d, title: 'stale' }, -1)).rejects.toThrow('方向已更新');
     await deleteDirection(d.id);
     expect((await readFutureSnapshot()).state).toMatchObject({ directions: [], events: [] });
+  });
+  it('sends an Avatar action to independent progress once and removes its origin on deletion', async () => {
+    const input = {
+      proposalId: 'action1',
+      kind: 'action' as const,
+      text: '练琴',
+      tags: [],
+      sourceRefs: [],
+    };
+    const origin = await saveArchiveDirection(input);
+    expect(await saveArchiveDirection(input)).toEqual(origin);
+    const { state } = await readFutureSnapshot();
+    expect(state.directions).toHaveLength(0);
+    expect(state.progress).toMatchObject([
+      { id: origin.id, title: '练琴', aiVisibility: 'private' },
+    ]);
+    await deleteProgress(state.progress![0]);
+    expect((await readFutureSnapshot()).state.archiveOrigins).toEqual({});
   });
   it('makes confirmed Avatar saves idempotent and rejects changed replay', async () => {
     const input = {

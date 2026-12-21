@@ -51,7 +51,7 @@ for (const width of [320, 390, 430, 1440]) {
     ).toEqual([`${reading}px`, '400']);
     await expectType(page.locator('.now-time'), 12, 400);
     await expectType(page.locator('.now-anchor-point__summary'), 12, 400);
-    const consent = page.getByRole('checkbox', { name: '允许 AI 可见' });
+    const consent = page.getByRole('checkbox', { name: '允许分身参考' });
     await consent.check();
     await expect(page.locator('.now-bottom-bar')).toHaveText('保存');
     await consent.uncheck();
@@ -73,6 +73,8 @@ for (const width of [320, 390, 430, 1440]) {
     await supplement.fill('在桥头看见了白鹭。');
     await expectType(supplement, reading, 400);
     await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
+    await expect(page.locator('.past-reading .past-supplement')).toBeInViewport();
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(record).toHaveCSS('line-height', `${reading * 1.75}px`);
     await nav.getByRole('button', { name: /^未来/ }).click();
@@ -127,7 +129,7 @@ for (const width of [390, 1280]) {
     await expectType(editor, 14, 400);
     await expectType(page.locator('.now-time'), 12, 400);
     await editor.fill('沿着河岸走了十分钟。');
-    const consent = page.getByRole('checkbox', { name: '允许 AI 可见' });
+    const consent = page.getByRole('checkbox', { name: '允许分身参考' });
     const send = page.getByLabel('保存到过去');
     const sendTop = (await send.boundingBox())!.y;
     await consent.check();
@@ -147,16 +149,15 @@ for (const width of [390, 1280]) {
     expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const field = dialog.getByLabel('补充内容');
     const initial = (await field.boundingBox())!;
-    const access = dialog.getByRole('checkbox', { name: '允许 AI 可见' });
-    await expect(access).toHaveAccessibleDescription(/原文和全部补充仅自己可见/);
-    await expectType(dialog.locator('.past-entry-editor__visibility-choice'), 13, 500);
+    const access = dialog.getByRole('checkbox', { name: '允许分身参考' });
+    await expect(access).toHaveCount(0);
+    await expect(dialog.locator('.supplement-access')).toHaveCount(0);
     await field.fill('回程看到了晚霞。');
     expect(Math.abs((await field.boundingBox())!.y - initial.y)).toBeLessThanOrEqual(1);
-    await access.click();
-    await expect(access).toHaveAccessibleDescription(/原文和全部补充.*无法撤回/);
-    await expect(dialog.getByText(/原文和全部补充/)).toBeVisible();
     await expect(dialog.getByRole('button', { name: '保存' })).toBeEnabled();
     await dialog.getByRole('button', { name: '关闭', exact: true }).click();
+    await expect(page.locator('.past-reading')).toBeVisible();
+    await page.keyboard.press('Escape');
 
     const navigation = page.getByRole('navigation', { name: '主页面导航' });
     await navigation.getByRole('button', { name: /^未来/ }).click();

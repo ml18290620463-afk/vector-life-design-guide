@@ -52,6 +52,7 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
   useLayoutEffect(() => {
     if (adding) input.current?.focus();
   }, [adding]);
+  const unfinished = useRef<Partial<Record<Group, string>>>({});
   const reset = () => {
     setError('');
     setText('');
@@ -61,6 +62,7 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
     else back.current?.focus({ preventScroll: true });
   };
   const leave = () => {
+    if (adding) unfinished.current[adding] = text;
     if (adding || removing) reset();
     else if (managing) setManaging(false);
     else onBack();
@@ -214,6 +216,8 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
                     }
                     onClick={(event) => {
                       trigger.current = event.currentTarget;
+                      setText(unfinished.current[group] ?? '');
+                      delete unfinished.current[group];
                       setAdding(group);
                     }}
                   >

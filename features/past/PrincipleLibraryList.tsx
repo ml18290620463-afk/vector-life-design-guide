@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, ChevronRight, Ellipsis, Pencil, Trash2 } from 'lucide-react';
+import SourceReader from './SourceReader';
 import { revisionLineage } from '../../services/principleRevision';
 import type { Principle } from '../../types';
 import { PrincipleBody } from './PrincipleBody';
 import { PrincipleTargetPicker } from './PrincipleTargetPicker';
 import { PastActionDialog } from '../../components/PastActionDialog';
-import { AIVisibleIcon } from '../../components/PrivateVisibilityIcon';
+
 import type { useArchivePrinciples } from './useArchivePrinciples';
 
 export function PrincipleLibraryList({
@@ -34,13 +35,25 @@ export function PrincipleLibraryList({
     visiblePrinciples,
     years,
   } = model;
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const active = visiblePrinciples.find((p) => p.id === activeId);
+  const { activeId, setActiveId } = model;
+  const active = activeId
+    ? visiblePrinciples.find(
+        (p) =>
+          p.id === activeId ||
+          (p.supersedesPrincipleId &&
+            revisionLineage(model.principles, p.id).some((old) => old.id === activeId)),
+      )
+    : undefined;
+  const [sourceId, showSource] = useState<string>();
+  const originals = model.sources.filter((e) => active?.derivedFromEntryIds?.includes(e.id));
+  const source = originals.find((e) => e.id === sourceId);
+  React.useEffect(() => {
+    if (!active) showSource(undefined);
+  }, [active]);
   const versions = active?.supersedesPrincipleId
     ? revisionLineage(model.principles, active.id)
     : [];
   const edit = (item: Principle, prior?: Principle) => {
-    setActiveId(null);
     setEditingPrinciple(item);
     setEditingPrincipleText((prior ?? item).text);
     setAnnotation((prior ?? item).application ?? { trigger: '', action: '' });
@@ -95,7 +108,7 @@ export function PrincipleLibraryList({
             .filter((p) => p.year === year)
             .sort((a, b) => b.createdAt - a.createdAt)
             .map((principle) => {
-              const { id, text, aiVisibility } = principle;
+              const { id, text } = principle;
               return (
                 <article key={id} className="principle-reading__item">
                   <div className="principle-reading__row">
@@ -113,13 +126,6 @@ export function PrincipleLibraryList({
                     >
                       {text}
                     </button>
-                    <div className="principle-reading__row-trailing">
-                      {aiVisibility === 'allowed' && (
-                        <span className="principle-reading__privacy">
-                          <AIVisibleIcon label={zh ? 'AI 可见' : 'Visible to AI'} />
-                        </span>
-                      )}
-                    </div>
                   </div>
                   {notice?.id === id && (
                     <p role="status" className="principle-saved">
@@ -144,14 +150,17 @@ export function PrincipleLibraryList({
           }}
         />
       )}
-      {active && !picking && (
+      {source && (
+        <SourceReader entry={source} language={language} close={() => showSource(undefined)} />
+      )}
+      {active && !picking && !source && (
         <PastActionDialog
           title={zh ? '原则详情' : 'Principle details'}
           className="principle-reading-actions"
           busy={busy}
           onCancel={() => setActiveId(null)}
         >
-          <PrincipleBody principle={active} entries={model.sources} language={language} />
+          <PrincipleBody principle={active} language={language} />
           <time dateTime={String(active.year)}>
             {zh ? `形成于 ${active.year}` : `Formed in ${active.year}`}
           </time>
@@ -198,6 +207,31 @@ export function PrincipleLibraryList({
               <summary aria-label={zh ? '更多操作' : 'More actions'}>
                 <Ellipsis size={20} />
               </summary>
+              <label className="principle-writing__visibility">
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={active.aiVisibility === 'allowed'}
+                  onChange={(event) => {
+                    const aiVisibility = event.target.checked ? 'allowed' : 'private';
+                    void model.runMutation(() =>
+                      model.onUpdatePrinciple({
+                        ...active,
+                        aiVisibility,
+                        aiConsentAt: Math.max(Date.now(), (active.aiConsentAt ?? 0) + 1),
+                      }),
+                    );
+                  }}
+                />
+                {zh ? '允许分身参考' : 'Allow Avatar reference'}
+              </label>
+              {model.saveError && <p role="alert">{model.saveError}</p>}
+              {originals.map((entry) => (
+                <button type="button" key={entry.id} onClick={() => showSource(entry.id)}>
+                  {zh ? '原记录' : 'Original entry'} ·{' '}
+                  {new Date(entry.createdAt).toLocaleDateString(language)}
+                </button>
+              ))}
               {onOpenFutureAction && (
                 <button
                   type="button"

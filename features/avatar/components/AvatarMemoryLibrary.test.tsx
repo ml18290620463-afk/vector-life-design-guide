@@ -270,7 +270,7 @@ it('routes confirmed edits through fresh extraction rather than direct mutation'
   click(/我喜欢安静/);
   click('调整表述');
   fireEvent.change(screen.getByRole('textbox'), { target: { value: '我偏好独处' } });
-  click('保存修改');
+  click('重新核验');
   await waitFor(() => expect(revise).toHaveBeenCalledWith(graph.objects[0], '我偏好独处'));
   expect(await readAvatarOntology()).toEqual(graph);
 });
@@ -279,7 +279,7 @@ it('routes candidate edits through re-verification and keeps failed edits availa
   revise.mockRejectedValueOnce(new Error('verification failed'));
   openPending();
   fireEvent.change(screen.getByRole('textbox'), { target: { value: '我偏好独处' } });
-  click('让分身记住');
+  click('重新核验');
   await waitFor(() => expect(toast).toHaveBeenCalledWith('保存失败，请重试'));
   expect(screen.getByRole('textbox')).toHaveValue('我偏好独处');
   expect(await readAvatarOntology()).toEqual(graph);

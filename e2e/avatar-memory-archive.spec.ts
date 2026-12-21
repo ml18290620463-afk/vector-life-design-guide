@@ -104,9 +104,9 @@ for (const width of [320, 393, 1280]) {
     await page.getByRole('button', { name: '调整表述', exact: true }).click();
     await page.getByRole('textbox', { name: '记忆内容' }).fill('用户喜欢直接表达');
     await page.setViewportSize({ width: 812, height: 375 });
-    await expect(page.getByRole('button', { name: '保存修改' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: '重新核验' })).toBeInViewport();
     await page.screenshot({ path: info.outputPath('archive-edit-landscape.png') });
-    await page.getByRole('button', { name: '保存修改' }).click();
+    await page.getByRole('button', { name: '重新核验' }).click();
     await page.getByRole('button', { name: '确认更新', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /我喜欢直接表达/ })).not.toContainText(
@@ -127,7 +127,7 @@ for (const width of [320, 393, 1280]) {
     await page.getByRole('button', { name: /我喜欢直接表达/ }).click();
     await page.getByRole('button', { name: '调整表述', exact: true }).click();
     await page.getByRole('textbox', { name: '记忆内容' }).fill('用户喜欢清晰直接地表达');
-    await page.getByRole('button', { name: '保存修改', exact: true }).click();
+    await page.getByRole('button', { name: '重新核验', exact: true }).click();
     await page.getByRole('button', { name: '确认更新', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     const updated = page.getByRole('button', { name: /我喜欢清晰直接地表达/ });

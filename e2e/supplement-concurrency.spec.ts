@@ -14,6 +14,8 @@ test('两页编辑同一份补充，一页保存不覆盖另一页的草稿', as
   const save = async (p: Page, close = false) => {
     const dialog = p.getByRole('dialog');
     await dialog.getByRole('button', { name: close ? '关闭' : '保存', exact: true }).click();
+    await expect(p.locator('.past-reading')).toBeVisible();
+    await p.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
   };
   const base = '又回到了那条小路。';

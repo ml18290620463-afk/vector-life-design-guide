@@ -162,7 +162,9 @@ describe('ArchivePrinciplesView', () => {
     );
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '书写原则' })).toBeNull());
-    expect(screen.getByText('先确认事实，再作判断')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: '原则详情' }).textContent).toContain(
+      '先确认事实，再作判断',
+    );
   });
 
   it('records a wording change as a selected principle revision', async () => {
@@ -189,8 +191,7 @@ describe('ArchivePrinciplesView', () => {
     fireEvent.change(screen.getByLabelText('编辑原则：先确认事实，再作判断'), {
       target: { value: '先核对事实，再作判断' },
     });
-    expect(screen.getByRole('group', { name: '修改类型' })).toBeTruthy();
-    expect(screen.getByLabelText('修正原话')).toBeTruthy();
+    expect((screen.getByLabelText('记录新的变化') as HTMLInputElement).checked).toBe(false);
     fireEvent.click(screen.getByText('记录新的变化'));
     fireEvent.click(screen.getByRole('button', { name: '保存修改' }));
 
@@ -832,7 +833,8 @@ it('limits explicit AI permission to the current draft and defaults the next pri
   const add = vi.fn();
   render(<ArchivePrinciplesView {...baseProps} displayFirst onAddPrinciple={add} />);
   fireEvent.click(screen.getByRole('button', { name: '写原则' }));
-  const checkbox = screen.getByRole('checkbox', { name: '允许 AI 可见' });
+  fireEvent.click(document.querySelector('.principle-access summary')!);
+  const checkbox = screen.getByRole('checkbox', { name: '允许分身参考' });
   expect((checkbox as HTMLInputElement).checked).toBe(false);
   fireEvent.click(checkbox);
   expect((checkbox as HTMLInputElement).checked).toBe(true);
@@ -843,12 +845,13 @@ it('limits explicit AI permission to the current draft and defaults the next pri
   await screen.findByRole('button', { name: '写原则' });
   expect(add.mock.calls[0][8]).toBe('allowed');
   fireEvent.click(screen.getByRole('button', { name: '写原则' }));
-  expect((screen.getByRole('checkbox', { name: '允许 AI 可见' }) as HTMLInputElement).checked).toBe(
+  fireEvent.click(document.querySelector('.principle-access summary')!);
+  expect((screen.getByRole('checkbox', { name: '允许分身参考' }) as HTMLInputElement).checked).toBe(
     false,
   );
 });
 
-it('retains prior permissions when toggling and restoring inline checkbox before saving a correction', async () => {
+it('inherits prior permissions without showing another checkbox during correction', async () => {
   const update = vi.fn();
   const principle: Principle = {
     id: 'linked',
@@ -869,8 +872,8 @@ it('retains prior permissions when toggling and restoring inline checkbox before
   );
   openActions(principle.text);
   fireEvent.click(screen.getByRole('button', { name: '编辑原则：先确认' }));
-  const checkbox = screen.getByRole('checkbox', { name: '允许 AI 可见' }) as HTMLInputElement;
-  expect(checkbox.checked).toBe(true);
+  expect(screen.queryByRole('checkbox', { name: '允许分身参考' })).toBeNull();
+  expect(screen.getByText('允许分身参考')).toBeTruthy();
   fireEvent.change(screen.getByLabelText('编辑原则：先确认'), { target: { value: '先核实' } });
   fireEvent.click(screen.getByRole('button', { name: '保存修改' }));
   await screen.findByRole('button', { name: '写原则' });

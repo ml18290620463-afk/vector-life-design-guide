@@ -278,7 +278,7 @@ export async function confirmAvatarReviewProposal(args: {
           );
           if (!target) throw new Error('同义目标已变化，请重新整理');
           if (target.privacy.aiVisible && !args.aiVisible) {
-            throw new Error('仅自己可见的新依据不能直接并入已允许 AI 引用的记忆');
+            throw new Error('未授权的新依据不能直接并入已授权的记忆');
           }
           const fresh = edges.filter(
             (edge) =>

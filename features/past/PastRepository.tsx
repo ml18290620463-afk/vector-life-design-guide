@@ -38,6 +38,8 @@ export interface PastReadingPosition {
 interface PastRepositoryProps {
   source?: { id: string; close: () => void };
   mobileShell?: boolean;
+  onPrincipleRestored?: () => void;
+  initialPrincipleId?: string;
   readingPosition?: React.MutableRefObject<PastReadingPosition>;
   onOpenNow?: () => void;
   onOpenFutureAction?: (context: ActionDraftContext) => void;
@@ -100,6 +102,8 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
   source,
   onOpenFutureAction,
   archiveMode = false,
+  onPrincipleRestored,
+  initialPrincipleId,
   readingPosition,
   mobileShell,
   onOpenNow,
@@ -280,7 +284,7 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
       setDeleteStatus(
         language === 'zh'
           ? retainDerivedKnowledge
-            ? `已删除 ${ids.length} 条记录，保留的理解和原则仅自己可见。`
+            ? `已删除 ${ids.length} 条记录，已撤回保留的理解和原则的授权。`
             : `已删除 ${ids.length} 条记录，相关理解和仅源于这些记录的原则已清理。`
           : retainDerivedKnowledge
             ? `Records deleted: ${ids.length}. Retained insights and principles are private.`
@@ -599,7 +603,7 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
                     onChange={(event) => setRetainDerivedKnowledge(event.target.checked)}
                   />
                   {language === 'zh'
-                    ? '保留相关理解和原则，仅自己可见'
+                    ? '保留相关理解和原则，撤回授权'
                     : 'Keep related insights and principles private'}
                 </label>
                 {!retainDerivedKnowledge && (
@@ -631,6 +635,8 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
         {(section === 'principle' || extractFrom) && (
           <div className="mobile-past-experience">
             <ArchivePrinciplesView
+              onPrincipleRestored={onPrincipleRestored}
+              initialPrincipleId={initialPrincipleId}
               initialSourceId={extractFrom}
               onManagementChange={(open) => {
                 if (!open) setExtractFrom(undefined);

@@ -248,7 +248,13 @@ it('removes both linked composers with the derived principle, preserving unrelat
   const draft = { fields: { text: '私人草稿' }, updatedAt: 10 };
   await set(FUTURE_DRAFT_KEY, {
     revision: 1,
-    drafts: { 'v2:direction:p': draft, 'v2:progress:principle:p': draft, 'v2:progress:new': draft },
+    drafts: {
+      'v2:reflection:entry:source': draft,
+      'v2:reflection:edit:p': draft,
+      'v2:direction:p': draft,
+      'v2:progress:principle:p': draft,
+      'v2:progress:new': draft,
+    },
   });
   await deleteSourceEntries(['source'], false, false);
   expect(await get(K.principles)).toEqual([]);

@@ -1,5 +1,5 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Ellipsis, Plus, X } from 'lucide-react';
 import { PrincipleSourcePicker, PrincipleSourcePreview } from './PrincipleSourcePicker';
 import type { useArchivePrinciples } from './useArchivePrinciples';
 
@@ -113,9 +113,7 @@ export function PrincipleEditorPanel({
           application,
           undefined,
           [],
-          !sourceId && practiceReflectionContext
-            ? [practiceReflectionContext.practiceRecordId]
-            : [],
+          practiceReflectionContext ? [practiceReflectionContext.practiceRecordId] : [],
           visibility,
         );
       }
@@ -135,14 +133,7 @@ export function PrincipleEditorPanel({
     }
   };
   const source = sources.find((entry) => entry.id === sourceId);
-  const hasSource = editingPrinciple
-    ? Boolean(
-        editingPrinciple.derivedFromEntryIds?.length ||
-        editingPrinciple.derivedFromPracticeIds?.length ||
-        editingPrinciple.sourcePatternIds?.length,
-      )
-    : Boolean(source || practiceReflectionContext);
-  const showSourceAccess = visibility === 'allowed' && hasSource;
+  const showSourceAccess = visibility === 'allowed' && Boolean(source || practiceReflectionContext);
   return (
     <div className="principle-writing">
       <header className="principle-writing__heading">
@@ -182,6 +173,11 @@ export function PrincipleEditorPanel({
         </button>
       </header>
 
+      {model.draftFailed && (
+        <p role="alert">
+          {zh ? '草稿未保存，请保留当前文字。' : 'Draft not saved. Keep a copy of your text.'}
+        </p>
+      )}
       {changedElsewhere && !busy && (
         <p role="alert">
           {zh
@@ -269,27 +265,17 @@ export function PrincipleEditorPanel({
         </div>
       )}
       {wordingChanged && (
-        <fieldset disabled={busy} className="principle-writing__revision">
-          <legend className="sr-only">{zh ? '修改类型' : 'Revision type'}</legend>
+        <div className="principle-writing__revision">
           <label>
             <input
-              type="radio"
-              name="principle-revision-kind"
-              checked={revisionKind === 'correction'}
-              onChange={() => setRevisionKind('correction')}
-            />
-            {zh ? '修正原话' : 'Correct the original'}
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="principle-revision-kind"
+              type="checkbox"
+              disabled={busy}
               checked={revisionKind === 'evolution'}
-              onChange={() => setRevisionKind('evolution')}
+              onChange={(e) => setRevisionKind(e.target.checked ? 'evolution' : 'correction')}
             />
             {zh ? '记录新的变化' : 'Record a change'}
           </label>
-        </fieldset>
+        </div>
       )}
       <div className="principle-writing__options">
         {annotationOpen && (
@@ -354,34 +340,49 @@ export function PrincipleEditorPanel({
             )}
             {zh ? '补充说明' : 'Details'}
           </button>
-          {!editingPrinciple && sources.length > 0 && (
-            <PrincipleSourcePicker
-              entries={sources}
-              selected={source}
-              choose={(id) => {
-                if (practiceReflectionContext) onPracticeReflectionContextDismiss?.();
-                setSourceId(id);
-              }}
-              language={language}
-              busy={busy}
-            />
-          )}
-          <label className="principle-writing__visibility">
-            <input
-              type="checkbox"
-              checked={visibility === 'allowed'}
-              aria-describedby={showSourceAccess ? sourceAccessId : undefined}
-              disabled={busy}
-              onChange={(event) =>
-                setVisibilityOverride(event.target.checked ? 'allowed' : 'private')
-              }
-            />
-            {zh ? '允许 AI 可见' : 'Allow AI access'}
-          </label>
-          {showSourceAccess && (
-            <span hidden id={sourceAccessId}>
-              {zh ? '还需关联来源的授权。' : 'Linked sources must also allow AI access.'}
-            </span>
+          {!editingPrinciple &&
+            (!practiceReflectionContext || onPracticeReflectionContextDismiss) &&
+            sources.length > 0 && (
+              <PrincipleSourcePicker
+                entries={sources}
+                selected={source}
+                choose={(id) => {
+                  if (practiceReflectionContext) onPracticeReflectionContextDismiss?.();
+                  setSourceId(id);
+                }}
+                language={language}
+                busy={busy}
+              />
+            )}
+          {!editingPrinciple ? (
+            <details className="principle-access">
+              <summary aria-label={zh ? '更多操作' : 'More actions'}>
+                <Ellipsis size={18} aria-hidden="true" />
+              </summary>
+              <label className="principle-writing__visibility">
+                <input
+                  type="checkbox"
+                  checked={visibility === 'allowed'}
+                  aria-describedby={showSourceAccess ? sourceAccessId : undefined}
+                  disabled={busy}
+                  onChange={(event) =>
+                    setVisibilityOverride(event.target.checked ? 'allowed' : 'private')
+                  }
+                />
+                {zh ? '允许分身参考' : 'Allow Avatar reference'}
+              </label>
+              {showSourceAccess && (
+                <span hidden id={sourceAccessId}>
+                  {zh ? '还需关联来源的授权。' : 'Linked sources must also be authorized.'}
+                </span>
+              )}
+            </details>
+          ) : (
+            visibility === 'allowed' && (
+              <span className="principle-reference">
+                {zh ? '允许分身参考' : 'Allow Avatar reference'}
+              </span>
+            )
           )}
         </div>
       </div>

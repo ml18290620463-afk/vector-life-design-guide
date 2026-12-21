@@ -34,7 +34,7 @@ for (const viewport of [
       const editor = page.getByLabel('此刻发生了什么？');
       const trigger = button(page, '添加素材');
       await editor.fill('沿着河岸跑步。');
-      const consent = page.getByRole('checkbox', { name: '允许 AI 可见' });
+      const consent = page.getByRole('checkbox', { name: '允许分身参考' });
       await expect(consent).not.toBeChecked();
       const label = consent.locator('..');
       expect(Math.abs((await top(trigger)) - (await top(label)))).toBeLessThan(4);
@@ -119,18 +119,12 @@ for (const viewport of [
       const submit = page.getByRole('dialog').locator('button[type="submit"]');
       await expect.poll(() => actionColors(submit)).toEqual(reference);
       expect(Math.abs((await top(field)) - emptyTop)).toBeLessThanOrEqual(2);
-      const permission = page.getByRole('checkbox', { name: '允许 AI 可见' });
-      await expect(permission).not.toBeChecked();
-      const before = await top(field);
-      await permission.click();
-      await expect(permission).toHaveAccessibleDescription(/原文和全部补充/);
-      await expect(page.getByRole('dialog').getByText(/原文和全部补充/)).toBeVisible();
+      const permission = page.getByRole('checkbox', { name: '允许分身参考' });
+      await expect(permission).toHaveCount(0);
       await expect(button(page, '保存')).toBeInViewport({ ratio: 1 });
-      await expect.poll(() => actionColors(submit)).toEqual(reference);
-      expect(Math.abs((await top(field)) - before)).toBeLessThanOrEqual(4);
-      await permission.click();
-      expect(Math.abs((await top(field)) - before)).toBeLessThanOrEqual(4);
       await expect(field).toHaveValue('到桥头时风已经停了。');
+      await page.keyboard.press('Escape');
+      await expect(detail).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(detailsTrigger).toBeFocused();
       expect(Math.abs((await top(content)) - originalTop)).toBeLessThanOrEqual(1);
@@ -139,6 +133,8 @@ for (const viewport of [
       await detail.getByRole('button', { name: '补充' }).click();
       await expect(field).toHaveValue('到桥头时风已经停了。');
       await expect(page.getByText('已恢复草稿')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(detail).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(detailsTrigger).toBeFocused();
     });
@@ -152,9 +148,11 @@ for (const viewport of [
       await page.getByLabel('推进名称').fill(title);
       await button(page, '保存').click();
       await button(page, title).click();
+      await page.locator('.future-manage').click();
       await expect(
-        page.getByRole('checkbox', { name: '允许 AI 可见' }),
+        page.getByRole('checkbox', { name: '允许分身参考' }),
       ).toHaveAccessibleDescription('更改立即生效。已发送的内容无法撤回。');
+      await page.keyboard.press('Escape');
       const input = page.getByRole('textbox', { name: '更新进展' });
       await expect(input).toBeInViewport({ ratio: 1 });
       const before = await top(input);
@@ -624,7 +622,8 @@ test('跨过手机和桌面分界线不丢新输入、素材、选区和正在�
   await resize(840);
   await expect(page.locator('.desktop-main-module-frame')).toBeVisible();
   await expect(principle).toHaveValue('重要的决定，留到睡醒以后再做。');
-  const access = page.getByRole('checkbox', { name: '允许 AI 可见' });
+  const access = page.getByRole('checkbox', { name: '允许分身参考' });
+  await page.locator('.principle-access summary').click();
   await access.check();
   await expect(page.getByText(/关联来源未授权/)).toHaveCount(0);
   await page.getByLabel('来源记录').selectOption({ index: 1 });

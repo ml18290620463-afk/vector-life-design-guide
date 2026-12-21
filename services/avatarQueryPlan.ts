@@ -219,5 +219,5 @@ export const buildDeterministicEntryCountReply = (
       (!plan.range || (entry.createdAt >= plan.range.start && entry.createdAt < plan.range.end)),
   ).length;
   const label = plan.range?.label ?? '目前';
-  return `在${label}，你留下了 ${count} 条可访问记录（已允许 AI 读取）。这个数字不包含仅自己可见、示例、锁定、加密或尚未解锁的记录，也不代表未记录的生活。`;
+  return `在${label}，你留下了 ${count} 条可访问记录。这个数字不包含未授权、示例、锁定、加密或尚未解锁的记录，也不代表未记录的生活。`;
 };

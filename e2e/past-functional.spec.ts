@@ -84,12 +84,12 @@ for (const width of [1440, 390]) {
     await editor.fill('取消的修改');
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: '放弃修改', exact: true }).click();
-    await expect(page.getByText('先澄清目标再行动', { exact: true })).toBeVisible();
-
-    await page.getByRole('button', { name: '原则详情：先澄清目标再行动', exact: true }).click();
+    await expect(page.locator('.principle-body')).toContainText('先澄清目标再行动');
     await page.getByRole('button', { name: '编辑原则：先澄清目标再行动', exact: true }).click();
     await editor.fill('先明确目标，再选择行动');
     await page.getByRole('button', { name: '保存修改', exact: true }).click();
+    await expect(page.locator('.principle-body')).toContainText('先明确目标，再选择行动');
+    await page.locator('.principle-tools [data-cancel]').click();
     await expect(page.getByText('先明确目标，再选择行动', { exact: true })).toBeVisible();
     await page.evaluate(async () => {
       await Promise.all(

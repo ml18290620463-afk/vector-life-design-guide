@@ -2,7 +2,11 @@ import { forgetPastProcessing } from './pastProcessingCache';
 import type { DiaryEntry, Principle, PatternPrincipleLink } from '../types';
 import { DiaryStorageKeys as K, removeDiaryMirror } from './diaryStorage';
 import { FUTURE_DRAFT_KEY, supplementDraftKey } from './privateDraftKey';
-import { revisePrincipleDrafts } from './futureDraftRepository';
+import {
+  normalizeFutureDrafts,
+  type FutureDraftSnapshot,
+  revisePrincipleDrafts,
+} from './futureDraftRepository';
 import { detachFutureSources } from './futureRepository';
 import { vaultTransaction } from './vaultTransaction';
 import { avatarOntologyTransaction } from './avatarOntologyTransaction';
@@ -166,8 +170,19 @@ export async function deleteSourceEntries(
         const removedMedia = mediaIdsFromEntries(entries.filter((entry) => deleted.has(entry.id)));
         v[K.entries] = entries.filter((e) => !deleted.has(e.id));
         v[K.backup] = v[K.entries];
+        const draftRow = v[FUTURE_DRAFT_KEY] as FutureDraftSnapshot | undefined;
         detachFutureSources(v, deleted, retainProgress, removedPrinciples);
         if (removedPrinciples.size) revisePrincipleDrafts(v, removedPrinciples);
+        // One transaction, one draft revision. Reject delayed writes against deleted entries.
+        if (draftRow) {
+          const rows = normalizeFutureDrafts((v[FUTURE_DRAFT_KEY] as FutureDraftSnapshot).drafts);
+          for (const id of deleted) delete rows['v2:reflection:entry:' + id];
+          for (const [key, draft] of Object.entries(rows)) {
+            if (key.startsWith('v2:reflection:') && deleted.has(draft.fields.sourceId))
+              delete rows[key];
+          }
+          v[FUTURE_DRAFT_KEY] = { revision: draftRow.revision + 1, drafts: rows };
+        }
         v[DELETION_JOURNAL] = [
           ...((v[DELETION_JOURNAL] as Deletion[] | undefined) ?? []),
           { id: generateSecureId('delete'), ids, retain: retainDerived },

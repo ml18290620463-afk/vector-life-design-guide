@@ -96,9 +96,11 @@ for (const width of [320, 390, 1440]) {
       await capture('progress');
       await editor.getByRole('button', { name: '保存' }).click();
       await press(progress);
+      await expect(page.locator('.future-source')).toHaveCount(0);
+      await page.locator('.future-manage').click();
       await expect(page.locator('.future-source')).toContainText(principle);
       await expect(page.getByRole('button', { name: /查看原记录/ })).toBeVisible();
-      await expect(page.getByRole('checkbox', { name: '允许 AI 可见' })).not.toBeChecked();
+      await expect(page.getByRole('checkbox', { name: '允许分身参考' })).not.toBeChecked();
       const snapshot = await page.evaluate(async () => {
         const store = '/services/futureRepository.ts';
         const draft = '/services/futureDraftRepository.ts';
@@ -116,11 +118,15 @@ for (const width of [320, 390, 1440]) {
       expect(snapshot.keys).not.toContain(
         'v2:progress:principle:' + snapshot.progress[0].principleIds[0],
       );
+      await page.keyboard.press('Escape');
       await press('关联定向');
       await page.getByRole('dialog').getByLabel('新建定向').fill('练习倾听');
       await page.getByRole('dialog').getByRole('button', { name: '保存' }).click();
       await expect(button(page, '练习倾听')).toBeVisible();
+      await expect(page.locator('.future-source')).toHaveCount(0);
+      await page.locator('.future-manage').click();
       await expect(page.locator('.future-source')).toContainText(principle);
+      await page.keyboard.press('Escape');
       await press('进展操作');
       await press('提炼原则');
 
@@ -202,6 +208,8 @@ for (const width of [390, 1440]) {
     await expectIllustration(page, 'direction');
     await tab('推进').click();
     await button(page, progress).click();
+    await expect(page.locator('.future-source')).toHaveCount(0);
+    await page.locator('.future-manage').click();
     await expect(page.locator('.future-source')).toContainText(principle);
     await page.locator('.future-source').getByRole('button').filter({ hasText: principle }).click();
     await expect(page.locator('.principle-body')).toContainText(principle);
@@ -351,6 +359,8 @@ for (const width of [390, 1440])
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await go(page, '未来');
     await button(page, '阅读计划').click();
+    await expect(page.locator('.future-source')).toHaveCount(0);
+    await page.locator('.future-manage').click();
     await expect(page.locator('.future-source')).toContainText(principle);
     await expect(page.getByRole('combobox', { name: /阅读计划/ })).toHaveCount(0);
     await go(page, '过去');
@@ -365,3 +375,39 @@ for (const width of [390, 1440])
     await button(page, '阅读计划').click();
     await expect(page.locator('.future-source')).toHaveCount(0);
   });
+
+test('权限独立管理、来源按需查看、取消跨模块新建后回到原原则', async ({ page }) => {
+  test.setTimeout(45000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/now');
+  await enterPrivateSpace(page);
+  await page.locator('#now-record-text').fill(record);
+  await button(page, '保存到过去').click();
+  await button(page, '记录详情').click();
+  await page.locator('.entry-access-menu summary').click();
+  await button(page, '可见范围').click();
+  const access = page.getByRole('dialog', { name: '可见范围' });
+  await expect(access.getByRole('textbox')).toHaveCount(0);
+  await access.getByRole('checkbox').check();
+  await button(page, '保存权限').click();
+  await button(page, '提炼原则').click();
+  await page.locator('#archive-principle-text').fill(principle);
+  await button(page, '保存').click();
+  await expect(page.locator('.past-reading')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: '沉淀' }).click();
+  await button(page, '原则详情：' + principle).click();
+  await expect(page.locator('.principle-body')).not.toContainText(record);
+  await page.locator('.principle-more summary').click();
+  await page.getByRole('button', { name: /原记录 ·/ }).click();
+  await expect(page.locator('.vector-source-reader')).toContainText(record);
+  await button(page, '返回').click();
+  await page.locator('.principle-more summary').click();
+  await button(page, '带到未来：' + principle).click();
+  await button(page, '新建推进').click();
+  await page
+    .getByRole('dialog', { name: '新建推进' })
+    .getByRole('button', { name: '取消' })
+    .click();
+  await expect(page.locator('.principle-body')).toContainText(principle);
+});

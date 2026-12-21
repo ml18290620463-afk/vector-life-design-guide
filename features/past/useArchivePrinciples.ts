@@ -1,4 +1,4 @@
-import { useBeforeVaultLock } from '../../hooks/useVaultLock';
+import { usePrincipleDraft } from './usePrincipleDraft';
 import type { ActionDraftContext } from '../../types/future';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import type { DiaryEntry, Language, Principle, PrincipleApplication } from '../../types';
@@ -11,6 +11,8 @@ import type { PracticeReflectionContext } from '../../types/future';
 export interface ArchivePrinciplesViewProps {
   entries?: DiaryEntry[];
   startWriting?: boolean;
+  onPrincipleRestored?: () => void;
+  initialPrincipleId?: string;
   initialSourceId?: string;
   onOpenFutureAction?: (context: ActionDraftContext) => void;
   language?: Language;
@@ -47,7 +49,7 @@ export interface ArchivePrinciplesViewProps {
 
 const managementSources = (entries: DiaryEntry[]) =>
   entries
-    .filter((e) => !e.isLocked && !(e.unlockAt && e.unlockAt > Date.now()))
+    .filter((e) => !e.isLocked && !e.isEncrypted && !(e.unlockAt && e.unlockAt > Date.now()))
     .sort((a, b) => b.createdAt - a.createdAt);
 
 const PRINCIPLE_MAX_LENGTH = 120;
@@ -58,6 +60,8 @@ type PrincipleSection = 'extract' | typeof ALL_SECTION | string;
 export const useArchivePrinciples = ({
   entries = [],
   startWriting = false,
+  onPrincipleRestored,
+  initialPrincipleId,
   initialSourceId,
   onOpenFutureAction,
   language = 'zh',
@@ -83,6 +87,13 @@ export const useArchivePrinciples = ({
   const [selectedSection, setSelectedSection] = useState<PrincipleSection>(
     displayFirst ? ALL_SECTION : 'extract',
   );
+  const [activeId, setActiveId] = useState<string | null>(initialPrincipleId ?? null);
+  useEffect(() => {
+    if (initialPrincipleId) {
+      setActiveId(initialPrincipleId);
+      onPrincipleRestored?.();
+    }
+  }, [initialPrincipleId, onPrincipleRestored]);
   const [managementOpen, setManagementOpen] = useState(!displayFirst || !!sourceId || startWriting);
   // Keep the exact version the user started editing. Live vault refreshes must
   // never replace their text or silently switch the editor to a new principle.
@@ -118,7 +129,39 @@ export const useArchivePrinciples = ({
     annotation.action !== (editingPrinciple?.application?.action ?? '') ||
     (editingPrincipleId && editingPrincipleText !== editingPrinciple?.text),
   );
-  useBeforeVaultLock(() => !dirty && !busy);
+  const draftKey = editingPrincipleId
+    ? 'edit:' + editingPrincipleId
+    : initialSourceId
+      ? 'entry:' + initialSourceId
+      : practiceReflectionContext
+        ? 'note:' + practiceReflectionContext.practiceRecordId
+        : 'new';
+  const draft = usePrincipleDraft(
+    managementOpen && displayFirst ? 'v2:reflection:' + draftKey : undefined,
+    {
+      text: editingPrinciple ? editingPrincipleText : newPrincipleText,
+      sourceId,
+      trigger: annotation.trigger,
+      action: annotation.action,
+      exception: annotation.exception ?? '',
+      revisionKind,
+    },
+    dirty,
+    busy,
+    (fields) => {
+      if (editingPrinciple) setEditingPrincipleText(fields.text ?? editingPrinciple.text);
+      else setNewPrincipleText(fields.text ?? '');
+      if (!practiceReflectionContext && sources.some((e) => e.id === fields.sourceId))
+        setSourceId(fields.sourceId);
+      setAnnotation({
+        trigger: fields.trigger ?? '',
+        action: fields.action ?? '',
+        exception: fields.exception ?? '',
+      });
+      setRevisionKind(fields.revisionKind === 'evolution' ? 'evolution' : 'correction');
+    },
+  );
+
   useEffect(() => {
     if (!dirty && !busy) return;
     const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -171,10 +214,10 @@ export const useArchivePrinciples = ({
   useEffect(() => {
     const shouldRestoreFocus = displayFirst && wasManagementOpenRef.current && !managementOpen;
     wasManagementOpenRef.current = managementOpen;
-    if (!shouldRestoreFocus) return;
+    if (!shouldRestoreFocus || activeId) return;
     const frame = requestAnimationFrame(() => managementButtonRef.current?.focus());
     return () => cancelAnimationFrame(frame);
-  }, [displayFirst, managementOpen]);
+  }, [displayFirst, managementOpen, activeId]);
 
   const resetDraft = () => {
     setVisibilityOverride(null);
@@ -190,6 +233,14 @@ export const useArchivePrinciples = ({
 
   const closeManagement = () => {
     if (practiceReflectionContext) onPracticeReflectionContextDismiss?.();
+    void draft.clear().then((ok) => {
+      if (!ok)
+        setSaveError(
+          language === 'zh'
+            ? '草稿清理失败，请检查后再提交。'
+            : 'Draft cleanup failed. Check before resubmitting.',
+        );
+    });
     resetDraft();
     setManagementOpen(!displayFirst);
     if (displayFirst) onManagementChange?.(false);
@@ -287,6 +338,9 @@ export const useArchivePrinciples = ({
     editorText,
     editorOverLimit,
     allTags,
+    draftFailed: draft.failed,
+    activeId,
+    setActiveId,
     visiblePrinciples,
     years,
   };

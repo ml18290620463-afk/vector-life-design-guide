@@ -3,13 +3,10 @@ import '../../styles/lazy/future.css';
 import { SilkSegmentedTabs } from '../../components/silk/SilkSegmentedTabs';
 import { focusDialogTrigger } from '../../components/silk/focusDialogTrigger';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DiaryEntry, Principle } from '../../types';
-import type { ActionDraftContext, PracticeReflectionContext } from '../../types/future';
 import type { Direction, Progress, ProgressNote } from '../../types/futureDirection';
-import type { MobileMainTab } from '../mobile/types';
 import { useFuture } from '../../hooks/useFuture';
 import { useProgressComposeDraft } from './useProgressComposeDraft';
-import { changeVisibility } from './FutureVisibility';
+import { VisibilityButton } from './FutureVisibility';
 import { FutureConfirmModal } from './FutureConfirmModal';
 import {
   readFutureSnapshot,
@@ -42,22 +39,13 @@ import { FutureEditor, type Editor, LinkEditor, linkedIds, type LinkTarget } fro
 import { futureCopy } from './futureCopy';
 
 type Screen = { kind: 'history' } | { kind: 'direction' | 'action'; id: string };
-interface FuturePageProps {
-  language?: 'zh' | 'en';
-  entries: DiaryEntry[];
-  onSelectEntry: (entry: DiaryEntry) => void;
-  onNavigateModule?: (tab: MobileMainTab) => void;
-  onReflectInPast?: (context: PracticeReflectionContext) => void;
-  initialGoalId?: string;
-  initialActionContext?: ActionDraftContext | null;
-  onContextConsumed?: () => void;
-  principles?: Principle[];
-}
+import type { FuturePageProps } from './FuturePage.types';
 export function FuturePage({
   language = 'zh',
   entries,
   principles,
   onSelectEntry,
+  onReturnPrinciple,
   onNavigateModule,
   onContextConsumed,
   initialGoalId,
@@ -311,6 +299,9 @@ export function FuturePage({
   };
   const management = panel === 'more' && (
     <>
+      <VisibilityButton target={selected ?? item} language={language} busy={busy} run={run} />
+      {selected && sources(selected)}
+      {item?.principleIds?.map((sourcePrincipleId) => sources({ sourcePrincipleId }))}
       {selected && (
         <DirectionOptions
           language={language}
@@ -495,11 +486,6 @@ export function FuturePage({
                 selected: related.map((p) => p.id),
               })
             }
-            visibility={() => {
-              setNotice('');
-              void run(() => changeVisibility(selected));
-            }}
-            sources={sources(selected)}
             busy={busy}
             language={language}
           />
@@ -508,9 +494,6 @@ export function FuturePage({
           <ProgressDetails
             key={item.id}
             item={item}
-            principleSources={item.principleIds?.map((sourcePrincipleId) =>
-              sources({ sourcePrincipleId }),
-            )}
             directions={directions.filter((d) => item.directionIds.includes(d.id))}
             language={language}
             busy={busy}
@@ -523,9 +506,9 @@ export function FuturePage({
             draftError={draftError}
             retryDraft={retryDraft}
             editNote={(event) => open({ kind: 'note', item, event })}
-            visibility={() => {
+            openAccess={() => {
               setNotice('');
-              void run(() => changeVisibility(item));
+              setPanel('more');
             }}
             onReflectNote={onReflectInPast ? reflectStoredNote : undefined}
             send={(text) => run(() => updateProgress(item, { kind: 'append', text }))}
@@ -588,6 +571,8 @@ export function FuturePage({
               editor.kind !== 'note' && editor.context?.principleId && onNavigateModule
                 ? () => {
                     setEditor(null);
+                    if (editor.context?.principleId)
+                      onReturnPrinciple?.(editor.context.principleId);
                     onNavigateModule('past');
                   }
                 : undefined

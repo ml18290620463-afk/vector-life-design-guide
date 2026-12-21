@@ -14,6 +14,12 @@ async function savedEntries(page: Page) {
   });
 }
 
+async function openAccess(p: Page) {
+  await entryDetails(p.locator('.past-record')).click();
+  await p.locator('.entry-access-menu summary').click();
+  await p.getByRole('button', { name: '可见范围', exact: true }).click();
+}
+
 for (const viewport of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
@@ -22,6 +28,7 @@ for (const viewport of [
     page,
   }, testInfo) => {
     test.setTimeout(120_000);
+    page.setDefaultTimeout(10000);
     await page.setViewportSize(viewport);
     await page.goto('/');
     await page.getByTestId('cover-initialize').click();
@@ -39,45 +46,56 @@ for (const viewport of [
     const time = await record.locator('.past-record__date').getAttribute('datetime');
     const detailsTrigger = entryDetails(record);
     const editor = page.getByRole('dialog', { name: '补充经历', exact: true });
-    const toggle = page.getByRole('checkbox', { name: '允许 AI 可见' });
+    const toggle = page.getByRole('checkbox', { name: '允许分身参考' });
     const saved = async () => (await savedEntries(page)).find((e) => e.content === content);
     await expect.poll(async () => (await saved())?.aiVisibility).toBe('private');
     await expect(record.getByRole('img', { name: 'AI 可见' })).toHaveCount(0);
     await chooseSupplement(detailsTrigger);
+    await expect(editor.getByRole('checkbox')).toHaveCount(0);
+    await expect(editor.getByRole('textbox')).toBeEditable();
+    await expect(editor.locator('.supplement-access')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.past-reading')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await openAccess(page);
     await expect(toggle).not.toBeChecked();
     await toggle.click();
     await page.keyboard.press('Escape');
+    await expect(page.locator('.past-reading')).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(detailsTrigger).toBeFocused();
     expect((await saved())?.aiVisibility).toBe('private');
-    await chooseSupplement(detailsTrigger);
+    await openAccess(page);
     await expect(toggle).not.toBeChecked();
     await toggle.click();
+    await expect(toggle).toHaveAccessibleDescription(/原文和全部补充.*无法撤回/);
+    const accessPanel = page.getByRole('dialog', { name: '可见范围' });
+    expect((await accessPanel.boundingBox())!.height).toBeLessThan(viewport.height * 0.65);
     await page.screenshot({ path: testInfo.outputPath('privacy-choice.png') });
-    await editor.getByRole('button', { name: '保存权限' }).click();
+    await page.getByRole('button', { name: '保存权限' }).click();
     await expect.poll(async () => (await saved())?.aiVisibility).toBe('allowed');
-
-    await expect(record.getByRole('img', { name: 'AI 可见' })).toBeVisible();
-    await chooseSupplement(detailsTrigger);
+    await expect(record.locator('.past-record__ai-badge')).toHaveCount(0);
+    await page.locator('.past-reading').getByRole('button', { name: '补充', exact: true }).click();
     const input = editor.getByRole('textbox', { name: '补充内容' });
     await expect(input).toBeFocused();
-    await expect(toggle).toBeChecked();
-    await expect(toggle).toHaveAccessibleDescription(/原文和全部补充.*无法撤回/);
-    await expect(editor.getByText(/原文和全部补充/)).toBeHidden();
+    const badge = editor.locator('.supplement-access');
+    await expect(badge).toHaveText('允许分身参考');
+    await expect(editor.getByRole('checkbox')).toHaveCount(0);
     await expect(editor.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
     const initial = (await input.boundingBox())!.height;
     await input.fill(supplement.repeat(60));
     expect((await input.boundingBox())!.height).toBeGreaterThan(initial);
     await input.fill(supplement);
     expect((await input.boundingBox())!.height).toBeLessThanOrEqual(initial + 1);
-    await toggle.click();
-    await expect(toggle).not.toBeChecked();
-    await expect(toggle).toHaveAccessibleDescription(/无法撤回/);
+    await badge.click();
+    await expect(badge).toHaveAttribute('aria-pressed', 'false');
     expect(await editor.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('supplement-consent.png') });
     expect((await saved())?.aiVisibility).toBe('allowed');
     expect((await saved())?.supplements ?? []).toHaveLength(0);
     await editor.getByRole('button', { name: '保存', exact: true }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.past-reading')).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(detailsTrigger).toBeFocused();
     await expect(record.getByRole('img', { name: 'AI 可见' })).toHaveCount(0);
     await expect(record.locator('.past-record__date')).toHaveAttribute('datetime', time!);
@@ -118,16 +136,18 @@ for (const mode of ['撤权后补充', '新增私密内容后仅改权限']) {
     await page.goto('/now');
     await enterPrivateSpace(page);
     await page.locator('#now-record-text').fill(source);
+    if (appending) await page.locator('.now-visibility-choice input').check();
     await page.getByLabel('保存到过去').click();
-    if (appending) {
-      await open(page);
+    if (appending) await open(page);
+    else {
+      await openAccess(page);
       await toggle(page).check();
-      await submit(page, false);
-      await expect(page.getByRole('dialog')).toHaveCount(0);
     }
-    await open(page);
-    if (!appending) await toggle(page).check();
-    await expect(toggle(page)).toBeChecked();
+    const expectGrant = async () =>
+      appending
+        ? expect(page.locator('.supplement-access')).toHaveAttribute('aria-pressed', 'true')
+        : expect(toggle(page)).toBeChecked();
+    await expectGrant();
 
     // An inactive page may miss an update. The transaction must still
     // compare against the version shown when the user made the choice.
@@ -140,14 +160,15 @@ for (const mode of ['撤权后补充', '新增私密内容后仅改权限']) {
     });
     await other.goto('/past');
     await enterPrivateSpace(other);
-    await open(other);
+    if (appending) await openAccess(other);
+    else await open(other);
     if (appending) await toggle(other).uncheck();
     else await input(other).fill(addition);
     await submit(other, !appending);
-    await expect(other.getByRole('dialog')).toHaveCount(0);
+    await expect(other.locator('.past-reading')).toBeVisible();
     await expect.poll(async () => (await savedEntries(other))[0].aiVisibility).toBe('private');
     await page.bringToFront();
-    await expect(toggle(page)).toBeChecked();
+    await expectGrant();
     if (appending) await input(page).fill(addition);
     await submit(page, appending);
     await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible({ timeout: 3000 });
@@ -155,14 +176,16 @@ for (const mode of ['撤权后补充', '新增私密内容后仅改权限']) {
     expect(result.aiVisibility).toBe('private');
     expect(result.supplements ?? []).toHaveLength(appending ? 0 : 1);
     if (appending) await expect(input(page)).toHaveValue(addition);
-    await expect(toggle(page)).not.toBeChecked();
-    await expect(toggle(page)).toBeFocused();
+    if (!appending) {
+      await expect(toggle(page)).not.toBeChecked();
+      await expect(toggle(page)).toBeFocused();
+    } else await expect(page.locator('.supplement-access')).toHaveCount(0);
     if (!appending) {
       await expect(page.locator('.past-record')).toContainText(addition);
       await toggle(page).check();
     }
     await submit(page, appending);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.past-reading')).toBeVisible();
     const confirmed = (await savedEntries(other))[0];
     expect(confirmed.aiVisibility).toBe(appending ? 'private' : 'allowed');
     expect(confirmed.supplements).toHaveLength(1);

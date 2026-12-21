@@ -15,6 +15,7 @@ const EMPTY_ENTRIES: DiaryEntry[] = [];
 
 export function AvatarMemoryDetail({
   memory,
+  reviewCount,
   previousStatement = null,
   entries = EMPTY_ENTRIES,
   onSelectEntry,
@@ -27,6 +28,7 @@ export function AvatarMemoryDetail({
   busy = false,
 }: {
   memory: CognitiveObject;
+  reviewCount?: number;
   previousStatement?: string | null;
   sources?: CognitiveObject[];
   entries?: DiaryEntry[];
@@ -146,7 +148,7 @@ export function AvatarMemoryDetail({
             : isPatternObservation
               ? t('确认这条模式？')
               : pending
-                ? t('确认记忆')
+                ? t('确认记忆') + (reviewCount && reviewCount > 1 ? ' · ' + reviewCount : '')
                 : t('记忆详情')}
         </h2>
       </header>
@@ -297,11 +299,13 @@ export function AvatarMemoryDetail({
                   disabled={busy || !text.trim()}
                   onClick={() => (pending ? onSave(text, 'confirmed', true) : onSupersede(text))}
                 >
-                  {pending
-                    ? memory.pendingRevision
-                      ? t('确认更新', 'Confirm update')
-                      : t('让分身记住', 'Remember this')
-                    : updateLabel}
+                  {dirty
+                    ? t('重新核验', 'Review changes')
+                    : pending
+                      ? memory.pendingRevision
+                        ? t('确认更新', 'Confirm update')
+                        : t('让分身记住', 'Remember this')
+                      : updateLabel}
                 </SilkButton>
               </>
             ) : (

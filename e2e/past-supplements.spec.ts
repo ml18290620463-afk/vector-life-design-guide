@@ -50,6 +50,8 @@ for (const width of [390, 1440]) {
     await chooseSupplement(entryDetails(original));
     await page.getByLabel('补充内容').fill('后来想起：摄影师是林先生');
     await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
+    await expect(page.locator('.past-reading .past-supplement')).toBeInViewport();
+    await page.keyboard.press('Escape');
     await expect(original.getByText('后来想起：摄影师是林先生', { exact: true })).toBeVisible();
     await expect(original.locator('.past-record__date')).toHaveAttribute('datetime', timestamp!);
     await expect(page.locator('.past-record').first()).toContainText('第二条记录');
@@ -95,11 +97,12 @@ for (const language of ['zh', 'en']) {
     await page.getByTestId('cover-initialize').click();
     await enterPrivateSpace(page);
     await page.locator('#now-record-text').fill(original.repeat(8));
+    await page.locator('.now-visibility-choice input').check();
     await page.getByLabel(zh ? '保存到过去' : 'Save to Past').click();
     const detailsTrigger = entryDetails(page.locator('.past-record'));
     const dialog = page.getByRole('dialog', { name: zh ? '补充经历' : 'Add supplement' });
     const input = dialog.getByRole('textbox');
-    const toggle = dialog.getByRole('checkbox');
+    const toggle = dialog.locator('.supplement-access');
     const save = dialog.locator('button[type=submit]');
     const measure = async () => {
       await expect(save).toBeInViewport({ ratio: 1 });
@@ -176,10 +179,8 @@ for (const language of ['zh', 'en']) {
         await page.setViewportSize({ width, height });
         await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, width, height });
       }
-      await toggle.check();
-      await expect(
-        dialog.getByText(zh ? /已发送的内容无法撤回/ : /You can’t unsend data/),
-      ).toBeVisible();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false');
       const changed = await measure();
       await snapshot('changed');
       for (const state of [empty, first, changed]) {
@@ -191,21 +192,23 @@ for (const language of ['zh', 'en']) {
         expect(state.width).toEqual(empty.width);
       }
       await page.keyboard.press('Escape');
+      await expect(page.locator('.past-reading')).toBeVisible();
+      await page.keyboard.press('Escape');
       await expect(detailsTrigger).toBeFocused();
       await chooseSupplement(detailsTrigger);
-      await expect(toggle).not.toBeChecked();
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
       await expect(input).toHaveValue(short);
       await snapshot('restored');
       await input.fill((original + '\n').repeat(22));
       expect((await measure()).height).toBeGreaterThan(first.height);
       if (width < 500) {
         await page.setViewportSize({ width, height: 345 });
-        await toggle.check();
+        await toggle.click();
         await snapshot('reduced');
         const reduced = await measure();
         expect(reduced.fits).toBe(true);
         expect(reduced.largeTargets).toBe(true);
-        await toggle.uncheck();
+        await toggle.click();
         await page.setViewportSize({ width, height });
       }
       await input.fill(short + ' ' + width);
@@ -213,6 +216,8 @@ for (const language of ['zh', 'en']) {
       try {
         await save.click();
         await expect(dialog).toHaveCount(0);
+        await expect(page.locator('.past-reading')).toBeVisible();
+        await page.keyboard.press('Escape');
         await expect(detailsTrigger).toBeFocused();
       } finally {
         await page.context().setOffline(false);
@@ -244,6 +249,7 @@ for (const width of [320, 1440]) {
     await page.goto('/now');
     await enterPrivateSpace(page);
     await page.locator('#now-record-text').fill('早晨出门散步。');
+    await page.locator('.now-visibility-choice input').check();
     await page.getByLabel('保存到过去').click();
     const record = page.locator('.past-record').filter({ hasText: '早晨出门散步。' });
     const detailsTrigger = entryDetails(record);
@@ -257,7 +263,7 @@ for (const width of [320, 1440]) {
     const save = dialog.getByRole('button', { name: '保存', exact: true });
     await expect(input).toBeFocused();
     await input.fill('回程遇到了一场雨。');
-    await dialog.getByRole('checkbox').check();
+    await dialog.locator('.supplement-access').click();
     // Fail one transaction in this isolated profile. The subsequent retry must
     // commit both the new text and the visibility change exactly once.
     await page.evaluate(() => {
@@ -273,20 +279,24 @@ for (const width of [320, 1440]) {
     await save.click();
     await expect(dialog.getByRole('alert')).toContainText('本机空间不足');
     await expect(input).toHaveValue('回程遇到了一场雨。');
-    await expect(dialog.getByRole('checkbox')).toBeChecked();
+    await expect(dialog.locator('.supplement-access')).toHaveAttribute('aria-pressed', 'false');
     await expect(record.locator('.past-supplement, .past-record__ai-badge')).toHaveCount(0);
     await expect(save).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: info.outputPath('retry.png'), animations: 'disabled' });
     await expect(save).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.past-reading')).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(detailsTrigger).toBeFocused();
     await expect(record.locator('.past-supplement')).toHaveCount(1);
     await expect(record.locator('.past-supplement')).toContainText('回程遇到了一场雨。');
-    await expect(record.locator('.past-record__ai-badge')).toBeVisible();
+    await expect(record.locator('.past-record__ai-badge')).toHaveCount(0);
     await chooseSupplement(detailsTrigger);
-    await expect(dialog.getByRole('checkbox')).toBeChecked();
+    await expect(dialog.locator('.supplement-access')).toHaveCount(0);
     await expect(input).toHaveValue('');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.past-reading')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(detailsTrigger).toBeFocused();
   });

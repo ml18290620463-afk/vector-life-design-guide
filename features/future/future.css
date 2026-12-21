@@ -794,7 +794,7 @@ html.vector-force-web .future-page:has(.future-compose) {
 }
 
 /* Leave reading and writing on a single axis. Scope is a separate, explicit decision. */
-.future-focus .future-privacy {
+.future-options .future-privacy {
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
@@ -806,7 +806,7 @@ html.vector-force-web .future-page:has(.future-compose) {
   color: var(--ink-2);
   cursor: pointer;
 }
-.future-focus .future-privacy input[type='checkbox'] {
+.future-options .future-privacy input[type='checkbox'] {
   width: 16px;
   height: 16px;
   margin: 0;
@@ -1126,4 +1126,45 @@ html.vector-force-web .future-page:has(.future-compose) {
   .future-page .future-source > button:hover {
     color: var(--ds-accent-pressed);
   }
+}
+
+.future-management .future-options:has(.future-source) {
+  max-width: calc(100vw - 40px);
+  max-height: min(55dvh, 380px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.future-options .future-source button {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  min-height: 44px;
+}
+.future-options .future-source {
+  margin: 0;
+  padding-block: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .future-options,
+  .future-note-tools {
+    animation: vector-reveal 140ms ease-out;
+  }
+  @keyframes vector-reveal {
+    from {
+      opacity: 0;
+      translate: 0 -3px;
+    }
+  }
+}
+
+.future-options .future-privacy {
+  margin: 0;
+  padding-inline: 10px;
+  gap: 10px;
+}
+.future-page .future-compose-access {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-2);
+  margin-inline-start: auto;
+  padding: 0 6px;
 }

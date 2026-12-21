@@ -1,14 +1,11 @@
 import './PrincipleWorkspace.css';
-import type { DiaryEntry, Language, Principle } from '../../types';
-import { PrincipleSourcePreview } from './PrincipleSourcePicker';
+import type { Language, Principle } from '../../types';
 
 export function PrincipleBody({
   principle,
-  entries,
   language,
 }: {
   principle: Principle;
-  entries: DiaryEntry[];
   language: Language;
 }) {
   const zh = language === 'zh';
@@ -31,17 +28,6 @@ export function PrincipleBody({
           ))}
         </dl>
       )}
-      {entries
-        .filter(
-          (e) =>
-            principle.derivedFromEntryIds?.includes(e.id) &&
-            !e.isEncrypted &&
-            !e.isLocked &&
-            !(e.unlockAt && e.unlockAt > Date.now()),
-        )
-        .map((e) => (
-          <PrincipleSourcePreview key={e.id} entry={e} language={language} />
-        ))}
     </div>
   );
 }

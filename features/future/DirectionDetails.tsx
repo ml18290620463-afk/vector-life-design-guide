@@ -1,9 +1,7 @@
-import type { ReactNode } from 'react';
 import { ChevronRight, Link2, Pencil, Trash2 } from 'lucide-react';
 import { localDate } from '../../services/futureDomain';
 import type { Progress, Direction } from '../../types/futureDirection';
 
-import { VisibilityButton } from './FutureVisibility';
 import { futureCopy } from './futureCopy';
 
 export function DirectionDetails({
@@ -11,8 +9,7 @@ export function DirectionDetails({
   items,
   linkProgress,
   show,
-  visibility,
-  sources,
+
   busy = false,
   language,
 }: {
@@ -20,8 +17,7 @@ export function DirectionDetails({
   items: Progress[];
   linkProgress: () => void;
   show: (id: string) => void;
-  visibility: () => void;
-  sources: ReactNode;
+
   busy?: boolean;
   language: 'zh' | 'en';
 }) {
@@ -35,10 +31,9 @@ export function DirectionDetails({
           {c[d.status]}
         </span>
         <time dateTime={date}>{date.replaceAll('-', '.')}</time>
-        <VisibilityButton target={d} language={language} busy={busy} open={visibility} />
       </div>
       {d.why && <p className="future-intention">{d.why}</p>}
-      {sources}
+
       <section className="future-related" aria-label={c.related}>
         <button
           className="future-link-action"

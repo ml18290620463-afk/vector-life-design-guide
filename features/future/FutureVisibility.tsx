@@ -17,7 +17,7 @@ export function changeVisibility(target: Direction | Progress) {
 }
 
 type VisibilityProps = {
-  target: Direction | Progress;
+  target?: Direction | Progress;
   language: 'zh' | 'en';
   busy: boolean;
 };
@@ -26,10 +26,11 @@ export function VisibilityButton({
   target,
   language,
   busy,
-  open,
-}: VisibilityProps & { open: () => void }) {
-  const allowed = target.aiVisibility === 'allowed';
+  run,
+}: VisibilityProps & { run: (task: () => Promise<unknown>) => Promise<boolean> }) {
   const descriptionId = useId();
+  if (!target) return null;
+  const allowed = target.aiVisibility === 'allowed';
   const description =
     language === 'zh'
       ? '更改立即生效。已发送的内容无法撤回。'
@@ -41,9 +42,9 @@ export function VisibilityButton({
         aria-describedby={descriptionId}
         checked={allowed}
         disabled={busy}
-        onChange={open}
+        onChange={() => void run(() => changeVisibility(target))}
       />
-      <span>{language === 'zh' ? '允许 AI 可见' : 'Allow AI access'}</span>
+      <span>{language === 'zh' ? '允许分身参考' : 'Allow Avatar reference'}</span>
       <span hidden id={descriptionId}>
         {description}
       </span>

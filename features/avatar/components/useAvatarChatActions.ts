@@ -298,7 +298,8 @@ export function useAvatarChatActions(
     // Revalidation appends to this same evidence history. Preserve the first
     // correction's identity even if the user edits the proposal a second time.
     setMessages(next);
-    await memoryCapture.generateCompanionSummary(next, false, object);
+    const offered = await memoryCapture.generateCompanionSummary(next, false, object);
+    if (!offered) throw new Error('revision_unavailable');
   };
 
   return {

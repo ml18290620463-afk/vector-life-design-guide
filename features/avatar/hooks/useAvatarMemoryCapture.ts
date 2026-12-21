@@ -274,6 +274,7 @@ export const useAvatarMemoryCapture = ({
       setCandidateQueue(reviewCandidates);
       setCandidatePosition(0);
       showCandidate(uniqueCandidates[0]);
+      return true;
     } catch (error) {
       if (extractionMounted.current && !automatic) {
         const code = error instanceof Error ? error.message : 'memory_extraction_failed';
@@ -345,7 +346,7 @@ export const useAvatarMemoryCapture = ({
             sourceRefs: candidateSources,
           });
           advanceCandidate();
-          showToast('已存入方向与行动');
+          showToast(directionKind === 'action' ? '已存入推进' : '已存入定向');
         } catch {
           showToast('保存失败，请重试');
         }

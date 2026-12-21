@@ -80,7 +80,7 @@ describe('AvatarChatPage', () => {
       expect(screen.queryByText(/私密信息/)).toBeNull();
       expect(screen.queryByText(/所选资料将发送/)).toBeNull();
       fireEvent.click(screen.getByText(/查看经历/));
-      fireEvent.click(screen.getByRole('button', { name: record.title }));
+
       expect(select).toHaveBeenCalledWith(record.id);
       chat.rerender(view(false));
       expect(screen.queryByText(/在晨雾中起飞/)).toBeNull();
@@ -870,7 +870,7 @@ describe('AvatarChatPage', () => {
     fireEvent.change(screen.getByRole('textbox', { name: '记忆内容' }), {
       target: { value: '职业发展中我更看重自主性' },
     });
-    fireEvent.click(screen.getByRole('button', { name: '保存修改' }));
+    fireEvent.click(screen.getByRole('button', { name: '重新核验' }));
     fireEvent.click(await screen.findByRole('button', { name: '确认更新' }));
     await waitFor(async () =>
       expect(
@@ -971,9 +971,9 @@ describe('AvatarChatPage', () => {
     expect(screen.getByRole('region', { name: '待确认整理建议' }).textContent).toContain(
       '我喜欢安静的工作环境',
     );
-    expect(screen.queryByRole('checkbox', { name: '允许 AI 可见' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: '允许分身参考' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '让分身记住' }));
-    expect(screen.queryByRole('dialog', { name: '是否允许 AI 可见？' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '是否允许分身参考？' })).toBeNull();
 
     await waitFor(async () =>
       expect((await readAvatarOntology()).objects[0]).toMatchObject({

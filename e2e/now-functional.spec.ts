@@ -21,7 +21,7 @@ for (const viewport of [
       .getByRole('button', { name: /^现在/ })
       .click();
     await expect(page.getByTestId('now-page')).toBeVisible();
-    const aiVisibility = page.getByRole('checkbox', { name: '允许 AI 可见' });
+    const aiVisibility = page.getByRole('checkbox', { name: '允许分身参考' });
     await expect(aiVisibility).not.toBeChecked();
     await expect(
       page.getByTestId('now-page').getByRole('button', { name: /分身|未来|生成记录/ }),
@@ -40,7 +40,7 @@ for (const viewport of [
     expect(await emptyCard.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.getByLabel('保存到过去').click();
     await expect(page.getByTestId('past-page')).toBeVisible();
-    await expect(page.getByRole('dialog', { name: '是否允许 AI 可见？' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: '是否允许分身参考？' })).toHaveCount(0);
     await expect(page.getByText(message, { exact: false }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: '写下第一条记录' })).toHaveCount(0);
     await expect(page.getByRole('textbox', { name: '搜索记录' })).toHaveValue('');

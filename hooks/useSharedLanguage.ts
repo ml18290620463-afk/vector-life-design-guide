@@ -80,8 +80,6 @@ const EN: Record<string, string> = {
   记忆内容: 'Memory text',
   '只有当这个规律持续变化时再修订；一次情绪或事件更适合留在记录中。':
     'Revise a pattern when it changes over time. A single feeling or event belongs in a record.',
-  '允许 AI 可见 · 仍受来源权限限制': 'AI allowed · source permissions still apply',
-  仅自己可见: 'Private',
   '当前状态 · ': 'Current state · ',
   '已确认 · ': 'Confirmed · ',
   '这条理解由你选择保留；原始经历已删除，因此不再显示经历依据。':
@@ -124,7 +122,7 @@ const EN: Record<string, string> = {
   暂无已确认记忆: 'No confirmed memories yet',
   忽略: 'Dismiss',
   选择保存位置: 'Choose destination',
-  '允许 AI 可见': 'AI allowed',
+  允许分身参考: 'Allow Avatar reference',
   '已保留 · 原始经历已删除': 'Retained · original experience deleted',
   基础与处境: 'Background and context',
   '我当前的角色、背景与重要关系': 'My current roles, background, and important relationships',

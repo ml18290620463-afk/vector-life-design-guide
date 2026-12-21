@@ -308,6 +308,10 @@ export const deleteProgress = (item: Progress) =>
     const current = items.find((p) => p.id === item.id);
     if (!current || current.updatedAt !== item.updatedAt) throw new Error('推进已变更，请重新打开');
     state.progress = items.filter((p) => p.id !== item.id);
+    if (state.archiveOrigins) {
+      for (const [key, origin] of Object.entries(state.archiveOrigins))
+        if (origin.id === item.id) delete state.archiveOrigins[key];
+    }
     removeProgressDrafts(values, current);
     state.revision++;
     values[K.future] = stateFrom(state);
@@ -443,6 +447,12 @@ export function detachFutureSources(
     }
   }
   // Raw historical copies must not resurrect deleted sources in a later restore.
+  for (const p of state.progress ?? []) {
+    if (affectedDirections.has(p.id)) {
+      p.aiVisibility = 'private';
+      p.updatedAt = Math.max(Date.now(), p.updatedAt + 1);
+    }
+  }
   state.archiveOrigins = scrubFutureSources(state.archiveOrigins, ids);
   state.legacyArchives = state.legacyArchives?.map((archive) => ({
     ...archive,
@@ -494,6 +504,21 @@ export function saveArchiveDirection(input: {
     if (previous) {
       if (previous.fingerprint !== fingerprint) throw new Error('确认内容已改变，请重新发起保存');
       return previous;
+    }
+    if (input.kind === 'action') {
+      const progress = addProgress(state, input.text, []);
+      if (input.aiVisibility === 'allowed') {
+        progress.aiVisibility = 'allowed';
+        progress.aiConsentAt = Date.now();
+      }
+      const origin = {
+        kind: input.kind,
+        id: progress.id,
+        sourceRefs: input.sourceRefs,
+        fingerprint,
+      };
+      state.archiveOrigins = { ...state.archiveOrigins, [input.proposalId]: origin };
+      return origin;
     }
     const d = commands.putDirection(
       state,

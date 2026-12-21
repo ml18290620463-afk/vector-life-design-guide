@@ -19,7 +19,7 @@ for (const width of [320, 390, 1440]) {
         .getByRole('navigation', { name: '主页面导航' })
         .getByRole('button', { name: new RegExp('^' + name) })
         .click();
-    const consent = page.getByRole('checkbox', { name: '允许 AI 可见' });
+    const consent = page.getByRole('checkbox', { name: '允许分身参考' });
     const input = page.locator('#archive-principle-text');
     const posts: string[] = [];
     page.on('request', (r) => {
@@ -51,8 +51,11 @@ for (const width of [320, 390, 1440]) {
       await press(progress);
       const source = page.locator('.future-source');
       await expect(page.getByRole('textbox', { name: '更新进展' })).toBeVisible();
+      await expect(source).toHaveCount(0);
+      await page.locator('.future-manage').click();
       await expect(source).toHaveCount(text ? 1 : 0);
       if (text) await expect(source).toContainText(text);
+      await page.keyboard.press('Escape');
     };
     const library = async () => {
       await go('过去');
@@ -60,14 +63,19 @@ for (const width of [320, 390, 1440]) {
     };
     const change = async (from: string, to: string, evolution = false) => {
       await press('原则详情：' + from);
+      await page.locator('.principle-more summary').click();
+      if (await consent.isChecked()) await consent.click();
+      await expect(consent).not.toBeChecked();
       await press('编辑原则：' + from);
       await input.fill(to);
       if (evolution) await page.getByLabel('记录新的变化').check();
-      await consent.uncheck();
+      await expect(consent).toHaveCount(0);
       await press('保存修改');
       // The textarea can match the new wording before IndexedDB commits.
       // Navigate only after the editor has closed and the saved row is present.
       await expect(input).toHaveCount(0);
+      await expect(page.locator('.principle-body')).toContainText(to);
+      await press('关闭');
       await expect(
         page.locator('.principle-reading__item').getByText(to, { exact: true }),
       ).toBeVisible();
@@ -78,6 +86,7 @@ for (const width of [320, 390, 1440]) {
     await tab('沉淀');
     await press('写原则');
     await input.fill(first);
+    await page.locator('.principle-access summary').click();
     await consent.check();
     await press('保存');
     await press('原则详情：' + first);
@@ -105,9 +114,10 @@ for (const width of [320, 390, 1440]) {
     await page.screenshot({ path: info.outputPath('history.png'), animations: 'disabled' });
     await history.getByRole('button', { name: '用此版本编辑' }).first().click();
     await expect(input).toHaveValue(second);
-    await expect(consent).not.toBeChecked();
+    await expect(page.locator('.principle-reference')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await press('放弃修改');
+    await press('关闭');
     for (const action of ['取消关联', '关联推进']) {
       await press('原则详情：' + latest);
       await page.locator('.principle-more summary').click();
@@ -149,7 +159,8 @@ test('跨标签撤回或删除时保留本页未提交的文字，阻止旧页�
   await page.getByRole('tab', { name: '沉淀' }).click();
   await button('写原则').click();
   await box.fill(original);
-  await page.getByRole('checkbox', { name: '允许 AI 可见' }).check();
+  await page.locator('.principle-access summary').click();
+  await page.getByRole('checkbox', { name: '允许分身参考' }).check();
   await button('保存').click();
   await button('原则详情：' + original).click();
   await button('编辑原则：' + original).click();
@@ -159,14 +170,12 @@ test('跨标签撤回或删除时保留本页未提交的文字，阻止旧页�
   await enterPrivateSpace(other);
   await other.getByRole('tab', { name: '沉淀' }).click();
   await second('原则详情：' + original).click();
-  await second('编辑原则：' + original).click();
-  await other.getByRole('checkbox', { name: '允许 AI 可见' }).uncheck();
-  await second('保存修改').click();
+  await other.locator('.principle-more summary').click();
+  await other.getByRole('checkbox', { name: '允许分身参考' }).click();
   await expect(button('保存修改')).toBeDisabled();
   await expect(page.getByText(/已在其他页面变更/)).toBeVisible();
   await expect(box).toHaveValue(draft);
-  await second('原则详情：' + original).click();
-  await other.locator('.principle-more summary').click();
+  await expect(other.locator('.principle-body')).toContainText(original);
   await second('删除原则：' + original).click();
   await second('确认删除').click();
   await expect(other.getByRole('dialog')).toHaveCount(0);

@@ -63,6 +63,8 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   await chooseSupplement(entryDetails(record));
   await page.getByLabel('补充内容').fill('备份补充：保留当时的判断和图片。');
   await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
+  await expect(page.locator('.past-reading .past-supplement')).toBeInViewport();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const principle = '先澄清目标，再采取行动';
   const original = '视频：明确一次行动的边界';
@@ -118,7 +120,8 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   await button('编辑原则：' + principle).click();
   await page.locator('#archive-principle-text').fill(revised);
   await button('保存修改').click();
-  await expect(page.getByText(revised, { exact: true })).toBeVisible();
+  await expect(page.locator('.principle-body')).toContainText(revised);
+  await button('关闭').click();
   const panel = await openBackup(page);
   const downloadPromise = page.waitForEvent('download');
   await panel.getByRole('button', { name: '生成备份', exact: true }).click();
@@ -215,6 +218,7 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
     for (const item of [action, effect, '已结束'])
       await expect(fresh.locator('.future-action-detail')).toContainText(item);
     await fresh.getByRole('button', { name: goal, exact: true }).click();
+    await fresh.locator('.future-manage').click();
     await expect(fresh.locator('.future-source')).toContainText(revised);
     await fresh.getByText('查看原记录').click();
     await expect(fresh).toHaveURL(/\/future(?:\?|$)/);

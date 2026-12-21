@@ -103,6 +103,7 @@ test('a lock in another tab saves a pending supplement without changing AI visib
     .getByRole('button', { name: /^现在/ })
     .click();
   await page.locator('#now-record-text').fill('需要补充的测试记录');
+  await page.locator('.now-visibility-choice input').check();
   await page.getByLabel('保存到过去').click();
   const detailsTrigger = entryDetails(page.locator('.past-record'));
   await chooseSupplement(detailsTrigger);
@@ -113,9 +114,9 @@ test('a lock in another tab saves a pending supplement without changing AI visib
   await second.keyboard.press('Control+k');
   const lock = second.getByText('锁定保险库', { exact: true });
   await expect(lock).toBeVisible();
-  const permission = page.getByRole('checkbox', { name: '允许 AI 可见' });
-  await expect(permission).not.toBeChecked();
-  await permission.check();
+  const permission = page.locator('.supplement-access');
+  await expect(permission).toHaveAttribute('aria-pressed', 'true');
+  await permission.click();
   const supplement = page.getByLabel('补充内容');
   const text = '点击锁定前刚输入的补充草稿';
   await supplement.fill(text);
@@ -126,7 +127,7 @@ test('a lock in another tab saves a pending supplement without changing AI visib
   await unlock(page, password);
   await chooseSupplement(detailsTrigger);
   await expect(supplement).toHaveValue(text);
-  await expect(permission).not.toBeChecked();
+  await expect(permission).toHaveAttribute('aria-pressed', 'true');
   await expectLocked(second);
 });
 
@@ -150,3 +151,34 @@ for (const mode of ['web', 'mobile']) {
     await expect(page.locator('#now-record-text')).toBeVisible();
   });
 }
+
+test('锁定后恢复未提交的原则文字，授权仍需重新选择', async ({ page, context }) => {
+  test.setTimeout(60000);
+  const password = randomUUID();
+  await seedOnboardedApp(page, { password });
+  const write = async () => {
+    await page.getByRole('tab', { name: '沉淀' }).click();
+    await page.getByRole('button', { name: '写原则' }).click();
+  };
+  await write();
+  const text = page.locator('#archive-principle-text');
+  const second = await context.newPage();
+  await second.goto('/past');
+  await unlock(second, password);
+  await expect(second.getByTestId('past-page')).toBeVisible();
+  await second.keyboard.press('Control+k');
+  await page.locator('.principle-access summary').click();
+  await page.getByRole('checkbox', { name: '允许分身参考' }).check();
+  await text.fill('决定前留出片刻');
+  await second.getByText('锁定保险库', { exact: true }).click();
+  await expectLocked(page);
+  await unlock(page, password);
+  await write();
+  await expect(text).toHaveValue('决定前留出片刻');
+  await page.locator('.principle-access summary').click();
+  await expect(page.getByRole('checkbox', { name: '允许分身参考' })).not.toBeChecked();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(text).toHaveCount(0);
+  await write();
+  await expect(text).toHaveValue('');
+});

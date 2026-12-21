@@ -80,7 +80,6 @@ const copy = (locale: typeof zh | typeof en) => ({
   showAll: locale.futureDirection_showAll,
   status: locale.futureDirection_status,
   privacy: locale.futureDirection_privacy,
-  private: locale.futureDirection_private,
   allowed: locale.futureDirection_allowed,
   next: locale.futureDirection_next,
   progressHint: locale.futureDirection_progressHint,

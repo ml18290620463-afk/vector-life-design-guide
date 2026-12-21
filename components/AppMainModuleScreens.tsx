@@ -127,6 +127,7 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
 }) => {
   const [futureGoalId, setFutureGoalId] = useState<string>();
   const [futureActionContext, setFutureActionContext] = useState<ActionDraftContext | null>(null);
+  const [returnPrinciple, setReturnPrinciple] = useState<string>();
   const pastPosition = useRef<PastReadingPosition>({});
   const [reading, setReading] = useState<{ id: string; origin: MobileMainTab }>();
   useEffect(() => {
@@ -197,6 +198,8 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
           onAppendSupplement={onAppendSupplement}
           onChangeAIVisibility={onChangeAIVisibility}
           onRelatedEntriesResolved={onRelatedEntriesResolved}
+          onPrincipleRestored={() => setReturnPrinciple(undefined)}
+          initialPrincipleId={returnPrinciple}
           initialSection={pastSection}
           initialQuery={pastQuery}
           initialFilters={pastFilters}
@@ -250,6 +253,7 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
           entries={entries}
           principles={principles}
           onSelectEntry={(entry) => setReading({ id: entry.id, origin: 'future' })}
+          onReturnPrinciple={setReturnPrinciple}
           onNavigateModule={navigate}
           onReflectInPast={setPracticeReflectionContext}
         />
@@ -277,7 +281,17 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
       )}
       {original && (
         <Suspense fallback={null}>
-          <SourceReader entry={original} language={language} close={() => setReading(undefined)} />
+          <SourceReader
+            key={original.id}
+            revoke={
+              reading?.origin === 'avatar' && onChangeAIVisibility
+                ? () => onChangeAIVisibility(original.id, 'private')
+                : undefined
+            }
+            entry={original}
+            language={language}
+            close={() => setReading(undefined)}
+          />
         </Suspense>
       )}
     </AppPageFrame>

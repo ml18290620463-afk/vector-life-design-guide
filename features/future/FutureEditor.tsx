@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, Lock, Plus, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Plus } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Direction, Progress, ProgressNote } from '../../types/futureDirection';
 import type { ActionDraftContext } from '../../types/future';
@@ -12,7 +12,7 @@ export type Editor =
   | { kind: 'progress'; item?: Progress; context?: ActionDraftContext }
   | { kind: 'note'; item: Progress; event: ProgressNote };
 
-type Choice = Pick<Direction, 'id' | 'title'> & { endedAt?: number };
+type Choice = Pick<Direction, 'id' | 'title'> & { endedAt?: number; createdAt?: number };
 function NewLink({
   title,
   language,
@@ -47,6 +47,8 @@ export function LinkChoices({
   create?: string;
 }) {
   const c = futureCopy[language];
+  const counts = new Map<string, number>();
+  for (const { title } of choices) counts.set(title, (counts.get(title) ?? 0) + 1);
   return (
     <div className="future-choices">
       {choices.map((item) => (
@@ -58,6 +60,9 @@ export function LinkChoices({
           />
           <span>
             {item.title}
+            {item.createdAt !== undefined && counts.get(item.title)! > 1 && (
+              <small> · {eventDate({ createdAt: item.createdAt })}</small>
+            )}
             {item.endedAt !== undefined ? ' · ' + c.ended : ''}
           </span>
         </label>
@@ -227,8 +232,8 @@ export function FutureEditor({
   const pending = busy || leaving || submitting;
   const zh = language === 'zh';
   const note = editor.kind === 'note';
-  const allowed = note && editor.item.aiVisibility === 'allowed';
-  const VisibilityIcon = allowed ? Sparkles : Lock;
+  const allowed =
+    (editor.kind === 'direction' ? editor.direction : editor.item)?.aiVisibility === 'allowed';
   const form = useRef<HTMLFormElement>(null);
   const key =
     editor.kind === 'direction'
@@ -431,12 +436,7 @@ export function FutureEditor({
         <div className="future-editor-footer">
           {!discarding && (
             <div className="future-draft-status">
-              {note && (
-                <span className="future-note-privacy">
-                  <VisibilityIcon size={14} aria-hidden="true" />
-                  {allowed ? c.allowed : c.private}
-                </span>
-              )}
+              {allowed && <span className="future-note-privacy">{c.allowed}</span>}
               {draft.message && (
                 <span role={draft.conflict ? 'alert' : 'status'}>{draft.message}</span>
               )}

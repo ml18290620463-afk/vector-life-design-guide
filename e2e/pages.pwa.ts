@@ -128,13 +128,18 @@ for (const width of [320, 390, 1440]) {
       expect(url.searchParams.get('page')).toBe('/past');
       const open = entryDetails(record);
       const dialog = page.getByRole('dialog', { name: '补充经历' });
-      const toggle = dialog.getByRole('checkbox');
+      const toggle = dialog.locator('.supplement-access');
       const visible = record.getByRole('img', { name: 'AI 可见' });
-      await chooseSupplement(open);
-      await expect(toggle).not.toBeChecked();
-      await toggle.check();
-      await dialog.getByRole('button', { name: '保存权限' }).click();
-      await expect(visible).toHaveCount(1);
+      await open.click();
+      await page.locator('.entry-access-menu summary').click();
+      await page.getByRole('button', { name: '可见范围', exact: true }).click();
+      const access = page.getByRole('dialog', { name: '可见范围' });
+      await expect(access.getByRole('checkbox')).not.toBeChecked();
+      await access.getByRole('checkbox').check();
+      await access.getByRole('button', { name: '保存权限' }).click();
+      const reader = page.getByRole('dialog', { name: '记录详情' });
+      await expect(reader).toBeVisible();
+      await expect(record.locator('.past-record__ai-badge')).toHaveCount(0);
       await expect(record.locator('.past-supplement')).toHaveCount(0);
       // A route handler can intercept navigations before the service worker on
       // WebKit/Firefox. Verify connectivity using a unique, uncached resource.
@@ -154,12 +159,14 @@ for (const width of [320, 390, 1440]) {
         if (browserName !== 'webkit')
           expect(await page.evaluate(() => navigator.onLine)).toBe(false);
         expect(await reachable()).toBe(false);
-        await chooseSupplement(open);
-        await expect(toggle).toBeChecked();
-        await toggle.uncheck();
+        await reader.getByRole('button', { name: '补充', exact: true }).click();
+        await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+        await toggle.click();
         await dialog.getByRole('textbox').fill(later);
         await page.screenshot({ path: info.outputPath('revoke.png'), animations: 'disabled' });
         await dialog.getByRole('button', { name: '保存', exact: true }).click();
+        await expect(reader.locator('.past-supplement')).toContainText(later);
+        await page.keyboard.press('Escape');
         await expect(visible).toHaveCount(0);
         await expect(record.locator('.past-supplement')).toContainText(later);
         const reload = await page.reload({ waitUntil: 'domcontentloaded' });
@@ -174,7 +181,7 @@ for (const width of [320, 390, 1440]) {
         await expect(record).toContainText(later);
         await expect(visible).toHaveCount(0);
         await chooseSupplement(open);
-        await expect(toggle).not.toBeChecked();
+        await expect(toggle).toHaveCount(0);
         await page.keyboard.press('Escape');
         await expect(dialog).toHaveCount(0);
       } finally {

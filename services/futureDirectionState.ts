@@ -154,7 +154,8 @@ export function directionStateFrom(value: unknown): DirectionState {
       if (
         !text(key) ||
         !origin ||
-        !directionIds.has(origin.id) ||
+        (!directionIds.has(origin.id) &&
+          !(origin.kind === 'action' && state.progress?.some((p) => p.id === origin.id))) ||
         !['vision', 'goal', 'action'].includes(origin.kind) ||
         (origin.fingerprint !== undefined && !text(origin.fingerprint)) ||
         !Array.isArray(origin.sourceRefs) ||

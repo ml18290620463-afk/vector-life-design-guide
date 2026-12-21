@@ -148,10 +148,10 @@ describe('MobilePastTimelineEntry', () => {
     expect(screen.queryByRole('img', { name: 'AI 可见' })).toBeNull();
   });
 
-  it('shows the cute AI-visible icon beside the timestamp only when AI visibility is allowed', () => {
+  it('does not repeat access badges in the timeline', () => {
     renderEntry({ ...makeEntry('今天保存了一段录音。'), aiVisibility: 'allowed' });
 
-    expect(screen.getByRole('img', { name: 'AI 可见' })).toBeTruthy();
+    expect(document.querySelector('.past-record__ai-badge')).toBeNull();
   });
 });
 

@@ -146,9 +146,8 @@ export function AvatarMemoryConfirm({
               value={directionKind}
               onChange={(e) => setDirectionKind(e.target.value as typeof directionKind)}
             >
-              <option value="vision">{t('愿景')}</option>
-              <option value="goal">{t('目标')}</option>
-              <option value="action">{t('行动')}</option>
+              <option value="goal">{t('定向', 'Direction')}</option>
+              <option value="action">{t('推进', 'Progress')}</option>
             </select>
           </label>
         )}

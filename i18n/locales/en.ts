@@ -90,7 +90,6 @@ export const en = {
   futureDirection_showAll: 'Show all directions',
   futureDirection_status: 'Status',
   futureDirection_privacy: 'AI visibility',
-  futureDirection_private: 'Only me',
   futureDirection_allowed: 'Allow Avatar reference',
   futureDirection_next: 'Next action',
   futureDirection_progressHint: 'Give it a name and add updates whenever you like.',

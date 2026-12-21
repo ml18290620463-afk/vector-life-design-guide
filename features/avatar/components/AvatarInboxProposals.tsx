@@ -9,6 +9,7 @@ import { saveArchiveDirection } from '../../../services/futureRepository';
 export function AvatarInboxProposals({
   graph,
   proposals,
+  reviewCount,
   onClose,
   saving,
   t,
@@ -19,6 +20,7 @@ export function AvatarInboxProposals({
 }: {
   graph: AvatarOntologySnapshot;
   proposals: AvatarReviewProposal[];
+  reviewCount?: number;
   onClose: () => void;
   saving: boolean;
   t: (zh: string, en?: string) => string;
@@ -104,7 +106,11 @@ export function AvatarInboxProposals({
       });
       if (onRejectProposal) await onRejectProposal(proposal.id);
       setSendingFutureId(null);
-      showToast(t('已送到未来', 'Sent to Future'));
+      showToast(
+        futureKind === 'action'
+          ? t('已存入推进', 'Added to Progress')
+          : t('已存入定向', 'Added to Directions'),
+      );
     } catch {
       showToast(t('保存失败，请重试', 'Save failed. Please try again.'));
     } finally {
@@ -134,7 +140,7 @@ export function AvatarInboxProposals({
         </button>
         <h2 id="avatar-review-heading">
           {t('确认记忆')}
-          {proposals.length > 1 ? ' · ' + proposals.length : ''}
+          {(reviewCount ?? proposals.length) > 1 ? ' · ' + (reviewCount ?? proposals.length) : ''}
         </h2>
       </header>
       <section className="avatar-inbox-proposals" aria-label={t('待确认整理建议')}>
@@ -192,9 +198,8 @@ export function AvatarInboxProposals({
                         setFutureKind(event.target.value as 'vision' | 'goal' | 'action')
                       }
                     >
-                      <option value="action">{t('下一步行动', 'Next action')}</option>
-                      <option value="goal">{t('定向目标', 'Direction goal')}</option>
-                      <option value="vision">{t('长期愿景', 'Long-term vision')}</option>
+                      <option value="action">{t('推进', 'Progress')}</option>
+                      <option value="goal">{t('定向', 'Direction')}</option>
                     </select>
                   </label>
                   <div className="avatar-library__candidate-actions">

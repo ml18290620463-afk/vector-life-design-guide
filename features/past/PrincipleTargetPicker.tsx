@@ -82,7 +82,7 @@ export function PrincipleTargetPicker({
             ? 'Unlinked · '
             : 'Linked · ') +
           item.title +
-          (madePrivate ? (zh ? '（仅自己可见）' : ' (now private)') : ''),
+          (madePrivate ? (zh ? '（已撤回授权）' : ' (now private)') : ''),
       );
     } catch {
       setDetach(undefined);
@@ -103,7 +103,7 @@ export function PrincipleTargetPicker({
       >
         <p>{detach.title}</p>
         {detach.aiVisibility === 'allowed' && (
-          <p>{zh ? '解除后将改为仅自己可见。' : 'This item will become private.'}</p>
+          <p>{zh ? '解除关联将撤回分身授权。' : 'This item will become private.'}</p>
         )}
         <div className="past-action-dialog__actions">
           <button data-cancel disabled={busy} onClick={() => setDetach(undefined)}>

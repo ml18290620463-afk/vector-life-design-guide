@@ -94,12 +94,7 @@ for (const width of [320, 390, 1440]) {
       path: test.info().outputPath('vector-progress-input-' + width + '.png'),
       animations: 'disabled',
     });
-    for (const action of [
-      btn('管理推进'),
-      btn('更新进展'),
-      btn('进展操作').first(),
-      page.locator('label.future-privacy'),
-    ]) {
+    for (const action of [btn('管理推进'), btn('更新进展'), btn('进展操作').first()]) {
       const bounds = await action.boundingBox();
       expect(bounds?.height).toBeGreaterThanOrEqual(44);
       expect(bounds?.width).toBeGreaterThanOrEqual(44);
@@ -107,6 +102,9 @@ for (const width of [320, 390, 1440]) {
     await btn('管理推进').click();
     const options = page.getByRole('group', { name: '管理推进' });
     await expect(options).toHaveAccessibleDescription('读第一章');
+    expect(
+      (await options.locator('label.future-privacy').boundingBox())!.height,
+    ).toBeGreaterThanOrEqual(44);
     await expect(options.getByRole('button')).toHaveText(['修改推进名称', '结束推进', '删除推进']);
     await options.getByRole('button', { name: '删除推进' }).click();
     await dialog.getByRole('button', { name: '取消' }).click();

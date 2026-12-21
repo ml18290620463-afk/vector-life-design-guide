@@ -413,6 +413,7 @@ export function AvatarMemoryLibrary({
             resetFilters();
           }}
           proposals={proposals}
+          reviewCount={totalPendingCount}
           saving={saving}
           t={t}
           setSaving={setSaving}
@@ -530,6 +531,7 @@ export function AvatarMemoryLibrary({
             key={selected.id}
             busy={saving}
             memory={selected}
+            reviewCount={showingPending ? totalPendingCount : undefined}
             onDiscuss={
               onDiscussMemory && selected.status === 'confirmed' && selected.privacy.aiVisible
                 ? () => onDiscussMemory(selected)

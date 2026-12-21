@@ -13,7 +13,7 @@ const entry: DiaryEntry = {
   aiVisibility: 'allowed',
 };
 const select = vi.fn();
-function show(entries: DiaryEntry[]) {
+function show(entries: DiaryEntry[], multiple = false) {
   return render(
     <AvatarChatMessage
       message={{
@@ -23,6 +23,7 @@ function show(entries: DiaryEntry[]) {
         role: 'assistant',
         content: 'Answer',
         references: [
+          ...(multiple ? [{ entryId: 'e2', date: 1, title: '', excerpt: '', reason: '' }] : []),
           {
             entryId: 'e',
             date: 1,
@@ -42,18 +43,26 @@ afterEach(() => {
   useAppStore.setState({ language: 'zh' });
   select.mockClear();
 });
+it('opens a single accessible reference without a second step', () => {
+  show([entry]);
+  fireEvent.click(screen.getByText(/查看经历/));
+  expect(select).toHaveBeenCalledWith('e');
+});
 it('uses current source text, allows navigation, and hides protected or future supplements', () => {
   useAppStore.setState({ language: 'en' });
-  show([
-    {
-      ...entry,
-      supplements: [
-        { id: 's', content: 'Visible supplement', createdAt: 1 },
-        { id: 'hidden', content: 'Secret supplement', createdAt: 1, isEncrypted: true },
-        { id: 'future', content: 'Future supplement', createdAt: Date.now() + 100000 },
-      ],
-    },
-  ]);
+  show(
+    [
+      {
+        ...entry,
+        supplements: [
+          { id: 's', content: 'Visible supplement', createdAt: 1 },
+          { id: 'hidden', content: 'Secret supplement', createdAt: 1, isEncrypted: true },
+          { id: 'future', content: 'Future supplement', createdAt: Date.now() + 100000 },
+        ],
+      },
+    ],
+    true,
+  );
   fireEvent.click(screen.getByText(/View sources/));
   expect(screen.getByText('Live body')).toBeTruthy();
   expect(screen.getByText('Visible supplement')).toBeTruthy();

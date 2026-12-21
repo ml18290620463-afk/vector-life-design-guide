@@ -127,17 +127,21 @@ it('inherits current access, cancels permission edits and submits the supplement
   fireEvent.click(screen.getByRole('button', { name: '补充' }));
   const input = screen.getByRole('textbox');
   await waitFor(() => expect(input).toHaveProperty('disabled', false));
-  expect(screen.getByRole('checkbox', { name: /允许 AI 可见/ })).toHaveProperty('checked', true);
+  expect(screen.getByRole('button', { name: /允许分身参考/ }).getAttribute('aria-pressed')).toBe(
+    'true',
+  );
   expect(screen.getByRole('button', { name: '保存' })).toHaveProperty('disabled', true);
   fireEvent.change(input, { target: { value: '后来' } });
-  fireEvent.click(screen.getByRole('checkbox', { name: /允许 AI 可见/ }));
+  fireEvent.click(screen.getByRole('button', { name: /允许分身参考/ }));
   fireEvent.click(screen.getByRole('button', { name: '关闭' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(onChangeAIVisibility).not.toHaveBeenCalled();
   expect(onAppend).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: '补充' }));
   expect(screen.getByRole('textbox')).toHaveProperty('value', '后来');
-  expect(screen.getByRole('checkbox', { name: /允许 AI 可见/ })).toHaveProperty('checked', true);
+  expect(screen.getByRole('button', { name: /允许分身参考/ }).getAttribute('aria-pressed')).toBe(
+    'true',
+  );
   const save = screen.getByRole('button', { name: '保存' });
   fireEvent.click(save);
   fireEvent.click(save);
@@ -149,10 +153,10 @@ it('inherits current access, cancels permission edits and submits the supplement
 it('changes access separately only after explicit confirmation', async () => {
   const change = vi.fn().mockResolvedValue(undefined);
   render(<PastSupplements entry={entry} language="zh" onChangeAIVisibility={change} />);
-  fireEvent.click(screen.getByRole('button', { name: '仅自己可见' }));
+  fireEvent.click(screen.getByRole('button', { name: '可见范围' }));
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(screen.getByRole('button', { name: '保存权限' })).toHaveProperty('disabled', true);
-  fireEvent.click(screen.getByRole('checkbox', { name: /允许 AI 可见/ }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /允许分身参考/ }));
   expect(change).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: '保存权限' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -166,7 +170,7 @@ it('flushes a quick close, resets unsaved access and discards only after confirm
   open();
   await waitFor(() => expect(screen.getByRole('textbox')).toHaveProperty('disabled', false));
   fireEvent.change(screen.getByRole('textbox'), { target: { value: '待补充' } });
-  fireEvent.click(screen.getByRole('checkbox', { name: /允许 AI 可见/ }));
+  expect(screen.queryByRole('checkbox')).toBeNull();
   fireEvent.keyDown(document, { key: 'Escape' });
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(await get(key)).toMatchObject({ content: '待补充', encrypted: false });
@@ -174,7 +178,7 @@ it('flushes a quick close, resets unsaved access and discards only after confirm
   render(<PastSupplements entry={entry} language="zh" onAppend={append} />);
   open();
   await waitFor(() => expect(screen.getByRole('textbox')).toHaveProperty('value', '待补充'));
-  expect(screen.getByRole('checkbox', { name: /允许 AI 可见/ })).toHaveProperty('checked', false);
+  expect(screen.queryByText('允许分身参考')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '放弃草稿' }));
   fireEvent.click(screen.getByRole('dialog').parentElement!);
   expect(screen.getByRole('textbox')).toHaveProperty('value', '待补充');
@@ -236,9 +240,9 @@ it('does not restore a revoked permission when saving an open draft', async () =
   fireEvent.click(screen.getByRole('button', { name: '补充' }));
   await waitFor(() => expect(screen.getByRole('textbox')).toHaveProperty('disabled', false));
   fireEvent.change(screen.getByRole('textbox'), { target: { value: '仅保留给自己' } });
-  expect(screen.getByRole('checkbox')).toHaveProperty('checked', true);
+  expect(screen.getByRole('button', { name: '允许分身参考' })).toBeTruthy();
   screenView.rerender(editor(false));
-  expect(screen.getByRole('checkbox')).toHaveProperty('checked', false);
+  expect(screen.queryByText('允许分身参考')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '保存' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(append).toHaveBeenCalledWith(entry.id, '仅保留给自己', expect.any(String), 'private');

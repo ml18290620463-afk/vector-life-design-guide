@@ -1,4 +1,5 @@
-import { AIVisibleIcon, PrivateVisibilityIcon } from './PrivateVisibilityIcon';
+import type { PastSupplementsProps } from './PastSupplements.types';
+
 import { PastEntryExcerpt } from './PastEntryExcerpt';
 import { PenLine, Trash2, ChevronLeft, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -11,7 +12,7 @@ import {
   SupplementSourceDeleted,
   type SupplementDraft,
 } from '../services/supplementDraft';
-import type { DiaryEntry, Language } from '../types';
+
 import { SilkModal } from './silk/SilkModal';
 import { SilkButton } from './silk/SilkButton';
 import { generateSecureId } from '../services/idGenerator';
@@ -31,22 +32,9 @@ export function PastSupplements({
   fullHistory = false,
   hideTrigger = false,
   openRequest = 0,
-}: {
-  entry: DiaryEntry;
-  language: Language;
-  onAppend?: (
-    entryId: string,
-    content: string,
-    supplementId: string,
-    aiVisibility: 'private' | 'allowed',
-  ) => Promise<void>;
-  onChangeAIVisibility?: (entryId: string, aiVisibility: 'private' | 'allowed') => Promise<void>;
-  draftPassword?: string | null;
-  revealedId?: string;
-  fullHistory?: boolean;
-  hideTrigger?: boolean;
-  openRequest?: number;
-}) {
+  visibilityOnly,
+  onReturn,
+}: PastSupplementsProps) {
   const [editor, setEditor] = useState<'supplement' | 'visibility' | null>(null);
   const [allowAI, setAllowAI] = useState(false);
   const currentlyAllowed = entry.aiVisibility === 'allowed';
@@ -282,6 +270,7 @@ export function PastSupplements({
     if (reloadOnClose.current) setDraftRefresh((n) => n + 1);
     if (content.trim()) forkOnEdit.current = true;
     setEditor(null);
+    onReturn?.();
   };
   const discardDraft = async () => {
     if (pending.current || !draftLoaded) return;
@@ -296,6 +285,7 @@ export function PastSupplements({
       setRestored(false);
       setContent('');
       setEditor(null);
+      onReturn?.();
     } catch {
       setError(zh ? '草稿未能清除，请重试。' : 'Could not discard the draft. Try again.');
     } finally {
@@ -306,10 +296,8 @@ export function PastSupplements({
   const hasContent = content.trim().length > 0;
   const visibilityChanged = allowAI !== currentlyAllowed;
   const permissionOnly = !appending || !hasContent;
-  const scope = visibilityChanged
-    ? copy('原文和全部补充', 'Original + all additions')
-    : copy('整条记录', 'Entire entry');
-  const access = allowAI ? copy('AI 可见', 'AI on') : copy('仅自己', 'Private');
+  const access = copy('允许分身参考', 'Allow Avatar reference');
+  const scope = copy('原文和全部补充', 'Entry and all additions');
   useBeforeVaultLock(async () => {
     // A lock may arrive from another tab before the autosave timer fires.
     // Save only text. A visibility change still requires explicit confirmation.
@@ -338,9 +326,11 @@ export function PastSupplements({
     const form = event.currentTarget;
     const choice = allowAI ? 'allowed' : 'private';
     try {
+      let added: string | undefined;
       if (appending && hasContent && onAppend) {
         submission.current ||= generateSecureId('supplement');
         await onAppend(entry.id, content, submission.current, choice);
+        added = submission.current;
         ++draftVersion.current;
         draftDirty.current = false;
         await draftWrites.current.catch(() => undefined);
@@ -358,12 +348,15 @@ export function PastSupplements({
         await onChangeAIVisibility(entry.id, choice);
       }
       setEditor(null);
+      onReturn?.(added);
     } catch (cause) {
       if (cause instanceof EntryConsentConflict) {
         setAllowAI(false);
         refreshLocalVault();
         setError(conflictNotice);
-        retrySave.current = form.querySelector('input[type="checkbox"]');
+        retrySave.current = appending
+          ? field.current
+          : form.querySelector('input[type="checkbox"]');
         return;
       }
       retrySave.current = form.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -389,9 +382,9 @@ export function PastSupplements({
   useEffect(() => {
     if (openRequest > lastOpenRequest.current) {
       lastOpenRequest.current = openRequest;
-      openEditorRef.current(onAppend ? 'supplement' : 'visibility');
+      openEditorRef.current(onAppend && !visibilityOnly ? 'supplement' : 'visibility');
     }
-  }, [openRequest, onAppend]);
+  }, [openRequest, onAppend, visibilityOnly]);
   return (
     <div className="past-supplements">
       {previews?.map((item) => (
@@ -421,19 +414,10 @@ export function PastSupplements({
               type="button"
               className="past-supplements__open"
               aria-haspopup="dialog"
-              aria-label={currentlyAllowed ? (zh ? 'AI 可见' : 'Visible to AI') : undefined}
-              title={currentlyAllowed ? (zh ? 'AI 可见' : 'Visible to AI') : undefined}
               disabled={busy}
               onClick={() => openEditor('visibility')}
             >
-              {currentlyAllowed ? (
-                <AIVisibleIcon />
-              ) : (
-                <>
-                  <PrivateVisibilityIcon />
-                  {zh ? '仅自己可见' : 'Only me'}
-                </>
-              )}
+              {copy('可见范围', 'Visibility')}
             </button>
           )}
         </div>
@@ -550,49 +534,55 @@ export function PastSupplements({
                 </div>
               ) : (
                 <div className="past-entry-editor__decision">
-                  <label className="past-entry-editor__visibility-choice">
-                    <input
-                      type="checkbox"
-                      checked={allowAI}
-                      aria-label={
-                        zh
-                          ? `${scope} · ${access}，允许 AI 可见`
-                          : `${scope} · ${access}, Allow AI access`
-                      }
-                      aria-describedby={scopeId}
-                      disabled={busy || (appending && !draftLoaded)}
-                      onChange={(event) => {
-                        setAllowAI(event.target.checked);
-                        if (error === conflictNotice) setError('');
-                      }}
-                    />
-                    <span className="past-entry-editor__switch" aria-hidden="true" />
-                    <span
-                      className="past-entry-editor__scope"
-                      id={visibilityChanged ? scopeId : undefined}
-                    >
-                      <span>
-                        {scope}
-                        <span className="past-entry-editor__separator"> · </span>
-                        <strong>{access}</strong>
-                      </span>
-                      {visibilityChanged ? (
-                        <small>{zh ? '已发送的内容无法撤回。' : 'You can’t unsend data.'}</small>
-                      ) : (
-                        <span id={scopeId} hidden>
-                          {allowAI
+                  {appending ? (
+                    currentlyAllowed && (
+                      <button
+                        type="button"
+                        className="supplement-access"
+                        disabled={busy || !draftLoaded}
+                        aria-pressed={allowAI}
+                        title={
+                          allowAI
                             ? copy(
-                                '适用于原文和全部补充。已发送的内容无法撤回。',
-                                'Applies to the original and all additions. Sent data can’t be recalled.',
+                                '撤回原文和全部补充的授权',
+                                'Revoke access to entry and all additions',
                               )
-                            : copy(
-                                '原文和全部补充仅自己可见。',
-                                'Only you can see the original and all additions.',
-                              )}
-                        </span>
-                      )}
-                    </span>
-                  </label>
+                            : copy('撤销更改', 'Undo change')
+                        }
+                        onClick={() => {
+                          setAllowAI(!allowAI);
+                          if (error === conflictNotice) setError('');
+                        }}
+                      >
+                        {allowAI
+                          ? access
+                          : copy('保存时撤回整条授权 · 撤销', 'Revoke entry access on save · Undo')}
+                      </button>
+                    )
+                  ) : (
+                    <label className="past-entry-editor__visibility-choice">
+                      <input
+                        type="checkbox"
+                        checked={allowAI}
+                        aria-label={access}
+                        aria-describedby={scopeId}
+                        disabled={busy}
+                        onChange={(event) => {
+                          setAllowAI(event.target.checked);
+                          if (error === conflictNotice) setError('');
+                        }}
+                      />
+                      <span className="past-entry-editor__switch" aria-hidden="true" />
+                      <span className="past-entry-editor__scope">
+                        <span>{access}</span>
+                        <small id={scopeId}>
+                          {scope}
+                          {visibilityChanged &&
+                            copy('。已发送的内容无法撤回。', '. Sent data cannot be recalled.')}
+                        </small>
+                      </span>
+                    </label>
+                  )}
                   <div className="past-entry-editor__actions">
                     <SilkButton type="submit" disabled={busy || !canSave}>
                       {busy ? (zh ? '保存中…' : 'Saving…') : saveLabel}

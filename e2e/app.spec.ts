@@ -104,7 +104,7 @@ for (const width of [390, 1440]) {
     await page.getByLabel('保存到过去').click();
     // Normal saves keep the default private visibility.
     await expect(page.getByTestId('onboarding-password')).toHaveCount(0);
-    await expect(page.getByRole('dialog', { name: '是否允许 AI 可见？' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: '是否允许分身参考？' })).toHaveCount(0);
     await expect(page.getByTestId('past-page')).toBeVisible();
     await expect(page.getByText('首次私密草稿', { exact: false }).first()).toBeVisible();
     await page.reload();

@@ -112,10 +112,11 @@ for (const mode of ['mobile', 'web'] as const) {
     await expect(shortRecord.getByRole('img', { name: 'AI 可见' })).toHaveCount(0);
     const detailsTrigger = entryDetails(shortRecord);
     await chooseSupplement(detailsTrigger);
-    const visibility = page.getByRole('checkbox', { name: '允许 AI 可见' });
-    await expect(visibility).toBeVisible();
-    await expect(visibility).not.toBeChecked();
-    await expect(visibility).toHaveAccessibleDescription('原文和全部补充仅自己可见。');
+    const visibility = page.getByRole('checkbox', { name: '允许分身参考' });
+    await expect(page.getByLabel('补充内容')).toBeFocused();
+    await expect(visibility).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.past-reading')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(detailsTrigger).toBeFocused();
     await expect(page.getByText('2026年9月21日18点00分', { exact: true })).toHaveCount(0);

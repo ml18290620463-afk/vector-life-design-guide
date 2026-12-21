@@ -462,7 +462,7 @@ export const NowPage: React.FC<NowPageProps> = ({
                   }))
                 }
               />
-              {t('允许 AI 可见', 'Allow AI access')}
+              {t('允许分身参考', 'Allow Avatar reference')}
             </label>
           </div>
           {materialMenuOpen ? (

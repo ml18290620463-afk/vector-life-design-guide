@@ -290,7 +290,7 @@ async function persistSelectedCognitions(args: {
               stagedEdges = fresh;
             } else {
               if (existing.status === 'confirmed' && existing.privacy.aiVisible && !input.aiVisible)
-                throw new Error('仅自己可见的新依据不能直接并入已允许 AI 引用的记忆');
+                throw new Error('未授权的新依据不能直接并入已授权的记忆');
               if (fresh.length) {
                 next.edges.push(...fresh.map((edge) => ({ ...edge, fromId: existing.id })));
                 inheritEvidenceTags(next, existing.id, fresh, entries, now);

@@ -270,12 +270,12 @@ describe('PastRepository', () => {
     fireEvent.click(screen.getByRole('button', { name: '选择' }));
     fireEvent.click(screen.getByRole('button', { name: '全选' }));
     fireEvent.click(screen.getByRole('button', { name: '删除 1 条' }));
-    expect(screen.getByLabelText('保留相关理解和原则，仅自己可见')).toBeTruthy();
+    expect(screen.getByLabelText('保留相关理解和原则，撤回授权')).toBeTruthy();
     expect(screen.getByText('原文、素材、补充及补充草稿将永久删除。')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '确认删除' }));
 
     await waitFor(() => expect(onDeleteEntries).toHaveBeenCalledWith(['match'], true));
-    expect(await screen.findByText('已删除 1 条记录，保留的理解和原则仅自己可见。')).toBeTruthy();
+    expect(await screen.findByText('已删除 1 条记录，已撤回保留的理解和原则的授权。')).toBeTruthy();
   });
 
   it('keeps principle editing independent from avatar patterns', async () => {

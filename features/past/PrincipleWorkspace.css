@@ -928,3 +928,74 @@ html.vector-force-mobile #root .principle-reading__item :is(dl, .principle-readi
   line-height: 1.75;
   color: var(--ds-text);
 }
+
+.vector-source-reader header .reader-revoke {
+  margin-left: auto;
+  width: auto;
+  padding-inline: 10px;
+  color: var(--ds-accent-pressed);
+  font-size: 14px;
+}
+.reader-access {
+  text-align: end;
+}
+.reader-access button {
+  color: var(--ds-accent-pressed);
+  font-size: 14px;
+  min-height: 44px;
+}
+.principle-body,
+.principle-more button {
+  overflow-wrap: anywhere;
+}
+.principle-writing__revision label {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ds-text-muted);
+}
+.principle-reading-actions .principle-body > p:first-child {
+  font-weight: 400;
+  text-wrap: pretty;
+}
+@media (max-width: 767px) {
+  .vector-source-reader {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    max-width: 100%;
+    border-radius: 0;
+    padding-block: env(safe-area-inset-top) max(18px, env(safe-area-inset-bottom));
+  }
+}
+
+.principle-access {
+  margin-inline-start: auto;
+  text-align: end;
+}
+.principle-access summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--ds-text-muted);
+}
+.principle-access summary::-webkit-details-marker {
+  display: none;
+}
+.principle-access[open] {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+}
+.principle-reference {
+  margin-inline-start: auto;
+  font-size: 13px;
+  color: var(--ds-text-muted);
+}
+.principle-more[open] .principle-writing__visibility {
+  width: 100%;
+  justify-content: flex-start;
+  color: var(--ds-text);
+}

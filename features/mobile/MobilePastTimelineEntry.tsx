@@ -1,5 +1,5 @@
 import { PastSupplements } from '../../components/PastSupplements';
-import { AIVisibleIcon } from '../../components/PrivateVisibilityIcon';
+
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronLeft, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -53,6 +53,14 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
 }) => {
   const [expanded, setExpanded] = useState(initialExpanded);
   const [supplementOpenCount, setSupplementOpenCount] = useState(0);
+  const [visibilityOnly, setVisibilityOnly] = useState(false);
+  const editFromReader = (access: boolean) => {
+    resumeOffset.current = readingBody.current?.scrollTop;
+    selectedSupplement.current = undefined;
+    setVisibilityOnly(access);
+    setReading(false);
+    setSupplementOpenCount((n) => n + 1);
+  };
   const readingButton = useRef<HTMLButtonElement>(null);
   const [reading, setReading] = useState(false);
   const zh = language === 'zh';
@@ -86,9 +94,10 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
     );
     if (target) {
       const top = target.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-      scroller.scrollTop = Math.max(0, top - 20);
+      scroller.scrollTop = Math.max(0, scroller.scrollTop + top - 20);
+      selectedSupplement.current = undefined;
     }
-  }, [reading]);
+  }, [reading, entry.supplements]);
   const revealSearchMatch = () => {
     if (!searchMatch) return;
     if (interactive && searchMatch.target !== 'material') {
@@ -206,14 +215,6 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
               ) : (
                 timestamp
               )}
-              {entry.aiVisibility === 'allowed' && (
-                <span className="past-record__ai-badge">
-                  <AIVisibleIcon
-                    label={language === 'zh' ? 'AI 可见' : 'Visible to AI'}
-                    size={12}
-                  />
-                </span>
-              )}
             </span>
             <PastEntryTitle
               entry={entry}
@@ -276,6 +277,14 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
           language={language}
           hideTrigger
           openRequest={supplementOpenCount}
+          visibilityOnly={visibilityOnly}
+          onReturn={(id) => {
+            if (id) {
+              resumeOffset.current = undefined;
+              selectedSupplement.current = id;
+            }
+            setReading(true);
+          }}
           onAppend={selectionMode ? undefined : onAppendSupplement}
           onChangeAIVisibility={selectionMode ? undefined : onChangeAIVisibility}
         />
@@ -297,6 +306,14 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
               <time dateTime={dateTime}>
                 {dateTime ? formatEntryDateTime(entry.createdAt, language) : dateLabel}
               </time>
+              {onChangeAIVisibility && onAppendSupplement && (
+                <details className="entry-access-menu">
+                  <summary aria-label={zh ? '更多操作' : 'More actions'}>···</summary>
+                  <button type="button" onClick={() => editFromReader(true)}>
+                    {zh ? '可见范围' : 'Visibility'}
+                  </button>
+                </details>
+              )}
               <button
                 type="button"
                 data-initial-focus
@@ -345,10 +362,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
                 <button
                   type="button"
                   aria-haspopup="dialog"
-                  onClick={() => {
-                    setReading(false);
-                    setSupplementOpenCount((count) => count + 1);
-                  }}
+                  onClick={() => editFromReader(!onAppendSupplement)}
                 >
                   {supplementLabel}
                 </button>

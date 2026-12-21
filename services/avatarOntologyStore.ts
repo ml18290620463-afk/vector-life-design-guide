@@ -563,7 +563,7 @@ export async function reviewAvatarPendingBatch(
             candidate.updatedAt = new Date().toISOString();
             continue;
           }
-          if (typeof decision.aiVisible !== 'boolean') fail('AI 可见性选择无效');
+          if (typeof decision.aiVisible !== 'boolean') fail('分身授权选择无效');
           if (!candidate.pendingRevision && decision.revision?.previousObjectId !== undefined)
             fail('修订候选必须由显式修订确认动作审核');
           applyReviewedCandidateDecision(
