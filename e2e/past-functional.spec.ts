@@ -76,9 +76,12 @@ for (const width of [1440, 390]) {
     await expect(input).toHaveValue('先澄清目标再行动');
     await page.getByRole('button', { name: '保存', exact: true }).click();
     await expect(page.getByText('先澄清目标再行动', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: '写原则', exact: true })).toBeFocused();
-
-    await page.getByRole('button', { name: '原则详情：先澄清目标再行动', exact: true }).click();
+    const savedPrinciple = page.getByRole('button', {
+      name: '原则详情：先澄清目标再行动',
+      exact: true,
+    });
+    await expect(savedPrinciple).toBeFocused();
+    await page.keyboard.press('Enter');
     await page.getByRole('button', { name: '编辑原则：先澄清目标再行动', exact: true }).click();
     const editor = page.getByRole('textbox', { name: '编辑原则：先澄清目标再行动' });
     await editor.fill('取消的修改');

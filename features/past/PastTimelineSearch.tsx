@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import type { DiaryEntry, Language } from '../../types';
 import type { PastFilters } from '../mobile/pastSearch';
@@ -7,6 +7,7 @@ interface PastTimelineSearchProps {
   language: Language;
   query: string;
   onQuery: (value: string) => void;
+  onSubmitSearch: () => void;
   entries: DiaryEntry[];
   filters: PastFilters;
   showFilters: boolean;
@@ -19,6 +20,7 @@ export function PastTimelineSearch({
   language,
   query,
   onQuery,
+  onSubmitSearch,
   entries,
   filters,
   showFilters,
@@ -30,6 +32,10 @@ export function PastTimelineSearch({
   const [open, setOpen] = useState(initialOpen);
   const search = useRef<HTMLInputElement>(null);
   const summary = useRef<HTMLElement>(null);
+  const start = useRef<HTMLInputElement>(null);
+  const errorId = useId();
+  const invalidRange = Boolean(filters.from && filters.to && filters.from > filters.to);
+  const dateProps = invalidRange ? { 'aria-invalid': true, 'aria-describedby': errorId } : {};
   const tags = useMemo(
     () => Array.from(new Set(entries.flatMap((entry) => entry.tags ?? []))).sort(),
     [entries],
@@ -51,7 +57,18 @@ export function PastTimelineSearch({
           value={query}
           onChange={(event) => onQuery(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Escape' && query && !event.nativeEvent.isComposing) clearSearch();
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (event.key === 'Escape' && query) clearSearch();
+            if (event.key !== 'Enter' || event.repeat) return;
+            event.preventDefault();
+            if (invalidRange) {
+              const disclosure = start.current?.closest('details');
+              if (disclosure) disclosure.open = true;
+              start.current?.focus();
+              return;
+            }
+            setOpen(false);
+            onSubmitSearch();
           }}
           placeholder={zh ? '搜索关键词或标签' : 'Search keywords or tags'}
         />
@@ -92,7 +109,9 @@ export function PastTimelineSearch({
           <label>
             {zh ? '开始日期' : 'From'}
             <input
+              {...dateProps}
               type="date"
+              ref={start}
               value={filters.from}
               onChange={(event) => onFilter({ ...filters, from: event.target.value })}
             />
@@ -100,6 +119,7 @@ export function PastTimelineSearch({
           <label>
             {zh ? '结束日期' : 'To'}
             <input
+              {...dateProps}
               type="date"
               value={filters.to}
               onChange={(event) => onFilter({ ...filters, to: event.target.value })}
@@ -132,9 +152,9 @@ export function PastTimelineSearch({
             </select>
           </label>
         </div>
-        {filters.from && filters.to && filters.from > filters.to && (
-          <p role="alert">
-            {zh ? '开始日期不能晚于结束日期。' : 'Choose an end date on or after the start date.'}
+        {invalidRange && (
+          <p role="alert" id={errorId}>
+            {zh ? '开始日期不能晚于结束日期。' : 'The start date cannot be after the end date.'}
           </p>
         )}
         {count > 0 && (

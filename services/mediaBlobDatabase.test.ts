@@ -26,3 +26,31 @@ it('opens an independent media database while the main database remains connecte
   expect(await get('existing', mainStore)).toEqual({ preserved: true });
   reopened.close();
 });
+
+it('keeps version one attachments during upgrade', async () => {
+  const name = 'legacy-' + crypto.randomUUID();
+  await new Promise<void>((resolve, reject) => {
+    const req = indexedDB.open(name, 1);
+    req.onupgradeneeded = () =>
+      req.result
+        .createObjectStore(MEDIA_BLOB_STORE, { keyPath: 'blobId' })
+        .put({ blobId: 'existing', size: 123 });
+    req.onsuccess = () => {
+      req.result.close();
+      resolve();
+    };
+    req.onerror = () => reject(req.error);
+  });
+  const db = await openMediaDatabase(name);
+  try {
+    expect(db.objectStoreNames.contains('restore_undo')).toBe(true);
+    const value = await new Promise((resolve, reject) => {
+      const read = db.transaction(MEDIA_BLOB_STORE).objectStore(MEDIA_BLOB_STORE).get('existing');
+      read.onsuccess = () => resolve(read.result);
+      read.onerror = () => reject(read.error);
+    });
+    expect(value).toEqual({ blobId: 'existing', size: 123 });
+  } finally {
+    db.close();
+  }
+});

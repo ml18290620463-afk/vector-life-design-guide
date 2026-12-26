@@ -15,7 +15,7 @@
  *   working token locally without touching a server. This kid is
  *   accepted in EVERY build (including production) for now —
  *   we'll narrow that in Phase 5.2 once the production minter
- *   ships, by gating it on `import.meta.env.MODE !== 'production'`.
+ *   ships, by gating it on `allowsDevIssuer`.
  *
  * - **`vector-master-2026`** — the production public key. Stays
  *   `null` in this commit (we don't have a real minter yet);
@@ -90,39 +90,15 @@ const DEV_PUBLIC_KEY_BYTES = new Uint8Array([
  *  key before billing flips on). */
 const PRODUCTION_PUBLIC_KEY_BYTES: Uint8Array | null = null;
 
-/**
- * Phase 5.2 — production gate for the `dev-2026` kid.
- *
- * `dev-2026` is signed by a key derived from a public seed
- * (`scripts/dev-mint-license.mjs`). In dev / alpha that's fine;
- * in production it would mean **anyone can mint a paid token by
- * cloning the repo**.
- *
- * `import.meta.env.MODE` is rewritten by Vite at build time:
- *   - `production` for `npm run build` (the deployed bundle).
- *   - `development` for `npm run dev`.
- *   - `test` for vitest runs.
- *
- * In production, we drop `dev-2026` from the keyring entirely
- * so the verifier returns `unknown-kid` for any token signed by
- * the dev key. The license activation UI surfaces that as
- * "this token came from a dev / staging build, please re-purchase
- * via the production server".
- */
-const isProductionBuild = ((): boolean => {
-  try {
-    // import.meta.env may not exist in node test contexts.
-    const meta = (import.meta as unknown as { env?: { MODE?: string } }).env;
-    return meta?.MODE === 'production';
-  } catch {
-    return false;
-  }
-})();
+// Only explicit development/test environments may trust a public test issuer.
+// Vite sets PROD for deployed bundles, including pages and custom modes.
+export const allowsDevIssuer = (mode?: string, production = true) =>
+  !production && (mode === 'development' || mode === 'test');
 
 export const LICENSE_KEYRING: Readonly<Record<string, Uint8Array>> = (() => {
   const map: Record<string, Uint8Array> = {};
-  if (!isProductionBuild) {
-    // Dev / test / staging — the dev kid is accepted so engineers
+  if (allowsDevIssuer(import.meta.env?.MODE, import.meta.env?.PROD)) {
+    // Dev / test — the dev kid is accepted so engineers
     // can mint their own test tokens via `npm run license:mint`.
     map[DEV_KID] = DEV_PUBLIC_KEY_BYTES;
   }

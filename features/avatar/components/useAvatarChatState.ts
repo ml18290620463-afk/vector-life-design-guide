@@ -84,7 +84,8 @@ export function useAvatarChatState({
   const [restoredSession] = useState(() => selectAvatarConversation(initialGraph, launchContext));
   const [sessionId] = useState(() => restoredSession?.id ?? generateSecureId('avatar-session'));
   const [sessionCreatedAt] = useState(() => restoredSession?.createdAt ?? Date.now());
-  const [input, setInput] = useState('');
+  const [chatDraft, setChatDraft] = useState('');
+  const [questions, setQuestions] = useState(() => new Map<string, string>());
   const [chatPending, setChatPending] = useState(false);
   const [streamDraft, setStreamDraft] = useState('');
   const streamDraftRef = useRef('');
@@ -116,10 +117,21 @@ export function useAvatarChatState({
     focus?.token === privacyToken
       ? readingModel.readings.find((r) => r.id === focus.id)
       : undefined;
+  // A question belongs to this reading, never to a plain chat or a different claim.
+  const draftId = focusedReading && (focusedReading.feedbackKey ?? focusedReading.id);
+  const input = draftId ? (questions.get(draftId) ?? '') : chatDraft;
+  const setInput = (value: string) => {
+    if (!draftId) return setChatDraft(value);
+    setQuestions((previous) => {
+      const next = new Map(previous);
+      if (value) next.set(draftId, value);
+      else next.delete(draftId);
+      return next;
+    });
+  };
   const askReading = (reading: Reading) => {
     setFocus({ id: reading.id, token: privacyToken });
     setLibraryView('chat');
-    requestAnimationFrame(() => inputRef.current?.focus());
   };
   const [failure, setFailure] = useState<ChatFailure | null>(null);
   // Do not expose the previous authorization's retry even for one render.
@@ -232,6 +244,7 @@ export function useAvatarChatState({
   useEffect(() => {
     if (lastPrivacyToken.current === privacyToken) return;
     lastPrivacyToken.current = privacyToken;
+    setQuestions(new Map());
     setFocus(null);
     setStreamDraft('');
     streamDraftRef.current = '';

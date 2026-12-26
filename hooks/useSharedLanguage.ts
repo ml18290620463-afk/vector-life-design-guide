@@ -43,7 +43,7 @@ const EN: Record<string, string> = {
   '直接说，我在听': 'Tell me what is on your mind',
   发送: 'Send',
   提炼记忆: 'Extract memories',
-  返回分身: 'Back to companion',
+  返回分身: 'Back to Avatar',
   '更新这条关于你的理解？': 'Update this understanding of you?',
   '保留这条观察线索？': 'Keep this tentative observation?',
   '记住这条关于你的信息？': 'Remember this information about you?',

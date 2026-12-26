@@ -48,6 +48,7 @@ export const SilkModal: FC<SilkModalProps> = ({
 
     const items = focusable();
     const initial =
+      dialog.querySelector<HTMLElement>('[data-initial-focus][tabindex="-1"]:not([hidden])') ??
       items.find((item) => item.hasAttribute('data-initial-focus')) ??
       items.find((item) => item.hasAttribute('data-cancel')) ??
       items[0];

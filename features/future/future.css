@@ -871,6 +871,10 @@ html.vector-force-web .future-page:has(.future-compose) {
   width: 44px;
   height: 44px;
 }
+/* Keep the draft action target stable without two full form gaps around it. */
+.future-editor-modal:not(.future-note-editor) .future-editor-footer:not(:has(.future-discard)) {
+  margin-block: -12px;
+}
 .future-editor-footer {
   display: flex;
   align-items: center;
@@ -889,14 +893,13 @@ html.vector-force-web .future-page:has(.future-compose) {
   color: var(--ink-2);
   font-weight: 400;
   font-size: 13px;
-  padding: 0;
+  padding: 0 8px;
   margin-left: auto;
 }
 .future-discard {
   flex: 1 0 100%;
   display: grid;
-  grid-template-columns: auto auto;
-  justify-content: space-between;
+  grid-template-columns: minmax(0, 1fr) fit-content(65%);
   gap: 10px;
   padding-top: 14px;
   border-top: 1px solid var(--line-subtle);
@@ -907,11 +910,37 @@ html.vector-force-web .future-page:has(.future-compose) {
   margin: 0;
   line-height: 1.65;
 }
+.future-discard button:first-of-type {
+  justify-self: start;
+}
 .future-discard .future-danger {
   color: var(--danger-ink);
   background: color-mix(in srgb, currentColor 7%, transparent);
   padding-inline: 18px;
   border-radius: 22px;
+}
+/* When a keyboard leaves little height, preserve both actions and the title. */
+@media (max-height: 440px) {
+  .future-page .future-editor-modal:has(textarea[name='why']) {
+    padding-block: 10px;
+  }
+  .future-page .future-editor-modal:has(textarea[name='why']) h2 {
+    margin-bottom: 8px;
+  }
+  .future-editor-form:has(textarea[name='why']) fieldset {
+    gap: 8px;
+  }
+  .future-editor-form:has(textarea[name='why']) label {
+    gap: 3px;
+  }
+  .future-page .future-editor-form textarea[name='why'] {
+    padding-block: 4px;
+  }
+  .future-editor-form:has(textarea[name='why']) .future-discard {
+    margin-top: -8px;
+    padding-top: 6px;
+    gap: 4px 10px;
+  }
 }
 .future-page .future-note-editor {
   width: min(100%, 660px);
@@ -1104,9 +1133,9 @@ html.vector-force-web .future-page:has(.future-compose) {
   background: currentColor;
 }
 /* Disabled actions keep their label legible, with a neutral fill instead of the blue primary. */
-#root .future-editor-buttons button[type='submit']:disabled {
-  background: #edf1f6;
-  --ds-disabled: #52647a;
+#root :is(.future-editor-buttons, .future-note-toolbar) button[type='submit']:disabled {
+  background: var(--ds-page-raised);
+  --ds-disabled: var(--ds-text-muted);
   opacity: 1;
   transition: none;
 }

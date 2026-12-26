@@ -1,5 +1,5 @@
 import { readAvatar } from '../../../services/avatarReadings';
-import { answerReading } from '../../../services/avatarReadingDialogue';
+import { answerReading, recheckReadingFocus } from '../../../services/avatarReadingDialogue';
 import { detectAvatarRetrievalIntent } from '../state/avatarGuidanceContext';
 import {
   answerAvatarEvidence,
@@ -89,6 +89,24 @@ export function useAvatarChatActions(
     setRecallMemories(selectAvatarRecallMemories(pastEntries, query));
     sendMessage();
   };
+  const availableReadings = () =>
+    excluded.size
+      ? readAvatar(
+          pastEntries,
+          liveGraph,
+          privacyToken,
+          language === 'en',
+          Date.now(),
+          model.future,
+          excluded,
+        )
+      : model.readingModel;
+  // Preview only the same evidence the local dialogue can still use.
+  const getReadingEvidence = () => {
+    const available = availableReadings();
+    const current = recheckReadingFocus(model.focusedReading, available.readings);
+    return current && available.readings.includes(current) ? current : undefined;
+  };
   const sendMessage = (question?: string) => {
     const content = (question ?? input).trim();
     if (!content || chatController.current) return;
@@ -170,25 +188,11 @@ export function useAvatarChatActions(
       } else
         localAnswer = t('没有可供查找的已授权记录。', 'There are no authorized entries to search.');
     }
-    const available = excluded.size
-      ? readAvatar(
-          pastEntries,
-          liveGraph,
-          privacyToken,
-          language === 'en',
-          Date.now(),
-          model.future,
-          excluded,
-        )
-      : model.readingModel;
+    const available = availableReadings();
     const focus = model.focusedReading;
     const grounded =
       general && !localAnswer
-        ? answerReading(
-            content,
-            available,
-            focus ? (available.readings.find((r) => r.id === focus.id) ?? focus) : undefined,
-          )
+        ? answerReading(content, available, recheckReadingFocus(focus, available.readings))
         : undefined;
     if (grounded) {
       localAnswer = grounded.text;
@@ -347,6 +351,7 @@ export function useAvatarChatActions(
     formUnderstanding,
     continueRecall,
     sendMessage,
+    getReadingEvidence,
     memoryCapture,
     reviseMemory,
     requestReply,

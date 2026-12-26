@@ -34,9 +34,27 @@ const mount = async (editor: Editor, succeeds = true) => {
       close={close}
     />,
   );
-  await waitFor(() => expect(screen.getByRole('button', { name: '保存' })).toBeEnabled());
+  await waitFor(() => expect(screen.getAllByRole('textbox')[0]).toBeEnabled());
   return { submit, close };
 };
+it.each(['direction', 'progress'] as const)(
+  'requires nonblank %s text before saving',
+  async (kind) => {
+    const { submit } = await mount({ kind });
+    const title = screen.getAllByRole('textbox')[0];
+    const save = screen.getByRole('button', { name: '保存' });
+    expect(save).toBeDisabled();
+    fireEvent.change(title, { target: { value: '　 ' } });
+    expect(save).toBeDisabled();
+    fireEvent.change(title, { target: { value: '清晨散步' } });
+    expect(save).toBeEnabled();
+    fireEvent.change(title, { target: { value: '' } });
+    expect(save).toBeDisabled();
+    fireEvent.submit(title.closest('form')!);
+    expect(submit).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByText('放弃修改')).toBeEnabled());
+  },
+);
 it('defaults to private and submits a minimal direction without OKR fields', async () => {
   const { submit, close } = await mount({ kind: 'direction' });
   expect(screen.queryByRole('switch')).toBeNull();

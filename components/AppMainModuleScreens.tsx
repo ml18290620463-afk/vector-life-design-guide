@@ -255,6 +255,7 @@ export const AppMainModuleScreens: FC<AppMainModuleScreensProps> = ({
           onSelectEntry={(entry) => setReading({ id: entry.id, origin: 'future' })}
           onReturnPrinciple={setReturnPrinciple}
           onNavigateModule={navigate}
+          reflecting={!!practiceReflectionContext}
           onReflectInPast={setPracticeReflectionContext}
         />
       )}

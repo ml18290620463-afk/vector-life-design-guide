@@ -1,3 +1,6 @@
+import { mediaDatabaseName } from './mediaBlobDatabase';
+import { dataSession, checkSession } from './spaceSession';
+import { withRestoreLock, settleMediaRestore } from './mediaRestoreRecovery';
 import { normalizeAvatarBackupPayload } from './avatarOntologyMigration';
 import {
   avatarBackupKeys,
@@ -21,11 +24,23 @@ const cacheKeys = [PAST_PROCESSING_KEY, 'user_custom_anchors'] as const;
 const RESTORE_JOB = BACKUP_RESTORE_JOB;
 
 /** A persisted restore decision repairs the legacy local caches after a crash. */
-let recovery: Promise<void> | undefined;
+const recoveries = new Map<string, Promise<void>>();
 export function recoverBackupRestore(): Promise<void> {
-  if (recovery) return recovery;
-  recovery = (async () => {
-    if (!(await rawVaultTransaction([RESTORE_JOB], (v) => Boolean(v[RESTORE_JOB]), true))) return;
+  const name = mediaDatabaseName();
+  const pending = recoveries.get(name);
+  if (pending) return pending;
+  const sessionAtStart = dataSession();
+  const recovery = withRestoreLock(async (journal) => {
+    checkSession(sessionAtStart);
+    const committed = await rawVaultTransaction(
+      [RESTORE_JOB],
+      (v) => Boolean(v[RESTORE_JOB]),
+      true,
+    );
+    checkSession(sessionAtStart);
+    if (journal) await settleMediaRestore(committed);
+    checkSession(sessionAtStart);
+    if (!committed) return;
     // Boot must reach the unlock screen before an encrypted recovery job can run.
     const session = useAppStore.getState();
     const protectedVault = await rawVaultTransaction(
@@ -72,8 +87,9 @@ export function recoverBackupRestore(): Promise<void> {
         assertCurrent,
       ),
     );
-  })().finally(() => {
-    recovery = undefined;
+  }).finally(() => {
+    recoveries.delete(name);
   });
+  recoveries.set(name, recovery);
   return recovery;
 }

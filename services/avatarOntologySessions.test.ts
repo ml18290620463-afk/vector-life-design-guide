@@ -1,4 +1,5 @@
-import { ontologyPrivacyToken } from './aiPrivacy';
+import { exportVaultBackup, importVaultBackup } from './vaultBackup';
+import { isAIMessageAllowed, ontologyPrivacyToken } from './aiPrivacy';
 import { rawVaultTransaction } from './vaultTransaction';
 import { DiaryStorageKeys as K } from './diaryStorage';
 import { beforeEach, expect, it } from 'vitest';
@@ -131,4 +132,68 @@ it('rejects a reply from before revoke and regrant without poisoning later saves
   expect((await readAvatarOntology()).sessions?.[0].messages).toEqual(original.messages);
   await write(answer(current));
   expect((await readAvatarOntology()).sessions?.[0].messages).toEqual(answer(current).messages);
+});
+
+it.each(['更正', '锁定', '撤权', '删除'] as const)('在途回复遇到%s时不得写入', async (change) => {
+  const source = {
+    id: 'event',
+    title: '',
+    tags: [],
+    isLocked: false,
+    content: '我独立完成了报告。',
+    createdAt: 1,
+    aiVisibility: 'allowed' as const,
+  };
+  const original = session();
+  const write = createAvatarSessionWriter();
+  await rawVaultTransaction([K.entries], (values) => {
+    values[K.entries] = [source];
+  });
+  const graph = await write(original);
+  const token = ontologyPrivacyToken(graph, [source]);
+  await rawVaultTransaction([K.entries], (values) => {
+    values[K.entries] =
+      change === '删除'
+        ? []
+        : [
+            {
+              ...source,
+              content: change === '更正' ? source.content + '这话并不属实。' : source.content,
+              isLocked: change === '锁定',
+              aiVisibility: change === '撤权' ? 'private' : 'allowed',
+            },
+          ];
+  });
+  const late = {
+    ...original.messages[0],
+    role: 'assistant' as const,
+    id: 'late',
+    content: '旧结论',
+    aiPrivacyToken: token,
+  };
+  await expect(
+    write({ ...original, updatedAt: 2, messages: [...original.messages, late] }),
+  ).rejects.toMatchObject({ indices: [1] });
+  expect((await readAvatarOntology()).sessions?.[0].messages).toEqual(original.messages);
+});
+
+it.each(['merge', 'replace'] as const)('恢复后即使原文完全相同也拒绝旧回复 %s', async (mode) => {
+  const write = createAvatarSessionWriter();
+  const original = session();
+  const before = await write(original);
+  const late = {
+    ...original.messages[0],
+    id: 'late',
+    role: 'assistant' as const,
+    content: '旧结论',
+    aiPrivacyToken: ontologyPrivacyToken(before, []),
+  };
+  const backup = await exportVaultBackup('test');
+  await importVaultBackup(backup, mode);
+  const after = await readAvatarOntology();
+  expect(isAIMessageAllowed(late, [], ontologyPrivacyToken(after, []))).toBe(false);
+  await expect(
+    write({ ...original, updatedAt: 2, messages: [...original.messages, late] }),
+  ).rejects.toMatchObject({ indices: [1] });
+  expect((await readAvatarOntology()).sessions?.[0].messages).toEqual(original.messages);
 });

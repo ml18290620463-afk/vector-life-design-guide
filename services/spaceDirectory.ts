@@ -8,7 +8,7 @@ import {
   type SpaceSession,
   type SpaceSlots,
 } from './spaceSession';
-import { openMediaDatabase, MEDIA_BLOB_STORE } from './mediaBlobDatabase';
+import { openMediaDatabase, MEDIA_BLOB_STORE, MEDIA_UNDO_STORE } from './mediaBlobDatabase';
 import { DiaryStorageKeys as K } from './diaryStorage';
 import { createSpaceSlots, rotateSpaceSlots, unlockSpaceKeys, validateSlots } from './spaceKeys';
 
@@ -36,8 +36,9 @@ async function discard(session: SpaceSession) {
   const db = await openMediaDatabase(name + '-media-blobs');
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(MEDIA_BLOB_STORE, 'readwrite');
+      const tx = db.transaction([MEDIA_BLOB_STORE, MEDIA_UNDO_STORE], 'readwrite');
       tx.objectStore(MEDIA_BLOB_STORE).clear();
+      tx.objectStore(MEDIA_UNDO_STORE).clear();
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
     });

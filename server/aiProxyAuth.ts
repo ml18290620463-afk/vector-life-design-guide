@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 
 export interface AiProxyAuthOptions {
@@ -13,7 +14,10 @@ const hasValidAccessToken = (req: Request, accessToken: string): boolean => {
   if (!accessToken) return false;
   const header = req.get('authorization') || '';
   const match = /^Bearer\s+(.+)$/i.exec(header.trim());
-  return Boolean(match && match[1] === accessToken);
+  if (!match) return false;
+  const actual = Buffer.from(match[1]);
+  const expected = Buffer.from(accessToken);
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 };
 
 /**

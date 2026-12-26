@@ -12,6 +12,7 @@ export interface ArchivePrinciplesViewProps {
   entries?: DiaryEntry[];
   startWriting?: boolean;
   onPrincipleRestored?: () => void;
+  onPrincipleSaved?: (saved: { id?: string; text: string; sourceId?: string }) => void;
   initialPrincipleId?: string;
   initialSourceId?: string;
   onOpenFutureAction?: (context: ActionDraftContext) => void;
@@ -61,6 +62,7 @@ export const useArchivePrinciples = ({
   entries = [],
   startWriting = false,
   onPrincipleRestored,
+  onPrincipleSaved,
   initialPrincipleId,
   initialSourceId,
   onOpenFutureAction,
@@ -88,6 +90,7 @@ export const useArchivePrinciples = ({
     displayFirst ? ALL_SECTION : 'extract',
   );
   const [activeId, setActiveId] = useState<string | null>(initialPrincipleId ?? null);
+  const [lastSavedId, setLastSavedId] = useState<string | null>(null);
   useEffect(() => {
     if (initialPrincipleId) {
       setActiveId(initialPrincipleId);
@@ -214,10 +217,10 @@ export const useArchivePrinciples = ({
   useEffect(() => {
     const shouldRestoreFocus = displayFirst && wasManagementOpenRef.current && !managementOpen;
     wasManagementOpenRef.current = managementOpen;
-    if (!shouldRestoreFocus || activeId) return;
+    if (!shouldRestoreFocus || activeId || lastSavedId) return;
     const frame = requestAnimationFrame(() => managementButtonRef.current?.focus());
     return () => cancelAnimationFrame(frame);
-  }, [displayFirst, managementOpen, activeId]);
+  }, [displayFirst, managementOpen, activeId, lastSavedId]);
 
   const resetDraft = () => {
     setVisibilityOverride(null);
@@ -341,6 +344,9 @@ export const useArchivePrinciples = ({
     draftFailed: draft.failed,
     activeId,
     setActiveId,
+    lastSavedId,
+    setLastSavedId,
+    onPrincipleSaved,
     visiblePrinciples,
     years,
   };

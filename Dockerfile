@@ -5,7 +5,7 @@
 # bundled Express server (which switches to static-file mode when
 # NODE_ENV=production).
 
-ARG NODE_VERSION=20-bookworm-slim
+ARG NODE_VERSION=22-bookworm-slim
 
 # ---------- deps stage ----------
 FROM node:${NODE_VERSION} AS deps
@@ -22,7 +22,7 @@ COPY . .
 # Build-time env passthroughs (only inject what the client legitimately needs).
 ARG SENTRY_DSN
 ENV SENTRY_DSN=${SENTRY_DSN}
-RUN npm run build
+RUN npm run build && npm run build:server
 
 # ---------- runtime stage ----------
 FROM node:${NODE_VERSION} AS runtime
@@ -38,8 +38,7 @@ RUN --mount=type=cache,target=/root/.npm \
     npm ci --omit=dev --no-audit --no-fund
 
 COPY --from=build /app/dist ./dist
-COPY server.ts ./server.ts
-COPY server ./server
+COPY --from=build /app/output/server.mjs ./server.mjs
 
 # Drop privileges. The official node image already provides a `node` user.
 USER node
@@ -48,4 +47,4 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD node -e "require('http').get('http://127.0.0.1:'+process.env.PORT+'/api/health',res=>process.exit(res.statusCode===200?0:1)).on('error',()=>process.exit(1))"
 
-CMD ["npx", "tsx", "server.ts"]
+CMD ["node", "server.mjs"]

@@ -1080,8 +1080,23 @@ html.vector-force-web .desktop-workspace .avatar-guide-page .now-chat-input:focu
   font: inherit;
   transition: background-color 160ms ease;
 }
+.avatar-reading-undo {
+  display: block;
+  margin-inline: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  border: none;
+  color: var(--ink-2, #52677d);
+  font-size: var(--reading-meta, 13px);
+  cursor: pointer;
+}
 .avatar-readings button.avatar-reading {
   flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   text-align: start;
   padding: 19px 12px;
   color: var(--ds-text, #263d54);
@@ -1090,6 +1105,89 @@ html.vector-force-web .desktop-workspace .avatar-guide-page .now-chat-input:focu
   line-height: 1.85;
   overflow-wrap: anywhere;
   text-wrap: pretty;
+}
+.avatar-readings button.avatar-reading > svg {
+  flex-shrink: 0;
+  opacity: 0.62;
+}
+.avatar-readings button.avatar-reading:active {
+  background: color-mix(in srgb, var(--ds-accent-pressed, #304e6b) 9%, transparent);
+}
+#root .avatar-guide-page .now-chat-list[hidden] {
+  display: none;
+}
+.avatar-reading-evidence {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 2px;
+  color: var(--ds-text, #263d54);
+  font-size: var(--reading-body, 15px);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.avatar-reading-evidence:focus {
+  outline: none;
+}
+.avatar-reading-evidence p {
+  margin: 0 12px 8px;
+}
+.avatar-reading-evidence ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.avatar-reading-evidence li + li {
+  border-top: 1px solid color-mix(in srgb, currentColor 8%, transparent);
+}
+.avatar-reading-evidence button,
+.avatar-reading-evidence li > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px;
+  width: 100%;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+.avatar-reading-evidence button {
+  cursor: pointer;
+}
+.avatar-reading-evidence svg {
+  flex: none;
+  opacity: 0.62;
+}
+.avatar-reading-evidence time,
+.avatar-reading-evidence > button {
+  display: block;
+  font-size: var(--reading-meta, 13px);
+  color: var(--ink-2, #52677d);
+}
+.avatar-reading-evidence > button {
+  text-align: center;
+}
+.avatar-guide-page .now-chat-input .avatar-evidence-toggle {
+  flex-shrink: 0;
+  white-space: nowrap;
+  width: auto;
+  min-height: 44px;
+  padding-inline: 12px;
+}
+#root .avatar-guide-page .now-chat-input .avatar-evidence-toggle.silk-button--ghost {
+  color: var(--ink-2, #52677d);
+  padding-inline: 4px;
+  min-width: 44px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font-size: var(--reading-meta, 13px);
 }
 .avatar-reading-context {
   display: flex;
@@ -1112,12 +1210,12 @@ html.vector-force-web .desktop-workspace .avatar-guide-page .now-chat-input:focu
   display: grid;
   place-items: center;
 }
-:is(.avatar-readings, .avatar-reading-context) button:focus-visible {
+:is(.avatar-readings, .avatar-reading-context, .avatar-reading-evidence) button:focus-visible {
   outline: 2px solid var(--ds-accent-pressed, #304e6b);
   outline-offset: -2px;
 }
 @media (hover: hover) {
-  :is(.avatar-readings, .avatar-reading-context) button:hover {
+  :is(.avatar-readings, .avatar-reading-context, .avatar-reading-evidence) button:hover {
     background: color-mix(in srgb, var(--ds-accent-pressed, #304e6b) 5%, transparent);
   }
 }

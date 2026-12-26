@@ -35,7 +35,27 @@ export function PrincipleLibraryList({
     visiblePrinciples,
     years,
   } = model;
-  const { activeId, setActiveId } = model;
+  const { activeId, setActiveId, lastSavedId, setLastSavedId } = model;
+  const [savedHighlightId, setSavedHighlightId] = useState<string | null>(null);
+  const savedItemRefs = React.useRef<Map<string, HTMLButtonElement>>(new Map());
+  React.useLayoutEffect(() => {
+    if (!lastSavedId || managementOpen) return;
+    const match = visiblePrinciples.find(
+      (p) =>
+        p.id === lastSavedId ||
+        (p.supersedesPrincipleId &&
+          revisionLineage(model.principles, p.id).some((old) => old.id === lastSavedId)),
+    );
+    if (!match) return;
+    setSavedHighlightId(match.id);
+    const frame = requestAnimationFrame(() => {
+      setLastSavedId(null);
+      const button = savedItemRefs.current.get(match.id);
+      button?.closest('article')?.scrollIntoView({ block: 'center', behavior: 'auto' });
+      button?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [lastSavedId, managementOpen, visiblePrinciples, model.principles, setLastSavedId]);
   const active = activeId
     ? visiblePrinciples.find(
         (p) =>
@@ -110,17 +130,28 @@ export function PrincipleLibraryList({
             .map((principle) => {
               const { id, text } = principle;
               return (
-                <article key={id} className="principle-reading__item">
+                <article
+                  key={id}
+                  data-principle-id={id}
+                  data-just-saved={savedHighlightId === id ? 'true' : undefined}
+                  className="principle-reading__item"
+                >
                   <div className="principle-reading__row">
                     <button
                       type="button"
                       disabled={busy}
+                      onBlur={() => setSavedHighlightId(null)}
                       className="principle-reading__text"
                       aria-haspopup="dialog"
                       aria-label={zh ? '原则详情：' + text : 'Principle details: ' + text}
-                      ref={notice?.id === id ? moreRef : undefined}
+                      ref={(node) => {
+                        if (node) savedItemRefs.current.set(id, node);
+                        else savedItemRefs.current.delete(id);
+                        if (notice?.id === id) moreRef.current = node;
+                      }}
                       onClick={() => {
                         setSaveError('');
+                        setSavedHighlightId(null);
                         setActiveId(id);
                       }}
                     >

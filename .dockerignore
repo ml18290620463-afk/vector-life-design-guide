@@ -16,3 +16,8 @@ playwright.config.ts
 vitest.config.ts
 **/*.test.*
 **/*.spec.*
+
+output
+artifacts
+.env
+.env.*

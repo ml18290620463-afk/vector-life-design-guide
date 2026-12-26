@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { clear } from 'idb-keyval';
 import { loadFutureDrafts } from '../../services/futureDraftRepository';
 import { FuturePage } from './FuturePage';
@@ -484,4 +484,67 @@ it('confirms scope, edits tags after sending, reflects the committed update and 
   expect(screen.queryByText('未发出的复盘草稿')).toBeNull();
   await click('夜跑两公里');
   await screen.findByDisplayValue('未发出的复盘草稿');
+});
+
+it('returns directly to the original list after following a cycle of linked directions and actions', async () => {
+  const a = await saveDirection({ title: '写作计划', aiVisibility: 'private' });
+  const b = await saveDirection({ title: '阅读计划', aiVisibility: 'private' });
+  await createProgress('整理素材', [a.id, b.id], '首次整理');
+  await createProgress('完成笔记', [a.id, b.id], '第一次笔记');
+  render(<FuturePage entries={[]} principles={[]} onSelectEntry={vi.fn()} />);
+  await screen.findByText('整理素材');
+  fireEvent.click(screen.getByRole('tab', { name: '定向' }));
+  for (const label of ['写作计划', '整理素材', '阅读计划', '完成笔记', '写作计划']) {
+    fireEvent.click(await screen.findByText(label));
+  }
+  expect(button('管理定向')).toBeVisible();
+  await click('返回');
+  expect(screen.getByRole('tab', { name: '定向' })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.queryByRole('button', { name: '管理推进' })).toBeNull();
+});
+
+it('keeps back navigation and management boundaries clean for progress-first and direction-first flows', async () => {
+  // 1. Progress-first: create progress without direction, link a new direction, round-trip back.
+  const firstProgress = await createProgress('先做十分钟草稿', [], '写下三行提纲');
+  const firstRender = render(<FuturePage entries={[]} principles={[]} onSelectEntry={vi.fn()} />);
+  await screen.findByText('先做十分钟草稿');
+  await click('先做十分钟草稿');
+  expect(button('管理推进')).toBeVisible();
+  expect(screen.queryByRole('button', { name: '管理定向' })).toBeNull();
+
+  await click('关联定向');
+  const linkDialog = within(screen.getByRole('dialog'));
+  change(linkDialog.getByRole('textbox', { name: '新建定向' }), '持续写作');
+  fireEvent.click(linkDialog.getByRole('button', { name: '保存' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+  await click('持续写作');
+  expect(button('管理定向')).toBeVisible();
+  expect(screen.queryByRole('button', { name: '管理推进' })).toBeNull();
+  await click('返回');
+  expect(button('管理推进')).toBeVisible();
+  await click('返回');
+  expect(screen.getByRole('tab', { name: '推进' })).toHaveAttribute('aria-selected', 'true');
+  firstRender.unmount();
+
+  // 2. Direction-first + ended action history cross-detail return without duplicate loop.
+  await updateProgress(
+    (await readFutureSnapshot()).state.progress!.find((p) => p.id === firstProgress.id)!,
+    { kind: 'end' },
+  );
+  render(<FuturePage entries={[]} principles={[]} onSelectEntry={vi.fn()} />);
+  await screen.findByRole('tab', { name: '定向' });
+  fireEvent.click(screen.getByRole('tab', { name: '推进' }));
+  await click('行动历史');
+  await click('先做十分钟草稿');
+  expect(button('管理推进')).toBeVisible();
+  await click('持续写作');
+  expect(button('管理定向')).toBeVisible();
+  // Jumping back to the already-open ended action must collapse the stack rather than duplicate it.
+  await click('先做十分钟草稿 已结束');
+  expect(button('管理推进')).toBeVisible();
+  await click('返回');
+  expect(screen.getByRole('region', { name: '行动历史' })).toBeVisible();
+  await click('返回');
+  expect(screen.getByRole('tab', { name: '推进' })).toHaveAttribute('aria-selected', 'true');
 });

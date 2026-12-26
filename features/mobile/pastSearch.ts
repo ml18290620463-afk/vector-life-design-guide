@@ -91,31 +91,41 @@ const relevance = (entry: DiaryEntry, tokens: string[]) => {
   );
 };
 
-export function getPastSearchMatch(entry: DiaryEntry, query: string) {
+export function getPastSearchMatch(entry: DiaryEntry, query: string, language: 'zh' | 'en' = 'zh') {
   const tokens = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!tokens.length) return null;
   const fields: {
-    source: string;
+    source: '标题' | '正文' | '标签' | '补充' | '素材';
     text: string;
     target?: 'supplement' | 'material';
     id?: string;
   }[] = [
     { source: '标题', text: entry.title },
     { source: '正文', text: entry.content },
-    ...(entry.tags ?? []).map((text) => ({ source: '标签', text })),
+    ...(entry.tags ?? []).map((text) => ({ source: '标签' as const, text })),
     ...(entry.supplements ?? []).map((item) => ({
-      source: '补充',
+      source: '补充' as const,
       text: item.content,
-      target: 'supplement',
+      target: 'supplement' as const,
       id: item.id,
     })),
     ...(entry.nowMaterials ?? []).flatMap((item) => [
-      { source: '素材', text: item.description ?? '', target: 'material', id: item.id },
-      { source: '素材', text: item.meta?.title ?? '', target: 'material', id: item.id },
       {
-        source: '素材',
+        source: '素材' as const,
+        text: item.description ?? '',
+        target: 'material' as const,
+        id: item.id,
+      },
+      {
+        source: '素材' as const,
+        text: item.meta?.title ?? '',
+        target: 'material' as const,
+        id: item.id,
+      },
+      {
+        source: '素材' as const,
         text: item.type === 'link' ? item.url : '',
-        target: 'material',
+        target: 'material' as const,
         id: item.id,
       },
     ]),
@@ -128,15 +138,33 @@ export function getPastSearchMatch(entry: DiaryEntry, query: string) {
     .filter((field) => field.matches > 0)
     .sort((left, right) => right.matches - left.matches)[0];
   if (!matching) return null;
-  const offset = Math.max(
-    0,
-    matching.text
-      .toLocaleLowerCase()
-      .indexOf(tokens.find((token) => matching.text.toLocaleLowerCase().includes(token))!) - 25,
-  );
+  const text = matching.text.toLocaleLowerCase();
+  const token = tokens.find((part) => text.includes(part))!;
+  const start = text.indexOf(token);
+  let offset = Math.max(0, start - 25);
+  // Keep emoji intact when the excerpt starts or ends inside a surrogate pair.
+  const splitsPair = (index: number) => {
+    const code = matching.text.charCodeAt(index);
+    return code >= 0xdc00 && code <= 0xdfff;
+  };
+  if (splitsPair(offset)) offset--;
+  let end = offset + 110;
+  if (splitsPair(end)) end++;
+  const english = {
+    标题: 'Title',
+    正文: 'Text',
+    标签: 'Tag',
+    补充: 'Supplement',
+    素材: 'Attachment',
+  };
   return {
-    source: matching.source,
-    excerpt: matching.text.slice(offset, offset + 110),
+    source: language === 'en' ? english[matching.source] : matching.source,
+    bodyMatch: matching.source === '正文',
+    excerpt: matching.text.slice(offset, end),
+    matchStart: start - offset,
+    matchLength: token.length,
+    truncatedStart: offset > 0,
+    truncatedEnd: end < matching.text.length,
     target: matching.target ?? 'body',
     id: matching.id,
   };

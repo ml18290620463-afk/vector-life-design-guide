@@ -255,6 +255,16 @@ export function FutureEditor({
     flushComposeDraft,
     editor.kind === 'note' ? undefined : editor.context?.principleId,
   );
+  const [hasText, setHasText] = useState(false);
+  const syncText = () => {
+    const field = form.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      '[name="text"]',
+    );
+    setHasText(!!field?.value.trim());
+  };
+  // Restoring a draft writes directly to the DOM without an input event.
+  useLayoutEffect(syncText, [draft.ready, key]);
+  const saveDisabled = pending || discarding || !draft.ready || !hasText;
   const leave = async (discard = false) => {
     if (pending) return;
     if (!discard && discarding) {
@@ -304,6 +314,7 @@ export function FutureEditor({
         ref={form}
         className="future-editor-form"
         onChange={() => {
+          syncText();
           draft.changed();
           setDiscarding(false);
         }}
@@ -315,7 +326,7 @@ export function FutureEditor({
         }}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (composing.current || pending || discarding || !draft.ready) return;
+          if (composing.current || saveDisabled) return;
           const data = new FormData(e.currentTarget);
           setSubmitting(true);
           const saved = await draft.finish(async () => {
@@ -339,11 +350,7 @@ export function FutureEditor({
               >
                 <ChevronLeft aria-hidden="true" size={20} />
               </button>
-              <button
-                type="submit"
-                className="future-cta"
-                disabled={pending || discarding || !draft.ready}
-              >
+              <button type="submit" className="future-cta" disabled={saveDisabled}>
                 {c.save}
               </button>
             </div>
@@ -491,7 +498,7 @@ export function FutureEditor({
             <button type="button" disabled={pending} onClick={() => void leave()}>
               {draft.hasDraft ? (zh ? '关闭' : 'Close') : c.cancel}
             </button>
-            <button className="future-cta" type="submit" disabled={pending || !draft.ready}>
+            <button className="future-cta" type="submit" disabled={saveDisabled}>
               {c.save}
             </button>
           </div>

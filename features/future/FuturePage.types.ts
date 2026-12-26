@@ -8,6 +8,7 @@ export interface FuturePageProps {
   onSelectEntry: (entry: DiaryEntry) => void;
   onReturnPrinciple?: (id: string) => void;
   onNavigateModule?: (tab: MobileMainTab) => void;
+  reflecting?: boolean;
   onReflectInPast?: (context: PracticeReflectionContext) => void;
   initialGoalId?: string;
   initialActionContext?: ActionDraftContext | null;

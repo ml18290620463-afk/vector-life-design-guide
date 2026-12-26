@@ -2701,6 +2701,13 @@ html.mobile-product-active .mobile-shell .mobile-past-page {
   margin-right: -10px;
   color: var(--ink-2);
 }
+.past-reading__draft-dot {
+  width: 5px;
+  height: 5px;
+  margin-inline-start: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
 .past-reading__actions button:first-child {
   margin-left: -10px;
 }
@@ -3885,8 +3892,9 @@ html:is(.vector-force-mobile, .vector-force-web) .past-bulk-editor-screen__foote
   font-weight: 500;
 }
 html:is(.vector-force-mobile, .vector-force-web) .past-bulk-editor-screen__footer button:disabled {
-  background: var(--experience-line);
-  color: var(--experience-muted);
+  --ds-disabled: var(--ds-text-muted);
+  background: var(--ds-page-raised);
+  color: var(--ds-disabled);
 }
 html.vector-force-mobile .past-bulk-editor-screen {
   left: 50%;
@@ -5114,4 +5122,26 @@ html
 }
 .past-entry-editor:not(.past-entry-editor--supplement) .past-entry-editor__scope small {
   text-wrap: pretty;
+}
+
+.past-record .mobile-past-timeline__content mark {
+  background: color-mix(in srgb, var(--ds-accent) 12%, transparent);
+  color: inherit;
+  border-radius: 0.2em;
+}
+
+.past-record .mobile-past-timeline__content .past-record__excerpt {
+  white-space: normal;
+}
+
+/* The button extends above the date for touch. Show focus on the visible text. */
+#root .past-record .past-record__date-row .past-record__read:focus-visible {
+  outline: none !important;
+  box-shadow: none;
+  transition: none;
+}
+#root .past-record .past-record__read:focus-visible time {
+  color: var(--ds-accent-pressed);
+  text-decoration: underline 2px var(--v-focus);
+  text-underline-offset: 4px;
 }

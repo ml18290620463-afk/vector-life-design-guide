@@ -146,7 +146,7 @@ export function FutureActions({
       <button
         type="button"
         ref={trigger}
-        data-focus={noteId ? undefined : 'management'}
+        data-focus={noteId ?? 'management'}
         disabled={busy}
         className={noteId ? 'future-icon' : 'future-manage'}
         aria-label={noteId ? label : undefined}
@@ -179,7 +179,22 @@ export function FutureActions({
   );
 }
 
-type ReturnPoint = { key: string; container?: Element | null; scroll?: number };
+type ReturnPoint = {
+  key: string;
+  neighbor?: string;
+  container?: Element | null;
+  scroll?: number;
+  rowTop?: number;
+};
+
+function focusTarget(page: HTMLElement | null, key: string) {
+  return (
+    page &&
+    Array.from(page.querySelectorAll<HTMLElement>('[data-focus]')).find(
+      (el) => el.dataset.focus === key,
+    )
+  );
+}
 
 export function futureScrollContainer(element: Element | null) {
   let container = element?.parentElement;
@@ -188,25 +203,42 @@ export function futureScrollContainer(element: Element | null) {
   return container ?? document.scrollingElement;
 }
 
+function viewportTop(container: Element) {
+  return container === document.scrollingElement ? 0 : container.getBoundingClientRect().top;
+}
+
 export function useFutureFocus(page: RefObject<HTMLElement | null>, ready: boolean) {
   const stack = useRef<ReturnPoint[]>([]);
   const restore = useRef<ReturnPoint | null>(null);
   useLayoutEffect(() => {
     const point = restore.current;
     if (!page.current || !ready || !point) return;
-    const target = Array.from(page.current.querySelectorAll<HTMLElement>('[data-focus]')).find(
-      (el) => el.dataset.focus === point.key,
-    );
-    if (point.container && point.scroll !== undefined) point.container.scrollTop = point.scroll;
+    const target =
+      focusTarget(page.current, point.key) ??
+      (point.neighbor ? focusTarget(page.current, point.neighbor) : null);
+    if (point.container && point.scroll !== undefined) {
+      // A new update moves the action to the top. Anchor the row, not its old index.
+      const container = futureScrollContainer(page.current) ?? point.container;
+      if (target && point.rowTop !== undefined) {
+        const rect = target.getBoundingClientRect();
+        const offset = Math.max(0, Math.min(point.rowTop, container.clientHeight - rect.height));
+        container.scrollTop += rect.top - viewportTop(container) - offset;
+      } else container.scrollTop = point.scroll;
+    }
     const next =
       target ?? page.current.querySelector<HTMLElement>('.future-back,[aria-selected="true"]');
     next?.focus({ preventScroll: !!point.container && !!target });
     restore.current = null;
   });
   return {
-    enter(key: string) {
+    enter(key: string, neighbor?: string) {
       const container = futureScrollContainer(page.current);
-      stack.current.push({ key, container, scroll: container?.scrollTop });
+      const target = focusTarget(page.current, key);
+      const rowTop =
+        container && target
+          ? target.getBoundingClientRect().top - viewportTop(container)
+          : undefined;
+      stack.current.push({ key, neighbor, container, scroll: container?.scrollTop, rowTop });
       if (container) container.scrollTop = 0;
       restore.current = { key: 'back' };
     },

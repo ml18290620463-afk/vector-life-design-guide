@@ -14,6 +14,7 @@ import { saveNowDraft } from './nowDraftRepository';
 import { SecurityService } from './securityService';
 import { changeFutureProtection } from './vaultTransaction';
 import {
+  drillVaultBackupRestore,
   exportVaultBackup,
   exportVaultBackupFile,
   importVaultBackup,
@@ -262,4 +263,49 @@ it('imports a legacy inline data URL without a media block', async () => {
   await clear();
   await importVaultBackup(backup, 'replace');
   expect((await exportVaultBackup('test')).entries[0].nowMaterials).toEqual(nowMaterials);
+});
+
+it.each(['merge', 'replace'] as const)(
+  'preserves unrelated uploads when %s is rolled back',
+  async (mode) => {
+    const { stageBackupMediaRestore, rollbackBackupMediaRestore } =
+      await import('./vaultBackupMedia');
+    await putMediaBlob('old', new Blob(['before']));
+    const undo = await stageBackupMediaRestore(
+      new Map([['incoming', new Blob(['restore'])]]),
+      mode,
+      () => {},
+    );
+    await putMediaBlob('concurrent', new Blob(['new upload']));
+    await rollbackBackupMediaRestore(undo, new Error('simulated commit failure'));
+    expect(await (await getMediaBlob('concurrent'))?.text()).toBe('new upload');
+    expect(await (await getMediaBlob('old'))?.text()).toBe('before');
+    expect(await getMediaBlob('incoming')).toBeUndefined();
+  },
+);
+
+it('rejects a stale replacement before removing an attachment whose draft has not saved yet', async () => {
+  const backup = await exportVaultBackup('upload-race');
+  const preview = await drillVaultBackupRestore(backup, 'replace');
+  await putMediaBlob('in-flight', new Blob(['new upload']));
+  await expect(
+    importVaultBackup(backup, 'replace', undefined, undefined, {
+      checkedState: preview.checkedState,
+      confirmResurrection: false,
+    }),
+  ).rejects.toThrow('重新检查');
+  expect(await (await getMediaBlob('in-flight'))?.text()).toBe('new upload');
+});
+
+it('does not overwrite a reused attachment ID during rollback', async () => {
+  const { stageBackupMediaRestore, rollbackBackupMediaRestore } =
+    await import('./vaultBackupMedia');
+  const undo = await stageBackupMediaRestore(
+    new Map([['same', new Blob(['a'])]]),
+    'replace',
+    () => {},
+  );
+  await putMediaBlob('same', new Blob(['b']));
+  await rollbackBackupMediaRestore(undo, new Error('simulated commit failure'));
+  expect(await (await getMediaBlob('same'))?.text()).toBe('b');
 });

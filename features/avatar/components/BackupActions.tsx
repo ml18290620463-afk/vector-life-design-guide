@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 
 import { activeSpace } from '../../../services/spaceSession';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
@@ -47,6 +47,15 @@ export function BackupActions({
   const { t } = useAvatarLanguage();
   const origin = activeSpace();
   const verifyRef = useRef<HTMLInputElement>(null);
+  const restoreButton = useRef<HTMLButtonElement>(null);
+  const chooseButton = useRef<HTMLButtonElement>(null);
+  const previousView = useRef(view);
+  useLayoutEffect(() => {
+    if (!settings || busy || previousView.current === view) return;
+    previousView.current = view;
+    const target = view === 'restore' ? chooseButton.current : restoreButton.current;
+    target?.focus();
+  }, [view, busy, settings]);
   const backupHintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   return (
@@ -61,7 +70,12 @@ export function BackupActions({
       )}
       {view === 'restore' && !restoreFile && (
         <div className="storage-health">
-          <button type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
+          <button
+            ref={chooseButton}
+            type="button"
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+          >
             {t('选择备份文件', 'Choose backup file')}
           </button>
         </div>
@@ -143,6 +157,7 @@ export function BackupActions({
             </SilkButton>
           )}
           <button
+            ref={restoreButton}
             type="button"
             className="avatar-reliability-card__secondary-action"
             onClick={() => {

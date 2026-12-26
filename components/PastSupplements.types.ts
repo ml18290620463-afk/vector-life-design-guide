@@ -15,5 +15,7 @@ export interface PastSupplementsProps {
   hideTrigger?: boolean;
   openRequest?: number;
   visibilityOnly?: boolean;
+  quote?: string;
+  onDraftChange?: (present: boolean) => void;
   onReturn?: (id?: string) => void;
 }

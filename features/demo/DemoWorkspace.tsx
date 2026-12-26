@@ -1,21 +1,21 @@
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Search, X } from 'lucide-react';
 import { isMobileExperience, subscribeToExperience } from '../../lib/previewMode';
 import type { Language } from '../../types';
 import { useSelectionTrack } from '../../components/silk/useSelectionTrack';
 import { SilkButton } from '../../components/silk/SilkButton';
+import { DemoChat, type DemoMessage } from './DemoChat';
+import { DirectionCard } from './DirectionCard';
 import {
   demoSeedData,
   projectDemoEntries,
   projectDemoPrinciples,
-  type DemoDirection,
   type DemoText,
 } from './demoSeedData';
 import './demo.css';
 
 const sections = ['past', 'now', 'future', 'avatar'] as const;
 type Section = (typeof sections)[number];
-type DemoMessage = { role: 'user' | 'avatar'; text: string };
 const text = (value: DemoText, language: Language) => value[language === 'en' ? 'en' : 'zh'];
 const copy = (language: Language, zh: string, en: string) => (language === 'en' ? en : zh);
 
@@ -49,8 +49,13 @@ export function DemoWorkspace({
   );
   const [trial, setTrial] = useState('');
   const [principleDraft, setPrincipleDraft] = useState('');
+  const [writingPrinciple, setWritingPrinciple] = useState(false);
   const [extracted, setExtracted] = useState('');
   const [linked, setLinked] = useState('');
+  const [focusedTrial, setFocusedTrial] = useState(false);
+  const trialEntryRef = useRef<HTMLElement>(null);
+  const pendingTrialFocusRef = useRef(false);
+  const principleActionRef = useRef<HTMLButtonElement>(null);
   const t = (zh: string, en: string) => copy(language, zh, en);
   const backToTrial = () => {
     setQuery('');
@@ -59,6 +64,39 @@ export function DemoWorkspace({
     setSection('past');
     setPastView('review');
   };
+  const jumpToTrialEntry = () => {
+    pendingTrialFocusRef.current = true;
+    setFocusedTrial(true);
+    backToTrial();
+  };
+  const cancelPrincipleWrite = () => {
+    setWritingPrinciple(false);
+    setPrincipleDraft('');
+    jumpToTrialEntry();
+  };
+  useEffect(() => {
+    if (!pendingTrialFocusRef.current || section !== 'past' || pastView !== 'review' || !trial) {
+      return;
+    }
+    pendingTrialFocusRef.current = false;
+    const frame = requestAnimationFrame(() => {
+      const target = trialEntryRef.current;
+      if (!target) return;
+      target.scrollIntoView({ block: 'center', behavior: 'auto' });
+      target.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [section, pastView, trial]);
+  useEffect(() => {
+    if (!focusedTrial) return;
+    const handleFocusIn = (event: FocusEvent) => {
+      if (trialEntryRef.current && !trialEntryRef.current.contains(event.target as Node)) {
+        setFocusedTrial(false);
+      }
+    };
+    document.addEventListener('focusin', handleFocusIn);
+    return () => document.removeEventListener('focusin', handleFocusIn);
+  }, [focusedTrial]);
   const [query, setQuery] = useState('');
   const [futureView, setFutureView] = useState<'directions' | 'progress'>('directions');
   const [selected, setSelected] = useState<string | null>(null);
@@ -211,6 +249,8 @@ export function DemoWorkspace({
                 setExtracted('');
                 setLinked('');
                 setPrincipleDraft('');
+                setWritingPrinciple(false);
+                setFocusedTrial(false);
                 backToTrial();
               }}
             >
@@ -258,7 +298,13 @@ export function DemoWorkspace({
               )}
               <div className="demo-list">
                 {trial && trial.toLocaleLowerCase().includes(query.toLocaleLowerCase()) && (
-                  <article className="demo-row">
+                  <article
+                    id="demo-trial-entry"
+                    ref={trialEntryRef}
+                    tabIndex={-1}
+                    data-highlighted={focusedTrial ? 'true' : undefined}
+                    className={focusedTrial ? 'demo-row demo-row--target' : 'demo-row'}
+                  >
                     <time>{t('刚刚', 'Just now')}</time>
                     <div>
                       <h2>{t('试用记录', 'Trial entry')}</h2>
@@ -274,6 +320,8 @@ export function DemoWorkspace({
                                 'Try a small test before deciding what comes next.',
                               ),
                           );
+                          setWritingPrinciple(true);
+                          setFocusedTrial(false);
                           closeSearch();
                           setPastView('principles');
                         }}
@@ -312,12 +360,16 @@ export function DemoWorkspace({
           {section === 'past' && pastView === 'principles' && (
             <>
               {pastTabs}
-              {trial && !extracted && (
+              {trial && !extracted && writingPrinciple && (
                 <form
                   className="demo-write"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    setExtracted(principleDraft.trim());
+                    const next = principleDraft.trim();
+                    if (!next) return;
+                    setExtracted(next);
+                    setWritingPrinciple(false);
+                    requestAnimationFrame(() => principleActionRef.current?.focus());
                   }}
                 >
                   <label>
@@ -327,40 +379,74 @@ export function DemoWorkspace({
                       value={principleDraft}
                       maxLength={120}
                       onChange={(e) => setPrincipleDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          cancelPrincipleWrite();
+                        }
+                      }}
                     />
                   </label>
                   <p>
                     {t('原记录', 'Original entry')} · {trial}
                   </p>
-                  <SilkButton type="submit" disabled={!principleDraft.trim()}>
-                    {t('保存', 'Save')}
-                  </SilkButton>
+                  <div className="demo-write__actions">
+                    <SilkButton type="submit" disabled={!principleDraft.trim()}>
+                      {t('保存', 'Save')}
+                    </SilkButton>
+                    <SilkButton type="button" variant="secondary" onClick={cancelPrincipleWrite}>
+                      {t('取消', 'Cancel')}
+                    </SilkButton>
+                  </div>
                 </form>
               )}
-              {extracted && (
-                <article className="demo-extracted">
-                  <h2>{extracted}</h2>
-                  <button
-                    type="button"
-                    className="demo-inline"
-                    onClick={() => {
-                      setLinked(extracted);
-                      setSelected(directions[0].id);
-                      setFutureView('progress');
-                      setSection('future');
-                    }}
-                  >
-                    {t('带到未来', 'Bring to Future')}
-                  </button>
-                </article>
+              {trial && !extracted && !writingPrinciple && (
+                <button
+                  type="button"
+                  className="demo-inline"
+                  onClick={() => {
+                    setPrincipleDraft(
+                      t(
+                        '先做小范围试用，再决定下一步。',
+                        'Try a small test before deciding what comes next.',
+                      ),
+                    );
+                    setWritingPrinciple(true);
+                  }}
+                >
+                  {t('从试用记录提炼原则', 'Extract principle from trial entry')}
+                </button>
               )}
               <div className="demo-list">
                 {principles.map((principle, index) => (
                   <article className="demo-principle" key={principle.id}>
-                    <span>0{index + 1}</span>
-                    <h2>{principle.text}</h2>
+                    <span>{String(index + 1).padStart(2, '0')}</span>
+                    <div className="demo-principle__body">
+                      <h2>{principle.text}</h2>
+                    </div>
                   </article>
                 ))}
+                {extracted && (
+                  <article className="demo-principle" data-testid="demo-extracted-principle">
+                    <span>{String(principles.length + 1).padStart(2, '0')}</span>
+                    <div className="demo-principle__body">
+                      <h2>{extracted}</h2>
+                      <button
+                        ref={principleActionRef}
+                        type="button"
+                        className="demo-inline"
+                        onClick={() => {
+                          setLinked(extracted);
+                          setSelected(directions[0].id);
+                          setFutureView('progress');
+                          setSection('future');
+                        }}
+                      >
+                        {t('带到未来', 'Bring to Future')}
+                      </button>
+                    </div>
+                  </article>
+                )}
               </div>
             </>
           )}
@@ -434,7 +520,7 @@ export function DemoWorkspace({
                           <p>
                             {t('关联原则', 'Linked principle')} · {linked}
                           </p>
-                          <button type="button" className="demo-inline" onClick={backToTrial}>
+                          <button type="button" className="demo-inline" onClick={jumpToTrialEntry}>
                             {t('回看原记录', 'View original entry')}
                           </button>
                         </>
@@ -485,81 +571,17 @@ export function DemoWorkspace({
             </>
           )}
           {section === 'avatar' && (
-            <>
-              <p className="demo-eyebrow">AVATAR</p>
-              <h1>{copy(language, '让经历参与对话', 'Let experience join the conversation')}</h1>
-              <p className="demo-muted">
-                {phone
-                  ? copy(
-                      language,
-                      '本地模拟回复，不引用私密记录。',
-                      'Local demo replies exclude private entries.',
-                    )
-                  : copy(
-                      language,
-                      '预置对话与新回答均为本地演示脚本，不连接模型服务；私密记录不会被引用。',
-                      'Seeded and new replies are local demo scripts, not live model output. Private entries are never referenced.',
-                    )}
-              </p>
-              <div className="demo-conversation">
-                {messages.map((message, index) => (
-                  <div className={`demo-message demo-message--${message.role}`} key={index}>
-                    <small>
-                      {message.role === 'user'
-                        ? copy(language, '我', 'Me')
-                        : copy(language, '分身 · 演示回复', 'Avatar · demo response')}
-                    </small>
-                    <p>{message.text}</p>
-                  </div>
-                ))}
-              </div>
-              <form
-                className="demo-chat-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  submitQuestion();
-                }}
-              >
-                <input
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  aria-label={copy(language, '向分身提问', 'Ask avatar')}
-                  placeholder={copy(language, '继续问一个问题…', 'Ask a follow-up…')}
-                />
-                <SilkButton type="submit">{copy(language, '发送', 'Send')}</SilkButton>
-              </form>
-            </>
+            <DemoChat
+              phone={phone}
+              messages={messages}
+              draft={draft}
+              setDraft={setDraft}
+              submitQuestion={submitQuestion}
+              t={t}
+            />
           )}
         </main>
       </div>
     </div>
-  );
-}
-function DirectionCard({
-  direction,
-  language,
-  progressView,
-  update,
-  onSelect,
-}: {
-  direction: DemoDirection;
-  progressView: boolean;
-  update?: string;
-  language: Language;
-  onSelect: () => void;
-}) {
-  const latest = direction.progress[0];
-  const status =
-    direction.status === 'archived'
-      ? copy(language, '已归档', 'Archived')
-      : copy(language, '进行中', 'In progress');
-  return (
-    <button type="button" id={`demo-${direction.id}`} className="demo-direction" onClick={onSelect}>
-      <span>
-        {progressView ? (update ? copy(language, '刚刚', 'Just now') : latest?.date) : status}
-      </span>
-      <h2>{text(progressView ? direction.step : direction.title, language)}</h2>
-      {progressView && <p>{update || (latest && text(latest.text, language))}</p>}
-    </button>
   );
 }

@@ -5,7 +5,6 @@ import type { Server } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
-import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { existsSync, readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -213,7 +212,10 @@ const providerConfig: ProviderConfig = {
 const requireAiProxyAuth = createAiProxyAuth({
   allowedOrigins: allowedOriginSet,
   accessToken: env.aiAccessToken,
-  requireToken: Boolean(env.openrouterKey || env.geminiKey),
+  requireToken:
+    isProduction ||
+    !['localhost', '127.0.0.1', '::1'].includes(env.host) ||
+    Boolean(env.aiAccessToken || env.openrouterKey || env.geminiKey),
 });
 
 async function startServer() {
@@ -302,7 +304,8 @@ async function startServer() {
       res.status(400).json({ error: validation.error });
       return;
     }
-    res.status(201).json({ id: randomUUID(), sync_status: 'synced' });
+    // No remote storage adapter is configured. Never acknowledge an unpersisted write.
+    res.status(501).json({ error: 'Remote record storage is not available' });
   });
 
   registerAvatarGrowthRoutes(app, [requireAiProxyAuth, aiRequestLimiter]);
@@ -383,6 +386,7 @@ async function startServer() {
         );
       });
     }
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { allowedHosts: true, middlewareMode: true },
       appType: 'spa',

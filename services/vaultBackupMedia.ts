@@ -3,7 +3,7 @@ import {
   getMediaBlob,
   listMediaBlobRecords,
   prepareRestoredMediaBlobs,
-  replaceAllMediaBlobRecords,
+  applyMediaChanges,
 } from './mediaBlobService';
 import type { VaultBackup } from './vaultBackupTypes';
 
@@ -92,8 +92,17 @@ export async function stageBackupMediaRestore(
   mode: 'merge' | 'replace',
   assertCurrent: () => void,
   password?: string,
+  checkedIds?: string[],
+  journal = false,
 ) {
   const previousMedia = await listMediaBlobRecords();
+  if (
+    checkedIds &&
+    (previousMedia.length !== checkedIds.length ||
+      previousMedia.some((row, i) => row.blobId !== checkedIds[i]))
+  ) {
+    throw new Error('本机附件已变化，请重新检查备份。');
+  }
   if (mode === 'merge') {
     const existingIds = new Set(previousMedia.map((record) => record.blobId));
     for (const [id, blob] of media) {
@@ -112,23 +121,20 @@ export async function stageBackupMediaRestore(
       }
     }
   }
-  const incomingMedia = await prepareRestoredMediaBlobs(media, password);
-  const incomingIds = new Set(incomingMedia.map((record) => record.blobId));
-  const nextMedia =
-    mode === 'replace'
-      ? incomingMedia
-      : [...previousMedia.filter((record) => !incomingIds.has(record.blobId)), ...incomingMedia];
+  const after = await prepareRestoredMediaBlobs(media, password);
+  const before =
+    mode === 'replace' ? previousMedia : previousMedia.filter((record) => media.has(record.blobId));
   assertCurrent();
-  await replaceAllMediaBlobRecords(nextMedia);
-  return previousMedia;
+  await applyMediaChanges(before, after, false, journal);
+  return { before, after, journal };
 }
 
 export async function rollbackBackupMediaRestore(
-  previousMedia: Awaited<ReturnType<typeof listMediaBlobRecords>>,
+  staged: Awaited<ReturnType<typeof stageBackupMediaRestore>>,
   error: unknown,
 ): Promise<void> {
   try {
-    await replaceAllMediaBlobRecords(previousMedia);
+    await applyMediaChanges(staged.after, staged.before, true, staged.journal);
   } catch (rollbackError) {
     throw new AggregateError([error, rollbackError], '备份恢复失败，媒体回滚也失败');
   }

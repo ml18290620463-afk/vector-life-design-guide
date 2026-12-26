@@ -33,6 +33,8 @@ export function PastSupplements({
   hideTrigger = false,
   openRequest = 0,
   visibilityOnly,
+  quote,
+  onDraftChange,
   onReturn,
 }: PastSupplementsProps) {
   const [editor, setEditor] = useState<'supplement' | 'visibility' | null>(null);
@@ -55,6 +57,7 @@ export function PastSupplements({
     if (discarding) keepEditing.current?.focus({ preventScroll: true });
   }, [discarding]);
   const field = useRef<HTMLTextAreaElement>(null);
+  const [useQuote, setUseQuote] = useState(false);
   const [content, setContent] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -75,12 +78,8 @@ export function PastSupplements({
   }, [appending, restored]);
   const [cleanupError, setCleanupError] = useState(false);
   const match = entry.supplements?.find((item) => item.id === revealedId);
-  const previews =
-    hideTrigger && !fullHistory
-      ? match
-        ? [match]
-        : entry.supplements?.slice(-1)
-      : entry.supplements;
+  const latest = match ? [match] : entry.supplements?.slice(-1);
+  const previews = hideTrigger && !fullHistory ? latest : entry.supplements;
   const submission = useRef('');
   const pending = useRef(false);
   const existingIds = useRef(entry.supplements);
@@ -150,6 +149,10 @@ export function PastSupplements({
   }, [draftKey, draftPassword, draftRefresh]);
   const zh = language === 'zh';
   const copy = (chinese: string, english: string) => (zh ? chinese : english);
+  // A selected excerpt is only a suggestion until the user types. Existing drafts win.
+  const prefix = quote ? (zh ? '「' + quote + '」' : '“' + quote + '”') : '';
+  const writing =
+    appending && draftLoaded && useQuote && prefix && !content ? prefix + '\n' : content;
   const conflictNotice = copy(
     '这条记录已更新，请重新确认可见范围。',
     'This entry changed. Review access again.',
@@ -232,17 +235,22 @@ export function PastSupplements({
     return () => window.clearTimeout(timer);
   }, [content, draftLoaded, busy, persistDraft]);
   useLayoutEffect(() => {
-    if (appending && draftLoaded) field.current?.focus({ preventScroll: true });
-  }, [appending, draftLoaded]);
+    if (appending && draftLoaded) {
+      const input = field.current;
+      input?.focus({ preventScroll: true });
+      if (input && useQuote) input.setSelectionRange(input.value.length, input.value.length);
+    }
+  }, [appending, draftLoaded, useQuote]);
   useLayoutEffect(() => {
     if (!appending || !field.current || window.CSS?.supports?.('field-sizing', 'content')) return;
     const input = field.current;
     input.style.height = 'auto';
     input.style.height = input.scrollHeight + input.offsetHeight - input.clientHeight + 'px';
-  }, [appending, content]);
+  }, [appending, writing]);
 
   const openEditor = (mode: 'supplement' | 'visibility') => {
     if (pending.current) return;
+    setUseQuote(Boolean(quote && !content));
     if (mode === 'supplement') {
       submission.current ||= generateSecureId('supplement');
       if (content.trim()) setRestored(true);
@@ -294,6 +302,9 @@ export function PastSupplements({
     }
   };
   const hasContent = content.trim().length > 0;
+  useEffect(() => {
+    if (!editor) onDraftChange?.(draftLoaded && hasContent);
+  }, [editor, draftLoaded, hasContent, onDraftChange]);
   const visibilityChanged = allowAI !== currentlyAllowed;
   const permissionOnly = !appending || !hasContent;
   const access = copy('允许分身参考', 'Allow Avatar reference');
@@ -311,7 +322,7 @@ export function PastSupplements({
   }, editor !== null);
   // Wait for a possible draft before deciding what the button will save.
   const canSave =
-    (!appending || draftLoaded) &&
+    (!appending || (draftLoaded && (!prefix || content.trim() !== prefix))) &&
     (permissionOnly ? Boolean(onChangeAIVisibility && visibilityChanged) : Boolean(onAppend));
   const saveLabel =
     !appending || (permissionOnly && visibilityChanged)
@@ -379,7 +390,8 @@ export function PastSupplements({
   useLayoutEffect(() => {
     openEditorRef.current = openEditor;
   });
-  useEffect(() => {
+  // Mount the editor and its Escape handler before the detail view paints as closed.
+  useLayoutEffect(() => {
     if (openRequest > lastOpenRequest.current) {
       lastOpenRequest.current = openRequest;
       openEditorRef.current(onAppend && !visibilityOnly ? 'supplement' : 'visibility');
@@ -483,12 +495,13 @@ export function PastSupplements({
                       ref={field}
                       data-initial-focus
                       aria-label={zh ? '补充内容' : 'Supplement content'}
-                      placeholder={zh ? '写下后来发生的事，或新的想法…' : 'What happened next?'}
-                      value={content}
+                      placeholder={zh ? '写下补充或更正…' : 'Add a note or correction…'}
+                      value={writing}
                       rows={2}
                       readOnly={busy || discarding}
                       disabled={!draftLoaded}
                       onChange={(event) => {
+                        setUseQuote(false);
                         if (forkOnEdit.current) {
                           submission.current = generateSecureId('supplement');
                           forkOnEdit.current = false;

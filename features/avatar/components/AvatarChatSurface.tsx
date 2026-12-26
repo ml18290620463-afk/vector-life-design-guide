@@ -2,6 +2,7 @@ import { AvatarModelStatus } from './AvatarModelStatus';
 import { isLocalAvatarOnly } from '../api/avatarModel';
 import type { DiaryEntry } from '../../../types';
 import type { Reading } from '../../../services/avatarReadings';
+import { AvatarReadingEvidence } from './AvatarReadingEvidence';
 import { AvatarReadingList } from './AvatarReadingList';
 import React, { type RefObject } from 'react';
 import { ArrowLeft, Settings, X } from 'lucide-react';
@@ -22,8 +23,10 @@ import type { AvatarReliabilityTask } from '../state/avatarReliabilityTasks';
 interface AvatarChatSurfaceProps {
   readings?: Reading[];
   focusedReading?: Reading;
+  getReadingEvidence?: () => Reading | undefined;
   onAskReading?: (reading: Reading) => void;
   onCloseReading?: () => void;
+  onUndoInsight?: () => void;
   onDismissInsight?: (reading: Reading) => void;
   sourceReview?: React.ReactNode;
   organizeControls?: React.ReactNode;
@@ -102,9 +105,11 @@ interface AvatarChatSurfaceProps {
 export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
   readings = [],
   focusedReading,
+  getReadingEvidence,
   onAskReading,
   onCloseReading,
   onDismissInsight,
+  onUndoInsight,
   sourceReview,
   organizeControls,
   pendingReviewCount = 0,
@@ -169,11 +174,42 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
   onOpenDraft,
 }) => {
   const { language, t } = useAvatarLanguage();
+  const readingId = focusedReading?.id;
+  const canPreview = !!focusedReading && !!getReadingEvidence;
+  const hasQuestion = !!input.trim();
+  const evidenceId = React.useId();
+  const [previewId, setPreviewId] = React.useState<string | null>(null);
+  const showEvidence =
+    libraryView === 'chat' && !!focusedReading && previewId === focusedReading.id;
+  const evidenceLabel = showEvidence ? t('收起依据', 'Hide evidence') : t('查看依据', 'Evidence');
+  React.useLayoutEffect(() => {
+    setPreviewId(null);
+    if (libraryView === 'chat' && readingId && !window.matchMedia?.('(pointer: coarse)').matches)
+      inputRef.current?.focus({ preventScroll: true });
+  }, [readingId, libraryView, inputRef]);
+  const send = () => {
+    if (chatPending || !input.trim()) return;
+    setPreviewId(null);
+    onSend();
+  };
+  const returning = React.useRef<string | null>(null);
+  const backToReading = () => {
+    if (!focusedReading) return;
+    returning.current = focusedReading.id;
+    onSetLibraryView(focusedReading.page);
+  };
   const positions = React.useRef<Record<string, number>>({});
   const page = React.useRef<HTMLElement>(null);
   React.useLayoutEffect(() => {
     const body = page.current?.querySelector<HTMLElement>('.avatar-library');
     if (body) body.scrollTop = positions.current[libraryView] ?? 0;
+    if (body && returning.current) {
+      const target = Array.from(body.querySelectorAll<HTMLButtonElement>('[data-reading-id]')).find(
+        (button) => button.dataset.readingId === returning.current,
+      );
+      target?.focus({ preventScroll: true });
+      returning.current = null;
+    }
   }, [libraryView]);
   const modeCopy = (language === 'en' ? EN_MODE_COPY : MODE_COPY)[launchContext.mode];
   React.useLayoutEffect(() => {
@@ -278,10 +314,20 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
             onAsk={onAskReading}
             empty={
               libraryView === 'insights'
-                ? t('暂时没有新的发现。', 'No new insights yet.')
-                : t('还没有可比较的两个时期。', 'No comparable periods yet.')
+                ? onUndoInsight
+                  ? t('已隐藏这条洞察。', 'Insight hidden.')
+                  : t('暂时没有足够的依据形成洞察。', 'Not enough evidence for an insight yet.')
+                : t(
+                    '还没有足够的相似经历可比较。',
+                    'Not enough similar experiences to compare yet.',
+                  )
             }
           />
+          {libraryView === 'insights' && onUndoInsight && (
+            <button type="button" className="avatar-reading-undo" onClick={onUndoInsight}>
+              {t('撤销不认同', 'Undo disagreement')}
+            </button>
+          )}
         </section>
       )}
       {general && libraryView === 'library' && (
@@ -302,8 +348,38 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           onSelectEntry={onSelectEntry}
         />
       )}
-      <div className="avatar-chat-content" hidden={libraryView !== 'chat'}>
+      <div
+        className="avatar-chat-content"
+        role="presentation"
+        onKeyDown={(event) => {
+          if (
+            !focusedReading ||
+            event.key !== 'Escape' ||
+            event.defaultPrevented ||
+            event.nativeEvent.isComposing ||
+            event.keyCode === 229
+          )
+            return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (!showEvidence) return backToReading();
+          setPreviewId(null);
+          if (event.target !== inputRef.current)
+            page.current
+              ?.querySelector<HTMLButtonElement>('.avatar-evidence-toggle')
+              ?.focus({ preventScroll: true });
+        }}
+        hidden={libraryView !== 'chat'}
+      >
+        {showEvidence && (
+          <AvatarReadingEvidence
+            id={evidenceId}
+            reading={getReadingEvidence?.()}
+            onSelectEntry={onSelectEntry}
+          />
+        )}
         <section
+          hidden={showEvidence}
           ref={chatListRef}
           className="now-chat-list"
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A scrollable message log needs keyboard access even when it has no buttons.
@@ -381,6 +457,7 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
               onLocalQuestion={onSend}
               emptyConversation={
                 general &&
+                !focusedReading &&
                 !visibleMessages.length &&
                 !streamDraft &&
                 !chatPending &&
@@ -397,7 +474,7 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
             />
           )}
         </section>
-        {showJumpToLatest && (
+        {!showEvidence && showJumpToLatest && (
           <button
             type="button"
             className="avatar-jump-latest"
@@ -417,7 +494,7 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           <div className="avatar-reading-context">
             <button
               type="button"
-              onClick={() => onSetLibraryView(focusedReading.page)}
+              onClick={backToReading}
               aria-label={t('返回原文', 'Back to reading')}
             >
               <ArrowLeft size={16} />
@@ -453,24 +530,43 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
                 event.keyCode !== 229
               ) {
                 event.preventDefault();
-                onSend();
+                send();
               }
             }}
             placeholder={
-              !general
-                ? modeCopy.placeholder
-                : hasLocalModel || hostedModelStatus === 'available'
-                  ? t('直接说，我在听')
-                  : t('查找已授权的记录', 'Search authorized entries')
+              showEvidence
+                ? t('继续追问', 'Ask a question')
+                : focusedReading
+                  ? t('问问这条判断的依据', 'Ask about the evidence for this observation')
+                  : !general
+                    ? modeCopy.placeholder
+                    : hasLocalModel || hostedModelStatus === 'available'
+                      ? t('直接说，我在听')
+                      : t('查找已授权的记录', 'Search authorized entries')
             }
           />
-          <SilkButton
-            type="button"
-            onClick={() => onSend()}
-            disabled={!input.trim() || chatPending}
-          >
-            {t('发送')}
-          </SilkButton>
+          {canPreview && (
+            <SilkButton
+              type="button"
+              className="avatar-evidence-toggle"
+              variant={hasQuestion ? 'ghost' : 'primary'}
+              aria-label={evidenceLabel}
+              aria-expanded={showEvidence}
+              aria-controls={showEvidence ? evidenceId : undefined}
+              onClick={() => setPreviewId(showEvidence ? null : focusedReading.id)}
+            >
+              {hasQuestion
+                ? showEvidence
+                  ? t('收起', 'Hide')
+                  : t('依据', 'Evidence')
+                : evidenceLabel}
+            </SilkButton>
+          )}
+          {(!canPreview || hasQuestion) && (
+            <SilkButton type="button" onClick={send} disabled={!hasQuestion || chatPending}>
+              {t('发送')}
+            </SilkButton>
+          )}
           {!general && !isLocalAvatarOnly() && (
             <SilkButton
               type="button"

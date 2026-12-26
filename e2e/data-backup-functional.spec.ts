@@ -39,6 +39,11 @@ test('桌面端从分身管理备份，无需配置模型', async ({ page }) => 
   await expect(
     center.getByRole('button', { name: '生成备份', exact: true }),
   ).toHaveAccessibleDescription(/加密备份/);
+  const restore = center.getByRole('button', { name: '恢复备份', exact: true });
+  await restore.click();
+  await expect(center.getByRole('button', { name: '选择备份文件' })).toBeFocused();
+  await center.getByRole('button', { name: '取消恢复' }).click();
+  await expect(restore).toBeFocused();
 });
 
 // Exercise the actual downloaded encrypted file in a separate browser profile.
@@ -235,4 +240,178 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   } finally {
     await freshContext.close();
   }
+});
+
+test('替换恢复不能覆盖检查后另一页新增的记录', async ({ page, context }, info) => {
+  test.setTimeout(90000);
+  await page.goto('/now');
+  await enterPrivateSpace(page);
+  const original = '合成 · 备份时的记录';
+  const newer = '合成 · 检查之后保存';
+  await page.locator('#now-record-text').fill(original);
+  await page.getByLabel('保存到过去').click();
+  await expect(page.locator('.past-record').filter({ hasText: original })).toHaveCount(1);
+  const panel = await openBackup(page);
+  const download = page.waitForEvent('download');
+  await panel.getByRole('button', { name: '生成备份', exact: true }).click();
+  const path = info.outputPath('before-second-tab.json');
+  await (await download).saveAs(path);
+  await panel.getByRole('button', { name: '恢复备份', exact: true }).click();
+  await panel.locator('input[type=file]:not([webkitdirectory])').setInputFiles(path);
+  const password = panel.getByLabel('备份密令', { exact: true });
+  const check = panel.getByRole('button', { name: '检查备份', exact: true });
+  await password.fill('VectorVisual123!');
+  await check.click();
+  await panel.locator('#restore-mode-replace').check();
+  const consent = panel.getByRole('checkbox', { name: /我确认用备份替换/ });
+  await consent.check();
+  const replace = panel.getByRole('button', { name: '替换恢复', exact: true });
+  await expect(replace).toBeEnabled();
+  const other = await context.newPage();
+  await other.goto('/now');
+  await enterPrivateSpace(other);
+  await other.locator('#now-record-text').fill(newer);
+  await other.getByLabel('保存到过去').click();
+  await expect(other.locator('.past-record').filter({ hasText: newer })).toHaveCount(1);
+  await page.bringToFront();
+  await replace.click();
+  await expect(panel.getByRole('alert').or(panel.getByLabel('恢复结果'))).toBeVisible();
+  await other.reload();
+  await enterPrivateSpace(other);
+  await navigate(other, /^过去/);
+  await expect(other.locator('.past-record').filter({ hasText: original })).toHaveCount(1);
+  await expect(other.locator('.past-record').filter({ hasText: newer })).toHaveCount(1);
+  await expect(panel.getByRole('alert')).toContainText('重新检查');
+  await expect(password).toBeHidden();
+  await expect(panel.getByLabel('备份检查结果')).toBeVisible();
+  await expect(panel.locator('#restore-mode-replace')).toBeChecked();
+  await expect(consent).toHaveCount(0);
+  await expect(replace).toBeDisabled();
+  await panel.getByRole('button', { name: '重新检查', exact: true }).click();
+  await expect(consent).not.toBeChecked();
+  await expect(replace).toBeDisabled();
+  // A new check plus fresh consent can still replace this isolated test library.
+  await consent.check();
+  await replace.click();
+  await expect(panel.getByLabel('恢复结果')).toContainText('已完成替换恢复');
+  await other.reload();
+  await enterPrivateSpace(other);
+  await navigate(other, /^过去/);
+  await expect(other.locator('.past-record').filter({ hasText: original })).toHaveCount(1);
+  await expect(other.locator('.past-record').filter({ hasText: newer })).toHaveCount(0);
+});
+
+for (const committed of [false, true]) {
+  test(
+    '恢复中关闭标签后图文一致 · 主库' + (committed ? '已提交' : '未提交'),
+    async ({ page, context }, info) => {
+      test.setTimeout(90000);
+      await page.goto('/now');
+      await enterPrivateSpace(page);
+      const original = '合成 · 初始文字';
+      const newer = '合成 · 附图内容';
+      await page.locator('#now-record-text').fill(original);
+      await page.getByLabel('保存到过去').click();
+      await expect(page.locator('.past-record')).toContainText(original);
+      const panel = await openBackup(page);
+      const download = page.waitForEvent('download');
+      await panel.getByRole('button', { name: '生成备份', exact: true }).click();
+      const path = info.outputPath('original.json');
+      await (await download).saveAs(path);
+      await page.goto('/now');
+      await enterPrivateSpace(page);
+      await page.locator('#now-record-text').fill(newer);
+      await page.locator('input[type=file][accept="image/*"]').setInputFiles('public/icon-192.png');
+      await expect(page.locator('.now-material img')).toBeVisible();
+      await page.getByLabel('保存到过去').click();
+      await expect(page.locator('.past-record img')).toBeVisible();
+      await openBackup(page);
+      await panel.getByRole('button', { name: '恢复备份', exact: true }).click();
+      await panel.locator('input[type=file]:not([webkitdirectory])').setInputFiles(path);
+      await panel.getByLabel('备份密令', { exact: true }).fill('VectorVisual123!');
+      await panel.getByRole('button', { name: '检查备份', exact: true }).click();
+      await panel.locator('#restore-mode-replace').check();
+      await panel.getByRole('checkbox', { name: /我确认用备份替换/ }).check();
+      // Stop the application callback only after IndexedDB has persisted the transaction.
+      await page.evaluate((afterCommit) => {
+        const method = afterCommit ? 'put' : 'add';
+        const originalWrite = IDBObjectStore.prototype[method];
+        IDBObjectStore.prototype[method] = function (
+          this: IDBObjectStore,
+          value: unknown,
+          key?: IDBValidKey,
+        ) {
+          if (afterCommit ? key === 'vector_backup_restore_job_v1' : this.name === 'restore_undo') {
+            this.transaction.oncomplete = () => {
+              document.documentElement.dataset.staged = 'yes';
+            };
+          }
+          return originalWrite.call(this, value, key);
+        };
+      }, committed);
+      await panel.getByRole('button', { name: '替换恢复', exact: true }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-staged', 'yes', { timeout: 15000 });
+      await page.close();
+      const reopened = await context.newPage();
+      await reopened.goto('/past');
+      await enterPrivateSpace(reopened);
+      await navigate(reopened, /^过去/);
+      await expect(reopened.locator('.past-record').filter({ hasText: original })).toHaveCount(1);
+      const record = reopened.locator('.past-record').filter({ hasText: newer });
+      await expect(record).toHaveCount(committed ? 0 : 1);
+      if (!committed) await expect(record.locator('img')).toHaveJSProperty('naturalWidth', 192);
+    },
+  );
+}
+
+test('存储权限被拒和备份状态写入失败时提供可操作的反馈', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperties(navigator.storage, {
+      persist: { value: async () => false },
+      persisted: { value: async () => false },
+    });
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.includes('vector:backup-status:'))
+        throw new DOMException('full', 'QuotaExceededError');
+      return write.call(this, key, value);
+    };
+  });
+  await page.goto('/now');
+  await enterPrivateSpace(page);
+  const panel = await openBackup(page);
+  await panel.locator('summary').filter({ hasText: '本机存储' }).click();
+  await panel.getByRole('button', { name: '申请长期保留' }).click();
+  await expect(panel.locator('#device-storage [role=status]')).toContainText('未能开启长期保留');
+  const download = page.waitForEvent('download');
+  await panel.getByRole('button', { name: '生成备份', exact: true }).click();
+  await download;
+  await expect(panel.getByText(/备份状态未能保存/)).toBeVisible();
+});
+
+test('English backup inspection and replacement confirmation', async ({ page }, info) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await page.getByTestId('cover-initialize').click();
+  await enterPrivateSpace(page);
+  await page
+    .getByRole('navigation')
+    .first()
+    .getByRole('button', { name: /^Avatar/ })
+    .click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const panel = page.getByTestId('avatar-data-model-center');
+  await panel.getByRole('button', { name: 'Privacy and data' }).click();
+  const download = page.waitForEvent('download');
+  await panel.getByRole('button', { name: 'Create backup', exact: true }).click();
+  const path = info.outputPath('backup-en.json');
+  await (await download).saveAs(path);
+  await panel.getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await panel.locator('input[type=file]:not([webkitdirectory])').setInputFiles(path);
+  await panel.getByLabel('Backup passphrase', { exact: true }).fill('VectorVisual123!');
+  await panel.getByRole('button', { name: 'Check backup', exact: true }).click();
+  await panel.locator('#restore-mode-replace').check();
+  await expect(panel.getByRole('checkbox', { name: /I confirm replacing/ })).not.toBeChecked();
+  await expect(panel.getByRole('button', { name: 'Replace restore', exact: true })).toBeDisabled();
+  expect(await panel.innerText()).not.toMatch(/\p{Script=Han}/u);
 });

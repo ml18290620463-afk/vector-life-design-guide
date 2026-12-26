@@ -57,4 +57,51 @@ describe('Demo workspace isolation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Finish demo and record my first entry' }));
     expect(onExit).toHaveBeenCalledOnce();
   });
+
+  it('supports cancelling principle writing, appends numbered principles, and locates the original entry', () => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    render(<DemoWorkspace language="zh" onExit={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '现在' }));
+    fireEvent.change(screen.getByRole('textbox', { name: '此刻发生了什么？' }), {
+      target: { value: '我的临时试用记录' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存到过去' }));
+    fireEvent.click(screen.getByRole('button', { name: '提炼原则' }));
+
+    expect(screen.getByRole('textbox', { name: '写原则' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '取消' }));
+    expect(screen.queryByRole('textbox', { name: '写原则' })).toBeNull();
+    expect(screen.queryByTestId('demo-extracted-principle')).toBeNull();
+    const cancelledTrial = document.getElementById('demo-trial-entry');
+    expect(cancelledTrial).toBeVisible();
+    expect(cancelledTrial).toHaveAttribute('data-highlighted', 'true');
+
+    // Escape in principle textarea also returns to the original entry
+    fireEvent.click(screen.getByRole('button', { name: '提炼原则' }));
+    const escTextarea = screen.getByRole('textbox', { name: '写原则' });
+    fireEvent.keyDown(escTextarea, { key: 'Escape' });
+    expect(screen.queryByRole('textbox', { name: '写原则' })).toBeNull();
+    const escTrial = document.getElementById('demo-trial-entry');
+    expect(escTrial).toBeVisible();
+    expect(escTrial).toHaveAttribute('data-highlighted', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: '提炼原则' }));
+    fireEvent.change(screen.getByRole('textbox', { name: '写原则' }), {
+      target: { value: '新的演示原则' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+
+    const extracted = screen.getByTestId('demo-extracted-principle');
+    expect(extracted).toHaveTextContent('04');
+    expect(extracted).toHaveTextContent('新的演示原则');
+
+    fireEvent.click(screen.getByRole('button', { name: '带到未来' }));
+    fireEvent.click(screen.getByRole('button', { name: '回看原记录' }));
+
+    const trialEntry = document.getElementById('demo-trial-entry');
+    expect(trialEntry).not.toBeNull();
+    expect(trialEntry).toHaveAttribute('data-highlighted', 'true');
+  });
 });

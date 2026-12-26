@@ -1,4 +1,4 @@
-import { MoreHorizontal } from 'lucide-react';
+import { ChevronRight, MoreHorizontal } from 'lucide-react';
 import type { Reading } from '../../../services/avatarReadings';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 
@@ -27,10 +27,12 @@ export function AvatarReadingList({
           <button
             type="button"
             className="avatar-reading"
+            data-reading-id={row.id}
             onClick={() => onAsk?.(row)}
             aria-label={row.text + ' · ' + t('在对话中追问', 'Ask in chat')}
           >
-            {row.text}
+            <span>{row.text}</span>
+            {onAsk && <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />}
           </button>
           {onManage && (
             <button

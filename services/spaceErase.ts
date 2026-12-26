@@ -10,7 +10,7 @@ import {
 import { verifySpaceCredential } from './spaceKeys';
 import { directoryMatches } from './spaceDirectory';
 import { DiaryStorageKeys as K } from './diaryStorage';
-import { MEDIA_BLOB_STORE, openMediaDatabase } from './mediaBlobDatabase';
+import { MEDIA_BLOB_STORE, MEDIA_UNDO_STORE, openMediaDatabase } from './mediaBlobDatabase';
 
 const eraseJob = 'vector-content-erase-v1';
 export const eraseEvent = (id: string) => spaceDatabase(id) + '-erase';
@@ -26,8 +26,9 @@ export async function resumeSpaceErase(session: SpaceSession) {
   const db = await openMediaDatabase(name + '-media-blobs');
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(MEDIA_BLOB_STORE, 'readwrite');
+      const tx = db.transaction([MEDIA_BLOB_STORE, MEDIA_UNDO_STORE], 'readwrite');
       tx.objectStore(MEDIA_BLOB_STORE).clear();
+      tx.objectStore(MEDIA_UNDO_STORE).clear();
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
     });

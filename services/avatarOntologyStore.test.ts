@@ -524,6 +524,20 @@ describe('ontology lineage integrity', () => {
     await expect(confirmAvatarCognition(0, 'a', preview.token)).rejects.toThrow('来源或权限已变化');
     expect((await readAvatarOntology()).objects[0].status).toBe('candidate');
   });
+  it.each([
+    '我不喜欢安静',
+    '我不再喜欢安静',
+    '我不太喜欢安静',
+    '我不怎么喜欢安静',
+    '喜欢安静，这话并不属实。',
+    '朋友说：喜欢安静',
+  ])('即使原摘录仍存在，重新预览后也不可确认已失效的证据 %s', async (content) => {
+    const original = await seedConfirmation();
+    await set(K.entries, [{ ...entry('e0'), content }]);
+    const preview = await readAvatarConfirmationPreview();
+    await expect(confirmAvatarCognition(0, 'a', preview.token)).rejects.toThrow('原始证据不可访问');
+    expect(await readAvatarOntology()).toEqual(original.graph);
+  });
   it('does not trust cached accessible flags for restricted originals', async () => {
     await seedConfirmation();
     await set(K.entries, [{ ...entry('e0'), isLocked: true }]);

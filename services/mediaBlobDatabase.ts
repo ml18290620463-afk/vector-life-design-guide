@@ -1,6 +1,7 @@
 import { accountDatabaseName } from './accountScope';
 
-export const MEDIA_DATABASE_VERSION = 1;
+export const MEDIA_DATABASE_VERSION = 2;
+export const MEDIA_UNDO_STORE = 'restore_undo';
 export const MEDIA_BLOB_STORE = 'media_blobs';
 export const mediaDatabaseName = () => `${accountDatabaseName()}-media-blobs`;
 
@@ -11,6 +12,7 @@ export function openMediaDatabase(name = mediaDatabaseName()): Promise<IDBDataba
     let blocked = false;
     request.onupgradeneeded = () => {
       const db = request.result;
+      if (!db.objectStoreNames.contains(MEDIA_UNDO_STORE)) db.createObjectStore(MEDIA_UNDO_STORE);
       if (!db.objectStoreNames.contains(MEDIA_BLOB_STORE)) {
         db.createObjectStore(MEDIA_BLOB_STORE, { keyPath: 'blobId' });
       }

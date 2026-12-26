@@ -208,18 +208,29 @@ export function AvatarChatRuntime(
   ).length;
   const pendingReviewCount = graphPendingCount + pendingProposals.length;
 
-  const feedback = async (id: string, dismiss: boolean) => {
-    const key = dismiss ? 'dismissedInsights' : 'readInsights';
-    if (liveGraph[key]?.includes(id)) return;
-    try {
-      const next = await commitAvatarOntology(liveGraph.revision, (graph) => {
-        graph[key] = [id, ...(graph[key] ?? [])].slice(0, 128);
-      });
-      model.setLiveGraph((current) => (current.revision > next.revision ? current : next));
-      if (dismiss) model.setFocus(null);
-    } catch {
-      if (dismiss) showToast(t('资料已更新，请重试。', 'Records changed. Try again.'));
-    }
+  // Reading and immediately disagreeing may arrive before the read mark
+  // commits. Serialize our own writes, retaining the store's revision check.
+  const feedbackWrite = React.useRef(Promise.resolve(-1));
+  const feedback = (id: string, action: 'read' | 'dismiss' | 'undo') => {
+    const key = action === 'read' ? 'readInsights' : 'dismissedInsights';
+    if (action !== 'undo' && liveGraph[key]?.includes(id)) return;
+    feedbackWrite.current = feedbackWrite.current.then(async (previous) => {
+      try {
+        const next = await commitAvatarOntology(Math.max(previous, liveGraph.revision), (graph) => {
+          const rest = (graph[key] ?? []).filter((item) => item !== id);
+          graph[key] = action === 'undo' ? rest : [id, ...rest].slice(0, 128);
+        });
+        model.setLiveGraph((current) => (current.revision > next.revision ? current : next));
+        if (action === 'dismiss') {
+          model.setFocus(null);
+          setLibraryView('insights');
+        }
+        return next.revision;
+      } catch {
+        if (action !== 'read') showToast(t('资料已更新，请重试。', 'Records changed. Try again.'));
+        return -1;
+      }
+    });
   };
 
   if (model.verifying)
@@ -262,11 +273,17 @@ export function AvatarChatRuntime(
         onRejectInboxProposal={reviewInbox.rejectProposal}
         readings={model.readingModel.readings}
         focusedReading={model.focusedReading}
+        getReadingEvidence={chatActions.getReadingEvidence}
         onCloseReading={() => model.setFocus(null)}
-        onDismissInsight={(r) => void feedback(r.id, true)}
+        onDismissInsight={(r) => r.feedbackKey && feedback(r.feedbackKey, 'dismiss')}
+        onUndoInsight={
+          model.readingModel.undoKey
+            ? () => feedback(model.readingModel.undoKey!, 'undo')
+            : undefined
+        }
         onAskReading={(r) => {
           model.askReading(r);
-          if (r.page === 'insights') void feedback(r.id, false);
+          if (r.feedbackKey) feedback(r.feedbackKey, 'read');
         }}
         onDiscussMemory={(memory) => {
           const r = model.readingModel.readings.find(
@@ -442,6 +459,7 @@ export function AvatarChatRuntime(
           memoryCapture.setCompanionSummary({ ...memoryCapture.companionSummary, text })
         }
         onSetLibraryView={(view) => {
+          if (view === libraryView) return;
           model.setFocus(null);
           setLibraryView(view);
         }}

@@ -41,6 +41,8 @@ export function PrincipleEditorPanel({
     sources,
     sourceId,
     setSourceId,
+    setLastSavedId,
+    onPrincipleSaved,
   } = model;
   const detailsToggle = useRef<HTMLButtonElement>(null);
   const sourceAccessId = useId();
@@ -104,18 +106,24 @@ export function PrincipleEditorPanel({
             ...consent,
           });
         }
+        setLastSavedId(editingPrinciple.id);
       } else {
-        await onAddPrinciple(
-          editorText.trim(),
+        const text = editorText.trim();
+        const linkedSourceId = sources.some((e) => e.id === sourceId) ? sourceId : undefined;
+        const createdId = await onAddPrinciple(
+          text,
           new Date().getFullYear(),
           false,
-          sources.some((e) => e.id === sourceId) ? [sourceId] : undefined,
+          linkedSourceId ? [linkedSourceId] : undefined,
           application,
           undefined,
           [],
           practiceReflectionContext ? [practiceReflectionContext.practiceRecordId] : [],
           visibility,
         );
+        const savedId = typeof createdId === 'string' ? createdId : undefined;
+        if (savedId) setLastSavedId(savedId);
+        onPrincipleSaved?.({ id: savedId, text, sourceId: linkedSourceId });
       }
     }, closeManagement);
   };

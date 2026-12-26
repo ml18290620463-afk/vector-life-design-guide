@@ -1,6 +1,32 @@
 import { eventSources, groundedAnswer, type Reading, type readAvatar } from './avatarReadings';
 import { calendarMonth, type Original } from './avatarEventEvidence';
 
+// Excluding a source can produce the same rule id backed by different events.
+// Preserve the original focus on mismatch so answerReading refuses the stale question.
+export function recheckReadingFocus(focus: Reading | undefined, available: Reading[]) {
+  if (!focus) return;
+  return (
+    available.find(
+      (r) =>
+        r.id === focus.id &&
+        r.text === focus.text &&
+        r.explanation === focus.explanation &&
+        r.sources.length === focus.sources.length &&
+        r.sources.every((s, i) => {
+          const old = focus.sources[i];
+          return (
+            s.id === old.id &&
+            s.entryId === old.entryId &&
+            s.text === old.text &&
+            s.recorded === old.recorded &&
+            s.occurred === old.occurred &&
+            s.title === old.title
+          );
+        }),
+    ) ?? focus
+  );
+}
+
 export function answerReading(
   query: string,
   model: ReturnType<typeof readAvatar>,
@@ -56,7 +82,7 @@ export function answerReading(
     const value = claims.find((s) =>
       /^我(?:乐意|在意|看重|重视|珍视|希望自己|最在乎|最在意)/.test(s.text),
     );
-    if (value) return say('你写过「' + value.text + '」。', [value]);
+    return value ? say('你写过「' + value.text + '」。', [value]) : unknown();
   }
   if (/(?:价值观|价值排序|优先顺序).*(?:变|不同)/.test(query)) {
     const change = model.readings.find((r) => r.page === 'changes' && r.text.includes('优先考虑'));

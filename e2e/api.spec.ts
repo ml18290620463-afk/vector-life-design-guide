@@ -8,7 +8,7 @@ test('rejects invalid record payloads', async ({ request }) => {
   expect((await response.json()).error).toBeTruthy();
 });
 
-test('accepts a valid Now record payload', async ({ request }) => {
+test('does not claim remote sync when no storage adapter exists', async ({ request }) => {
   const response = await request.post('/api/v1/records', {
     data: {
       text: '完成 Sprint 1 稳定基线',
@@ -20,8 +20,8 @@ test('accepts a valid Now record payload', async ({ request }) => {
       materials: [],
     },
   });
-  expect(response.status()).toBe(201);
-  expect(await response.json()).toMatchObject({ sync_status: 'synced' });
+  expect(response.status()).toBe(501);
+  expect(await response.json()).toEqual({ error: 'Remote record storage is not available' });
 });
 
 test('the retired Avatar record generation endpoint is unavailable', async ({ request }) => {

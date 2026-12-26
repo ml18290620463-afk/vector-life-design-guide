@@ -1,3 +1,11 @@
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
+import {
+  absoluteRefusal,
+  sustainedActivity,
+  underPressure,
+  independentCompletion,
+} from './avatarCounterexamples';
 import type { FutureState } from '../types/future';
 import type { DiaryEntry } from '../types';
 import type { ChatMessageSourceReference } from '../types/avatarChat';
@@ -7,11 +15,13 @@ import {
   calendarMonth,
   compareChannels,
   comparePeriods,
+  sampleMonths,
   originals,
   requestEvents,
   type Original,
   type RequestEvent,
 } from './avatarEventEvidence';
+import { occurredStatement, personalStatement } from './avatarEvidenceTrust';
 import { selfMemoryVoice } from './avatarMemoryVoice';
 
 export type ReadingPage = 'library' | 'insights' | 'changes';
@@ -21,6 +31,7 @@ export interface Reading {
   text: string;
   explanation: string;
   sources: Original[];
+  feedbackKey?: string;
   rank: number;
   occurred: number;
 }
@@ -33,9 +44,16 @@ const monthName = (month: number, en: boolean) =>
         month: 'short',
       })
     : Math.floor(month / 12) + '年' + ((month % 12) + 1) + '月';
+// A change in emphasis alone does not establish a different belief.
+const beliefTopic = (s: string) => s.trim().replace(/(?:最|更)(?=重要$)/, '');
 const compact = (s: string) => s.replace(/[\s，。！？,!.]/g, '').replace(/^(?:你|我|用户)/, '');
-const absoluteRefusal =
-  /(?:^|[，。])我(?:从来|一直|向来|总是|根本|从)(?:没有|没|不会|不)(?:拒绝|婉拒)(?:过)?(?:别人|他人|任何人)?(?:的)?(?:任何)?(?:请求|邀请|要求)?[。！!]*$/;
+// Feedback belongs to the inference and its evidence, independent of locale,
+// display order and metadata edits. Never persist the text in feedback.
+function insightKey(id: string, sources: Original[]) {
+  const evidence = sources.map((s) => JSON.stringify([s.entryId || s.id, s.text])).sort();
+  return 'v1:' + bytesToHex(sha256(new TextEncoder().encode(JSON.stringify([id, evidence]))));
+}
+
 export function readAvatar(
   entries: DiaryEntry[],
   graph: AvatarOntologySnapshot,
@@ -48,6 +66,7 @@ export function readAvatar(
   const docs = originals(entries, now, future, excluded);
   const t = (zh: string, english: string) => (en ? english : zh);
   const readings: Reading[] = [];
+  const hiddenFeedback = new Set<string>();
   const confirmed = selectAvatarOntologyContext(graph, entries, token, now).filter(
     ({ object, evidence }) =>
       !excluded.has(object.id) &&
@@ -79,10 +98,10 @@ export function readAvatar(
       occurred: Date.parse(object.updatedAt),
     });
   }
-  const personal = docs.filter(
-    (s) => !/朋友说|同事说|她说|他说|对方说|转述|梦见|假设|如果|更正|写错|其实没/.test(s.text),
-  );
-  const claims = personal.concat(readings.flatMap((r) => r.sources.filter((s) => !s.entryId)));
+  const personal = docs.filter((s) => occurredStatement(s.text));
+  const claims = docs
+    .concat(readings.flatMap((r) => r.sources.filter((s) => !s.entryId)))
+    .filter((s) => personalStatement(s.text));
   const events = requestEvents(docs);
   const refusals = new Set(
     events
@@ -97,12 +116,17 @@ export function readAvatar(
     sources: Original[],
     rank = 0,
   ) => {
-    if (
-      !sources.length ||
-      found.has(compact(text)) ||
-      (page === 'insights' && graph.dismissedInsights?.includes(id))
-    )
-      return;
+    const feedbackKey = page === 'insights' ? insightKey(id, sources) : undefined;
+    if (!sources.length || found.has(compact(text))) return;
+    if (feedbackKey) {
+      // Legacy feedback stored only the rule id. Keep it reversible without
+      // silently guessing which historical evidence the person rejected.
+      const hidden = graph.dismissedInsights?.find((key) => key === feedbackKey || key === id);
+      if (hidden) {
+        hiddenFeedback.add(hidden);
+        return;
+      }
+    }
     found.add(compact(text));
     readings.push({
       id,
@@ -110,8 +134,9 @@ export function readAvatar(
       text,
       explanation,
       sources,
+      feedbackKey,
       rank,
-      occurred: Math.max(...sources.map((s) => s.occurred ?? 0)),
+      occurred: Math.max(...sources.map((s) => s.occurred ?? s.recorded)),
     });
   };
   const corrections = [
@@ -123,29 +148,28 @@ export function readAvatar(
     },
     {
       id: 'persist',
-      claim: /^我(?:什么都坚持不下来|从来没(?:有)?坚持过(?:任何事)?)。?$/,
-      example: (s: Original) =>
-        /^我(?:已经)?(?:坚持|连续|持续)(?:了)?[一二三四五六七八九十\d]+(?:周|个月|年).+/.test(
-          s.text,
-        ),
+      claim: /^我(?:(?:做)?什么都坚持不下来|从来没(?:有)?坚持过(?:任何事)?)。?$/,
+      example: (s: Original) => sustainedActivity(s.text),
       text: t('你也有过持续做一件事的经历。', 'You have kept up a practice before.'),
     },
     {
       id: 'start',
-      claim: /^我总(?:是)?要准备好才能开始。?$/,
-      example: (s: Original) => /^我(?:也|曾经|曾)?(?:是)?边做边学/.test(s.text),
+      claim: /^我(?:总(?:是)?要|非得)准备好(?:了)?才(?:能|会)(?:开始|动手)。?$/,
+      example: (s: Original) =>
+        /^我(?:也|曾经|曾)?(?:是)?(?:一?边做一?边学|一?边学一?边做)(?=$|[，。,！!\s])/.test(s.text),
       text: t('你也曾一边做，一边学。', 'You have also learned by doing.'),
     },
     {
       id: 'pressure',
       claim: /^我一有压力就什么都做不了。?$/,
-      example: (s: Original) => /^我在压力下(?:也|仍|还是)?(?:完成了|做完了)/.test(s.text),
+      example: (s: Original) => underPressure(s.text),
       text: t('有压力的时候，你也完成过任务。', 'You have completed a task under pressure.'),
     },
     {
       id: 'solo',
-      claim: /^我从来没(?:有)?独立完成过(?:任何)?任务。?$/,
-      example: (s: Original) => /^我(?:曾经|曾)?独立完成了/.test(s.text),
+      claim:
+        /^(?:我从来没(?:有)?独立完成过(?:任何)?任务。?|I never (?:finish|complete) anything (?:on my own|by myself|independently)[.!]?)$/i,
+      example: (s: Original) => independentCompletion(s.text),
       text: t('你曾独立完成过任务。', 'You have finished a task on your own.'),
     },
   ];
@@ -165,15 +189,15 @@ export function readAvatar(
       );
   }
   for (const s of personal) {
-    if (!s.occurred || /如果|准备|打算|计划|下周|明天|更正|写错|其实没/.test(s.text)) continue;
     const change = s.text.match(
-      /(?:^|[，。\s])我(?:已经)?(?:搬到了|搬去了|换了工作|从[^，。]{1,24}转岗到|开始担任)[^，。！？]{0,28}(?=[，。！]|$)/,
+      /(?:^|[，。\s])我(?:已经)?(?:换了工作|(?:搬到了|搬去了)(?:新(?:住处|居所|家|房子|公寓|宿舍)\d*|[\u4e00-\u9fff]{2,12}(?:市|县|镇|村|小区|公寓)|北京|上海|广州|深圳|杭州|成都)|从[^，。]{1,24}转岗到[^，。！？]{1,28}|开始担任[^，。！？]{1,28})(?=[，。！]|$)/,
     );
     const explicit = s.text.match(
-      /^我以前(?:认为|以为|优先考虑)[^，。]+，现在我(?:认为|意识到|优先考虑)[^。]+。?$/,
+      /^我以前(?:认为|以为|优先考虑)([^，,。]+)[，,]现在我(?:认为|意识到|优先考虑)([^，,。]+)。?$/,
     );
-    if (change || explicit) {
-      const sentence = (change?.[0] ?? explicit![0]).replace(/^[，。\s]|。$/g, '');
+    if (explicit && beliefTopic(explicit[1]) === beliefTopic(explicit[2])) continue;
+    if ((change && s.occurred) || explicit) {
+      const sentence = (explicit?.[0] ?? change![0]).replace(/^[，。\s]|。$/g, '');
       if (
         /优先考虑/.test(sentence) &&
         !confirmed.some((c) =>
@@ -184,7 +208,9 @@ export function readAvatar(
       add(
         'transition:' + s.id,
         'changes',
-        monthName(calendarMonth(s.occurred), en) + ' · ' + sentence,
+        explicit
+          ? t('你当时写下「' + sentence + '」。', 'You wrote “' + sentence + '”.')
+          : monthName(calendarMonth(s.occurred!), en) + ' · ' + sentence,
         t('这是你当时明确写下的变化。', 'You described this transition directly.'),
         [s],
       );
@@ -192,17 +218,10 @@ export function readAvatar(
   }
   const differences: Reading[] = [];
   for (const channel of ['当面', '消息'] as const) {
-    const scoped = events.filter((e) => e.channel === channel || e.channel === '未知');
-    if (scoped.some((e) => e.ambiguous || !e.source.occurred || e.channel === '未知')) continue;
-    const months = [...new Set(scoped.map((e) => calendarMonth(e.source.occurred!)))].sort(
-      (a, b) => a - b,
-    );
+    const months = sampleMonths(events, [channel]);
     if (months.length < 2) continue;
-    // Compare the latest two recorded calendar months, never optimize the split.
-    const [first, last] = months.slice(-2);
-    const rows = (m: number) => scoped.filter((e) => calendarMonth(e.source.occurred!) === m);
-    const early = rows(first),
-      late = rows(last);
+    // Never fall back to a more flattering pair if these samples fail validation.
+    const [[first, early], [last, late]] = months.slice(-2);
     const stats = comparePeriods(early, late);
     if (!stats) continue;
     const { a, n, b, m, points } = stats;
@@ -323,10 +342,19 @@ export function readAvatar(
     (a, b) =>
       a.rank - b.rank ||
       b.occurred - a.occurred ||
-      Number(!!graph.readInsights?.includes(a.id)) - Number(!!graph.readInsights?.includes(b.id)) ||
+      Number(!!graph.readInsights?.includes(a.feedbackKey ?? a.id)) -
+        Number(!!graph.readInsights?.includes(b.feedbackKey ?? b.id)) ||
       a.id.localeCompare(b.id),
   );
-  return { readings, events, docs, claims, differences, en };
+  return {
+    readings,
+    events,
+    docs,
+    claims,
+    differences,
+    en,
+    undoKey: graph.dismissedInsights?.find((key) => hiddenFeedback.has(key)),
+  };
 }
 
 export function groundedAnswer(text: string, sources: Original[], en = false) {

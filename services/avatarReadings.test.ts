@@ -361,3 +361,110 @@ it('沟通方式与时期、紧急程度混杂，或撤回一条后分母不足�
     expect(answerReading('依据是什么', m, focus)?.references).toEqual([]);
   }
 });
+
+const request = (month: number, day: number, checked: boolean, channel = '消息') =>
+  entry(
+    month + '-' + day,
+    channel + '普通请求，我可以自主决定，我' + (checked ? '先查了' : '没有先查') + '日程。',
+    time(month, day),
+  );
+const samples = (month: number, checked: boolean) =>
+  [1, 3, 5].map((day) => request(month, day, checked));
+const comparable = () => [...samples(8, false), ...samples(9, true)];
+
+it('只比较数据足够的同类月份，无关月份不影响依据和问答', () => {
+  const m = model([
+    ...comparable(),
+    entry('unknown', '有人找我帮忙，我答应了。', time(1, 1)),
+    request(10, 1, true),
+  ]);
+  expect(m.differences).toEqual(model(comparable()).differences);
+  const answer = answerReading('消息请求先查日程有什么变化？', m);
+  expect(answer?.text).toMatch(/8月.*0\/3.*9月.*3\/3/);
+  expect(answer?.references).toHaveLength(6);
+});
+it('不从较早月份补找差异，相关月份的冲突、撤权必须使原比较失效', () => {
+  const data = comparable();
+  const previous = model(data).differences[0];
+  expect(previous).toBeDefined();
+  for (const entries of [
+    [...data, ...samples(10, true)],
+    [...data, entry('unknown', '有人找我帮忙，我答应了。', time(8, 8))],
+    [...data, request(9, 1, false)],
+    data.map((r, i) => (i ? r : { ...r, aiVisibility: 'private' as const })),
+    data.slice(1),
+  ]) {
+    const next = model(entries);
+    expect(next.differences).toHaveLength(0);
+    expect(answerReading('为什么？', next, previous)?.references).toEqual([]);
+  }
+});
+it('渠道洞察按同一月份比较，未确定渠道的旧请求不干扰近期对照', () => {
+  const rows = [...samples(9, true), ...[2, 4, 6].map((day) => request(9, day, false, '当面'))];
+  const unknown = entry('unknown', '有同事找我帮忙，我答应了。', time(1, 1));
+  const insight = (data: DiaryEntry[]) =>
+    model(data).readings.find((r) => r.id.startsWith('channels:'));
+  expect(insight([...rows, unknown, request(11, 1, false)])?.sources).toHaveLength(6);
+  expect(insight([...rows, { ...unknown, createdAt: time(9, 7) }])).toBeUndefined();
+});
+it('明确自述不推测发生月份、价值排序或变化趋势', () => {
+  const text = '我以前认为努力最重要，现在我认为选择更重要。';
+  const direct = model([entry('a', text)]);
+  expect(direct.readings[0].text).toBe(
+    '你当时写下「我以前认为努力最重要，现在我认为选择更重要」。',
+  );
+  expect(direct.differences).toEqual([]);
+  expect(model([entry('a', text.replace('，', '，\n'))]).readings[0].text).toEqual(
+    direct.readings[0].text,
+  );
+  for (const s of [
+    text + '\n那句话是假的。',
+    text.replace('选择', '努力'),
+    '我以前优先考虑速度，现在我优先考虑质量。',
+    '我换了工作服，以后要提前准备。',
+  ]) {
+    expect(model([entry('a', s)]).readings).toEqual([]);
+  }
+  expect(model([entry('a', '我换了工作，以后得提前计划通勤。')]).readings[0].text).toContain(
+    '我换了工作',
+  );
+});
+it('不认同仅约束这一组依据，新增独立例证后可重评，撤权后不复活旧结论', () => {
+  const rows = [
+    entry('claim', '我一次也没有拒绝过别人。'),
+    entry('first', '同事找我帮忙，我拒绝了。'),
+  ];
+  const key = model(rows).readings[0].feedbackKey!;
+  expect(key).toMatch(/^v1:[a-f0-9]{64}$/);
+  const graph = { ...evidenceGraph([], []), dismissedInsights: [key] };
+  const hidden = model(
+    [...rows.reverse(), entry('unrelated', '随手记下今天的天气')],
+    undefined,
+    graph,
+  );
+  expect(hidden.undoKey).toBe(key);
+  expect(hidden.readings).toEqual([]);
+  const later = entry('later', '同学找我帮忙，我婉拒了邀请。', time(3, 1));
+  const next = model([...rows, later], undefined, graph);
+  expect(next.readings[0].sources[0].entryId).toBe('later');
+  expect(next.readings[0].feedbackKey).not.toBe(key);
+  expect(model([...rows, { ...later, isLocked: true }], undefined, graph).readings).toEqual([]);
+  expect(model(rows).readings[0].feedbackKey).toBe(key);
+  expect(model(rows, undefined, { ...graph, dismissedInsights: ['decline'] }).undoKey).toBe(
+    'decline',
+  );
+});
+it.each([
+  ['我一次都没拒绝过别人。', '同事请我帮忙，我说“我只能帮半天”。'],
+  ['我做什么都坚持不下来。', '跑步这件事，我没有坚持三个月。'],
+  ['我非得准备好了才会动手。', '小王一边学一边做。'],
+  ['我一有压力就什么都做不了。', '顶着压力，还是只做完了一半。'],
+  ['我从来没独立完成过任务。', '传言报告是我一个人完成的。'],
+  [
+    'I never finish anything on my own.',
+    'I completed the draft entirely on my own.\nI did not actually finish it.',
+  ],
+  ['I never finish anything on my own.', 'My friend wrote:\nI finished the budget on my own.'],
+])('反例不能来自局部、转述或后置否认 %s / %s', (claim, fact) => {
+  expect(model([entry('a', claim), entry('b', fact)]).readings).toEqual([]);
+});

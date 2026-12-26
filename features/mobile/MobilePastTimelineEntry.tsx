@@ -31,6 +31,9 @@ interface MobilePastTimelineEntryProps {
   selected?: boolean;
   extracting?: boolean;
   onExtract?: () => void;
+  savedPrinciple?: { id?: string; text: string };
+  onDismissSavedPrinciple?: () => void;
+  onOpenSavedPrinciple?: (id?: string) => void;
   onToggleSelection?: (id: string) => void;
 }
 
@@ -49,14 +52,24 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
   selected = false,
   extracting = false,
   onExtract,
+  savedPrinciple,
+  onDismissSavedPrinciple,
+  onOpenSavedPrinciple,
   onToggleSelection,
 }) => {
   const [expanded, setExpanded] = useState(initialExpanded);
   const [supplementOpenCount, setSupplementOpenCount] = useState(0);
   const [visibilityOnly, setVisibilityOnly] = useState(false);
+  const [selectedText, setSelectedText] = useState('');
+  const [hasDraft, setHasDraft] = useState(false);
+  const [returnTo, setReturnTo] = useState<'menu' | 'supplement' | 'extract' | null>(null);
+  const [quote, setQuote] = useState('');
   const editFromReader = (access: boolean) => {
+    setReturnTo(access && onAppendSupplement ? 'menu' : 'supplement');
+    setQuote(access ? '' : selectedText);
     resumeOffset.current = readingBody.current?.scrollTop;
     selectedSupplement.current = undefined;
+    if (savedPrinciple) onDismissSavedPrinciple?.();
     setVisibilityOnly(access);
     setReading(false);
     setSupplementOpenCount((n) => n + 1);
@@ -64,6 +77,8 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
   const readingButton = useRef<HTMLButtonElement>(null);
   const [reading, setReading] = useState(false);
   const zh = language === 'zh';
+  const draftHint =
+    hasDraft && onAppendSupplement ? (zh ? '有补充草稿' : 'Supplement draft available') : undefined;
   const detailLabel = zh ? '记录详情' : 'Entry details';
   const contentId = useId();
   const date = new Date(entry.createdAt);
@@ -75,15 +90,47 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
         minute: '2-digit',
       });
   const body = splitEntryContent(entry.content).body;
-  const searchMatch = getPastSearchMatch(entry, searchQuery);
+  const searchMatch = getPastSearchMatch(entry, searchQuery, language);
   const readingBody = useRef<HTMLDivElement>(null);
+  const canQuote = reading && !!onAppendSupplement && !extracting;
+  useEffect(() => {
+    if (!canQuote) return;
+    const capture = () => {
+      const selection = window.getSelection();
+      const source = readingBody.current?.querySelector('.past-reading__text');
+      const inside =
+        selection &&
+        !selection.isCollapsed &&
+        source?.contains(selection.anchorNode) &&
+        source.contains(selection.focusNode);
+      setSelectedText(inside ? selection.toString().trim() : '');
+    };
+    document.addEventListener('selectionchange', capture);
+    return () => {
+      document.removeEventListener('selectionchange', capture);
+      setSelectedText('');
+    };
+  }, [canQuote]);
+  const savedPrincipleRef = useRef<HTMLElement>(null);
   const resumeOffset = useRef<number | undefined>(undefined);
+  const closeReading = () => {
+    setReading(false);
+    if (savedPrinciple) onDismissSavedPrinciple?.();
+  };
   useLayoutEffect(() => {
+    if (!extracting && reading && savedPrinciple?.text && savedPrincipleRef.current) {
+      resumeOffset.current = undefined;
+      const target = savedPrincipleRef.current;
+      const frame = requestAnimationFrame(() => {
+        target.scrollIntoView({ block: 'center', behavior: 'auto' });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
     if (!extracting && reading && readingBody.current && resumeOffset.current != null) {
       readingBody.current.scrollTop = resumeOffset.current;
       resumeOffset.current = undefined;
     }
-  }, [extracting, reading]);
+  }, [extracting, reading, savedPrinciple?.id, savedPrinciple?.text]);
   const selectedSupplement = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
     const scroller = readingBody.current;
@@ -144,6 +191,10 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
     onExtract && !entry.isLocked && !(entry.unlockAt && entry.unlockAt > Date.now()),
   );
   const interactive = !selectionMode && (canSupplement || canExtract);
+  const preview =
+    interactive && searchMatch?.bodyMatch && body.includes(searchMatch.excerpt.trim())
+      ? searchMatch
+      : null;
   const supplementLabel = onAppendSupplement
     ? language === 'zh'
       ? '补充'
@@ -152,6 +203,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
       ? '可见范围'
       : 'Visibility';
   const readEntry = (supplementId?: string) => {
+    setReturnTo(null);
     selectedSupplement.current = supplementId;
     // Safari does not focus buttons on tap. Return to this record after closing.
     readingButton.current?.focus({ preventScroll: true });
@@ -187,6 +239,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
           className="mobile-past-timeline__checkbox"
           role="checkbox"
           aria-checked={selected}
+          aria-describedby={contentId + '-time'}
           aria-label={
             language === 'zh' ? `选择${entry.title || '记录'}` : `Select ${entry.title || 'record'}`
           }
@@ -223,7 +276,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
               showTimestamp={false}
             />
           </div>
-          {!interactive && !selectionMode && canExpand && (
+          {!interactive && canExpand && (
             <button
               type="button"
               className="mobile-past-timeline__fold"
@@ -250,18 +303,35 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
               {language === 'zh' ? '主题相近' : 'Related theme'}
             </span>
           )}
-          {searchMatch && (
+          {searchMatch && !preview && (
             <button type="button" className="past-search-match" onClick={revealSearchMatch}>
               {searchMatch.source} · {searchMatch.excerpt}
             </button>
           )}
-          <PastEntryBody
-            entry={entry}
-            variant="mobile"
-            language={language}
-            expanded={expanded}
-            showToggle={false}
-          />
+          {preview ? (
+            <div className="mobile-past-timeline__content">
+              <p className="past-record__excerpt">
+                {preview.truncatedStart && '…'}
+                {preview.excerpt.slice(0, preview.matchStart)}
+                <mark>
+                  {preview.excerpt.slice(
+                    preview.matchStart,
+                    preview.matchStart + preview.matchLength,
+                  )}
+                </mark>
+                {preview.excerpt.slice(preview.matchStart + preview.matchLength)}
+                {preview.truncatedEnd && '…'}
+              </p>
+            </div>
+          ) : (
+            <PastEntryBody
+              entry={entry}
+              variant="mobile"
+              language={language}
+              expanded={expanded}
+              showToggle={false}
+            />
+          )}
           <PastEntryMedia
             entry={entry}
             variant="mobile"
@@ -278,7 +348,10 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
           hideTrigger
           openRequest={supplementOpenCount}
           visibilityOnly={visibilityOnly}
+          quote={quote}
+          onDraftChange={setHasDraft}
           onReturn={(id) => {
+            setQuote('');
             if (id) {
               resumeOffset.current = undefined;
               selectedSupplement.current = id;
@@ -300,7 +373,7 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
             className="past-reading"
             dismissOnBackdrop
             handleSystemClose
-            onClose={() => setReading(false)}
+            onClose={closeReading}
           >
             <div className="past-reading__header">
               <time dateTime={dateTime}>
@@ -308,7 +381,12 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
               </time>
               {onChangeAIVisibility && onAppendSupplement && (
                 <details className="entry-access-menu">
-                  <summary aria-label={zh ? '更多操作' : 'More actions'}>···</summary>
+                  <summary
+                    data-initial-focus={!savedPrinciple && returnTo === 'menu' ? true : undefined}
+                    aria-label={zh ? '更多操作' : 'More actions'}
+                  >
+                    ···
+                  </summary>
                   <button type="button" onClick={() => editFromReader(true)}>
                     {zh ? '可见范围' : 'Visibility'}
                   </button>
@@ -316,9 +394,9 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
               )}
               <button
                 type="button"
-                data-initial-focus
+                data-initial-focus={savedPrinciple || returnTo ? undefined : true}
                 aria-label={zh ? '关闭' : 'Close'}
-                onClick={() => setReading(false)}
+                onClick={closeReading}
               >
                 <ChevronLeft
                   className="past-reading__back"
@@ -356,21 +434,61 @@ export const MobilePastTimelineEntry: React.FC<MobilePastTimelineEntryProps> = (
                 </section>
               ))}
               <PastEntryTags entry={entry} />
+              {savedPrinciple && (
+                <article
+                  ref={savedPrincipleRef}
+                  data-initial-focus
+                  tabIndex={-1}
+                  className="past-saved-principle"
+                  data-testid="past-saved-principle"
+                  aria-label={zh ? '刚保存的原则' : 'Saved principle'}
+                >
+                  <p className="past-saved-principle__text">{savedPrinciple.text}</p>
+                  {onOpenSavedPrinciple && (
+                    <button
+                      type="button"
+                      className="past-saved-principle__open"
+                      onClick={() => {
+                        setReading(false);
+                        onOpenSavedPrinciple(savedPrinciple.id);
+                      }}
+                    >
+                      {zh ? '查看原则' : 'View principle'}
+                    </button>
+                  )}
+                </article>
+              )}
             </div>
             <div className="past-reading__actions">
               {canSupplement && (
                 <button
                   type="button"
                   aria-haspopup="dialog"
+                  data-initial-focus={
+                    !savedPrinciple && returnTo === 'supplement' ? true : undefined
+                  }
+                  title={draftHint}
+                  aria-describedby={draftHint ? contentId + '-draft' : undefined}
+                  onMouseDown={selectedText ? (event) => event.preventDefault() : undefined}
                   onClick={() => editFromReader(!onAppendSupplement)}
                 >
-                  {supplementLabel}
+                  {selectedText ? (zh ? '引用补充' : 'Quote & add') : supplementLabel}
+                  {draftHint && (
+                    <>
+                      <span className="past-reading__draft-dot" aria-hidden="true" />
+                      <span hidden id={contentId + '-draft'}>
+                        {draftHint}
+                      </span>
+                    </>
+                  )}
                 </button>
               )}
               {canExtract && (
                 <button
                   type="button"
+                  data-initial-focus={!savedPrinciple && returnTo === 'extract' ? true : undefined}
                   onClick={() => {
+                    setReturnTo('extract');
                     resumeOffset.current = readingBody.current?.scrollTop;
                     onExtract?.();
                   }}

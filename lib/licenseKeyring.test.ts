@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LICENSE_KEYRING } from './licenseKeyring';
+import { LICENSE_KEYRING, allowsDevIssuer } from './licenseKeyring';
 
 /**
  * Phase 5.2 §Q4 — `licenseKeyring` production gate.
@@ -28,4 +28,12 @@ describe('lib/licenseKeyring', () => {
   it('does NOT expose vector-master-2026 yet (placeholder slot until the production minter ships)', () => {
     expect(Object.keys(LICENSE_KEYRING)).not.toContain('vector-master-2026');
   });
+});
+
+it('rejects development issuers for Pages, production and unknown runtimes', () => {
+  for (const mode of ['production', 'pages', 'staging', undefined]) {
+    expect(allowsDevIssuer(mode, false)).toBe(false);
+  }
+  expect(allowsDevIssuer('development', true)).toBe(false);
+  expect(allowsDevIssuer('test', false)).toBe(true);
 });

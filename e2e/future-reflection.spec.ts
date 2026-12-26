@@ -1,7 +1,7 @@
 import { enterPrivateSpace } from './seedHelpers';
 import { expect, test } from '@playwright/test';
 
-for (const width of [390, 1440]) {
+for (const width of [320, 390, 1440]) {
   for (const scenario of ['原文', '已修改', '并发修改', '原文已过期'] as const) {
     test(`进展沉淀 · ${scenario} · ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -27,6 +27,8 @@ for (const width of [390, 1440]) {
       const button = (name: string) => page.getByRole('button', { name, exact: true });
       await page.getByRole('tab', { name: '推进' }).click();
       await button(title).click();
+      const draft = page.getByRole('textbox', { name: '更新进展' });
+      await draft.fill('明天换一条路走');
       const change = scenario === '已修改' || scenario === '并发修改';
       const conflict = scenario === '并发修改' || scenario === '原文已过期';
       await button('管理推进').click();
@@ -89,7 +91,9 @@ for (const width of [390, 1440]) {
           .getByRole('dialog', { name: '书写原则' })
           .getByRole('button', { name: '返回' })
           .click();
-        await expect(button('进展操作')).toBeVisible();
+        await expect(draft).toHaveValue('明天换一条路走');
+        await expect(button('进展操作')).toBeFocused({ timeout: 2000 });
+        await expect(button('进展操作')).toBeInViewport();
       }
       const notes = await page.evaluate(async () => {
         const path = '/services/futureRepository.ts';

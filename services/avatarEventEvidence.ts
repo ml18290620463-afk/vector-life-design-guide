@@ -1,3 +1,4 @@
+import { advanceStatement, evidenceLines, occurredStatement } from './avatarEvidenceTrust';
 import type { FutureState } from '../types/future';
 import type { DiaryEntry } from '../types';
 import { entryEvidenceInRange } from './aiEntryAccess';
@@ -61,26 +62,16 @@ export function originals(
     if (excluded.has(raw.id) || excluded.has('entry:' + raw.id)) continue;
     const entry = entryEvidenceInRange(raw, now);
     if (!entry || entry.aiSourceSessionId) continue;
-    const append = (part: string, content: string, recorded: number) => {
-      for (const [index, line] of content
-        .split(/\n+|[；;](?=(?:另|又|今天|\d{1,4}[年月/-]))/)
-        .entries()) {
-        const text = line.trim();
-        if (!text || /[?？]/.test(text)) continue;
-        sources.push({
-          entryId: entry.id,
-          title: entry.title,
-          id: JSON.stringify([entry.id, part, index]),
-          text,
-          recorded,
-          occurred: occurrence(text, recorded, now, !!part),
-        });
-      }
-    };
-    append('', entry.content, entry.createdAt);
-    if (entry.reflection)
-      append('reflection', entry.reflection, entry.updatedAt ?? entry.createdAt);
-    for (const s of entry.supplements ?? []) append('note:' + s.id, s.content, s.createdAt);
+    for (const { part, index, text, recorded } of evidenceLines(entry)) {
+      sources.push({
+        entryId: entry.id,
+        title: entry.title,
+        id: JSON.stringify([entry.id, part, index]),
+        text,
+        recorded,
+        occurred: occurrence(text, recorded, now, !!part),
+      });
+    }
   }
   // Intent, current steps and obstacles are not events. Do not follow links
   // into a diary or action with independent consent, or count a copy twice.
@@ -90,7 +81,7 @@ export function originals(
     owner: string,
     note: { id: string; createdAt: number; content: string; kind: string },
   ) => {
-    const text = note.content.trim();
+    const text = advanceStatement(note.content);
     if (
       !allowed(owner) ||
       !allowed(note.id) ||
@@ -122,12 +113,25 @@ export function originals(
 }
 
 export function responseOf(text: string) {
-  const quote = text.match(
-    /我(?:当场|直接|明确)?(?:答复|回复|说|回答|回道|回|拒绝道)(?:了)?[：:，,\s]*[“「"]([^”」"]+)[”」"]/,
-  )?.[1];
-  const reply = quote;
+  const quotes = [
+    ...text.matchAll(
+      /(?:^|[，。；,\s])我(?:当场|直接|明确|又|再|随后)?(?:答复|回复|说|回答|回道|回|拒绝道)(?:了)?[：:，,\s]*[“「"]([^”」"]+)[”」"]/g,
+    ),
+  ];
+  const reply = quotes[0]?.[1];
+  const accepted =
+    /(?:我(?:后来)?|后来|又|还是|最后|最终|改口)(?:直接|又|还是|改主意)?(?:答应|接受|同意|接下?)了/.test(
+      text,
+    );
+  const declined =
+    /(?:^|[，。；,\s])我(?:当场|明确|直接|婉言)?(?:拒绝|婉拒)了(?:这(?:次|个))?(?:请求|邀请|邀约|对方)?(?=$|[，。！!；,\s])/.test(
+      text,
+    );
   if (
-    /如果|打算|应该|练习说|假如|据说|她说|他说|朋友说|梦见|想说|准备|明天|下次|可能|也许/.test(text)
+    !occurredStatement(text) ||
+    quotes.length > 1 ||
+    (accepted && (reply || declined)) ||
+    /没(?:有)?拒绝|并非拒绝|没有说|改口|只是想说/.test(text)
   )
     return { reply: undefined, response: undefined };
   if (/只能|仅能|最多能|只可以/.test(reply ?? ''))
@@ -136,10 +140,10 @@ export function responseOf(text: string) {
     /^(?:这周|今天|这次|抱歉，?)?我?(?:没法接|不能接|没办法接|无法接受|不接|帮不了|做不到)[了。！!]*$/.test(
       reply ?? '',
     ) ||
-    /(?:^|[，。；\s])我(?:当场|明确|直接|婉言)?(?:拒绝|婉拒)了/.test(text)
+    declined
   )
     return { response: 'declined' as const, reply };
-  if (/我(?:直接)?答应了/.test(text)) return { response: 'accepted' as const, reply };
+  if (accepted) return { response: 'accepted' as const, reply };
   return { reply, response: undefined };
 }
 
@@ -151,12 +155,12 @@ function checkedFirst(s: string) {
   )
     return;
   const no =
-    /(?:没(?:有)?|未|不)(?:先)?(?:查(?:看)?|看|核对)(?:了)?(?:日程|日历|时间表)|(?:回复|答复)后才(?:看|查)/.test(
+    /(?:^|[，。；,\s])我(?:没(?:有)?|未|不)(?:先)?(?:查(?:看)?|看|核对)(?:了)?(?:日程|日历|时间表)|我(?:回复|答复)后才(?:看|查)/.test(
       s,
     );
   const yes =
-    /(?:先|(?:答复|回复|回答|答应)前)(?:先)?(?:查(?:看)?|看|核对)(?:了)?(?:日程|日历|时间表)/.test(
-      s.replace(/(?:没(?:有)?|未|不)先/g, ''),
+    /(?:^|[，。；,\s])(?:实际上|其实|但|可是)?我(?:先|(?:答复|回复|回答|答应)前)(?:先)?(?:查(?:看)?|看|核对)(?:了)?(?:日程|日历|时间表)/.test(
+      s,
     );
   return no === yes ? undefined : yes;
 }
@@ -165,7 +169,11 @@ export function requestEvents(sources: Original[]) {
   const notes: Original[] = [];
   for (const source of sources) {
     const s = source.text;
-    if (/朋友说|同事说|她说|他说|对方说|转述|梦见|假设|我(?:准备|计划|打算|将要)/.test(s)) continue;
+    if (
+      !occurredStatement(s) ||
+      /(?:朋友|同事|对方|别人|他|她|小.)(?:当面|也)?(?:收到|接到)请求/.test(s)
+    )
+      continue;
     if (/同一(?:次|个|件)|这次请求的补充|上面这次|还是那次/.test(s)) {
       notes.push(source);
       continue;
@@ -210,7 +218,11 @@ export function requestEvents(sources: Original[]) {
         } else parent.checked = checked;
       }
       if (parent.conflict) continue;
-      if (result.response && parent.response && result.response !== parent.response) {
+      const withdrawn = /没(?:有)?说(?:过)?|没(?:有)?(?:拒绝|婉拒)|并非拒绝/.test(note.text);
+      if (
+        withdrawn ||
+        (result.response && parent.response && result.response !== parent.response)
+      ) {
         parent.conflict = true;
         parent.response = undefined;
         parent.reply = undefined;
@@ -259,16 +271,30 @@ export function comparePeriods(early: RequestEvent[], late: RequestEvent[]) {
   return compareSamples(early, late);
 }
 
+// Pick periods by volume only, before looking at outcomes. Unknown channels
+// cannot supply a denominator, but still veto a selected month.
+export function sampleMonths(events: RequestEvent[], channels: RequestEvent['channel'][]) {
+  const periods = new Map<number, RequestEvent[]>();
+  for (const event of events) {
+    if (event.channel !== '未知' && !channels.includes(event.channel)) continue;
+    if (!event.source.occurred) return [];
+    const month = calendarMonth(event.source.occurred);
+    if (!periods.has(month)) periods.set(month, []);
+    periods.get(month)!.push(event);
+  }
+  return [...periods]
+    .filter(([, rows]) =>
+      channels.every((channel) => rows.filter((r) => r.channel === channel).length >= 3),
+    )
+    .sort(([a], [b]) => a - b);
+}
+
 /** Hold time and urgency steady. Do not mistake a later switch to messaging for a channel effect. */
 export function compareChannels(events: RequestEvent[]) {
-  if (
-    !events.length ||
-    events.some((e) => !e.source.occurred || e.channel === '未知' || e.ambiguous)
-  )
-    return;
-  const month = Math.max(...events.map((e) => calendarMonth(e.source.occurred!)));
-  const period = events.filter((e) => calendarMonth(e.source.occurred!) === month);
-  if (period.some((e) => e.urgency === '未知')) return;
+  const latest = sampleMonths(events, ['当面', '消息']).at(-1);
+  if (!latest) return;
+  const [month, period] = latest;
+  if (period.some((e) => e.urgency === '未知' || e.channel === '未知')) return;
   const direct = period.filter((e) => e.channel === '当面');
   const messages = period.filter((e) => e.channel === '消息');
   const stats = compareSamples(direct, messages);

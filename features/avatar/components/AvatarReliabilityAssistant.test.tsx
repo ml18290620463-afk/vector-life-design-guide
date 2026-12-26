@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AvatarReliabilityAssistant } from './AvatarReliabilityAssistant';
 
 const mocks = vi.hoisted(() => ({
+  language: 'zh' as 'zh' | 'en',
   inspect: vi.fn(),
   exportFile: vi.fn(),
   partial: vi.fn(),
@@ -16,7 +17,7 @@ vi.mock('../../../stores/appStore', () => ({
   useAppStore: Object.assign(
     (selector?: (state: object) => unknown) => {
       const state = {
-        language: 'zh',
+        language: mocks.language,
         isUnlocked: true,
         masterPassword: 'target-key',
         userId: 'account',
@@ -44,6 +45,7 @@ vi.mock('../../../services/vaultBackup', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.language = 'zh';
   mocks.inspect.mockResolvedValue({ needsPassword: false });
   mocks.decrypt.mockImplementation(async (_file, credential) => ({
     value: { schemaVersion: 3, vault: {} },
@@ -155,4 +157,103 @@ it('blocks conflicts and checks again on mode change before allowing confirmed r
   fireEvent.click(screen.getByRole('checkbox', { name: /确认用备份替换/ }));
   expect(submit).toBeEnabled();
   expect(mocks.restore).not.toHaveBeenCalled();
+});
+
+it('keeps verified inspection and mode when a stale replace confirmation fails, requiring recheck', async () => {
+  mocks.drill
+    .mockResolvedValueOnce({ mode: 'merge', canRestore: true, conflicts: [] })
+    .mockResolvedValueOnce({
+      mode: 'replace',
+      canRestore: true,
+      checkedState: 'state-v1',
+      conflicts: [],
+    })
+    .mockResolvedValueOnce({
+      mode: 'replace',
+      canRestore: true,
+      checkedState: 'state-v2',
+      conflicts: [],
+    });
+  mocks.restore.mockRejectedValueOnce(new Error('本机资料已变化'));
+  const { container } = render(
+    <AvatarReliabilityAssistant task="backup" onOpenDraft={vi.fn()} showToast={vi.fn()} />,
+  );
+  fireEvent.change(container.querySelector('input[type=file]')!, {
+    target: { files: [new File(['{}'], 'test.json')] },
+  });
+  await screen.findByText('备份资料范围');
+  fireEvent.click(screen.getByRole('radio', { name: /替换恢复/ }));
+  const confirm = await screen.findByRole('checkbox', { name: /确认用备份替换/ });
+  fireEvent.click(confirm);
+  fireEvent.click(screen.getByRole('button', { name: '替换恢复' }));
+  await screen.findByText('本机资料已变化');
+  // Verified inspection summary & selected mode remain visible; password input does NOT reappear.
+  expect(screen.getByText('备份资料范围')).toBeVisible();
+  expect(screen.getByRole('radio', { name: /替换恢复/ })).toBeChecked();
+  expect(screen.queryByLabelText('备份密令')).toBeNull();
+  expect(screen.queryByRole('checkbox', { name: /确认用备份替换/ })).toBeNull();
+  expect(screen.getByRole('button', { name: '替换恢复' })).toBeDisabled();
+
+  // Recheck restores drill and resets confirmation checkbox for a safe retry with fresh checkedState.
+  fireEvent.click(screen.getByRole('button', { name: '重新检查' }));
+  const reconfirm = await screen.findByRole('checkbox', { name: /确认用备份替换/ });
+  expect(reconfirm).not.toBeChecked();
+  expect(screen.getByRole('button', { name: '替换恢复' })).toBeDisabled();
+  fireEvent.click(reconfirm);
+  expect(screen.getByRole('button', { name: '替换恢复' })).toBeEnabled();
+});
+
+it('keeps inspection summary and radios when switching restore mode fails', async () => {
+  mocks.drill
+    .mockResolvedValueOnce({ mode: 'merge', canRestore: true, conflicts: [] })
+    .mockRejectedValueOnce(new Error('临时检查失败'));
+  const { container } = render(
+    <AvatarReliabilityAssistant task="backup" onOpenDraft={vi.fn()} showToast={vi.fn()} />,
+  );
+  fireEvent.change(container.querySelector('input[type=file]')!, {
+    target: { files: [new File(['{}'], 'test.json')] },
+  });
+  await screen.findByText('备份资料范围');
+  fireEvent.click(screen.getByRole('radio', { name: /替换恢复/ }));
+  await screen.findByText('临时检查失败');
+  expect(screen.getByText('备份资料范围')).toBeVisible();
+  expect(screen.getByRole('radio', { name: /合并恢复/ })).toBeVisible();
+  expect(screen.getByRole('button', { name: '重新检查' })).toBeVisible();
+  expect(screen.getByRole('button', { name: '替换恢复' })).toBeDisabled();
+});
+
+it('renders destructive restore controls and stale-check retry in English', async () => {
+  mocks.language = 'en';
+  mocks.drill
+    .mockResolvedValueOnce({ mode: 'merge', canRestore: true, conflicts: [] })
+    .mockResolvedValueOnce({
+      mode: 'replace',
+      canRestore: false,
+      onlyDeletedItems: true,
+      resurrectionCount: 2,
+      checkedState: 'en-v1',
+    });
+  mocks.restore.mockRejectedValueOnce(
+    new Error('检查后本机资料已变化。请重新检查备份，再决定是否恢复。'),
+  );
+  const { container } = render(
+    <AvatarReliabilityAssistant task="backup" onOpenDraft={vi.fn()} showToast={vi.fn()} />,
+  );
+  fireEvent.change(container.querySelector('input[type=file]')!, {
+    target: { files: [new File(['{}'], 'test.json')] },
+  });
+  await screen.findByText('Backup contents');
+  fireEvent.click(screen.getByRole('radio', { name: /Replace restore/ }));
+  const confirmDeleted = await screen.findByRole('checkbox', {
+    name: /restoring 2 previously deleted items/,
+  });
+  const confirmReplace = screen.getByRole('checkbox', {
+    name: /replacing current data and confirmed avatar understandings/,
+  });
+  fireEvent.click(confirmDeleted);
+  fireEvent.click(confirmReplace);
+  fireEvent.click(screen.getByRole('button', { name: 'Replace restore' }));
+  await screen.findByText('Local data changed. Recheck the backup before restoring.');
+  expect(screen.getByRole('button', { name: 'Recheck backup' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Replace restore' })).toBeDisabled();
 });

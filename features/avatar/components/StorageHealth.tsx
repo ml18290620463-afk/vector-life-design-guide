@@ -96,7 +96,10 @@ export function StorageHealth({
               </summary>
               {config && (
                 <p title={config.folderName}>
-                  {t('备份位置', 'Folder')} · {config.folderName.slice(0, 15)}…
+                  {t('备份位置', 'Folder')} ·{' '}
+                  {config.folderName.length > 15
+                    ? config.folderName.slice(0, 15) + '…'
+                    : config.folderName}
                 </p>
               )}
               {picker && navigator.locks ? (
@@ -172,6 +175,7 @@ export function StorageHealth({
 
 function DeviceStorage({ busy, setBusy }: SettingsSection) {
   const { t } = useAvatarLanguage();
+  const [denied, setDenied] = useState(false);
   const [health, setHealth] = useState<Awaited<ReturnType<typeof storageHealth>>>();
   const warn = health?.level === 'critical' || health?.level === 'high';
 
@@ -192,7 +196,9 @@ function DeviceStorage({ busy, setBusy }: SettingsSection) {
     setBusy(true);
     try {
       await requestProtection(true);
-      setHealth(await storageHealth());
+      const latest = await storageHealth();
+      setHealth(latest);
+      setDenied(latest.persistent !== true);
     } finally {
       setBusy(false);
     }
@@ -225,6 +231,14 @@ function DeviceStorage({ busy, setBusy }: SettingsSection) {
               ? t('空间不足时，浏览器可能清理记录。', 'Best-effort storage')
               : t('无法确认持久存储状态', 'Persistence unknown')}
         </p>
+        {denied && health?.persistent !== true && (
+          <p role="status">
+            {t(
+              '未能开启长期保留，请定期导出备份。',
+              'Persistence was not granted. Export backups regularly.',
+            )}
+          </p>
+        )}
         {health?.persistent === false && navigator.storage?.persist && (
           <button type="button" disabled={busy} onClick={() => void protect()}>
             {t('申请长期保留', 'Request persistence')}

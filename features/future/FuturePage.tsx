@@ -50,6 +50,7 @@ export function FuturePage({
   onContextConsumed,
   initialGoalId,
   initialActionContext,
+  reflecting,
   onReflectInPast,
 }: FuturePageProps) {
   const { state, ready, error, refresh, protectedVault } = useFuture();
@@ -88,7 +89,10 @@ export function FuturePage({
   const draftKey = item?.id ?? '';
   const { drafts, hasDraft, writeDraft, draftError, retryDraft, flushComposeDraft } =
     useProgressComposeDraft(draftKey, protectedVault);
-  const focus = useFutureFocus(page, ready && !editor && !panel && !confirmDelete && !busy);
+  const focus = useFutureFocus(
+    page,
+    ready && !reflecting && !editor && !panel && !confirmDelete && !busy,
+  );
   useEffect(() => {
     if (!ready || initialized.current) return;
     initialized.current = true;
@@ -97,12 +101,21 @@ export function FuturePage({
     else if (progress.length) setView('progress');
   }, [ready, progress.length, initialGoalId, state.directions]);
   const push = (next: Screen, key: string) => {
-    const previous = stack.at(-2);
-    if (next.kind !== 'history' && previous?.kind === next.kind && previous.id === next.id) {
-      back();
+    // Linked directions and actions can form a cycle. Reuse the original screen
+    // and its return point, so Back never walks the same loop again.
+    const existing =
+      next.kind === 'history'
+        ? -1
+        : stack.findIndex((screen) => screen.kind === next.kind && screen.id === next.id);
+    if (existing >= 0) {
+      for (let i = stack.length - 1; i > existing; i--) focus.back();
+      setStack(stack.slice(0, existing + 1));
+      setNotice('');
       return;
     }
-    focus.enter(key);
+    const index =
+      !stack.length && next.kind === 'action' ? progress.findIndex((p) => p.id === key) : -1;
+    focus.enter(key, index < 0 ? undefined : (progress[index + 1] ?? progress[index - 1])?.id);
     setStack([...stack, next]);
     setNotice('');
   };
@@ -259,7 +272,10 @@ export function FuturePage({
       )
         throw new Error(c.progressChanged);
     });
-    if (current) reflectProgressNote(target, note);
+    if (current) {
+      focus.stay('future-note-' + note.id);
+      reflectProgressNote(target, note);
+    }
     return current;
   };
   const closePanel = () => {
@@ -291,7 +307,10 @@ export function FuturePage({
   const finishOption = async (task: () => Promise<unknown>, tab: typeof view, focus?: string) => {
     if (await run(task)) {
       const origin = stack.at(-2);
-      if (origin && origin.kind !== 'history') {
+      if (
+        (origin && origin.kind !== 'history') ||
+        (!origin && item && item.endedAt === undefined)
+      ) {
         setPanel(null);
         back();
       } else home(tab, focus);

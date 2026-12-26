@@ -5,7 +5,7 @@ import { PRIVATE_DRAFT_KEY } from './privateDraftKey';
 import { createEmptyDraft } from '../features/now/state/nowRules';
 import { useAppStore } from '../stores/appStore';
 import { DiaryStorageKeys as K } from './diaryStorage';
-import { exportVaultBackup, importVaultBackup } from './vaultBackup';
+import { drillVaultBackupRestore, exportVaultBackup, importVaultBackup } from './vaultBackup';
 
 beforeEach(async () => {
   vi.restoreAllMocks();
@@ -81,4 +81,34 @@ it('atomically encrypts a first-run draft and refuses another initialization', a
   expect((await loadNowDraft()).draft?.text).toBe(first.text);
   await expect(initializeVaultWithDraft(password, hash, salt, draft())).rejects.toThrow();
   expect((await loadNowDraft()).draft?.submission_id).toBe(first.submission_id);
+});
+
+it('invalidates a restore preview on an equal-length draft edit or a visibility change', async () => {
+  const original = { ...draft(), text: '第一版' };
+  const initial = await saveNowDraft(original, 0);
+  const entry = {
+    id: 'e',
+    title: 'e',
+    content: '合成记录',
+    tags: [],
+    createdAt: 1,
+    isLocked: false,
+    aiVisibility: 'allowed',
+  };
+  await set(K.entries, [entry]);
+  const backup = await exportVaultBackup('stale-preview');
+  const preview = await drillVaultBackupRestore(backup, 'replace');
+  const restore = (checkedState: typeof preview.checkedState) =>
+    importVaultBackup(backup, 'replace', undefined, undefined, {
+      checkedState,
+      confirmResurrection: false,
+    });
+  await saveNowDraft({ ...original, text: '第二版' }, initial.revision);
+  await expect(restore(preview.checkedState)).rejects.toThrow('重新检查');
+  expect((await loadNowDraft()).draft?.text).toBe('第二版');
+  const updated = await drillVaultBackupRestore(backup, 'replace');
+  const revoked = { ...entry, aiVisibility: 'private' };
+  await set(K.entries, [revoked]);
+  await expect(restore(updated.checkedState)).rejects.toThrow('重新检查');
+  expect(await get(K.entries)).toEqual([revoked]);
 });

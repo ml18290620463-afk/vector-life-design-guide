@@ -1,3 +1,6 @@
+import { withRestoreLock, settleMediaRestore } from './mediaRestoreRecovery';
+import { listMediaBlobIds } from './mediaBlobService';
+import { checkedState, restoreKeys, prepareRestoreProtection } from './vaultRestoreGuard';
 import { activeSpace, legacyCheckpoint, type LegacyReceipt } from './spaceSession';
 import type { VaultBackup, VaultRecoveryDrill } from './vaultBackupTypes';
 export type { VaultBackup, VaultRecoveryDrill } from './vaultBackupTypes';
@@ -225,18 +228,14 @@ export async function drillVaultBackupRestore(
     ...backup.vault,
     ...(await normalizeAvatarBackupPayload(backup.vault, backupPassword ?? null)),
   };
-  const localDomains = domainsFor(userId);
+  const keys = restoreKeys(userId);
   return preparedVaultTransaction(
-    [
-      ...Object.values(localDomains),
-      K.future,
-      K.passwordHash,
-      PRIVATE_DRAFT_KEY,
-      FUTURE_DRAFT_KEY,
-      ...avatarBackupKeys,
-      DELETION_TOMBSTONES_KEY,
-    ],
+    keys,
     async (v) => {
+      const stateAtCheck = {
+        vault: checkedState(v, keys),
+        mediaIds: mode === 'replace' ? await listMediaBlobIds() : undefined,
+      };
       const current = await decodeEntries(
         (storedArray(v[K.entries], K.entries) as DiaryEntry[]) ?? [],
         useAppStore.getState().masterPassword,
@@ -319,6 +318,7 @@ export async function drillVaultBackupRestore(
             ]).size;
       return {
         mode,
+        checkedState: stateAtCheck,
         canRestore: conflicts.length === 0,
         onlyDeletedItems:
           conflicts.length > 0 &&
@@ -343,9 +343,22 @@ export async function importVaultBackup(
   mode: 'merge' | 'replace' = 'merge',
   userId?: string,
   backupPassword?: string,
-  confirmResurrection = false,
+  confirmation:
+    | boolean
+    | { confirmResurrection: boolean; checkedState: VaultRecoveryDrill['checkedState'] } = false,
   verifiedLegacyCopy?: LegacyReceipt,
 ) {
+  const confirmResurrection =
+    typeof confirmation === 'boolean' ? confirmation : confirmation.confirmResurrection;
+  const keys = restoreKeys(userId);
+  const assertUnchanged = (values: Record<string, unknown>) => {
+    if (
+      typeof confirmation !== 'boolean' &&
+      confirmation.checkedState.vault !== checkedState(values, keys)
+    ) {
+      throw new Error('检查后本机资料已变化。请重新检查备份，再决定是否恢复。');
+    }
+  };
   if (verifiedLegacyCopy && (mode !== 'merge' || !activeSpace()))
     throw new Error('旧资料只能合并到已解锁的私人空间。');
   backup = structuredClone(backup);
@@ -362,230 +375,233 @@ export async function importVaultBackup(
     assertCurrent();
     await recoverSourceDeletion();
     await recoverBackupRestore();
-    const hasProtection = await rawVaultTransaction(
-      [K.passwordHash],
-      (v) => Boolean(v[K.passwordHash] ?? accountLocalStorage.getItem(K.passwordHash)),
-      true,
-    );
-    const protection =
-      !hasProtection && backupPassword
-        ? await (async () => {
-            const salt = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
-            return {
-              password: backupPassword,
-              salt,
-              hash: await SecurityService.hashPassword(backupPassword, salt),
-              onlyIfUnprotected: true as const,
-            };
-          })()
-        : undefined;
-    const previousMedia = await stageBackupMediaRestore(
-      media,
-      mode,
-      assertCurrent,
-      protection?.password,
-    );
-    let summary;
-    try {
-      summary = await preparedVaultTransaction(
-        [
-          ...Object.values(domains),
-          K.future,
-          K.backup,
-          K.passwordHash,
-          K.initializedFlag,
-          K.semanticEmbeddings,
-          PRIVATE_DRAFT_KEY,
-          FUTURE_DRAFT_KEY,
-          RESTORE_JOB,
-          ...(verifiedLegacyCopy ? [legacyCheckpoint] : []),
-          ...avatarBackupKeys,
-          DELETION_TOMBSTONES_KEY,
-        ],
-        async (v) => {
-          assertCurrent();
-          // The receipt must never exist without the corresponding records and media.
-          if (verifiedLegacyCopy) {
-            if (v[legacyCheckpoint]) throw new Error('本机旧资料已导入。');
-            v[legacyCheckpoint] = verifiedLegacyCopy;
-          }
-          const localTombstones = readDeletionTombstones(v[DELETION_TOMBSTONES_KEY]);
-          const deleted = new Map(localTombstones.map((item) => [item.entityIdHash, item]));
-          const resurrected = (
-            await Promise.all(
-              backup.entries.map(async (entry) => ({
-                entry,
-                tombstone: deleted.get(await hashDeletedId(entry.id)),
-              })),
-            )
-          ).filter(({ entry, tombstone }) => tombstoneBlocksEntry(tombstone, entry));
-          const blockedGraphRows = await blockedOntologyRows(
-            backup.vault.ontology,
-            localTombstones,
-          );
-          if ((resurrected.length || blockedGraphRows.length) && !confirmResurrection)
-            throw new Error(
-              `备份含 ${resurrected.length + blockedGraphRows.length} 条删除后留下的旧资料，请在恢复预览中确认后重试`,
-            );
-          const explicitlyRestored = new Set(
-            confirmResurrection ? resurrected.map(({ tombstone }) => tombstone!.entityIdHash) : [],
-          );
-          if (confirmResurrection) {
-            for (const row of backup.vault.ontology?.objects ?? []) {
-              if (blockedGraphRows.includes(row.id))
-                explicitlyRestored.add(await hashDeletedId(row.id, 'cognitive_object'));
-            }
-            for (const row of backup.vault.ontology?.edges ?? []) {
-              if (blockedGraphRows.includes(row.id))
-                explicitlyRestored.add(await hashDeletedId(row.id, 'ontology_edge'));
-            }
-          }
-          v[DELETION_TOMBSTONES_KEY] = mergeDeletionTombstones(
-            localTombstones.filter((item) => !explicitlyRestored.has(item.entityIdHash)),
-            readDeletionTombstones(backup.vault.deletionTombstones),
-          ).filter((item) => !explicitlyRestored.has(item.entityIdHash));
-          const ontology = mergeAvatarOntologyBackup(
-            v[AVATAR_ONTOLOGY_KEY],
-            backup.vault.ontology,
-            mode,
-          );
-          const targetPassword =
-            protection?.password ??
-            ((v[K.passwordHash] ?? accountLocalStorage.getItem(K.passwordHash))
-              ? useAppStore.getState().masterPassword
-              : null);
-          const checkpoint = await prepareAvatarCheckpointRestore(
-            v,
-            backup.vault,
-            mode,
-            backupPassword,
-            targetPassword,
-          );
-          assignAvatarCheckpoint(v, checkpoint, ontology);
-          const existingEntries = await plaintextEntries(
-            (storedArray(v[K.entries], K.entries) as DiaryEntry[]) ?? [],
-            useAppStore.getState().masterPassword,
-          );
-          const oldDraft = v[PRIVATE_DRAFT_KEY] as DraftSnapshot | undefined;
-          const oldFutureDraft = v[FUTURE_DRAFT_KEY] as FutureDraftSnapshot | undefined;
-          const incomingFutureDrafts = normalizeFutureDrafts(backup.vault.futureDrafts);
-          const localFutureDrafts = normalizeFutureDrafts(oldFutureDraft?.drafts);
-          const draftConflicts = Object.keys(incomingFutureDrafts).filter(
-            (key) =>
-              localFutureDrafts[key] &&
-              canonical(localFutureDrafts[key]) !== canonical(incomingFutureDrafts[key]),
-          );
-          if (mode === 'merge' && draftConflicts.length)
-            throw new Error('本机和备份存在不同规划草稿，请先保存本机规划后再合并。');
-
-          const incomingDraft = backup.vault.draft;
-          if (
-            mode === 'merge' &&
-            incomingDraft &&
-            oldDraft?.draft &&
-            canonical(incomingDraft) !== canonical(oldDraft.draft)
-          )
-            throw new Error('本机和备份都存在不同草稿，请先保存本机草稿为记录后再合并。');
-          const nextDraft =
-            mode === 'replace'
-              ? (incomingDraft ?? null)
-              : (oldDraft?.draft ?? incomingDraft ?? null);
-          const data = {} as VaultBackup['vault']['data'];
-          for (const [name, key] of Object.entries(domains)) {
-            const incoming =
-              name === 'entries'
-                ? await plaintextEntries(backup.entries, backupPassword ?? null)
-                : backup.vault.data[name as keyof typeof domains];
-            data[name as keyof typeof domains] =
-              mode === 'replace'
-                ? incoming
-                : mergeValues(
-                    name,
-                    name === 'entries'
-                      ? existingEntries
-                      : name === 'materials'
-                        ? materialRows(storedArray(v[key], key) ?? [])
-                        : (storedArray(v[key], key) ?? []),
-                    incoming,
-                  );
-          }
-          const current = stateFrom(
-            withLegacyValue(v[K.future], K.future),
-            storedArray<ActionItem>(v[K.actions], K.actions) ?? [],
-          );
-          const future = mergeFutureBackup(current, backup.vault.future, mode);
-          const caches = Object.fromEntries(
-            cacheKeys.map((key) => [
-              key,
-              mode === 'replace'
-                ? (backup.vault.caches[key] ?? [])
-                : mergeValues(
-                    key,
-                    JSON.parse(accountLocalStorage.getItem(key) ?? '[]'),
-                    backup.vault.caches[key] ?? [],
-                  ),
-            ]),
-          );
-          validateVaultBackup({
-            ...backup,
-            entries: data.entries,
-            entryCount: data.entries.length,
-            vault: { data, future, caches, ontology },
-          });
-          if (targetPassword && !activeSpace())
-            data.entries = await Promise.all(
-              (data.entries as DiaryEntry[]).map(async (entry) => ({
-                ...entry,
-                content: await SecurityService.encrypt(entry.content, targetPassword),
-                isEncrypted: true,
-                supplements: entry.supplements
-                  ? await Promise.all(
-                      entry.supplements.map(async (supplement) => ({
-                        ...supplement,
-                        content: await SecurityService.encrypt(supplement.content, targetPassword),
-                        isEncrypted: true,
-                      })),
-                    )
-                  : undefined,
-              })),
-            );
-          for (const [name, key] of Object.entries(domains))
-            v[key] = data[name as keyof typeof domains];
-          if (ontology !== undefined) v[AVATAR_ONTOLOGY_KEY] = ontology;
-          v[FUTURE_DRAFT_KEY] = {
-            revision: (oldFutureDraft?.revision ?? 0) + 1,
-            drafts:
-              mode === 'replace'
-                ? incomingFutureDrafts
-                : { ...incomingFutureDrafts, ...localFutureDrafts },
-          };
-          v[PRIVATE_DRAFT_KEY] = { revision: (oldDraft?.revision ?? 0) + 1, draft: nextDraft };
-          v[K.future] = future;
-          v[K.backup] = data.entries;
-          v[K.initializedFlag] = true;
-          v[K.semanticEmbeddings] = undefined;
-          v[RESTORE_JOB] = { caches, mirrorKeys: Object.values(domains) };
-          const restored = summarizeVaultBackupContent({
-            mediaBlobs: backup.mediaBlobs,
-            entries: data.entries as DiaryEntry[],
-            vault: { data, future, draft: nextDraft, caches, ontology },
-          });
-          return {
-            importedCount: backup.entries.length,
-            totalAfter: data.entries.length,
-            mode,
-            restored,
-          };
-        },
-        false,
-        protection,
+    return withRestoreLock(async (journal) => {
+      assertCurrent();
+      if (journal) {
+        if (await rawVaultTransaction([RESTORE_JOB], (v) => Boolean(v[RESTORE_JOB]), true))
+          throw new Error('另一页面已恢复资料，请重新检查备份。');
+        await settleMediaRestore(false);
+        assertCurrent();
+      }
+      const protection = await prepareRestoreProtection(backupPassword);
+      assertCurrent();
+      // Reject stale previews before touching media. Recheck inside the transaction
+      // as another tab could still write between this read and the actual commit.
+      if (typeof confirmation !== 'boolean')
+        await preparedVaultTransaction(keys, assertUnchanged, true);
+      const previousMedia = await stageBackupMediaRestore(
+        media,
+        mode,
         assertCurrent,
+        protection?.password,
+        typeof confirmation === 'boolean' ? undefined : confirmation.checkedState.mediaIds,
+        journal,
       );
-    } catch (error) {
-      await rollbackBackupMediaRestore(previousMedia, error);
-      throw error;
-    }
-    return { summary, protection };
+      let summary;
+      try {
+        summary = await preparedVaultTransaction(
+          [
+            ...keys,
+            K.backup,
+            K.initializedFlag,
+            K.semanticEmbeddings,
+            RESTORE_JOB,
+            ...(verifiedLegacyCopy ? [legacyCheckpoint] : []),
+          ],
+          async (v) => {
+            assertCurrent();
+            assertUnchanged(v);
+            // The receipt must never exist without the corresponding records and media.
+            if (verifiedLegacyCopy) {
+              if (v[legacyCheckpoint]) throw new Error('本机旧资料已导入。');
+              v[legacyCheckpoint] = verifiedLegacyCopy;
+            }
+            const localTombstones = readDeletionTombstones(v[DELETION_TOMBSTONES_KEY]);
+            const deleted = new Map(localTombstones.map((item) => [item.entityIdHash, item]));
+            const resurrected = (
+              await Promise.all(
+                backup.entries.map(async (entry) => ({
+                  entry,
+                  tombstone: deleted.get(await hashDeletedId(entry.id)),
+                })),
+              )
+            ).filter(({ entry, tombstone }) => tombstoneBlocksEntry(tombstone, entry));
+            const blockedGraphRows = await blockedOntologyRows(
+              backup.vault.ontology,
+              localTombstones,
+            );
+            if ((resurrected.length || blockedGraphRows.length) && !confirmResurrection)
+              throw new Error(
+                `备份含 ${resurrected.length + blockedGraphRows.length} 条删除后留下的旧资料，请在恢复预览中确认后重试`,
+              );
+            const explicitlyRestored = new Set(
+              confirmResurrection
+                ? resurrected.map(({ tombstone }) => tombstone!.entityIdHash)
+                : [],
+            );
+            if (confirmResurrection) {
+              for (const row of backup.vault.ontology?.objects ?? []) {
+                if (blockedGraphRows.includes(row.id))
+                  explicitlyRestored.add(await hashDeletedId(row.id, 'cognitive_object'));
+              }
+              for (const row of backup.vault.ontology?.edges ?? []) {
+                if (blockedGraphRows.includes(row.id))
+                  explicitlyRestored.add(await hashDeletedId(row.id, 'ontology_edge'));
+              }
+            }
+            v[DELETION_TOMBSTONES_KEY] = mergeDeletionTombstones(
+              localTombstones.filter((item) => !explicitlyRestored.has(item.entityIdHash)),
+              readDeletionTombstones(backup.vault.deletionTombstones),
+            ).filter((item) => !explicitlyRestored.has(item.entityIdHash));
+            const ontology = mergeAvatarOntologyBackup(
+              v[AVATAR_ONTOLOGY_KEY],
+              backup.vault.ontology,
+              mode,
+            );
+            const targetPassword =
+              protection?.password ??
+              ((v[K.passwordHash] ?? accountLocalStorage.getItem(K.passwordHash))
+                ? useAppStore.getState().masterPassword
+                : null);
+            const checkpoint = await prepareAvatarCheckpointRestore(
+              v,
+              backup.vault,
+              mode,
+              backupPassword,
+              targetPassword,
+            );
+            assignAvatarCheckpoint(v, checkpoint, ontology);
+            const existingEntries = await plaintextEntries(
+              (storedArray(v[K.entries], K.entries) as DiaryEntry[]) ?? [],
+              useAppStore.getState().masterPassword,
+            );
+            const oldDraft = v[PRIVATE_DRAFT_KEY] as DraftSnapshot | undefined;
+            const oldFutureDraft = v[FUTURE_DRAFT_KEY] as FutureDraftSnapshot | undefined;
+            const incomingFutureDrafts = normalizeFutureDrafts(backup.vault.futureDrafts);
+            const localFutureDrafts = normalizeFutureDrafts(oldFutureDraft?.drafts);
+            const draftConflicts = Object.keys(incomingFutureDrafts).filter(
+              (key) =>
+                localFutureDrafts[key] &&
+                canonical(localFutureDrafts[key]) !== canonical(incomingFutureDrafts[key]),
+            );
+            if (mode === 'merge' && draftConflicts.length)
+              throw new Error('本机和备份存在不同规划草稿，请先保存本机规划后再合并。');
+
+            const incomingDraft = backup.vault.draft;
+            if (
+              mode === 'merge' &&
+              incomingDraft &&
+              oldDraft?.draft &&
+              canonical(incomingDraft) !== canonical(oldDraft.draft)
+            )
+              throw new Error('本机和备份都存在不同草稿，请先保存本机草稿为记录后再合并。');
+            const nextDraft =
+              mode === 'replace'
+                ? (incomingDraft ?? null)
+                : (oldDraft?.draft ?? incomingDraft ?? null);
+            const data = {} as VaultBackup['vault']['data'];
+            for (const [name, key] of Object.entries(domains)) {
+              const incoming =
+                name === 'entries'
+                  ? await plaintextEntries(backup.entries, backupPassword ?? null)
+                  : backup.vault.data[name as keyof typeof domains];
+              data[name as keyof typeof domains] =
+                mode === 'replace'
+                  ? incoming
+                  : mergeValues(
+                      name,
+                      name === 'entries'
+                        ? existingEntries
+                        : name === 'materials'
+                          ? materialRows(storedArray(v[key], key) ?? [])
+                          : (storedArray(v[key], key) ?? []),
+                      incoming,
+                    );
+            }
+            const current = stateFrom(
+              withLegacyValue(v[K.future], K.future),
+              storedArray<ActionItem>(v[K.actions], K.actions) ?? [],
+            );
+            const future = mergeFutureBackup(current, backup.vault.future, mode);
+            const caches = Object.fromEntries(
+              cacheKeys.map((key) => [
+                key,
+                mode === 'replace'
+                  ? (backup.vault.caches[key] ?? [])
+                  : mergeValues(
+                      key,
+                      JSON.parse(accountLocalStorage.getItem(key) ?? '[]'),
+                      backup.vault.caches[key] ?? [],
+                    ),
+              ]),
+            );
+            validateVaultBackup({
+              ...backup,
+              entries: data.entries,
+              entryCount: data.entries.length,
+              vault: { data, future, caches, ontology },
+            });
+            if (targetPassword && !activeSpace())
+              data.entries = await Promise.all(
+                (data.entries as DiaryEntry[]).map(async (entry) => ({
+                  ...entry,
+                  content: await SecurityService.encrypt(entry.content, targetPassword),
+                  isEncrypted: true,
+                  supplements: entry.supplements
+                    ? await Promise.all(
+                        entry.supplements.map(async (supplement) => ({
+                          ...supplement,
+                          content: await SecurityService.encrypt(
+                            supplement.content,
+                            targetPassword,
+                          ),
+                          isEncrypted: true,
+                        })),
+                      )
+                    : undefined,
+                })),
+              );
+            for (const [name, key] of Object.entries(domains))
+              v[key] = data[name as keyof typeof domains];
+            if (ontology !== undefined) v[AVATAR_ONTOLOGY_KEY] = ontology;
+            v[FUTURE_DRAFT_KEY] = {
+              revision: (oldFutureDraft?.revision ?? 0) + 1,
+              drafts:
+                mode === 'replace'
+                  ? incomingFutureDrafts
+                  : { ...incomingFutureDrafts, ...localFutureDrafts },
+            };
+            v[PRIVATE_DRAFT_KEY] = { revision: (oldDraft?.revision ?? 0) + 1, draft: nextDraft };
+            v[K.future] = future;
+            v[K.backup] = data.entries;
+            v[K.initializedFlag] = true;
+            v[K.semanticEmbeddings] = undefined;
+            v[RESTORE_JOB] = { caches, mirrorKeys: Object.values(domains) };
+            const restored = summarizeVaultBackupContent({
+              mediaBlobs: backup.mediaBlobs,
+              entries: data.entries as DiaryEntry[],
+              vault: { data, future, draft: nextDraft, caches, ontology },
+            });
+            return {
+              importedCount: backup.entries.length,
+              totalAfter: data.entries.length,
+              mode,
+              restored,
+            };
+          },
+          false,
+          protection,
+          assertCurrent,
+        );
+      } catch (error) {
+        // Locking after the primary transaction completed can still reject its
+        // promise. Leave the journal for unlock instead of undoing committed data.
+        if (journal) assertCurrent();
+        await rollbackBackupMediaRestore(previousMedia, error);
+        throw error;
+      }
+      return { summary, protection };
+    });
   });
   if (protection) useAppStore.setState({ masterPassword: protection.password, isUnlocked: true });
   try {

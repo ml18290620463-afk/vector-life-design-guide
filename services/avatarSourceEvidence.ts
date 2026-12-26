@@ -1,3 +1,5 @@
+import { entryEvidenceInRange } from './aiEntryAccess';
+import { evidenceLines, supportsExcerpt } from './avatarEvidenceTrust';
 import { isAIMessageAllowed } from './aiPrivacy';
 import type { DiaryEntry } from '../types';
 import type {
@@ -8,6 +10,29 @@ import type {
   EvidenceGateState,
 } from '../features/avatar/types';
 import { isAccessibleDiaryEntry } from './avatarQueryPlan';
+
+function liveExcerpt(raw: DiaryEntry | undefined, quote: string, now: number, part?: string) {
+  const entry = raw && entryEvidenceInRange(raw, now);
+  if (!entry || entry.aiSourceSessionId) return false;
+  const lines = evidenceLines(entry);
+  if (
+    lines.some(
+      (l) =>
+        (!part || (part === 'main' ? !l.part.startsWith('note:') : l.part === part)) &&
+        supportsExcerpt(l.text, quote),
+    )
+  )
+    return true;
+  // An old auto-title can survive an edit. Only a title-only record can
+  // establish evidence from its title without corroborating body text.
+  return (
+    (!part || part === 'main') &&
+    !entry.content.trim() &&
+    !entry.reflection?.trim() &&
+    !entry.supplements?.some((s) => s.content.trim()) &&
+    supportsExcerpt(entry.title, quote)
+  );
+}
 
 /** Resolve against live originals; a cached excerpt is never sufficient evidence. */
 export function resolveAvatarSourceEvidence(
@@ -21,13 +46,12 @@ export function resolveAvatarSourceEvidence(
     if (!ref.excerpt?.trim()) return false;
     if (ref.source === 'entry') {
       const entry = entries.find((item) => item.id === ref.id);
-      if (!entry || !isAccessibleDiaryEntry(entry, now)) return false;
-      const texts = ref.supplementId
-        ? (entry.supplements ?? [])
-            .filter((s) => s.id === ref.supplementId && !s.isEncrypted && s.createdAt <= now)
-            .map((s) => s.content)
-        : [entry.title, entry.content, entry.reflection];
-      return texts.some((text) => text?.includes(ref.excerpt!));
+      return liveExcerpt(
+        entry,
+        ref.excerpt,
+        now,
+        ref.supplementId ? 'note:' + ref.supplementId : 'main',
+      );
     }
     if (ref.source === 'message') {
       return sessions.some(
@@ -43,7 +67,7 @@ export function resolveAvatarSourceEvidence(
               isAIMessageAllowed(message, entries, privacyToken) &&
               message.role === 'user' &&
               message.type === 'text' &&
-              message.content.includes(ref.excerpt!),
+              supportsExcerpt(message.content, ref.excerpt!),
           ),
       );
     }
@@ -81,21 +105,13 @@ export function resolveOntologyEvidence(
         message.role === 'user' &&
         message.type === 'text' &&
         isAIMessageAllowed(message, entries, privacyToken) &&
-        message.content.includes(edge.verbatimQuote)
+        supportsExcerpt(message.content, edge.verbatimQuote)
       );
     }
     // Action reviews need their authoritative action repository; diary IDs are not interchangeable.
     if (edge.sourceKind !== 'now_entry' && edge.sourceKind !== 'past_experience') return false;
     const entry = entries.find((item) => item.id === edge.toId);
-    if (!entry || !isAccessibleDiaryEntry(entry, now)) return false;
-    return [
-      entry.title,
-      entry.content,
-      entry.reflection,
-      ...(entry.supplements ?? [])
-        .filter((item) => !item.isEncrypted && item.createdAt <= now)
-        .map((item) => item.content),
-    ].some((text) => text?.includes(edge.verbatimQuote));
+    return liveExcerpt(entry, edge.verbatimQuote, now);
   });
 }
 

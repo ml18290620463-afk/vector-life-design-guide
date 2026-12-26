@@ -99,6 +99,16 @@
   padding: 22px 0;
   border-bottom: 1px solid #d8e2ee;
 }
+.demo-row--target {
+  background: #eef4fa;
+  border-radius: 12px;
+  padding-inline: 12px;
+  box-shadow: inset 3px 0 0 var(--accent-link, #3c6591);
+}
+.demo-row--target:focus-visible {
+  outline: 2px solid #3c6591;
+  outline-offset: 2px;
+}
 .demo-row time,
 .demo-progress time {
   white-space: nowrap;
@@ -132,11 +142,22 @@
 .demo-principle {
   display: flex;
   gap: 24px;
+  align-items: baseline;
   border-bottom: 1px solid #d8e2ee;
   padding: 27px 0;
 }
 .demo-principle span {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-3, #566980);
+}
+.demo-principle__body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.demo-principle__body .demo-inline {
+  margin-top: 8px;
+  padding-inline: 0;
 }
 .demo-future-tabs {
   display: flex;
@@ -190,8 +211,16 @@
 .demo-direction-detail form,
 .demo-chat-form {
   display: flex;
+  align-items: center;
   gap: 10px;
   margin-top: 24px;
+}
+.demo-direction-detail form .silk-button,
+.demo-chat-form .silk-button {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  white-space: nowrap;
 }
 .demo-conversation {
   display: grid;
@@ -262,6 +291,10 @@ body:has(.demo-workspace--phone),
 }
 .demo-workspace--phone .demo-header > div {
   gap: 10px;
+  min-width: 0;
+}
+.demo-workspace--phone .demo-header span {
+  white-space: nowrap;
 }
 .demo-workspace--phone .demo-header strong {
   font-size: var(--reading-control);
@@ -288,6 +321,8 @@ body:has(.demo-workspace--phone),
   min-width: 44px;
   padding: 0 6px;
   color: var(--accent-link);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .demo-workspace--phone .demo-header__actions .silk-button:last-child {
   color: var(--ink-2);
@@ -444,7 +479,8 @@ body:has(.demo-workspace--phone),
   padding: 12px 14px;
 }
 .demo-workspace--phone .demo-main form .silk-button {
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .demo-workspace {
@@ -479,14 +515,25 @@ body:has(.demo-workspace--phone),
   color: #153d65;
   box-shadow: inset 0 -2px #7399bd;
 }
-.demo-write,
-.demo-extracted {
+.demo-write {
   display: grid;
   justify-items: start;
   gap: 16px;
   width: 100%;
   padding: 18px 0;
   overflow-wrap: anywhere;
+}
+.demo-write__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.demo-write__actions .silk-button {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  white-space: nowrap;
 }
 .demo-write label {
   width: 100%;

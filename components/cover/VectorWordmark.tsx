@@ -3,50 +3,29 @@ import { useId } from 'react';
 export function VectorWordmark() {
   const id = useId();
   return (
-    <svg viewBox="0 0 654 112" role="img" aria-label="VECTOR">
+    <svg viewBox="0 0 744 112" role="img" aria-label="VECTOR">
       <defs>
-        <linearGradient id={`${id}-sky`} x1="0" y1="1" x2="1" y2="0">
-          <stop stopColor="#5782a5" />
-          <stop offset="0.57" stopColor="#95b9d3" />
-          <stop offset="1" stopColor="#759fbe" />
+        <linearGradient id={`${id}-ink`} x2="0.2" y2="1">
+          <stop stopColor="#193856" />
+          <stop offset="1" stopColor="#345371" />
         </linearGradient>
-        <linearGradient
-          id={`${id}-silver`}
-          gradientUnits="userSpaceOnUse"
-          x1="0"
-          y1="0"
-          x2="4"
-          y2="112"
-        >
-          <stop stopColor="#9aaec1" />
-          <stop offset="0.36" stopColor="#d5dfea" />
-          <stop offset="0.72" stopColor="#94a8bd" />
-          <stop offset="1" stopColor="#8297ae" />
+        <linearGradient id={`${id}-wave`} x2="1" y2="0.1">
+          <stop stopColor="#577fa3" />
+          <stop offset="0.58" stopColor="#a5c6de" />
+          <stop offset="1" stopColor="#648dae" />
         </linearGradient>
-        <g id={`${id}-letters`}>
-          <path d="M0 4H15L51 94L87 4H101L57 108H44Z" />
-          <path d="M121 4H197V15H121ZM121 97H197V108H121Z" />
-          <path d="M316 26L306 33C298 20 287 13 270 13C246 13 229 31 229 56C229 81 246 99 270 99C287 99 299 91 307 78L317 84C307 101 292 110 270 110C239 110 216 87 216 56C216 25 239 2 270 2Q301 2 316 26Z" />
-          <path d="M333 4H420V15H383V108H370V15H333Z" />
-          <path fillRule="evenodd" d="M488 2a54 54 0 1 0 .01 0ZM488 13a41 43 0 1 0 .01 0Z" />
-          <path
-            fillRule="evenodd"
-            d="M564 108V4H604C629 4 643 16 643 35Q643 58 619 65L653 108H637L605 67H577V108ZM577 15V56H603Q630 56 630 35Q630 15 603 15Z"
-          />
-        </g>
       </defs>
-      {/* A shallow silver side catches light under the ink. Keep the floating strand separate. */}
-      <use href={`#${id}-letters`} x="0.6" y="1.65" fill={`url(#${id}-silver)`} />
-      <use
-        href={`#${id}-letters`}
-        fill="#1a3c5e"
-        stroke="#f5f9ff"
-        strokeOpacity="0.7"
-        strokeWidth="0.9"
-        strokeLinejoin="round"
-        paintOrder="stroke fill"
+      <path
+        fill={`url(#${id}-ink)`}
+        fillRule="evenodd"
+        d="M0 4H42V6Q28 6 32 16L64 89L92 17Q96 6 80 6V4H115V6Q102 6 97 17L60 110H57L15 16Q11 6 0 6Z
+           M132 4H219L221 26H219Q215 8 192 8H132ZM132 103H192Q215 103 224 81H226L220 108H132Z
+           M350 32H347C341 12 327 5 309 5C282 5 268 27 268 55C268 86 283 106 310 106Q337 106 350 80L353 82Q341 110 307 110C274 110 249 90 249 57S274 1 309 1Q325 1 339 7Q345 10 346 3H348Z
+           M377 2Q381 4 390 4H462Q471 4 475 2L477 30H474Q471 8 451 8H434V93Q434 105 449 106V108H403V106Q418 105 418 93V8H401Q381 8 378 30H375Z
+           M555 1C629 1 629 110 555 110C481 110 481 1 555 1ZM555 5C504 5 504 106 555 106C606 106 606 5 555 5Z
+           M639 4H682C732 4 729 49 696 57C711 75 724 106 743 106V108H728C704 108 699 83 680 61H669V94Q669 106 682 106V108H639V106Q653 106 653 94V18Q653 6 639 6ZM669 8V57H678C711 57 712 8 680 8Z"
       />
-      <path fill={`url(#${id}-sky)`} d="M121 61C139 41 160 60 184 48C166 71 145 51 121 61Z" />
+      <path fill={`url(#${id}-wave)`} d="M132 64C156 40 185 62 214 44C191 72 161 48 132 64Z" />
     </svg>
   );
 }

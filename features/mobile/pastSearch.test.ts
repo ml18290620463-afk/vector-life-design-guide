@@ -190,3 +190,13 @@ it('disambiguates the same event by date and participant without thematic expans
   });
   expect(searchPastEntries(filtered, '小林 复盘').map((r) => r.id)).toEqual(['wanted']);
 });
+
+it('localizes match labels and preserves emoji on excerpt boundaries', () => {
+  const record = {
+    ...entry('day', 1, ['walk']),
+    content: '🚲'.repeat(14) + 'sun' + '🚲'.repeat(70),
+  };
+  const hit = getPastSearchMatch(record, 'sun', 'en')!;
+  expect(hit.excerpt).toEqual('🚲'.repeat(13) + 'sun' + '🚲'.repeat(41));
+  expect(getPastSearchMatch(record, 'walk', 'en')?.source).toBe('Tag');
+});

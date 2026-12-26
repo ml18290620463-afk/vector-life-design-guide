@@ -179,3 +179,23 @@ it('does not show a related label for an exact result', () => {
   );
   expect(screen.queryByText('主题相近')).toBeNull();
 });
+
+it('shows one matched passage and keeps the original long text in details', () => {
+  const content = '海浪。'.repeat(90) + 'LightHouse' + '礁石。'.repeat(90);
+  const { container } = render(
+    <MobilePastTimelineEntry
+      entry={makeEntry(content)}
+      language="en"
+      searchQuery="lighthouse"
+      onAppendSupplement={vi.fn()}
+    />,
+  );
+  const preview = container.querySelector('.past-record__excerpt')!;
+  expect(preview.textContent).toMatch(/^….*LightHouse.*…$/);
+  expect(preview.textContent!.length).toBeLessThan(115);
+  expect(container.querySelector('.past-search-match')).toBeNull();
+  const mark = preview.querySelector('mark')!;
+  expect(mark.textContent).toBe('LightHouse');
+  fireEvent.click(mark);
+  expect(screen.getByRole('dialog').textContent).toContain(content);
+});

@@ -40,6 +40,8 @@ export interface VaultBackup {
   };
 }
 export interface VaultRecoveryDrill {
+  /** In-memory guard for destructive confirmations, never exported in a backup. */
+  checkedState: { vault: string; mediaIds?: string[] };
   mode: 'merge' | 'replace';
   canRestore: boolean;
   onlyDeletedItems: boolean;

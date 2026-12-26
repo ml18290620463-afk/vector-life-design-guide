@@ -147,6 +147,12 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
   const sourceEntryId = source?.id;
   const previousSource = useRef<string | undefined>(undefined);
   const [extractFrom, setExtractFrom] = useState<string>();
+  const [savedFromExtract, setSavedFromExtract] = useState<{
+    entryId: string;
+    principleId?: string;
+    text: string;
+  }>();
+  const [focusedPrincipleId, setFocusedPrincipleId] = useState<string>();
   const [principleActions, setPrincipleActions] = useState<HTMLDivElement | null>(null);
 
   const switchSection = (next: PastRepositorySection) => {
@@ -156,7 +162,10 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
     }
     if (next !== 'principle') {
       setExtractFrom(undefined);
+      setFocusedPrincipleId(undefined);
       if (practiceReflectionContext) onPracticeReflectionContextDismiss?.();
+    } else {
+      setSavedFromExtract(undefined);
     }
     setSection(next);
   };
@@ -351,7 +360,7 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
       if (!hasTimelineQuery && onOpenNow && !isManaging)
         return <PastTimelineStart language={language} onOpenNow={onOpenNow} />;
       return (
-        <p className="mobile-past-empty" role="status" aria-live="polite">
+        <p className="mobile-past-empty" tabIndex={-1} role="status" aria-live="polite">
           {hasTimelineQuery
             ? language === 'zh'
               ? '没有找到相关记录。'
@@ -366,33 +375,53 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
     return (
       <>
         <ul className="mobile-past-timeline__list">
-          {renderedTimelineRows.map((row, index) => (
-            <li key={row.id}>
-              <MobilePastTimelineEntry
-                dayLabel={renderedTimelineRows[index - 1]?.day === row.day ? undefined : row.day}
-                extracting={extractFrom === row.id}
-                initialExpanded={Boolean(source)}
-                searchQuery={source ? '' : normalizedTimelineQuery}
-                draftPassword={draftPassword}
-                onAppendSupplement={onAppendSupplement}
-                onChangeAIVisibility={onChangeAIVisibility}
-                entry={row.entry}
-                onExtract={
-                  source || isManaging || archiveMode
-                    ? undefined
-                    : () => {
-                        setExtractFrom(row.id);
-                      }
-                }
-                searchMatchKind={row.match}
-                highlight={!source && !isManaging && !hasTimelineQuery && index === 0}
-                language={language}
-                selectionMode={isManaging}
-                selected={selectedEntryIds.has(row.id)}
-                onToggleSelection={toggleEntrySelection}
-              />
-            </li>
-          ))}
+          {renderedTimelineRows.map((row, index) => {
+            const savedMatch =
+              !source && !isManaging && savedFromExtract?.entryId === row.id
+                ? (safePrinciples.find((p) =>
+                    savedFromExtract.principleId
+                      ? p.id === savedFromExtract.principleId
+                      : p.derivedFromEntryIds?.includes(row.id) && p.text === savedFromExtract.text,
+                  ) ?? { id: savedFromExtract.principleId, text: savedFromExtract.text })
+                : undefined;
+            return (
+              <li key={row.id}>
+                <MobilePastTimelineEntry
+                  dayLabel={renderedTimelineRows[index - 1]?.day === row.day ? undefined : row.day}
+                  extracting={extractFrom === row.id}
+                  initialExpanded={Boolean(source)}
+                  searchQuery={source ? '' : normalizedTimelineQuery}
+                  draftPassword={draftPassword}
+                  onAppendSupplement={onAppendSupplement}
+                  onChangeAIVisibility={onChangeAIVisibility}
+                  entry={row.entry}
+                  savedPrinciple={
+                    savedMatch ? { id: savedMatch.id, text: savedMatch.text } : undefined
+                  }
+                  onDismissSavedPrinciple={() => setSavedFromExtract(undefined)}
+                  onOpenSavedPrinciple={(id) => {
+                    setSavedFromExtract(undefined);
+                    if (id) setFocusedPrincipleId(id);
+                    switchSection('principle');
+                  }}
+                  onExtract={
+                    source || isManaging || archiveMode
+                      ? undefined
+                      : () => {
+                          setSavedFromExtract(undefined);
+                          setExtractFrom(row.id);
+                        }
+                  }
+                  searchMatchKind={row.match}
+                  highlight={!source && !isManaging && !hasTimelineQuery && index === 0}
+                  language={language}
+                  selectionMode={isManaging}
+                  selected={selectedEntryIds.has(row.id)}
+                  onToggleSelection={toggleEntrySelection}
+                />
+              </li>
+            );
+          })}
         </ul>
         {hasMoreTimelineRows && (
           <button
@@ -480,6 +509,16 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
             <PastTimelineSearch
               language={language}
               query={timelineQuery}
+              onSubmitSearch={() => {
+                const body = listBody.current;
+                if (!body) return;
+                const first = body.querySelector<HTMLElement>(
+                  '.past-record__read, .mobile-past-empty',
+                );
+                if (first) first.focus({ preventScroll: true });
+                else body.querySelector<HTMLInputElement>('.mobile-past-search input')?.blur();
+                readingScroller(body).scrollTop = 0;
+              }}
               onQuery={(query) => {
                 setTimelineQuery(query);
                 restartResults();
@@ -500,7 +539,9 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
               <p className="mobile-past-search-result-count" role="status">
                 {language === 'zh'
                   ? `找到 ${timelineResults.length} 条记录`
-                  : `${timelineResults.length} records found`}
+                  : timelineResults.length === 1
+                    ? '1 record found'
+                    : `${timelineResults.length} records found`}
               </p>
             )}
             {deleteStatus && (
@@ -636,7 +677,16 @@ export const PastRepository: React.FC<PastRepositoryProps> = ({
           <div className="mobile-past-experience">
             <ArchivePrinciplesView
               onPrincipleRestored={onPrincipleRestored}
-              initialPrincipleId={initialPrincipleId}
+              onPrincipleSaved={(saved) => {
+                if (extractFrom) {
+                  setSavedFromExtract({
+                    entryId: extractFrom,
+                    principleId: saved.id,
+                    text: saved.text,
+                  });
+                }
+              }}
+              initialPrincipleId={focusedPrincipleId ?? initialPrincipleId}
               initialSourceId={extractFrom}
               onManagementChange={(open) => {
                 if (!open) setExtractFrom(undefined);
