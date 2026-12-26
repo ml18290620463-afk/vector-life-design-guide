@@ -1076,7 +1076,7 @@ html.vector-force-mobile
   font-weight: 500;
 }
 html.vector-force-mobile .mobile-shell .avatar-navigation .silk-tabs__tab {
-  padding-inline: clamp(3px, 4vw - 10px, 12px);
+  padding-inline: clamp(6px, 5vw - 6px, 14px);
 }
 html.vector-force-mobile
   :is(

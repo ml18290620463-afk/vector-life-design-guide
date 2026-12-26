@@ -1,3 +1,6 @@
+import { ontologyPrivacyToken } from './aiPrivacy';
+import { rawVaultTransaction } from './vaultTransaction';
+import { DiaryStorageKeys as K } from './diaryStorage';
 import { beforeEach, expect, it } from 'vitest';
 import { clear } from 'idb-keyval';
 import { useAppStore } from '../stores/appStore';
@@ -81,4 +84,51 @@ it('retains a long conversation without trimming original message indices', asyn
   expect(selectAvatarConversation(await readAvatarOntology(), original.context)?.messages).toEqual(
     original.messages,
   );
+});
+
+it('rejects a reply from before revoke and regrant without poisoning later saves', async () => {
+  const write = createAvatarSessionWriter();
+  const original = session();
+  const source = {
+    id: 'event',
+    title: '事件',
+    tags: [],
+    isLocked: false,
+    content: '原文',
+    createdAt: 1,
+    aiVisibility: 'allowed' as const,
+  };
+  async function revise(version: number) {
+    const entry = {
+      ...source,
+      updatedAt: version,
+      aiVisibility: version === 8 ? ('private' as const) : ('allowed' as const),
+    };
+    await rawVaultTransaction([K.entries], (v) => {
+      v[K.entries] = [entry];
+    });
+    return ontologyPrivacyToken(await readAvatarOntology(), [entry]);
+  }
+  const old = await revise(7);
+  await write(original);
+  await revise(8);
+  const current = await revise(9);
+  const answer = (aiPrivacyToken: string) => ({
+    ...original,
+    updatedAt: 3,
+    messages: [
+      ...original.messages,
+      {
+        ...original.messages[0],
+        role: 'assistant' as const,
+        id: 'answer',
+        content: '回答',
+        aiPrivacyToken,
+      },
+    ],
+  });
+  await expect(write(answer(old))).rejects.toMatchObject({ indices: [1] });
+  expect((await readAvatarOntology()).sessions?.[0].messages).toEqual(original.messages);
+  await write(answer(current));
+  expect((await readAvatarOntology()).sessions?.[0].messages).toEqual(answer(current).messages);
 });

@@ -194,3 +194,88 @@ describe('手工核对的九条记录', () => {
     expect(buildAvatarEvidenceMetricReply(metric)).toContain('不足以判断原因');
   });
 });
+
+it('shows the default recent period, excludes negations and respects explicit periods', () => {
+  const rows = ['午休散步', '没有散步', '散步', '散步'].map((text, i) =>
+    entry(String(i), text, { createdAt: now - (i === 2 ? 10 * 86400000 : 1), isLocked: i === 3 }),
+  );
+  const recent = findAvatarEvidenceMetric('我最近散步了几次？', rows, now);
+  expect(recent?.range?.label).toBe('过去 7 天');
+  expect(recent?.matches.map((x) => x.entryId)).toEqual(['0']);
+  expect(findAvatarEvidenceMetric('我最近30天散步了几次？', rows, now)?.matches).toHaveLength(2);
+});
+
+it('counts yesterday by local calendar day across a year boundary', () => {
+  const midnight = new Date(2026, 0, 1).getTime();
+  const rows = [
+    entry('dec', '散步', { createdAt: midnight - 1 }),
+    entry('jan', '散步', { createdAt: midnight }),
+  ];
+  expect(
+    findAvatarEvidenceMetric('我昨天散步了几次？', rows, midnight + 1000)?.matches.map(
+      (r) => r.entryId,
+    ),
+  ).toEqual(['dec']);
+});
+
+it('counts a new supplement once without including old text or tags', () => {
+  const supplements = [{ id: 's', createdAt: now, content: '今天很痛苦' }];
+  const rows = [
+    entry('old', '焦虑', { tags: ['焦虑'], supplements }),
+    entry('hidden', '', { aiVisibility: 'private', supplements }),
+    entry('encrypted', '', { supplements: [{ ...supplements[0], isEncrypted: true }] }),
+  ];
+  expect(
+    findAvatarEvidenceMetric('今天痛苦多少次', rows, now)?.matches.map((m) => m.entryId),
+  ).toEqual(['old']);
+  expect(findAvatarEvidenceMetric('今天焦虑多少次', rows, now)?.matches).toEqual([]);
+});
+
+describe('personal statements vs keyword mentions', () => {
+  it.each([
+    ['焦虑', '今天其实不是焦虑，只是没睡好。', 0],
+    ['焦虑', '这周完全没有感到特别焦虑。', 0],
+    ['头疼', '头疼吗？', 0],
+    ['头疼', '我读完了《头疼怎么办》。', 0],
+    ['头疼', '这个需求文档写得真让人头疼。', 0],
+    ['压力', '晚上跑完了接口压力测试。', 0],
+    ['压力', '压力测试结束后，我感到很大压力。', 1],
+    ['头疼', '我头疼，但朋友没事。', 1],
+    ['头疼', '朋友说，他今天头疼。', 0],
+    ['头疼', '朋友今天没来，说是头疼。', 0],
+    ['头疼', '如果下雨，我会头疼。', 0],
+    ['头疼', '你头疼吗？我头疼。', 1],
+    ['焦虑', '和同事开完会后，我非常焦虑。', 1],
+    ['失眠', '妈妈打电话问起近况后，我又失眠了。', 1],
+    ['头疼', '我问她：“你头疼吗？”', 0],
+  ] as const)('%s · %s', (term, text, count) => {
+    expect(
+      findAvatarEvidenceMetric('今年' + term + '几次？', [entry('a', text)], now)?.matches,
+    ).toHaveLength(count);
+  });
+  it('includes now in rolling ranges without including later supplements', () => {
+    const rows = [-1, 0, 1].map((offset) =>
+      entry(String(offset), '旧记录', {
+        createdAt: now - 400 * 86400000,
+        supplements: [{ id: 's', content: '我头疼', createdAt: now + offset }],
+      }),
+    );
+    for (const range of ['近7天', '近1周', '近1个月', '近半年', '近1年']) {
+      expect(
+        findAvatarEvidenceMetric(range + '头疼几次？', rows, now)?.matches.map((m) => m.entryId),
+      ).toEqual(['-1', '0']);
+    }
+  });
+});
+
+it('identifies the exact supplement behind direct and related references', () => {
+  const rows = [
+    entry('old', '我没头疼', {
+      supplements: [{ id: 's', content: '后来我又头疼了', createdAt: now }],
+    }),
+  ];
+  expect(findAvatarEvidenceMetric('今天头疼几次？', rows, now)?.matches[0].supplementId).toBe('s');
+  expect(findAvatarEvidenceMetric('今天头痛几次？', rows, now)?.candidates[0].supplementId).toBe(
+    's',
+  );
+});

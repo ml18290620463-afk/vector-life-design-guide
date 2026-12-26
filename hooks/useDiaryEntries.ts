@@ -61,7 +61,9 @@ export const useDiaryEntries = ({
     async (updatedEntry: DiaryEntry) => {
       const now = Date.now();
       const nextEntries = entries.map((entry) =>
-        entry.id === updatedEntry.id ? { ...updatedEntry, updatedAt: now } : entry,
+        entry.id === updatedEntry.id
+          ? { ...updatedEntry, updatedAt: Math.max(now, (entry.updatedAt ?? entry.createdAt) + 1) }
+          : entry,
       );
       await persistEntries(nextEntries);
     },
@@ -100,7 +102,12 @@ export const useDiaryEntries = ({
       const updatedEntriesMap = new Map(
         updatedEntries.map((entry) => [entry.id, { ...entry, updatedAt: now }]),
       );
-      const nextEntries = entries.map((entry) => updatedEntriesMap.get(entry.id) || entry);
+      const nextEntries = entries.map((entry) => {
+        const updated = updatedEntriesMap.get(entry.id);
+        return updated
+          ? { ...updated, updatedAt: Math.max(now, (entry.updatedAt ?? entry.createdAt) + 1) }
+          : entry;
+      });
       await persistEntries(nextEntries);
     },
     [entries, persistEntries],

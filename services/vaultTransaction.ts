@@ -14,6 +14,7 @@ import { useAppStore } from '../stores/appStore';
 
 // Same database/store as idb-keyval's default. A read/check/write is one transaction.
 
+const remoteListeners = new Set<() => void>();
 const listeners = new Set<() => void>();
 // Refresh a stale view without announcing a write to other tabs.
 export { notifyListeners as refreshLocalVault };
@@ -36,14 +37,19 @@ function notifyListeners() {
     }
   });
 }
-export function subscribeVault(listener: () => void) {
+export function subscribeVault(listener: () => void, onRemote?: () => void) {
   if (!channel && typeof BroadcastChannel !== 'undefined') {
     channel = new BroadcastChannel(accountChannelName());
-    channel.onmessage = notifyListeners;
+    channel.onmessage = () => {
+      remoteListeners.forEach((listener) => listener());
+      notifyListeners();
+    };
   }
   listeners.add(listener);
+  if (onRemote) remoteListeners.add(onRemote);
   return () => {
     listeners.delete(listener);
+    if (onRemote) remoteListeners.delete(onRemote);
   };
 }
 

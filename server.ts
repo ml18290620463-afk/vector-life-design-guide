@@ -305,7 +305,7 @@ async function startServer() {
     res.status(201).json({ id: randomUUID(), sync_status: 'synced' });
   });
 
-  registerAvatarGrowthRoutes(app);
+  registerAvatarGrowthRoutes(app, [requireAiProxyAuth, aiRequestLimiter]);
   registerAvatarChatRoutes(app, providerConfig, [requireAiProxyAuth, aiRequestLimiter]);
 
   app.get('/api/models', modelsListLimiter, requireAiProxyAuth, async (_req, res) => {

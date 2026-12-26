@@ -1,5 +1,6 @@
 import { assertAIPrivacyUnchanged } from '../../../services/aiPrivacy';
 import { subscribeVault } from '../../../services/vaultTransaction';
+import { accountSessionGeneration } from '../../../services/account/auth';
 import { currentAccountId } from '../../../services/accountScope';
 import { useAppStore } from '../../../stores/appStore';
 
@@ -9,6 +10,7 @@ export async function avatarRequest<T>(token: string, url: string, init: Request
   const controller = new AbortController();
   const session = useAppStore.getState();
   const account = currentAccountId();
+  const generation = accountSessionGeneration();
   const caller = init.signal;
   const abort = () => controller.abort();
   const assertSession = () => {
@@ -16,6 +18,7 @@ export async function avatarRequest<T>(token: string, url: string, init: Request
     if (
       now.isUnlocked !== session.isUnlocked ||
       now.masterPassword !== session.masterPassword ||
+      accountSessionGeneration() !== generation ||
       currentAccountId() !== account
     ) {
       controller.abort();
@@ -63,6 +66,7 @@ export async function avatarStreamRequest(
   const controller = new AbortController();
   const session = useAppStore.getState();
   const account = currentAccountId();
+  const generation = accountSessionGeneration();
   const caller = init.signal;
   const abort = () => controller.abort();
   const assertSession = () => {
@@ -70,6 +74,7 @@ export async function avatarStreamRequest(
     if (
       now.isUnlocked !== session.isUnlocked ||
       now.masterPassword !== session.masterPassword ||
+      accountSessionGeneration() !== generation ||
       currentAccountId() !== account
     )
       controller.abort();
@@ -105,9 +110,9 @@ export async function avatarStreamRequest(
       const body = (await response.json()) as { reply?: string; error?: string };
       if (!response.ok || typeof body.reply !== 'string' || !body.reply.trim())
         throw new Error(body.error || 'model_unavailable');
-      onDelta(body.reply);
       await assertAIPrivacyUnchanged(token);
       assertSession();
+      onDelta(body.reply);
       return body.reply.trim();
     }
     const reader = response.body.getReader();
@@ -145,6 +150,8 @@ export async function avatarStreamRequest(
       while (true) {
         assertSession();
         const { value, done } = await reader.read();
+        await assertAIPrivacyUnchanged(token);
+        assertSession();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
         const events = buffer.split(/\r?\n\r?\n/);
@@ -154,6 +161,7 @@ export async function avatarStreamRequest(
       buffer += decoder.decode();
       if (buffer.trim()) consumeEvent(buffer);
     } finally {
+      if (controller.signal.aborted) void reader.cancel().catch(() => undefined);
       reader.releaseLock();
     }
     await assertAIPrivacyUnchanged(token);

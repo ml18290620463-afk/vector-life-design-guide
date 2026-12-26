@@ -211,6 +211,8 @@ for (const viewport of [
       const input = page.getByRole('textbox', { name: '对话内容' });
       const retry = button(page, '重试连接检查');
       await expect(retry).toBeVisible();
+      await expect(button(page, '分身模型设置')).toHaveCount(0);
+      await expect(button(page, '设置')).toBeVisible();
       await expect(input).toBeInViewport({ ratio: 1 });
       const before = await top(input);
       available = true;

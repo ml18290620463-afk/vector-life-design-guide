@@ -26,7 +26,7 @@ import { useAvatarChatActions } from './useAvatarChatActions';
 import { useAvatarReviewInbox } from './useAvatarReviewInbox';
 import { AvatarMemoryPanel } from './AvatarMemoryPanel';
 import { buildAvatarMemoryReferences } from '../state/avatarMemoryReferences';
-import { selfMemoryVoice } from '../../../services/avatarMemoryVoice';
+import { commitAvatarOntology } from '../../../services/avatarOntologyStore';
 export function AvatarChatRuntime(
   props: AvatarChatPageProps & { initialGraph: AvatarOntologySnapshot },
 ) {
@@ -208,16 +208,32 @@ export function AvatarChatRuntime(
   ).length;
   const pendingReviewCount = graphPendingCount + pendingProposals.length;
 
-  const handleDiscussMemory = (memory: import('../types').CognitiveObject) => {
-    if (!memory.privacy.aiVisible) return;
-    const prompt = t(
-      `想聊聊这条记忆：「${selfMemoryVoice(memory.statement)}」`,
-      `Let's talk about this memory: "${selfMemoryVoice(memory.statement)}"`,
-    );
-    setInput((current) => (current.trim() ? `${current.trim()}\n${prompt}` : prompt));
-    setLibraryView('chat');
+  const feedback = async (id: string, dismiss: boolean) => {
+    const key = dismiss ? 'dismissedInsights' : 'readInsights';
+    if (liveGraph[key]?.includes(id)) return;
+    try {
+      const next = await commitAvatarOntology(liveGraph.revision, (graph) => {
+        graph[key] = [id, ...(graph[key] ?? [])].slice(0, 128);
+      });
+      model.setLiveGraph((current) => (current.revision > next.revision ? current : next));
+      if (dismiss) model.setFocus(null);
+    } catch {
+      if (dismiss) showToast(t('资料已更新，请重试。', 'Records changed. Try again.'));
+    }
   };
 
+  if (model.verifying)
+    return (
+      <div role="status">
+        {model.verificationDelayed ? (
+          <button type="button" onClick={model.retryVerification}>
+            {t('重新核验', 'Retry verification')}
+          </button>
+        ) : (
+          t('正在核验分身资料…', 'Verifying sources…')
+        )}
+      </div>
+    );
   return (
     <>
       {libraryView === 'chat' && activeProposals.length > 0 && (
@@ -244,7 +260,20 @@ export function AvatarChatRuntime(
         inboxProposals={pendingProposals}
         onConfirmInboxProposal={reviewInbox.confirmProposal}
         onRejectInboxProposal={reviewInbox.rejectProposal}
-        onDiscussMemory={isLocalAvatarOnly() ? undefined : handleDiscussMemory}
+        readings={model.readingModel.readings}
+        focusedReading={model.focusedReading}
+        onCloseReading={() => model.setFocus(null)}
+        onDismissInsight={(r) => void feedback(r.id, true)}
+        onAskReading={(r) => {
+          model.askReading(r);
+          if (r.page === 'insights') void feedback(r.id, false);
+        }}
+        onDiscussMemory={(memory) => {
+          const r = model.readingModel.readings.find(
+            (item) => item.page === 'library' && item.id === memory.id,
+          );
+          if (r) model.askReading(r);
+        }}
         organizeControls={
           !isLocalAvatarOnly() &&
           general &&
@@ -412,7 +441,10 @@ export function AvatarChatRuntime(
           memoryCapture.companionSummary &&
           memoryCapture.setCompanionSummary({ ...memoryCapture.companionSummary, text })
         }
-        onSetLibraryView={setLibraryView}
+        onSetLibraryView={(view) => {
+          model.setFocus(null);
+          setLibraryView(view);
+        }}
         onOpenSettings={onOpenSettings}
         onOpenFuture={() => onNavigateModule?.('future')}
         onShowEarlierMessages={chatViewport.showEarlier}

@@ -16,10 +16,10 @@ const modelConfig = {
 };
 const invokeRoute = async (body: unknown) => {
   const server = express();
-  registerAvatarGrowthRoutes(server);
-  const route = server.router.stack.find(
-    (layer) => layer.route?.path === '/api/v1/avatar/growth-preview',
-  )?.route?.stack[0]?.handle;
+  registerAvatarGrowthRoutes(server, [vi.fn(), vi.fn()]);
+  const route = server.router.stack
+    .find((layer) => layer.route?.path === '/api/v1/avatar/growth-preview')
+    ?.route?.stack.at(-1)?.handle;
   if (!route) throw new Error('growth preview route not registered');
   const headers = new Map<string, (...args: unknown[]) => void>();
   const response = {
@@ -127,4 +127,21 @@ describe('avatar growth preview', () => {
     expect((response.body as { error: string }).error).toBe('invalid_model_config');
     expect(callCustomModel).not.toHaveBeenCalled();
   });
+});
+
+it('rejects shifted or mismatched past sources before contacting a model', async () => {
+  for (const changes of [
+    { sourceEntryId: 'other' },
+    { evidenceSources: [] },
+    {
+      messages: [...payload.messages, ...payload.messages],
+      evidenceSources: [null, ...payload.evidenceSources],
+    },
+    { evidenceSources: [{ ...payload.evidenceSources[0], content: '不同的内容' }] },
+  ]) {
+    const response = await invokeRoute({ ...payload, ...changes });
+    expect(response.statusCode).toBe(400);
+    expect(response.body).toEqual({ error: 'invalid_evidence_sources' });
+  }
+  expect(callCustomModel).not.toHaveBeenCalled();
 });

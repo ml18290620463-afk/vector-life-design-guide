@@ -76,6 +76,16 @@ export const parseAvatarTimeRange = (
   now = Date.now(),
 ): AvatarTimeRange | undefined => {
   const date = new Date(now);
+  const relativeDay = question.match(/^(?:请问)?我?(今天|昨天|前天)/)?.[1];
+  if (relativeDay) {
+    const offset = relativeDay === '今天' ? 0 : relativeDay === '昨天' ? 1 : 2;
+    const day = date.getDate() - offset;
+    return {
+      start: localDay(date.getFullYear(), date.getMonth(), day),
+      end: localDay(date.getFullYear(), date.getMonth(), day + 1),
+      label: relativeDay,
+    };
+  }
   const year = localYear(date);
   // A comparison must include both periods instead of silently choosing one.
   if (/今年/.test(question) && /去年/.test(question))
@@ -144,10 +154,12 @@ export const parseAvatarTimeRange = (
     const y = Number(explicitYear[1]);
     return { start: localDay(y, 0), end: localDay(y + 1, 0), label: `${y} 年` };
   }
+  // Ranges are half-open. Include the current millisecond in rolling windows.
+  const rollingEnd = now + 1;
   if (/(?:过去|最近|近)\s*半年/.test(question)) {
     return {
       start: localDay(year, date.getMonth() - 6, date.getDate()),
-      end: now,
+      end: rollingEnd,
       label: '过去 6 个月',
     };
   }
@@ -157,7 +169,7 @@ export const parseAvatarTimeRange = (
     if (count && count > 0 && count <= 20) {
       return {
         start: localDay(year - count, date.getMonth(), date.getDate()),
-        end: now,
+        end: rollingEnd,
         label: `过去 ${count} 年`,
       };
     }
@@ -168,7 +180,7 @@ export const parseAvatarTimeRange = (
     if (count && count > 0 && count <= 120) {
       return {
         start: localDay(year, date.getMonth() - count, date.getDate()),
-        end: now,
+        end: rollingEnd,
         label: `过去 ${count} 个月`,
       };
     }
@@ -179,14 +191,14 @@ export const parseAvatarTimeRange = (
   if (weeks) {
     const count = parseCountToken(weeks[1]);
     if (count && count > 0 && count <= 104) {
-      return { start: now - count * 7 * 86400000, end: now, label: `过去 ${count} 周` };
+      return { start: now - count * 7 * 86400000, end: rollingEnd, label: `过去 ${count} 周` };
     }
   }
   const days = question.match(new RegExp(`(?:过去|最近|近)\\s*(${COUNT_TOKEN_SOURCE})\\s*天`));
   if (days) {
     const count = parseCountToken(days[1]);
     if (count && count > 0 && count <= 999) {
-      return { start: now - count * 86400000, end: now, label: `过去 ${count} 天` };
+      return { start: now - count * 86400000, end: rollingEnd, label: `过去 ${count} 天` };
     }
   }
   return undefined;

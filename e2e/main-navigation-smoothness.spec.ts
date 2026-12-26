@@ -87,7 +87,7 @@ for (const width of [320, 1440]) {
       );
     };
     await nav.getByRole('button', { name: '分身' }).click();
-    const memory = page.getByRole('tab', { name: '理解' });
+    const memory = page.getByRole('tab', { name: '认识自己' });
     await memory.click();
     await expect(memory).toHaveAttribute('aria-selected', 'true');
     await expect.poll(aligned).toBe(true);

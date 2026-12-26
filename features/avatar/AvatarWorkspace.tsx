@@ -83,9 +83,13 @@ export const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({
     if (route !== 'avatar-chat' || !settingsOpener.current) return;
     const opener = settingsOpener.current;
     settingsOpener.current = null;
-    const target = opener.isConnected
-      ? opener
-      : chatSession.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    // A touch activation may leave focus on the document. The local view can have no tabs.
+    const session = chatSession.current;
+    const target =
+      opener instanceof HTMLButtonElement && session?.contains(opener)
+        ? opener
+        : (session?.querySelector<HTMLElement>('.avatar-gear') ??
+          session?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]'));
     target?.focus({ preventScroll: true });
   }, [route]);
 

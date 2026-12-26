@@ -67,11 +67,11 @@ export function AvatarDataModelCenter({
             setPrivacy(false);
           }}
           aria-label={
-            nestedPrivacy ? t('返回设置', 'Back to settings') : t('返回分身', 'Back to companion')
+            nestedPrivacy ? t('返回设置', 'Back to settings') : t('返回分身', 'Back to Avatar')
           }
         >
           <ChevronLeft size={18} aria-hidden="true" />
-          {nestedPrivacy ? t('设置', 'Settings') : t('分身', 'Companion')}
+          {nestedPrivacy ? t('设置', 'Settings') : t('分身', 'Avatar')}
         </button>
         {lockVault && (
           <button type="button" className="settings-lock" onClick={lockVault}>

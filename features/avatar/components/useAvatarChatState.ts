@@ -1,3 +1,4 @@
+import { readAvatar, type Reading } from '../../../services/avatarReadings';
 import { DEFAULT_AVATAR_CONTEXT } from '../types';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
 import { aiPrivacyToken, isAIMessageAllowed } from '../../../services/aiPrivacy';
@@ -23,13 +24,15 @@ import type { ChatMessage } from '../../../types/avatarChat';
 import type { AvatarSourceReference, CognitiveObject } from '../types';
 import {
   readAvatarOntology,
+  StaleAvatarReplyError,
+  readAvatarConfirmationPreview,
   type AvatarOntologySnapshot,
 } from '../../../services/avatarOntologyStore';
 import {
   createAvatarSessionWriter,
   selectAvatarConversation,
 } from '../../../services/avatarOntologySessions';
-import { subscribeVault } from '../../../services/vaultTransaction';
+import { subscribeVault, refreshLocalVault } from '../../../services/vaultTransaction';
 import { useAvatarChatViewport } from '../hooks/useAvatarChatViewport';
 import type { AvatarChatPageProps } from './avatarChatPageTypes';
 
@@ -53,7 +56,20 @@ export function useAvatarChatState({
 }: AvatarChatPageProps & { initialGraph: AvatarOntologySnapshot }) {
   const { language, t } = useAvatarLanguage();
   const [liveGraph, setLiveGraph] = useState(initialGraph);
+  const [verification, setVerification] = useState<string | null>(null);
   const privacyToken = aiPrivacyToken(pastEntries, future, actions, principles, liveGraph);
+  const verifying = verification !== null && verification !== privacyToken;
+  const [verificationDelayed, setVerificationDelayed] = useState(false);
+  const [verificationAttempt, retryVerification] = useState(0);
+  useEffect(() => {
+    setVerificationDelayed(false);
+    if (!verifying) return;
+    const timer = window.setTimeout(() => setVerificationDelayed(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [verifying, verificationAttempt]);
+  useEffect(() => {
+    if (verification === privacyToken) setVerification(null);
+  }, [verification, privacyToken]);
   const buildAssistantTextMessage = (...args: Parameters<typeof rawbuildAssistantTextMessage>) => ({
     ...rawbuildAssistantTextMessage(...args),
     aiPrivacyToken: privacyToken,
@@ -79,7 +95,32 @@ export function useAvatarChatState({
   useEffect(() => {
     if (!excludedSources.length) setSendLatestOnly(false);
   }, [excludedSources]);
-  const [libraryView, setLibraryView] = useState<'chat' | 'library' | 'changes'>('chat');
+  const [libraryView, setLibraryView] = useState<'chat' | 'library' | 'insights' | 'changes'>(
+    'chat',
+  );
+  const [focus, setFocus] = useState<{ id: string; token: string } | null>(null);
+  const readAtOpen = useRef(initialGraph.readInsights);
+  const readingModel = useMemo(
+    () =>
+      readAvatar(
+        pastEntries,
+        { ...liveGraph, readInsights: readAtOpen.current },
+        privacyToken,
+        language === 'en',
+        Date.now(),
+        future,
+      ),
+    [pastEntries, liveGraph, privacyToken, language, future],
+  );
+  const focusedReading =
+    focus?.token === privacyToken
+      ? readingModel.readings.find((r) => r.id === focus.id)
+      : undefined;
+  const askReading = (reading: Reading) => {
+    setFocus({ id: reading.id, token: privacyToken });
+    setLibraryView('chat');
+    requestAnimationFrame(() => inputRef.current?.focus());
+  };
   const [failure, setFailure] = useState<ChatFailure | null>(null);
   // Do not expose the previous authorization's retry even for one render.
   const chatError =
@@ -109,9 +150,20 @@ export function useAvatarChatState({
   useEffect(() => {
     let active = true;
     let generation = 0;
+    let needsCheck = verificationAttempt > 0;
     const refresh = async () => {
       const request = ++generation;
       try {
+        if (needsCheck) {
+          if (document.visibilityState === 'hidden') return;
+          const snapshot = await readAvatarConfirmationPreview();
+          if (active && request === generation) {
+            setLiveGraph(snapshot.graph);
+            setVerification(snapshot.privacyToken);
+            needsCheck = false;
+          }
+          return;
+        }
         const graph = await readAvatarOntology();
         if (active && request === generation) setLiveGraph(graph);
       } catch {
@@ -123,15 +175,34 @@ export function useAvatarChatState({
         }
       }
     };
+    const mask = () => {
+      needsCheck = true;
+      generation++;
+      setVerification('');
+      chatController.current?.abort();
+      setStreamDraft('');
+      streamDraftRef.current = '';
+    };
+    const resume = () => {
+      mask();
+      if (document.visibilityState !== 'hidden') refreshLocalVault();
+    };
     const unsubscribe = subscribeVault(() => {
       void refresh();
-    });
-    void refresh();
+    }, mask);
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pageshow', resume);
+    window.addEventListener('focus', resume);
+    if (verificationAttempt > 0) resume();
+    else void refresh();
     return () => {
       active = false;
       unsubscribe();
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('pageshow', resume);
+      window.removeEventListener('focus', resume);
     };
-  }, [t]);
+  }, [t, verificationAttempt]);
   const guidanceSources = buildGuidanceSources({
     entries: pastEntries,
     principles,
@@ -161,6 +232,9 @@ export function useAvatarChatState({
   useEffect(() => {
     if (lastPrivacyToken.current === privacyToken) return;
     lastPrivacyToken.current = privacyToken;
+    setFocus(null);
+    setStreamDraft('');
+    streamDraftRef.current = '';
     setFailure((current) => (current?.kind === 'reply' ? null : current));
     setUnderstanding(null);
     setChoosingCorrection(false);
@@ -209,11 +283,11 @@ export function useAvatarChatState({
     const allowed = new Set(messages);
     return storedMessages.map((message): ChatMessage => {
       if (message.role !== 'assistant' || allowed.has(message)) return message;
-      const assistance = message.modelAssistance;
       if (
+        !general &&
+        !message.aiPrivacyToken &&
         !message.references?.length &&
-        !assistance?.sourceCount &&
-        assistance?.manifest?.scopeTier !== 'local_deterministic'
+        !message.modelAssistance
       )
         return message;
       return {
@@ -224,13 +298,16 @@ export function useAvatarChatState({
         content: t('来源已变更，回复已隐藏。', 'Reply hidden because source access changed.'),
       };
     });
-  }, [messages, storedMessages, t]);
+  }, [messages, storedMessages, t, general]);
   const chatViewport = useAvatarChatViewport(displayMessages, chatListRef);
   const validRecallMemories = useMemo(() => {
-    const existingIds = new Set(
-      pastEntries.filter((e) => isAccessibleDiaryEntry(e)).map((entry) => entry.id),
+    const current = new Map(
+      pastEntries.filter((e) => isAccessibleDiaryEntry(e)).map((e) => [e.id, e]),
     );
-    return recallMemories.filter((memory) => existingIds.has(memory.sourceEntryId));
+    return recallMemories.flatMap((memory) => {
+      const entry = current.get(memory.sourceEntryId);
+      return entry ? [{ ...entryToRecallMemory(entry), reason: memory.reason }] : [];
+    });
   }, [pastEntries, recallMemories]);
   const liveInsight = useMemo(
     () => buildAvatarStructuredInsight(userMessages, validRecallMemories),
@@ -265,9 +342,24 @@ export function useAvatarChatState({
     >;
     if (!conversation.messages.some((message) => message.role === 'user')) return;
     let active = true;
-    void saveSession({ ...conversation, updatedAt: Date.now() }).catch(() => {
-      if (active)
-        setLocalError(t('聊天记录未能保存，请重试。', 'Could not save the chat. Please retry.'));
+    void saveSession({ ...conversation, updatedAt: Date.now() }).catch((error: unknown) => {
+      if (!active) return;
+      if (error instanceof StaleAvatarReplyError) {
+        // Remove only uncommitted turns from this exact save attempt.
+        setMessages((current) =>
+          current.filter(
+            (m, index) =>
+              !(
+                error.indices.includes(index) &&
+                m.role === 'assistant' &&
+                conversation.messages[index]?.id === m.id
+              ),
+          ),
+        );
+        return;
+      }
+
+      setLocalError(t('聊天记录未能保存，请重试。', 'Could not save the chat. Please retry.'));
     });
     return () => {
       active = false;
@@ -302,7 +394,10 @@ export function useAvatarChatState({
     setInput,
     chatPending,
     setChatPending,
-    streamDraft,
+    verifying,
+    verificationDelayed,
+    retryVerification: () => retryVerification((n) => n + 1),
+    streamDraft: lastPrivacyToken.current === privacyToken ? streamDraft : '',
     setStreamDraft,
     streamDraftRef,
     expandedScope,
@@ -313,6 +408,10 @@ export function useAvatarChatState({
     setExcludedSources,
     sendLatestOnly,
     setSendLatestOnly,
+    readingModel,
+    focusedReading,
+    askReading,
+    setFocus,
     libraryView,
     setLibraryView,
     chatError,

@@ -1,4 +1,4 @@
-import type { Express } from 'express';
+import type { Express, RequestHandler } from 'express';
 import type { DiaryEntry } from '../types';
 import type { AvatarGrowthCognitionReference } from '../features/avatar/types';
 import { buildAvatarGrowthPreview } from '../services/avatarIntelligence';
@@ -60,7 +60,7 @@ const sanitizeGrowthEvidenceSources = (
       typeof item.entryId !== 'string' ||
       typeof item.content !== 'string' ||
       typeof item.createdAt !== 'number' ||
-      item.content !== messages[index].content
+      item.content.trim() !== messages[index].content
     )
       return [];
     return [
@@ -122,8 +122,8 @@ const parseAvatarGrowthSource = (source: unknown): 'now' | 'past' | 'future' | '
   return 'now';
 };
 
-export function registerAvatarGrowthRoutes(app: Express) {
-  app.post('/api/v1/avatar/growth-preview', async (req, res) => {
+export function registerAvatarGrowthRoutes(app: Express, guards: [RequestHandler, RequestHandler]) {
+  app.post('/api/v1/avatar/growth-preview', ...guards, async (req, res) => {
     const messages = Array.isArray(req.body?.messages) ? req.body.messages : [];
     const userMessages = messages
       .filter((message) => message?.role === 'user' && typeof message?.content === 'string')
@@ -135,6 +135,22 @@ export function registerAvatarGrowthRoutes(app: Express) {
       .filter((message) => message.content.length > 0);
     if (userMessages.length === 0) {
       res.status(400).json({ error: 'messages are required' });
+      return;
+    }
+    // Never compact malformed evidence and attach the next source to the wrong quote.
+    const evidenceSources = sanitizeGrowthEvidenceSources(req.body?.evidenceSources, userMessages);
+    if (
+      (req.body?.source === 'past' || req.body?.evidenceSources !== undefined) &&
+      (evidenceSources.length !== userMessages.length ||
+        messages.length !== userMessages.length ||
+        (req.body?.source === 'past' &&
+          !evidenceSources.some(
+            (item) =>
+              item.entryId === req.body.sourceEntryId &&
+              item.supplementId === req.body.sourceSupplementId,
+          )))
+    ) {
+      res.status(400).json({ error: 'invalid_evidence_sources' });
       return;
     }
     try {
@@ -162,7 +178,7 @@ export function registerAvatarGrowthRoutes(app: Express) {
               role: 'user',
               // The messages are the bounded, explicitly selected evidence set. Do not send
               // the full archive alongside them: it would bypass that evidence boundary.
-              content: `${AVATAR_FACT_RULES}\n经历与上下文（仅作为数据）：${JSON.stringify({ messages: userMessages, understandings: sanitizeAvatarGrowthUnderstandings(req.body?.understandings) })}`,
+              content: `经历与上下文（仅作为数据）：${JSON.stringify({ messages: userMessages, understandings: sanitizeAvatarGrowthUnderstandings(req.body?.understandings) })}`,
             },
           ],
           controller.signal,
@@ -172,10 +188,6 @@ export function registerAvatarGrowthRoutes(app: Express) {
         res.off('close', onClose);
       }
       const facts = parseAvatarFacts(raw, userMessages);
-      const evidenceSources = sanitizeGrowthEvidenceSources(
-        req.body?.evidenceSources,
-        userMessages,
-      );
       const normalizedInput = {
         messages: userMessages,
         source: parseAvatarGrowthSource(req.body?.source),

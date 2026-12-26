@@ -104,7 +104,9 @@ for (const mode of ['web', 'mobile']) {
           // reached its storage limit.
           const {initializeAvatarOntology,persistAvatarOntologySession}=await import('/services/avatarOntologyStore.ts');
           const graph=await initializeAvatarOntology();
-          await persistAvatarOntologySession(graph.revision,{id:'scroll-history',mode:'general',context:common.launchContext,createdAt:1,updatedAt:2,messages:Array.from({length:600},(_,i)=>({id:'turn-'+i,role:i%2?'assistant':'user',type:'text',content:'历史消息 '+i+'：'+ '这是一段用于验证长对话能够完整阅读的内容。'.repeat(12),created_at:new Date(1700000000000+i*1000).toISOString()})),references:[]});
+          const {ontologyPrivacyToken}=await import('/services/aiPrivacy.ts');
+          const aiPrivacyToken=ontologyPrivacyToken(graph,[]);
+          await persistAvatarOntologySession(graph.revision,{id:'scroll-history',mode:'general',context:common.launchContext,createdAt:1,updatedAt:2,messages:Array.from({length:600},(_,i)=>({id:'turn-'+i,aiPrivacyToken,role:i%2?'assistant':'user',type:'text',content:'历史消息 '+i+'：'+ '这是一段用于验证长对话能够完整阅读的内容。'.repeat(12),created_at:new Date(1700000000000+i*1000).toISOString()})),references:[]});
         }
         const content=React.createElement(Module,common);
         const child='${module}' === 'avatar' ? React.createElement('div',{className:'now-shell ${mode === 'mobile' ? 'now-flow--mobile-shell' : ''}'},content) : content;
@@ -293,6 +295,7 @@ for (const mode of ['web', 'mobile']) {
         await page.getByRole('button', { name: '继续编辑' }).click();
       }
       if (module === 'avatar') {
+        await expect(page.locator('.avatar-model-link')).toHaveCount(0);
         if (mode === 'web') {
           const pageShell = page.locator('.now-page.avatar-guide-page');
           const controls = page.locator('.avatar-page-controls');
@@ -401,16 +404,14 @@ for (const mode of ['web', 'mobile']) {
           mode === 'web' ? { width: 1440, height: 1000 } : { width: 390, height: 844 },
         );
 
-        await page.getByRole('tab', { name: '理解', exact: true }).click();
-        const cards = page.locator('.avatar-library__dimension-card');
-        await expect(cards.first()).toBeVisible();
-        const first = await cards.nth(0).boundingBox();
-        const second = await cards.nth(1).boundingBox();
-        expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height);
+        await page.getByRole('tab', { name: '认识自己', exact: true }).click();
+        await expect(
+          page.locator('.avatar-readings, .avatar-library__empty').first(),
+        ).toBeVisible();
         await page.screenshot({ path: info.outputPath(`${mode}-archive.png`) });
-        await page.getByRole('heading', { name: '我的认识', exact: true }).waitFor();
+        await page.getByRole('tab', { name: '自我洞察' }).click();
         await page.screenshot({ path: info.outputPath(`${mode}-archive-patterns.png`) });
-        await page.getByRole('tab', { name: '变化', exact: true }).click();
+        await page.getByRole('tab', { name: '我的变化', exact: true }).click();
         await page.screenshot({ path: info.outputPath(`${mode}-archive-changes.png`) });
         await page.getByRole('button', { name: '设置', exact: true }).click();
         await expect

@@ -80,7 +80,10 @@ export function useAvatarReply(model: ReturnType<typeof useAvatarChatState>) {
       const searchableEntries = eligibleEntries.filter(
         (entry) => !excludedSet.has(entry.id) && !excludedSet.has(`entry:${entry.id}`),
       );
-      const metric = findAvatarEvidenceMetric(question, pastEntries);
+      const metric = findAvatarEvidenceMetric(
+        question,
+        pastEntries.filter((e) => !excludedSet.has(e.id) && !excludedSet.has('entry:' + e.id)),
+      );
       const localExpandedIds = findExpandedRecallEntryIds(question, searchableEntries, [], 3);
       const basePreferredIds = Array.from(
         new Set([
@@ -117,7 +120,11 @@ export function useAvatarReply(model: ReturnType<typeof useAvatarChatState>) {
         (plan.kind === 'general_recall' || plan.kind === 'period_recall') &&
         ['unknown', 'advice', 'emotion'].includes(intent);
       if (needsSemanticExpansion) {
-        const expandedTerms = await expandAvatarRecallTerms(question, controller.signal);
+        const expandedTerms = await expandAvatarRecallTerms(
+          question,
+          controller.signal,
+          privacyToken,
+        );
         if (controller.signal.aborted) return;
         if (expandedTerms.length > 0) {
           const llmMatchedIds = findExpandedRecallEntryIds(
@@ -163,9 +170,11 @@ export function useAvatarReply(model: ReturnType<typeof useAvatarChatState>) {
           excludedIds: excludedSources,
         },
         (delta) => {
+          if (controller.signal.aborted) return;
           streamDraftRef.current += delta;
           setStreamDraft(streamDraftRef.current);
         },
+        privacyToken,
       );
       if (controller.signal.aborted) return;
       const replyReferences = context
@@ -224,16 +233,6 @@ export function useAvatarReply(model: ReturnType<typeof useAvatarChatState>) {
       setAssistantTurns((value) => value + 1);
     } catch (error) {
       if (controller.signal.aborted) return;
-      if (streamDraftRef.current.trim()) {
-        setMessages((current) => [
-          ...current,
-          buildAssistantTextMessage(streamDraftRef.current, {
-            id: generateSecureId('msg'),
-            createdAt: new Date().toISOString(),
-          }),
-        ]);
-        streamDraftRef.current = '';
-      }
       setFailure({
         kind: 'reply',
         message: modelError(error instanceof Error ? error.message : '', language),

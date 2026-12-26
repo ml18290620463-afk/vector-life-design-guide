@@ -13,7 +13,11 @@ export function answerAvatarEvidence(
   principles: Principle[],
   entries: DiaryEntry[],
   language: 'zh' | 'en' = 'zh',
-  authorization?: { privacyToken: string; sources: readonly GuidanceSource[] },
+  authorization?: {
+    privacyToken: string;
+    sources: readonly GuidanceSource[];
+    excluded?: ReadonlySet<string>;
+  },
 ): string | null {
   const en = language === 'en';
   const t = (zh: string, english: string) => (en ? english : zh);
@@ -49,7 +53,16 @@ export function answerAvatarEvidence(
     authorization?.privacyToken ?? ontologyPrivacyToken(graph, entries, undefined, [], principles),
   );
   const active = eligible
-    .filter(({ object }) => object.domain === 'my_understanding')
+    .filter(
+      ({ object, evidence }) =>
+        object.domain === 'my_understanding' &&
+        !authorization?.excluded?.has(object.id) &&
+        !evidence.some(
+          (edge) =>
+            authorization?.excluded?.has(edge.toId) ||
+            authorization?.excluded?.has('entry:' + edge.toId),
+        ),
+    )
     .map(({ object }) => object);
   const sourceEntryIds = (id: string) =>
     eligible

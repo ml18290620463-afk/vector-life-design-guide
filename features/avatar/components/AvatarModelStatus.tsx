@@ -12,6 +12,7 @@ export function AvatarModelStatus({
   hostedModelStatus,
   onRetryModelCheck,
   onOpenSettings,
+  hasSettingsMenu = false,
   emptyConversation = false,
 }: {
   entries?: DiaryEntry[];
@@ -21,6 +22,7 @@ export function AvatarModelStatus({
   hostedModelStatus?: HostedModelStatus;
   onRetryModelCheck?: () => void;
   onOpenSettings: () => void;
+  hasSettingsMenu?: boolean;
   emptyConversation?: boolean;
 }) {
   const { t } = useAvatarLanguage();
@@ -46,6 +48,8 @@ export function AvatarModelStatus({
   const question = t('我最近记录了什么？', 'What did I last record?');
   if ((canLookUp || isLocalAvatarOnly()) && !emptyConversation) return null;
   const retry = hostedModelStatus === 'unreachable' && onRetryModelCheck;
+  // Once a conversation starts, the gear owns setup. Keep recovery actions in context.
+  if (hasSettingsMenu && !emptyConversation && hostedModelStatus !== 'unreachable') return null;
   return (
     <section className="avatar-local-records">
       {emptyConversation && <SilkIllustration shape="avatar" className="avatar-signal" />}
@@ -81,7 +85,7 @@ export function AvatarModelStatus({
       {!canLookUp && hostedModelStatus === 'unreachable' && (
         <p role="status">{t('暂时无法连接模型服务', 'Could not verify the server connection.')}</p>
       )}
-      {!isLocalAvatarOnly() && (
+      {!isLocalAvatarOnly() && (retry || emptyConversation || !hasSettingsMenu) && (
         <button
           type="button"
           className={retry && !canLookUp ? 'avatar-local-records__cta' : 'avatar-model-link'}
@@ -92,7 +96,7 @@ export function AvatarModelStatus({
             : t('分身模型设置', 'Avatar model settings')}
         </button>
       )}
-      {!isLocalAvatarOnly() && retry && (
+      {!isLocalAvatarOnly() && retry && !hasSettingsMenu && (
         <button type="button" onClick={onOpenSettings}>
           {t('分身模型设置', 'Avatar model settings')}
         </button>

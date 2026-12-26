@@ -33,7 +33,9 @@ export const isAIMessageAllowed = (
   entries: DiaryEntry[],
   token = aiPrivacyToken(entries),
 ) =>
-  isPrivacyContextCompatible(message.aiPrivacyToken, token) &&
+  (message.role === 'assistant'
+    ? message.aiPrivacyToken === token
+    : isPrivacyContextCompatible(message.aiPrivacyToken, token)) &&
   !(message.references ?? []).some(
     (ref) => !entries.some((e) => e.id === ref.entryId && canAIReadEntry(e)),
   );
@@ -139,7 +141,9 @@ export function isPrivacyContextCompatible(previous: string | undefined, current
       typeof after[4] !== 'number'
     )
       return false;
-    return [1, 2, 3, 5, 6].every((index) => {
+    // Independently authored statements remain usable after a restore.
+    // Derived replies require the exact snapshot above, including the restore generation.
+    return [1, 2, 5, 6].every((index) => {
       if (!Array.isArray(before[index]) || !Array.isArray(after[index])) return false;
       const beforeRows = before[index] as unknown[];
       const afterRows = after[index] as unknown[];
@@ -198,6 +202,8 @@ export function ontologyPrivacyToken(
   actions: ActionItem[] = [],
   principles: Principle[] = [],
 ): string {
+  const digest = (value: unknown) =>
+    bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(value))));
   future = stateFrom(future, actions);
   const permitted = permittedPrincipleIds(principles);
   // Old replies may quote corrected wording as current. A correction invalidates
@@ -209,7 +215,16 @@ export function ontologyPrivacyToken(
     rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   return JSON.stringify([
     'ai-consent-v6',
-    ordered(principles.map((p) => [p.id, permitted.has(p.id), p.aiConsentAt ?? 0])),
+    ordered(
+      principles.map((p) => [
+        p.id,
+        permitted.has(p.id),
+        p.aiConsentAt ?? 0,
+        permitted.has(p.id)
+          ? digest([p.text, p.createdAt, p.revisionKind, p.supersedesPrincipleId])
+          : null,
+      ]),
+    ),
     ordered(
       graph.objects.map((o) => [
         o.id,
@@ -232,7 +247,7 @@ export function ontologyPrivacyToken(
         isLineageConsentIntact(graph, o),
       ]),
     ),
-    [],
+    graph.restoreEpoch ? [['restore', true, graph.restoreEpoch]] : [],
     future?.revision ?? 0,
     ordered(
       [...(future?.directions ?? []), ...(future?.progress ?? []), ...actions].map((v) => [
@@ -240,6 +255,9 @@ export function ontologyPrivacyToken(
         v.aiVisibility === 'allowed',
         v.aiConsentAt ?? 0,
         v.updatedAt ?? 0,
+        v.aiVisibility === 'allowed'
+          ? digest([v, future?.events.filter((event) => event.directionId === v.id)])
+          : null,
       ]),
     ),
     ordered(
@@ -255,7 +273,21 @@ export function ontologyPrivacyToken(
           bytesToHex(
             sha256(
               new TextEncoder().encode(
-                JSON.stringify([e.title, e.content, e.tags, e.createdAt, e.updatedAt]),
+                JSON.stringify(
+                  canAIReadEntry(e)
+                    ? [
+                        e.title,
+                        e.content,
+                        e.tags,
+                        e.createdAt,
+                        e.updatedAt ?? e.createdAt,
+                        e.reflection ?? '',
+                        (e.supplements ?? [])
+                          .filter((s) => !s.isEncrypted)
+                          .map((s) => [s.id, s.createdAt, s.content]),
+                      ]
+                    : null,
+                ),
               ),
             ),
           ),

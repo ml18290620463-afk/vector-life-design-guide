@@ -16,26 +16,31 @@ import type { AvatarMemoryCategory } from '../types';
 export async function expandAvatarRecallTerms(
   question: string,
   signal?: AbortSignal,
+  expectedToken?: string,
 ): Promise<string[]> {
   const trimmed = question.trim().slice(0, 400);
-  if (!trimmed || isLocalAvatarOnly()) return [];
+  if (!trimmed || signal?.aborted || isLocalAvatarOnly()) return [];
   const timeoutController = new AbortController();
   const timer = setTimeout(() => timeoutController.abort(), 3500);
   const onAbort = () => timeoutController.abort();
   signal?.addEventListener('abort', onAbort, { once: true });
   try {
     const model = readAvatarModel();
-    const response = await fetch('/api/v1/avatar/recall/expand', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: timeoutController.signal,
-      body: JSON.stringify({
-        question: trimmed,
-        ...(model ? { modelConfig: model } : {}),
-      }),
-    });
+    const { response, result: data } = await avatarRequest<{ terms?: unknown }>(
+      expectedToken ?? (await readAIPrivacy()).token,
+      '/api/v1/avatar/recall/expand',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: timeoutController.signal,
+        body: JSON.stringify({
+          question: trimmed,
+          ...(model ? { modelConfig: model } : {}),
+        }),
+      },
+    );
     if (!response.ok) return [];
-    const data = (await response.json()) as { terms?: unknown };
+
     return Array.isArray(data.terms)
       ? data.terms.filter(
           (item): item is string => typeof item === 'string' && item.trim().length > 0,
@@ -55,9 +60,12 @@ export async function chatWithAvatar(
   signal?: AbortSignal,
   guidance: GuidanceSelectionOptions = {},
   onDelta?: (text: string) => void,
+  expectedToken?: string,
 ): Promise<string> {
   if (isLocalAvatarOnly()) throw new Error('model_not_configured');
   const privacy = await readAIPrivacy();
+  if (expectedToken !== undefined && privacy.token !== expectedToken)
+    throw new Error('privacy_changed');
   messages = messages.filter((m) => isAIMessageAllowed(m, privacy.entries, privacy.token));
   memories = memories.filter((m) => m.aiPrivacyToken === privacy.token);
   if (!messages.some((m) => m.role === 'user')) throw new Error('请先发送新的对话');

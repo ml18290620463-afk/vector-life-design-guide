@@ -75,21 +75,15 @@ for (const width of [320, 393, 440]) {
     );
     await page.screenshot({ path: testInfo.outputPath('avatar-chat.png') });
 
-    await page.getByRole('tab', { name: '理解', exact: true }).click();
-    for (const name of ['关于我', '我的认识']) {
-      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-    }
+    await page.getByRole('tab', { name: '认识自己', exact: true }).click();
+    await expect(page.getByText('还没有确认的认识。')).toBeVisible();
     await expect(page.getByRole('button', { name: '去对话中添加记忆' })).toHaveCount(0);
     await expect(page.getByRole('searchbox', { name: '搜索记忆' })).toHaveCount(0);
     await expect(page.getByText(/确认后才会保存|你确认后，记忆才会出现/)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^基础与处境/ })).toBeInViewport();
-    const archive = await page.getByRole('heading', { name: '关于我', exact: true }).boundingBox();
-    const insight = await page
-      .getByRole('heading', { name: '我的认识', exact: true })
-      .boundingBox();
-    expect(
-      archive && insight && archive.x === insight.x && archive.y + archive.height < insight.y,
-    ).toBe(true);
+    await expect(page.getByText('还没有确认的认识。')).toBeInViewport();
+    for (const name of ['对话', '认识自己', '自我洞察', '我的变化']) {
+      await expect(page.getByRole('tab', { name, exact: true })).toBeInViewport();
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

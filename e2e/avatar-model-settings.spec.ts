@@ -164,14 +164,9 @@ for (const width of [375, 768, 1440]) {
     expect(navBox.y + navBox.height).toBeLessThan(composerBox.y);
     expect(composerBox.y + composerBox.height).toBeLessThan(900 - 70);
     await page.screenshot({ path: info.outputPath(`chat-${width}.png`) });
-    await page.getByRole('tab', { name: '理解', exact: true }).click();
-    const cards = page.locator('.avatar-library__dimension-card');
-    await expect(cards).toHaveCount(7);
-    const first = (await cards.nth(0).boundingBox())!;
-    const second = (await cards.nth(1).boundingBox())!;
-    expect(first.x).toBe(second.x);
-    expect(first.width).toBeGreaterThan(280);
-    expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
+    await page.getByRole('tab', { name: '认识自己', exact: true }).click();
+    await expect(page.getByText('还没有确认的认识。')).toBeInViewport();
+    await expect(page.getByRole('tab', { name: '自我洞察' })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -218,9 +213,9 @@ for (const [width, height] of [
       true,
     );
     await page.screenshot({ path: info.outputPath('chat.png') });
-    await page.getByRole('tab', { name: '理解', exact: true }).click();
-    const cards = page.locator('.avatar-library__dimension-card');
-    await expect(cards).toHaveCount(7);
+    await page.getByRole('tab', { name: '认识自己', exact: true }).click();
+    const cards = page.getByText('还没有确认的认识。');
+    await expect(cards).toHaveCount(1);
     await cards.last().scrollIntoViewIfNeeded();
     const card = (await cards.last().boundingBox())!;
     expect(card.y + card.height).toBeLessThanOrEqual(nav.y + 1);

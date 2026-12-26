@@ -22,6 +22,7 @@ export const AvatarChatMessage = React.memo(function AvatarChatMessage({
   onOpenFuture?: () => void;
 }) {
   const { language, t } = useAvatarLanguage();
+  const [sourceLimit, setSourceLimit] = React.useState(5);
   if (message.type === 'record_preview') return null;
   const single =
     message.references?.length === 1 && onSelectEntry
@@ -100,7 +101,7 @@ export const AvatarChatMessage = React.memo(function AvatarChatMessage({
               {t('查看经历', 'View sources')} ({message.references.length})
             </summary>
             <ul>
-              {message.references.map((reference, index) => {
+              {message.references.slice(0, sourceLimit).map((reference, index) => {
                 const entry = pastEntries?.find(
                   (item) => item.id === reference.entryId && canAIReadEntry(item),
                 );
@@ -122,9 +123,11 @@ export const AvatarChatMessage = React.memo(function AvatarChatMessage({
                             : t('原记录', 'Original entry')}
                         </button>
                         <time>
-                          {new Date(entry.createdAt).toLocaleDateString(
-                            language === 'en' ? 'en-US' : 'zh-CN',
-                          )}
+                          {new Date(
+                            manifest?.scopeTier === 'local_deterministic'
+                              ? reference.date
+                              : entry.createdAt,
+                          ).toLocaleDateString(language === 'en' ? 'en-US' : 'zh-CN')}
                         </time>
                         <p>{entry.content}</p>
                         {entry.supplements
@@ -148,6 +151,11 @@ export const AvatarChatMessage = React.memo(function AvatarChatMessage({
                 );
               })}
             </ul>
+            {message.references.length > sourceLimit && (
+              <button type="button" onClick={() => setSourceLimit((limit) => limit + 5)}>
+                {t('查看更多经历', 'Show more sources')}
+              </button>
+            )}
           </details>
         )
       ) : null}

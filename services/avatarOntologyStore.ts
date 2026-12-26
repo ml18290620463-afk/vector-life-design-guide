@@ -5,9 +5,8 @@ export {
   readAvatarConfirmationPreview,
 } from './avatarConfirmationPreview';
 import { validateAvatarOntology } from './avatarOntologyValidation';
-import { ontologyPrivacyToken } from './aiPrivacy';
-import type { ActionItem, Principle } from '../types';
-import type { FutureState } from '../types/future';
+import { assertFreshReplies, snapshotPrivacyToken } from './avatarReplyGuard';
+export { StaleAvatarReplyError } from './avatarReplyGuard';
 import { applyReviewedCandidateDecision } from './avatarOntologyConfirmation';
 import type { DiaryEntry } from '../types';
 import { AVATAR_ONTOLOGY_KEY } from './avatarOntologyKey';
@@ -38,6 +37,9 @@ export interface AvatarOntologySnapshot {
   edges: OntologyEdge[];
   /** Stable source messages live in the same protected transaction as their evidence. */
   sessions?: AvatarSession[];
+  readInsights?: string[];
+  dismissedInsights?: string[];
+  restoreEpoch?: number;
   /** Recovery checkpoint remains mandatory after retiring legacy storage. */
   migrationCheckpointRequired?: true;
 }
@@ -375,6 +377,7 @@ export async function commitAvatarOntology(
         if (stored.revision !== expectedRevision) throw new Error('认知资料已更新，请刷新后重试');
         const next = structuredClone(stored);
         update(next);
+        if (next.restoreEpoch !== stored.restoreEpoch) fail('恢复版本只能由备份恢复操作更改');
         next.revision = stored.revision + 1;
         validateAvatarOntology(next);
         validateUnreviewedUpdate(stored, next);
@@ -398,7 +401,7 @@ export async function persistAvatarOntologySession(
   const incoming = structuredClone(session);
   return withAvatarSession((assertCurrent) =>
     avatarOntologyTransaction(
-      [AVATAR_ONTOLOGY_KEY],
+      [AVATAR_ONTOLOGY_KEY, K.entries, K.future, K.actions, K.principles],
       (values) => {
         assertCurrent();
         const stored = values[AVATAR_ONTOLOGY_KEY];
@@ -406,6 +409,7 @@ export async function persistAvatarOntologySession(
         if (stored.revision !== expectedRevision) throw new Error('认知资料已更新，请刷新后重试');
         const next = structuredClone(stored);
         const previous = next.sessions?.find((item) => item.id === incoming.id);
+        assertFreshReplies(incoming, previous?.messages.length ?? 0, stored, values);
         if (previous) {
           if (
             incoming.createdAt !== previous.createdAt ||
@@ -493,13 +497,7 @@ export async function confirmAvatarCognition(
         if (previewToken !== avatarConfirmationToken(values)) fail('来源或权限已变化，请重新审核');
         const next = structuredClone(stored);
         const entries = (values[K.entries] ?? []) as DiaryEntry[];
-        const privacyToken = ontologyPrivacyToken(
-          stored,
-          entries,
-          values[K.future] as FutureState | undefined,
-          (values[K.actions] ?? []) as ActionItem[],
-          (values[K.principles] ?? []) as Principle[],
-        );
+        const privacyToken = snapshotPrivacyToken(stored, values);
         applyReviewedCandidateDecision(next, objectId, entries, privacyToken, revision, aiVisible);
         next.revision++;
         validateAvatarOntology(next);
@@ -545,13 +543,7 @@ export async function reviewAvatarPendingBatch(
         if (previewToken !== avatarConfirmationToken(values)) fail('来源或权限已变化，请重新审核');
         const next = structuredClone(stored);
         const entries = (values[K.entries] ?? []) as DiaryEntry[];
-        const privacyToken = ontologyPrivacyToken(
-          stored,
-          entries,
-          values[K.future] as FutureState | undefined,
-          (values[K.actions] ?? []) as ActionItem[],
-          (values[K.principles] ?? []) as Principle[],
-        );
+        const privacyToken = snapshotPrivacyToken(stored, values);
         for (const decision of decisions) {
           const candidate = next.objects.find((item) => item.id === decision.objectId);
           if (!candidate || candidate.status !== 'candidate') fail('仅可审核待确认候选');

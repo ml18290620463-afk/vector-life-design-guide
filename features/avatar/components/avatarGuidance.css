@@ -34,9 +34,6 @@
 .avatar-page-controls__left {
   display: contents;
 }
-.avatar-page-controls__left > .now-icon-button {
-  grid-area: back;
-}
 .avatar-model-entry--header {
   justify-self: start;
   white-space: nowrap;
@@ -1089,11 +1086,6 @@ html:is(.vector-force-web, .vector-force-mobile)
   font-weight: 500;
   line-height: 1.5;
   overflow-wrap: anywhere;
-}
-.avatar-guide-page:has(.avatar-library__detail-heading)
-  .avatar-page-controls__left
-  > .now-icon-button {
-  visibility: hidden;
 }
 .avatar-library .avatar-library__back {
   padding-inline: 0;
@@ -2595,7 +2587,10 @@ html:is(.vector-force-mobile, .vector-force-web)
   gap: 4px;
   font-size: var(--reading-support);
 }
-.avatar-library__tools + .avatar-library__group,
+.avatar-library__tools:empty + .avatar-library__group {
+  padding-top: 12px;
+}
+.avatar-library__tools:not(:empty) + .avatar-library__group,
 .avatar-library__tools:has(.avatar-library__search-toggle)
   + :not(.avatar-library__group, .avatar-library__toolbar) {
   padding-top: 48px;
@@ -2611,7 +2606,7 @@ html:is(.vector-force-mobile, .vector-force-web)
   min-height: 44px;
 }
 .avatar-library__group + :is(.avatar-library__group, .avatar-library__staged) {
-  margin-top: 40px;
+  margin-top: 28px;
 }
 #root .avatar-library__group h2 {
   margin: 0 0 4px;
@@ -2629,7 +2624,7 @@ html.vector-force-mobile .avatar-library__group {
 html.vector-force-mobile
   .avatar-library__group
   + :is(.avatar-library__group, .avatar-library__staged) {
-  margin-top: 32px;
+  margin-top: 24px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .avatar-library__tools + .avatar-library__toolbar {

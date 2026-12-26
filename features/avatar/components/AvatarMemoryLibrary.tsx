@@ -1,3 +1,5 @@
+import type { Reading } from '../../../services/avatarReadings';
+import { AvatarReadingList } from './AvatarReadingList';
 import { reviewExpired } from '../../../services/avatarReviewExpiry';
 import { filterMemoryArchive } from './filterMemoryArchive';
 import { useAvatarLanguage } from '../../../hooks/useSharedLanguage';
@@ -28,6 +30,8 @@ import {
 } from './avatarMemoryDimensions';
 
 export function AvatarMemoryLibrary({
+  readings,
+  onAsk,
   historyView = false,
   graph,
   inboxProposals = [],
@@ -40,6 +44,8 @@ export function AvatarMemoryLibrary({
   onRevise,
   onSelectEntry,
 }: {
+  readings?: Reading[];
+  onAsk?: (reading: Reading) => void;
   historyView?: boolean;
   graph: AvatarOntologySnapshot;
   inboxProposals?: import('../../../services/avatarReviewInbox').AvatarReviewProposal[];
@@ -78,6 +84,7 @@ export function AvatarMemoryLibrary({
   const allMemories = graph.objects.filter(
     (memory) =>
       visibleIds.has(memory.id) &&
+      (!readings || memory.status === 'candidate' || readings.some((r) => r.id === memory.id)) &&
       (memory.status !== 'candidate' || !reviewExpired(memory)) &&
       // Only hide a stale candidate until the refreshed archive arrives.
       (memory.status !== 'candidate' || !converted.includes(memory.id)) &&
@@ -89,10 +96,13 @@ export function AvatarMemoryLibrary({
       memory.domain === 'my_understanding' &&
       !memory.evidenceGate.isReadyForConfirmation,
   );
-  const pending = allMemories.filter(
-    (memory) =>
-      memory.status === 'candidate' && !observingCandidates.some((obs) => obs.id === memory.id),
-  );
+  // Open the queue in the same newest-first order as the visible cards.
+  const pending = allMemories
+    .filter(
+      (memory) =>
+        memory.status === 'candidate' && !observingCandidates.some((obs) => obs.id === memory.id),
+    )
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const totalPendingCount = pending.length + inboxProposals.length;
   const showingPending = pendingOpen && totalPendingCount > 0;
   const matchesQuery = (text: string) => text.toLowerCase().includes(query.trim().toLowerCase());
@@ -343,7 +353,7 @@ export function AvatarMemoryLibrary({
             }}
           >
             <ChevronLeft size={16} aria-hidden="true" />
-            {showingPending && t('理解', 'Insights')}
+            {showingPending && t('认识自己', 'Know myself')}
           </button>
           <h2>{showingPending ? t('待确认') : t(detailDimension?.label ?? '')}</h2>
           {toggle}
@@ -422,7 +432,16 @@ export function AvatarMemoryLibrary({
           onConfirmProposal={onConfirmInboxProposal}
         />
       )}
-      {!compact &&
+      {readings && !compact && !searching && (
+        <AvatarReadingList
+          rows={readings}
+          onAsk={onAsk}
+          onManage={(id) => setSelected(allMemories.find((m) => m.id === id) ?? null)}
+          empty={t('还没有确认的认识。', 'No confirmed observations yet.')}
+        />
+      )}
+      {!readings &&
+        !compact &&
         !searching &&
         !history &&
         [
@@ -460,7 +479,7 @@ export function AvatarMemoryLibrary({
             </div>
           </section>
         ))}
-      {!showingPending && (
+      {!readings && !showingPending && (
         <AvatarPortraitFeed
           stagedMemories={stagedMemories.slice(0, 1)}
           observingCandidates={!history && !isDetail && !searching ? observingCandidates : []}
@@ -534,7 +553,10 @@ export function AvatarMemoryLibrary({
             reviewCount={showingPending ? totalPendingCount : undefined}
             onDiscuss={
               onDiscussMemory && selected.status === 'confirmed' && selected.privacy.aiVisible
-                ? () => onDiscussMemory(selected)
+                ? () => {
+                    setSelected(null);
+                    onDiscussMemory(selected);
+                  }
                 : undefined
             }
             previousStatement={previousStatementFor(selected)}

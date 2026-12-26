@@ -49,6 +49,16 @@ export function validateAvatarOntology(value: unknown): asserts value is AvatarO
     snapshot.migrationCheckpointRequired !== true
   )
     fail('迁移快照标记');
+  if (snapshot.restoreEpoch !== undefined && !count(snapshot.restoreEpoch)) fail('恢复版本');
+  for (const list of [snapshot.readInsights, snapshot.dismissedInsights]) {
+    if (
+      list !== undefined &&
+      (!Array.isArray(list) ||
+        list.length > 128 ||
+        list.some((id) => typeof id !== 'string' || id.length > 80))
+    )
+      fail('洞察状态');
+  }
   if (snapshot.sessions !== undefined) {
     if (!Array.isArray(snapshot.sessions) || snapshot.sessions.length > 18) fail('会话集合');
     const sessionIds = new Set<string>();

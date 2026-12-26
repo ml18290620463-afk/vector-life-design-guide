@@ -112,7 +112,7 @@ describe('v2 ontology backup boundary', () => {
     expect(backup.vault.ontology).toEqual(graph(8));
     await clear();
     await importVaultBackup(backup, 'replace');
-    expect(await get(AVATAR_ONTOLOGY_KEY)).toEqual(graph(9));
+    expect(await get(AVATAR_ONTOLOGY_KEY)).toEqual({ ...graph(9), restoreEpoch: 1 });
   });
   it('rejects conflicting original messages in both drill and import without partial writes', async () => {
     await set(AVATAR_ONTOLOGY_KEY, graph(2));
@@ -128,7 +128,10 @@ describe('v2 ontology backup boundary', () => {
   });
   it('prevents a graphless backup replacing existing cognition', () => {
     expect(() => mergeAvatarOntologyBackup(graph(), undefined, 'replace')).toThrow('缺少 v2');
-    expect(mergeAvatarOntologyBackup(graph(), undefined, 'merge')).toEqual(graph());
+    expect(mergeAvatarOntologyBackup(graph(), undefined, 'merge')).toEqual({
+      ...graph(1),
+      restoreEpoch: 1,
+    });
   });
   it('deduplicates identical sources and never mutates its inputs', () => {
     const local = graph(7);

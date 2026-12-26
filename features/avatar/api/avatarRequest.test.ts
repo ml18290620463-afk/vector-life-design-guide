@@ -209,3 +209,29 @@ it('aborts a streamed response when the caller cancels', async () => {
   caller.abort();
   await assertion;
 });
+
+it('stops streaming after revocation even when a notification is missed', async () => {
+  const chunks = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const text of ['first', 'stale']) {
+        controller.enqueue(
+          new TextEncoder().encode('event: delta\ndata: ' + JSON.stringify({ text }) + '\n\n'),
+        );
+      }
+      controller.close();
+    },
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(chunks)),
+  );
+  const visible: string[] = [];
+  await expect(
+    avatarStreamRequest('token', '/chat', {}, (text) => {
+      visible.push(text);
+      state.valid = false;
+    }),
+  ).rejects.toThrow('revoked');
+  expect(visible).toEqual(['first']);
+  expect(state.cleanup).toHaveBeenCalledOnce();
+});

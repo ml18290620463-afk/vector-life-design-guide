@@ -90,17 +90,15 @@ for (const width of [320, 390, 430, 1440]) {
     await expectType(page.locator('.avatar-local-records p').first(), reading, 400);
     await expectType(page.getByRole('tab', { name: '对话' }), reading, 500);
     await expectType(page.locator('.avatar-chat-textarea'), reading, 400);
-    await page.getByRole('tab', { name: '理解' }).click();
+    await page.getByRole('tab', { name: '认识自己' }).click();
     await expect(page.getByText(/确认后才会保存/)).toHaveCount(0);
-    const category = page.locator('.avatar-library__dimension-card-title').first();
-    await expectType(category, reading, 400);
-    await expectType(
-      page.getByRole('heading', { name: '关于我', exact: true }),
-      mobile ? 12 : 13,
-      500,
-    );
-    await category.click();
-    await expectType(page.locator('.avatar-library__detail-heading h2'), reading, 500);
+    for (const name of ['认识自己', '自我洞察', '我的变化']) {
+      const selected = page.getByRole('tab', { name });
+      await selected.click();
+      await expect(selected).toHaveAttribute('aria-selected', 'true');
+      await expectType(selected, reading, 500);
+      await expectType(page.getByRole('tab', { name: '对话' }), reading, 400);
+    }
     await expectType(page.locator('.avatar-library__empty'), mobile ? 12 : 13, 400);
     await page.getByRole('button', { name: '设置', exact: true }).click();
     await expectType(page.getByRole('heading', { name: '设置', exact: true }), heading, 500);

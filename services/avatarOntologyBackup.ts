@@ -14,7 +14,11 @@ export function mergeAvatarOntologyBackup(
   if (incoming === undefined) {
     if (current !== undefined && mode === 'replace')
       throw new Error('备份缺少 v2 认知资料，不能替换现有认知库');
-    return current === undefined ? undefined : structuredClone(current as AvatarOntologySnapshot);
+    if (current === undefined) return;
+    const preserved = structuredClone(current as AvatarOntologySnapshot);
+    preserved.restoreEpoch = (preserved.restoreEpoch ?? 0) + 1;
+    preserved.revision++;
+    return preserved;
   }
   const incomingGraph = incoming as AvatarOntologySnapshot;
   const currentGraph = current as AvatarOntologySnapshot | undefined;
@@ -36,6 +40,13 @@ export function mergeAvatarOntologyBackup(
     next.sessions = merge(currentGraph.sessions ?? [], next.sessions ?? []);
   }
   // Invalidate previews issued before restore, even when imported revisions are older.
+  next.restoreEpoch = Math.max(currentGraph?.restoreEpoch ?? 0, next.restoreEpoch ?? 0) + 1;
+  if (mode === 'merge' && currentGraph) {
+    for (const key of ['dismissedInsights', 'readInsights'] as const) {
+      if (currentGraph[key])
+        next[key] = [...new Set([...currentGraph[key], ...(next[key] ?? [])])].slice(0, 128);
+    }
+  }
   next.revision = Math.max(currentGraph?.revision ?? 0, next.revision) + 1;
   validateAvatarOntology(next);
   return next;

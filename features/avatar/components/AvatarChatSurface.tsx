@@ -1,6 +1,8 @@
 import { AvatarModelStatus } from './AvatarModelStatus';
 import { isLocalAvatarOnly } from '../api/avatarModel';
 import type { DiaryEntry } from '../../../types';
+import type { Reading } from '../../../services/avatarReadings';
+import { AvatarReadingList } from './AvatarReadingList';
 import React, { type RefObject } from 'react';
 import { ArrowLeft, Settings, X } from 'lucide-react';
 import { SilkSegmentedTabs } from '../../../components/silk/SilkSegmentedTabs';
@@ -18,6 +20,11 @@ import { AvatarReliabilityAssistant } from './AvatarReliabilityAssistant';
 import type { AvatarReliabilityTask } from '../state/avatarReliabilityTasks';
 
 interface AvatarChatSurfaceProps {
+  readings?: Reading[];
+  focusedReading?: Reading;
+  onAskReading?: (reading: Reading) => void;
+  onCloseReading?: () => void;
+  onDismissInsight?: (reading: Reading) => void;
   sourceReview?: React.ReactNode;
   organizeControls?: React.ReactNode;
   pendingReviewCount?: number;
@@ -47,7 +54,7 @@ interface AvatarChatSurfaceProps {
   input: string;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   launchContext: AvatarLaunchContext;
-  libraryView: 'chat' | 'library' | 'changes';
+  libraryView: 'chat' | 'library' | 'insights' | 'changes';
   memoryFacets: AvatarMemoryFacet[] | null;
   memoryNature: AvatarMemoryNature;
   candidateKind?: React.ComponentProps<typeof AvatarMemoryConfirm>['candidateKind'];
@@ -70,7 +77,7 @@ interface AvatarChatSurfaceProps {
   onDismissMemory: () => void;
   onGenerateMemory: () => void;
   onMemoryTextChange: (text: string) => void;
-  onSetLibraryView: (view: 'chat' | 'library' | 'changes') => void;
+  onSetLibraryView: (view: 'chat' | 'library' | 'insights' | 'changes') => void;
   onOpenSettings: () => void;
   onOpenModel?: () => void;
   onOpenFuture?: () => void;
@@ -93,6 +100,11 @@ interface AvatarChatSurfaceProps {
 }
 
 export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
+  readings = [],
+  focusedReading,
+  onAskReading,
+  onCloseReading,
+  onDismissInsight,
   sourceReview,
   organizeControls,
   pendingReviewCount = 0,
@@ -157,6 +169,12 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
   onOpenDraft,
 }) => {
   const { language, t } = useAvatarLanguage();
+  const positions = React.useRef<Record<string, number>>({});
+  const page = React.useRef<HTMLElement>(null);
+  React.useLayoutEffect(() => {
+    const body = page.current?.querySelector<HTMLElement>('.avatar-library');
+    if (body) body.scrollTop = positions.current[libraryView] ?? 0;
+  }, [libraryView]);
   const modeCopy = (language === 'en' ? EN_MODE_COPY : MODE_COPY)[launchContext.mode];
   React.useLayoutEffect(() => {
     const field = inputRef.current;
@@ -167,30 +185,28 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
   }, [input, inputRef, libraryView]);
   return (
     <main
+      ref={page}
+      onScrollCapture={(event) => {
+        const element = event.target as HTMLElement;
+        if (element.classList.contains('avatar-library'))
+          positions.current[libraryView] = element.scrollTop;
+      }}
       className={`now-page now-chat-page ${general ? 'avatar-guide-page' : ''}`}
       data-testid="avatar-assist-page"
     >
       {general ? (
         <header className="avatar-page-controls">
           <div className="avatar-page-controls__left">
-            <button
-              type="button"
-              className="now-icon-button"
-              onClick={() => (libraryView !== 'chat' ? onSetLibraryView('chat') : onBack())}
-              aria-label={libraryView !== 'chat' ? t('返回聊天') : t('返回')}
-            >
-              <ArrowLeft size={20} />
-            </button>
             <SilkSegmentedTabs
               className="avatar-navigation"
               label={t('记忆分身导航')}
               value={libraryView}
               tabs={
                 [
-                  { id: 'chat', label: t('对话') },
+                  { id: 'chat', label: t('对话', 'Chat') },
                   {
                     id: 'library',
-                    label: t('理解', 'Insights'),
+                    label: t('认识自己', 'Know myself'),
                     badge:
                       pendingReviewCount > 0 ? (
                         <span
@@ -200,7 +216,8 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
                         />
                       ) : undefined,
                   },
-                  { id: 'changes', label: t('变化', 'Changes') },
+                  { id: 'insights', label: t('自我洞察', 'Insights') },
+                  { id: 'changes', label: t('我的变化', 'Changes') },
                 ] as const
               }
               onChange={onSetLibraryView}
@@ -248,10 +265,30 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           </div>
         </section>
       )}
-      {general && libraryView !== 'chat' && (
+      {general && (libraryView === 'insights' || libraryView === 'changes') && (
+        <section
+          className="avatar-library"
+          key={libraryView}
+          aria-label={
+            libraryView === 'insights' ? t('自我洞察', 'Insights') : t('我的变化', 'Changes')
+          }
+        >
+          <AvatarReadingList
+            rows={readings.filter((r) => r.page === libraryView)}
+            onAsk={onAskReading}
+            empty={
+              libraryView === 'insights'
+                ? t('暂时没有新的发现。', 'No new insights yet.')
+                : t('还没有可比较的两个时期。', 'No comparable periods yet.')
+            }
+          />
+        </section>
+      )}
+      {general && libraryView === 'library' && (
         <AvatarMemoryLibrary
           key={libraryView}
-          historyView={libraryView === 'changes'}
+          readings={readings.filter((r) => r.page === 'library')}
+          onAsk={onAskReading}
           graph={graph}
           inboxProposals={inboxProposals}
           onConfirmInboxProposal={onConfirmInboxProposal}
@@ -340,6 +377,7 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           )}
           {!chatError && (
             <AvatarModelStatus
+              hasSettingsMenu={general}
               onLocalQuestion={onSend}
               emptyConversation={
                 general &&
@@ -373,6 +411,30 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
           <div className="avatar-input-meta-bar">
             {sourceReview}
             {organizeControls}
+          </div>
+        )}
+        {focusedReading && (
+          <div className="avatar-reading-context">
+            <button
+              type="button"
+              onClick={() => onSetLibraryView(focusedReading.page)}
+              aria-label={t('返回原文', 'Back to reading')}
+            >
+              <ArrowLeft size={16} />
+            </button>
+            <span>{focusedReading.text}</span>
+            {focusedReading.page === 'insights' && (
+              <button type="button" onClick={() => onDismissInsight?.(focusedReading)}>
+                {t('不认同', 'Disagree')}
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={t('移除上下文', 'Clear context')}
+              onClick={onCloseReading}
+            >
+              <X size={16} />
+            </button>
           </div>
         )}
         <SilkFocusIsland className="now-chat-input">

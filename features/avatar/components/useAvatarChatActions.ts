@@ -1,3 +1,5 @@
+import { readAvatar } from '../../../services/avatarReadings';
+import { answerReading } from '../../../services/avatarReadingDialogue';
 import { detectAvatarRetrievalIntent } from '../state/avatarGuidanceContext';
 import {
   answerAvatarEvidence,
@@ -31,7 +33,7 @@ export function useAvatarChatActions(
   adviceAvailable: boolean,
 ) {
   const {
-    pastEntries,
+    pastEntries: allEntries,
     principles,
     showToast,
     launchContext,
@@ -51,7 +53,7 @@ export function useAvatarChatActions(
     setReliabilityTask,
     chatController,
     general,
-    guidanceSources,
+    guidanceSources: allSources,
     assistantTurns,
     setAssistantTurns,
     setRecallMemories,
@@ -67,6 +69,13 @@ export function useAvatarChatActions(
     references,
     saveSession,
   } = model;
+  const excluded = new Set(model.excludedSources);
+  const guidanceSources = excluded.size
+    ? allSources.filter((s) => !excluded.has(s.id))
+    : allSources;
+  const pastEntries = excluded.size
+    ? allEntries.filter((e) => !excluded.has(e.id) && !excluded.has('entry:' + e.id))
+    : allEntries;
   const requestReply = useAvatarReply(model);
   const formUnderstanding = () => {
     void memoryCapture.generateCompanionSummary(storedMessages);
@@ -161,7 +170,32 @@ export function useAvatarChatActions(
       } else
         localAnswer = t('没有可供查找的已授权记录。', 'There are no authorized entries to search.');
     }
-    const metric = language === 'zh' ? findAvatarEvidenceMetric(content, pastEntries) : null;
+    const available = excluded.size
+      ? readAvatar(
+          pastEntries,
+          liveGraph,
+          privacyToken,
+          language === 'en',
+          Date.now(),
+          model.future,
+          excluded,
+        )
+      : model.readingModel;
+    const focus = model.focusedReading;
+    const grounded =
+      general && !localAnswer
+        ? answerReading(
+            content,
+            available,
+            focus ? (available.readings.find((r) => r.id === focus.id) ?? focus) : undefined,
+          )
+        : undefined;
+    if (grounded) {
+      localAnswer = grounded.text;
+      localReferences = grounded.references;
+    }
+    const metric =
+      !grounded && language === 'zh' ? findAvatarEvidenceMetric(content, pastEntries) : null;
     if (metric) {
       localAnswer = buildAvatarEvidenceMetricReply(metric);
       if (metric.asksAdvice && !adviceAvailable)
@@ -170,6 +204,10 @@ export function useAvatarChatActions(
       localReferences = [...metric.matches, ...metric.candidates].flatMap((match) => {
         const entry = byId.get(match.entryId);
         if (!entry) return [];
+        const source = match.supplementId
+          ? entry.supplements?.find((s) => s.id === match.supplementId && !s.isEncrypted)
+          : entry;
+        if (!source) return [];
         return [
           {
             entryId: entry.id,
@@ -177,14 +215,16 @@ export function useAvatarChatActions(
               entry.title && !['Trace Record', 'Legacy Record', '原记录'].includes(entry.title)
                 ? entry.title
                 : t('原记录', 'Original entry'),
-            date: entry.createdAt,
-            excerpt: entry.content.replace(/\s+/g, ' ').trim().slice(0, 120),
+            date: source.createdAt,
+            excerpt: source.content.replace(/\s+/g, ' ').trim().slice(0, 120),
             reason:
               match.reason === 'candidate'
                 ? '相近表达 · ' + match.matchedTerms.join('、') + '（未计入）'
                 : match.reason === 'tag'
                   ? t('明确标签', 'Explicit tag')
-                  : t('原文明确表达', 'Explicit statement in the record'),
+                  : match.supplementId
+                    ? t('补充中明确表达', 'Explicit statement in a supplement')
+                    : t('原文明确表达', 'Explicit statement in the record'),
           },
         ];
       });
@@ -192,6 +232,7 @@ export function useAvatarChatActions(
     if (detectAvatarRetrievalIntent(content) !== 'decision_support') {
       localAnswer ??= answerAvatarEvidence(content, liveGraph, principles, pastEntries, language, {
         sources: guidanceSources,
+        excluded,
         privacyToken,
       });
     }

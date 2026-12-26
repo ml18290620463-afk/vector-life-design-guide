@@ -83,13 +83,79 @@ describe('local avatar lookup', () => {
     ).toHaveLength(1);
   });
 
-  it('honors the requested period and limits citations without reordering the diary', () => {
+  it('honors the requested period and limits previews but retains sources without reordering the diary', () => {
     const entries = Array.from({ length: 6 }, (_, i) =>
       entry({ id: String(i), createdAt: now - (i === 0 ? 12 * 86400000 : i) }),
     ).reverse();
     const result = lookupAuthorizedEntries('本周的白鹭', entries, 'zh', now);
     expect(result.text).toContain('找到 5 条');
-    expect(result.references.map((r) => r.entryId)).toEqual(['1', '2', '3']);
+    expect(result.references.map((r) => r.entryId)).toEqual(['1', '2', '3', '4', '5']);
+    expect(result.text.match(/桥边/g)).toHaveLength(3);
     expect(entries[0]?.id).toBe('5');
   });
+});
+
+it('labels approximate wording and only uses authorized matches within the selected period', () => {
+  const rows = [
+    entry({ content: '头疼', createdAt: now - 1 }),
+    entry({ id: 'old', content: '头痛', createdAt: now - 10 * 86400000 }),
+    entry({ id: 'hidden', content: '头痛', isLocked: true }),
+  ];
+  const recent = lookupAuthorizedEntries('最近的头痛', rows, 'zh', now);
+  expect(recent.text).toContain('近 7 天 · 相近表达「头疼」');
+  expect(recent.references.map((r) => r.entryId)).toEqual(['a']);
+  expect(
+    lookupAuthorizedEntries('近30天的头痛', rows, 'zh', now).references.map((r) => r.entryId),
+  ).toEqual(['old']);
+});
+
+it('handles questions and local calendar boundaries without changing literal phrases', () => {
+  const current = new Date(2026, 0, 1, 0, 1).getTime();
+  const entries = [
+    entry({ id: 'dec', createdAt: current - 61000 }),
+    entry({ id: 'jan', createdAt: current - 60000 }),
+    entry({ id: 'en', content: 'egret', createdAt: current - 50000 }),
+  ];
+  const ids = (q: string) =>
+    lookupAuthorizedEntries(q, entries, 'zh', current).references.map((r) => r.entryId);
+  expect(ids('我昨天提到过白鹭？')).toEqual(['dec']);
+  expect(ids('我今天写过白鹭？')).toEqual(['jan']);
+  expect(ids('我什么时候提到过白鹭？')).toEqual(['jan', 'dec']);
+  expect(ids('When did I mention egret?')).toEqual(['en']);
+  expect(ids('前天的白鹭')).toEqual([]);
+  expect(ids('告别昨天')).toEqual([]);
+});
+
+it('dates quotes by the matched supplement and keeps the original access gate', () => {
+  const row = entry({
+    createdAt: now - 86400000,
+    supplements: [{ id: 's', content: '河岸', createdAt: now }],
+  });
+  const lookup = (q: string) =>
+    lookupAuthorizedEntries(q, [row, { ...row, id: 'hidden', aiVisibility: 'private' }], 'zh', now);
+  expect(lookup('昨天河岸').references).toHaveLength(0);
+  expect(lookup('今天白鹭').references).toHaveLength(0);
+  expect(lookup('今天观察').references).toHaveLength(0);
+  expect(lookup('今天河岸').references.map((r) => [r.entryId, r.date])).toEqual([['a', now]]);
+  expect(lookup('河岸').references[0].date).toBe(now);
+});
+
+it('unions related wording once per authorized entry with the right quote', () => {
+  const rows = [
+    entry({ content: '睡不着，难以入睡' }),
+    entry({ id: 'b', content: '昨夜难以入睡' }),
+    entry({ id: 'c', content: '辗转难眠', aiVisibility: 'private' }),
+  ];
+  const result = lookupAuthorizedEntries('失眠', rows, 'zh', now);
+  expect(result.references.map((r) => r.entryId)).toEqual(['a', 'b']);
+  expect(result.text).toContain('昨夜难以入睡');
+  expect(result.text).not.toContain('辗转难眠');
+  expect(
+    lookupAuthorizedEntries(
+      '失眠',
+      [...rows, entry({ id: 'd', content: '失眠' })],
+      'zh',
+      now,
+    ).references.map((r) => r.entryId),
+  ).toEqual(['d']);
 });
