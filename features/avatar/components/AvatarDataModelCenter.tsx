@@ -53,7 +53,11 @@ export function AvatarDataModelCenter({
   const model = readAvatarModel();
   const preferred = readAvatarModelPreference();
   return (
-    <main className="avatar-data-model-center" data-testid="avatar-data-model-center">
+    <main
+      className="avatar-data-model-center"
+      data-navigation-level="detail"
+      data-testid="avatar-data-model-center"
+    >
       <header className="avatar-data-model-center__header">
         <button
           ref={backButton}

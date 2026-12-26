@@ -133,7 +133,9 @@ for (const width of [320, 390, 1440]) {
       await expect(summary).toContainText(progress);
       await text.fill('访谈前先试问一个问题');
       await press('保存');
+      await expect(page.getByRole('dialog', { name: '书写原则' })).toBeHidden();
       await expect(button(page, '进展操作')).toBeVisible();
+      await press('返回');
       await go(page, '过去');
       await page.getByRole('tab', { name: '沉淀' }).click();
       await press('写原则');
@@ -363,6 +365,8 @@ for (const width of [390, 1440])
     await page.locator('.future-manage').click();
     await expect(page.locator('.future-source')).toContainText(principle);
     await expect(page.getByRole('combobox', { name: /阅读计划/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await button(page, '返回').click();
     await go(page, '过去');
     await page.getByRole('tab', { name: '沉淀' }).click();
     await pick();

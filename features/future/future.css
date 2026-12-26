@@ -790,7 +790,7 @@ html.vector-force-web .future-page:has(.future-compose) {
 }
 .mobile-shell .future-compose {
   gap: 4px;
-  padding: 8px 0 clamp(12px, 3dvh, 24px);
+  padding: 8px 0 max(clamp(12px, 3dvh, 24px), env(safe-area-inset-bottom, 0px));
 }
 
 /* Leave reading and writing on a single axis. Scope is a separate, explicit decision. */
@@ -955,9 +955,6 @@ html.vector-force-web .future-page:has(.future-compose) {
   min-height: min(490px, calc(100dvh - 96px));
   align-content: start;
   gap: 20px;
-}
-.mobile-shell:has(.future-page .silk-modal-backdrop) .mobile-main-nav {
-  visibility: hidden;
 }
 .future-editor-form [role='alert'] {
   margin: 0;

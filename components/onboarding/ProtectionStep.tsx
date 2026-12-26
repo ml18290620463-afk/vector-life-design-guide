@@ -22,6 +22,7 @@ export function ProtectionStep({
   return (
     <form
       className="onboarding-simple-card"
+      data-navigation-level={upgrade ? 'detail' : undefined}
       onSubmit={async (event) => {
         event.preventDefault();
         if (busy) return;

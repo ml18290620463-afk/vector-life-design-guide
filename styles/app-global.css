@@ -3093,10 +3093,6 @@ html.mobile-product-active .vector-app-shell,
   padding-bottom: calc(var(--mobile-main-nav-height) + env(safe-area-inset-bottom, 0px));
 }
 
-.mobile-shell:not([data-mobile-tab='past']) .mobile-main-nav {
-  display: grid !important;
-}
-
 .mobile-shell .mobile-main-nav {
   right: 0;
   bottom: 0;
@@ -3736,10 +3732,30 @@ html.vector-force-mobile .mobile-shell .mobile-main-nav {
 
 /* Independent desktop and mobile presentation; shared feature data. */
 
-/* Now: compact draft exit choices, shared by desktop and mobile. */
-.mobile-shell:has(.silk-modal-backdrop) .mobile-main-nav {
+/* A back destination owns the stage until the last nested screen closes. */
+:is(.mobile-shell, .v-shell):has([data-navigation-level='detail'])
+  > :is(.mobile-main-nav, .desktop-nav-region) {
+  display: none;
+}
+html.light #root .mobile-shell:has([data-navigation-level='detail']) {
+  --mobile-main-nav-height: 0px;
+}
+#root .v-shell:has([data-navigation-level='detail']) > .v-stage {
+  grid-column: 1 / -1;
+}
+@media (max-width: 859px) {
+  #root .v-shell:has([data-navigation-level='detail']) {
+    padding-inline-start: 0;
+  }
+}
+
+/* Dialogs can be portalled to body. Preserve the underlying scroll layout. */
+body:has(dialog[open], [role='dialog'][aria-modal='true']:not([hidden]))
+  :is(.mobile-shell > .mobile-main-nav, .v-shell > .desktop-nav-region) {
   visibility: hidden;
 }
+
+/* Now: compact draft exit choices, shared by desktop and mobile. */
 .now-exit-dialog {
   width: min(400px, calc(100vw - 32px));
   margin: auto;
@@ -3768,21 +3784,10 @@ html.vector-force-mobile .mobile-shell .mobile-main-nav {
 
 /* Past principle management uses the same calm palette as its result view. */
 
-/* A writing surface is a page, not a layer over the product shell. */
-.mobile-shell:has(.principle-editor-screen[open]) .mobile-main-nav {
-  display: none;
-}
-
 /* The principle editor is a single thought, not a form. Its structure stays
    deliberately spare so the sentence is the page's visual centre. */
 
 /* Empty states still need to read as content in the low-contrast archive shell. */
-
-/* Every editor is a destination of its own. Do not leave the app navigation
-   visible behind a future planning or practice-writing surface. */
-.mobile-shell:has(.future-dialog[open], .future-practice-panel[open]) .mobile-main-nav {
-  display: none !important;
-}
 
 /* Past patterns: the conclusion is the card's first reading task. Source
    metadata stays available on demand, so a user reads a pattern before

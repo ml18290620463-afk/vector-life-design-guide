@@ -167,6 +167,7 @@ export const TagSelectPage: React.FC<TagSelectPageProps> = ({
   return (
     <main
       className="now-page now-tags-page"
+      data-navigation-level="detail"
       lang={language}
       onPointerDownCapture={(event) => {
         if (!(event.target as Element).closest('[aria-describedby]')) setPreview(null);

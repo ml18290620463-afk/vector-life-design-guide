@@ -118,6 +118,8 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   await button('行动历史').click();
   await page.getByRole('article', { name: action }).getByRole('button').click();
   await expect(page.getByText(effect)).toBeVisible();
+  await button('返回').click();
+  await button('返回').click();
   const revised = '先说清目标，再采取行动';
   await navigate(page, /^过去/);
   await page.getByRole('tab', { name: '沉淀', exact: true }).click();
@@ -161,6 +163,8 @@ test('从分身设置导出加密备份，并在全新资料库中恢复记录�
   await panel.getByRole('button', { name: '核验下载文件' }).click();
   await (await correctFile).setFiles(backupPath);
   await expect(panel).toContainText('备份已核验 ·');
+  await button('返回设置').click();
+  await button('返回分身').click();
   await navigate(page, /^过去/);
   await page.getByRole('tab', { name: '回看', exact: true }).click();
   await expect(page.locator('.past-record').filter({ hasText: content })).toHaveCount(1);

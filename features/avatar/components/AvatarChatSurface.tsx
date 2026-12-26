@@ -229,6 +229,9 @@ export const AvatarChatSurface: React.FC<AvatarChatSurfaceProps> = ({
       }}
       className={`now-page now-chat-page ${general ? 'avatar-guide-page' : ''}`}
       data-testid="avatar-assist-page"
+      data-navigation-level={
+        !general || (libraryView === 'chat' && focusedReading) ? 'detail' : undefined
+      }
     >
       {general ? (
         <header className="avatar-page-controls">

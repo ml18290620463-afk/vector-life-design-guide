@@ -310,7 +310,12 @@ export function AvatarMemoryLibrary({
       ? SELF_DIMENSIONS.find((item) => item.id === selectedDimension)
       : PATTERN_DIMENSIONS.find((item) => item.id === selectedDimension);
   return (
-    <section ref={libraryRef} className="avatar-library" aria-label={t('记忆库')}>
+    <section
+      ref={libraryRef}
+      className="avatar-library"
+      data-navigation-level={compact ? 'detail' : undefined}
+      aria-label={t('记忆库')}
+    >
       {!compact && (
         <div className="avatar-library__tools">
           {!history && !showSearch && totalPendingCount > 0 && (

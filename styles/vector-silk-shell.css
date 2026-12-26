@@ -168,26 +168,6 @@
     color: var(--ink-1);
     background: linear-gradient(90deg, var(--state-selected-start), var(--state-selected-end));
   }
-  .mobile-shell:has(
-      .future-editor-screen[open],
-      .principle-editor-screen[open],
-      .past-bulk-editor-screen[open],
-      .avatar-model-settings,
-      .avatar-memory-detail
-    )
-    .m-dock {
-    display: none;
-  }
-  .mobile-shell:has(
-      .future-editor-screen[open],
-      .principle-editor-screen[open],
-      .past-bulk-editor-screen[open],
-      .avatar-model-settings,
-      .avatar-memory-detail
-    )
-    .mobile-shell__content {
-    padding-bottom: 16px;
-  }
   input,
   textarea,
   select {
@@ -225,15 +205,6 @@
   min-height: 44px;
   padding: 0 12px;
 }
-@media (max-width: 859px) {
-  .mobile-shell:has(.past-bulk-editor-screen) .m-dock {
-    display: none;
-  }
-  .mobile-shell:has(.past-bulk-editor-screen) .mobile-shell__content {
-    padding-bottom: 16px;
-  }
-}
-
 /* Second pass: shared silk controls on the safety, Past, and Future surfaces. */
 html:is(.vector-force-web, .vector-force-mobile) .onboarding-simple-card {
   background: var(--surface-island);

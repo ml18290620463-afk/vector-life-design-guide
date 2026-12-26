@@ -345,6 +345,13 @@ body:has(.demo-workspace--phone),
   border-top: 1px solid var(--line-subtle);
   background: var(--surface-stage);
 }
+.demo-layout[data-navigation-level='detail'] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.demo-layout[data-navigation-level='detail'] > .demo-nav {
+  display: none;
+}
 .demo-workspace--phone .demo-nav button {
   text-align: center;
   padding: 4px 0;

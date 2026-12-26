@@ -169,8 +169,10 @@ test.describe('Demo workspace quality verification', () => {
         await demo.getByRole('button', { name: t.extractPrinciple }).click();
         const principleInput = demo.getByRole('textbox', { name: t.writePrinciple });
         await expect(principleInput).toBeVisible();
+        await expect(demo.locator('.demo-nav')).toBeHidden();
         await demo.getByRole('button', { name: t.cancel }).click();
         await expect(principleInput).toBeHidden();
+        await expect(demo.locator('.demo-nav')).toBeVisible();
         await expect(demo.getByTestId('demo-extracted-principle')).toHaveCount(0);
         const trialAfterCancel = demo.locator('#demo-trial-entry');
         await expect(trialAfterCancel).toBeVisible();
@@ -230,6 +232,7 @@ test.describe('Demo workspace quality verification', () => {
         await demo.getByRole('button', { name: t.bringToFuture }).click();
         const recordBtn = demo.locator('.demo-direction-detail form .silk-button');
         await ensureSingleLine(recordBtn, `${tag} future Record button`);
+        await expect(demo.locator('.demo-nav')).toBeHidden();
         await expectNoHorizontalOverflow(page, `${tag}-future-progress`);
         await page.screenshot({ path: path.join(OUT_DIR, `future-progress-${tag}.png`) });
 
@@ -237,6 +240,7 @@ test.describe('Demo workspace quality verification', () => {
         await demo.getByRole('button', { name: t.viewOriginal }).click();
         const trialEntry = demo.locator('#demo-trial-entry');
         await expect(trialEntry).toBeVisible();
+        await expect(demo.locator('.demo-nav')).toBeVisible();
         await expect(trialEntry).toHaveAttribute('data-highlighted', 'true');
         await expect(trialEntry).toBeFocused();
         const inView = await trialEntry.evaluate((el) => {

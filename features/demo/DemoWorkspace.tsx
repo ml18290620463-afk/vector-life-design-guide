@@ -214,7 +214,19 @@ export function DemoWorkspace({
           </SilkButton>
         </div>
       </header>
-      <div className="demo-layout">
+      <div
+        className="demo-layout"
+        data-navigation-level={
+          (section === 'future' && selectedDirection) ||
+          (section === 'past' &&
+            pastView === 'principles' &&
+            trial &&
+            !extracted &&
+            writingPrinciple)
+            ? 'detail'
+            : undefined
+        }
+      >
         <nav
           ref={track}
           className="demo-nav"

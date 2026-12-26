@@ -394,7 +394,7 @@ export function FuturePage({
         ref={page}
         onClickCapture={focusDialogTrigger}
       >
-        <header className="future-header">
+        <header className="future-header" data-navigation-level={screen && 'detail'}>
           {screen ? (
             <FutureDetailNav
               previous={stack.at(-2)?.kind ?? view}

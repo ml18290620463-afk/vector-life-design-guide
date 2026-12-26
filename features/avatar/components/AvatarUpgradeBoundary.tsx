@@ -120,6 +120,7 @@ export function AvatarUpgradeBoundary({
   return (
     <section
       className="onboarding-simple-card"
+      data-navigation-level="detail"
       aria-label={zh ? '分身资料保护' : 'Avatar protection'}
     >
       <h1>

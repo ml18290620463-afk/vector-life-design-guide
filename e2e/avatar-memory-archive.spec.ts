@@ -87,6 +87,7 @@ for (const width of [320, 393, 1280]) {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('tab', { name: '认识自己', exact: true }).click();
     await page.getByRole('button', { name: '待确认 · 1', exact: true }).click();
+    await expect(page.locator('.mobile-main-nav')).toBeHidden();
     const proposal = page.getByRole('region', { name: '待确认整理建议' });
     await expect(proposal).toContainText('用户倾向使用简短直接的语句');
     await proposal.getByRole('button', { name: '让分身记住', exact: true }).click();
@@ -99,6 +100,7 @@ for (const width of [320, 393, 1280]) {
     );
     await page.screenshot({ path: info.outputPath('archive.png') });
     await page.getByRole('tab', { name: '我的变化', exact: true }).click();
+    await expect(page.locator('.mobile-main-nav')).toBeVisible();
     await expect(page.getByText('还没有足够的相似经历可比较。')).toBeVisible();
     await expect(page.getByRole('button', { name: /新增|添加/ })).toHaveCount(0);
     await page.getByRole('tab', { name: '认识自己', exact: true }).click();

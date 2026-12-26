@@ -78,6 +78,7 @@ for (const width of [320, 375, 390, 430, 1280]) {
     await expect(input).toHaveAttribute('placeholder', '问问这条判断的依据');
     await expect(view).not.toContainText('我最近记录了什么');
     await expect(view.locator('.avatar-reading-context')).toContainText('明确拒绝请求');
+    await expect(page.locator('.mobile-main-nav, .desktop-nav-region')).toBeHidden();
     await expect(view.locator('.now-chat-bubble')).toHaveCount(0);
     expect(sends).toBe(0);
     await expect(view.getByRole('region', { name: '对话记录' })).not.toContainText('这周我没法接');
@@ -107,6 +108,7 @@ for (const width of [320, 375, 390, 430, 1280]) {
     await input.fill('这条判断的草稿');
     await input.press('Escape');
     await expect(library.locator('.avatar-reading')).toBeFocused();
+    await expect(page.locator('.mobile-main-nav, .desktop-nav-region')).toBeVisible();
     await tabs.first().click();
     await expect(input).toHaveValue('未发出的普通问题');
     await tabs.nth(2).click();
